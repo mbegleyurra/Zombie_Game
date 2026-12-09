@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://assets/kenney/mini-shop/cash-register.glb" id="4_8kymv"]
 [ext_resource type="PackedScene" path="res://assets/kenney/mini-shop/shelf-bags.glb" id="5_njv5i"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/box-large.glb" id="6_7jxs1"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/altar-stone.glb" id="7_bub3v"]
 [ext_resource type="PackedScene" path="res://assets/kenney/graveyard/pillar-square.glb" id="8_7ngoa"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/chest.glb" id="9_pcw7d"]
 [ext_resource type="Script" path="res://scripts/world/dungeon_container.gd" id="10_diy23"]
@@ -22,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/box_large.gltf" id="20_ytted"]
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest_gold.gltf" id="21_tina8"]
 [ext_resource type="Script" path="res://scripts/world/loot_item.gd" id="22_xiwyu"]
+[ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/trunk_large_A.gltf" id="map_trunk_large_A"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_eur8d"]
 size = Vector3(1, 1.8, 0.5)
@@ -77,20 +77,8 @@ size = Vector3(0.9, 0.7, 0.9)
 [sub_resource type="BoxShape3D" id="BoxShape3D_1b8oy"]
 size = Vector3(0.6, 1.9, 0.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_8ew3l"]
-size = Vector3(1, 0.8, 0.55)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_rt0wy"]
 size = Vector3(0.4, 1.1, 0.4)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_u32gk"]
-size = Vector3(0.9, 1.8, 0.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cn6u0"]
-size = Vector3(0.9, 1.8, 0.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_svrui"]
-size = Vector3(0.6, 1.9, 0.6)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_4hvwa"]
 size = Vector3(0.6, 0.35, 0.5)
@@ -349,6 +337,18 @@ size = Vector3(1.0200001, 0.7800002, 0.8674823)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_338ew"]
 size = Vector3(1.0200001, 0.7800002, 0.8674823)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_32"]
+size = Vector3(1, 0.764706, 0.850473)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_34"]
+size = Vector3(0.9, 0.6, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_35"]
+size = Vector3(0.9, 0.6, 0.78)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_36"]
+size = Vector3(0.9, 0.6, 0.78)
 
 [node name="Markers" type="Node3D" unique_id=872062101]
 metadata/dungeon_site = {
@@ -922,7 +922,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("BoxShape3D_1b8oy")
 
 [node name="Container_32" type="StaticBody3D" parent="LootContainers" unique_id=322274598 groups=["interactable", "loot_container"]]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 141.2, 2.21, -96)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141.6, 2.21, -98.4)
 script = ExtResource("1_wc1gl")
 loot_id = 32
 kind = "altar_chest"
@@ -936,15 +936,15 @@ contents = [{
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_32" unique_id=997401270]
-transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0, 0)
-metadata/size = Vector3(1.7056489, 0.8, 1.0716981)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/size = Vector3(1, 0.764706, 0.850473)
 
-[node name="altar-stone2" type="Node3D" parent="LootContainers/Container_32/Body" unique_id=894610286 instance=ExtResource("7_bub3v")]
-transform = Transform3D(1.6406891, 0, 0, 0, 1.6406891, 0, 0, 0, 1.6406891, 0, 0, 0)
+[node name="chest" type="Node3D" parent="LootContainers/Container_32/Body" unique_id=2257074 instance=ExtResource("13_66c8f")]
+transform = Transform3D(0.588235, 0, 0, 0, 0.588235, 0, 0, 0, 0.588235, 0, 0, -0.013471)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="LootContainers/Container_32" unique_id=742382683]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-shape = SubResource("BoxShape3D_8ew3l")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.382353, 0)
+shape = SubResource("BoxShape3D_church_Container_32")
 
 [node name="Container_33" type="StaticBody3D" parent="LootContainers" unique_id=1418880840 groups=["interactable", "loot_container"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.5, 2.06, -98.6)
@@ -972,10 +972,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_rt0wy")
 
 [node name="Container_34" type="StaticBody3D" parent="LootContainers" unique_id=1994518876 groups=["interactable", "loot_container"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137.6, 2.06, -100.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137.6, 2.06, -99.9)
 script = ExtResource("1_wc1gl")
 loot_id = 34
-kind = "cupboard"
+kind = "crate"
 table = "church"
 contents = [{
 "count": 2,
@@ -986,21 +986,21 @@ contents = [{
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_34" unique_id=860971491]
-transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0, 0)
-metadata/size = Vector3(1.6941177, 1.8, 1.482353)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/size = Vector3(0.9, 0.6, 0.78)
 
-[node name="shelf-boxes2" type="Node3D" parent="LootContainers/Container_34/Body" unique_id=1285380377 instance=ExtResource("2_3qfsm")]
-transform = Transform3D(2.117647, 0, 0, 0, 2.117647, 0, 0, 0, 2.117647, 0, 0, 6.31108e-08)
+[node name="trunk_large_A" type="Node3D" parent="LootContainers/Container_34/Body" unique_id=369356681 instance=ExtResource("map_trunk_large_A")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0, 0)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="LootContainers/Container_34" unique_id=756638826]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("BoxShape3D_u32gk")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_church_Container_34")
 
 [node name="Container_35" type="StaticBody3D" parent="LootContainers" unique_id=514449001 groups=["interactable", "loot_container"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.6, 2.06, -100.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 138.6, 2.06, -99.9)
 script = ExtResource("1_wc1gl")
 loot_id = 35
-kind = "cupboard"
+kind = "crate"
 table = "church"
 contents = [{
 "count": 4,
@@ -1011,21 +1011,21 @@ contents = [{
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_35" unique_id=1531292990]
-transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0, 0)
-metadata/size = Vector3(1.6941177, 1.8, 1.482353)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/size = Vector3(0.9, 0.6, 0.78)
 
-[node name="shelf-boxes2" type="Node3D" parent="LootContainers/Container_35/Body" unique_id=1455121714 instance=ExtResource("2_3qfsm")]
-transform = Transform3D(2.117647, 0, 0, 0, 2.117647, 0, 0, 0, 2.117647, 0, 0, 6.31108e-08)
+[node name="trunk_large_A" type="Node3D" parent="LootContainers/Container_35/Body" unique_id=1935987919 instance=ExtResource("map_trunk_large_A")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0, 0)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="LootContainers/Container_35" unique_id=822908152]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("BoxShape3D_cn6u0")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_church_Container_35")
 
 [node name="Container_36" type="StaticBody3D" parent="LootContainers" unique_id=1437056394 groups=["interactable", "loot_container"]]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 127.5, 2.06, -91.95)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 138.1, 2.06, -92.1)
 script = ExtResource("1_wc1gl")
 loot_id = 36
-kind = "locker"
+kind = "crate"
 table = "church"
 contents = [{
 "count": 14,
@@ -1036,15 +1036,15 @@ contents = [{
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_36" unique_id=2055477896]
-transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0, 0)
-metadata/size = Vector3(1.2666667, 1.9, 1.2033333)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/size = Vector3(0.9, 0.6, 0.78)
 
-[node name="vending-machine2" type="Node3D" parent="LootContainers/Container_36/Body" unique_id=1460274921 instance=ExtResource("3_i6vif")]
-transform = Transform3D(2.5333333, 0, 0, 0, 2.5333333, 0, 0, 0, 2.5333333, 0, 0, -0.031666674)
+[node name="trunk_large_A" type="Node3D" parent="LootContainers/Container_36/Body" unique_id=1556977925 instance=ExtResource("map_trunk_large_A")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 0, 0, 0)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="LootContainers/Container_36" unique_id=1741935793]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
-shape = SubResource("BoxShape3D_svrui")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_church_Container_36")
 
 [node name="Container_41" type="StaticBody3D" parent="LootContainers" unique_id=1150653776 groups=["interactable", "loot_container"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 3.1599998, -12.5)

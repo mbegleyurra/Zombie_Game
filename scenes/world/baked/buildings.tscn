@@ -25,12 +25,7 @@
 [ext_resource type="PackedScene" path="res://assets/kenney/graveyard/lantern-candle.glb" id="25_p3fjp"]
 [ext_resource type="PackedScene" path="res://assets/kenney/graveyard/urn-round.glb" id="26_a6s6t"]
 [ext_resource type="PackedScene" path="res://assets/kenney/graveyard/urn-square.glb" id="27_1p01f"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/candle-multiple.glb" id="28_mcmvd"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/candle.glb" id="29_5hmb7"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/pumpkin-carved.glb" id="30_yl4kw"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/pumpkin-tall-carved.glb" id="31_qxhs7"]
 [ext_resource type="PackedScene" path="res://assets/kenney/graveyard/pumpkin.glb" id="32_wgpdx"]
-[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/shovel-dirt.glb" id="33_il0ms"]
 [ext_resource type="PackedScene" path="res://assets/kenney/food/soda-can.glb" id="34_2avuq"]
 [ext_resource type="PackedScene" path="res://assets/kenney/food/plate.glb" id="35_ynkeo"]
 [ext_resource type="PackedScene" path="res://assets/kenney/food/candy-bar.glb" id="36_ehedk"]
@@ -680,9 +675,6 @@ size = Vector3(0.7, 0.9, 0.16)
 [sub_resource type="BoxShape3D" id="BoxShape3D_o66lr"]
 size = Vector3(0.7, 0.9, 0.16)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_xdm53"]
-size = Vector3(0.7, 0.9, 0.16)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_3fyro"]
 size = Vector3(0.7, 0.9, 0.16)
 
@@ -699,9 +691,6 @@ size = Vector3(0.7, 0.9, 0.16)
 size = Vector3(0.7, 0.9, 0.16)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0xnn3"]
-size = Vector3(0.7, 0.9, 0.16)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_n0k2c"]
 size = Vector3(0.7, 0.9, 0.16)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rcany"]
@@ -8284,70 +8273,70 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.31, -2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench" unique_id=1821535817 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_0" type="Node3D" parent="church_2" unique_id=578914646]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0.31, 2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_0" unique_id=2005347281 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_1" type="Node3D" parent="church_2" unique_id=1440385496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.31, -2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_1" unique_id=139374658 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_2" type="Node3D" parent="church_2" unique_id=301797899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.31, 2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_2" unique_id=135535863 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_3" type="Node3D" parent="church_2" unique_id=1890211532]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.31, -2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_3" unique_id=2011006820 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_4" type="Node3D" parent="church_2" unique_id=1020649504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.31, 2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_4" unique_id=1406157788 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_5" type="Node3D" parent="church_2" unique_id=910993910]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.31, -2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_5" unique_id=739891279 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_6" type="Node3D" parent="church_2" unique_id=2011957856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.31, 2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_6" unique_id=742618362 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_7" type="Node3D" parent="church_2" unique_id=1759635338]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.31, -2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_7" unique_id=1401614185 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="bench_8" type="Node3D" parent="church_2" unique_id=1628123670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.31, 2.4)
 metadata/size = Vector3(0.6, 0.5, 2.8)
 
 [node name="Model" type="Node3D" parent="church_2/bench_8" unique_id=1059716043 instance=ExtResource("map_bench")]
-transform = Transform3D(0, 0, -1.318338, 0, 1.711093, 0, 3.468985, 0, 0, 0, -0.25, 0)
+transform = Transform3D(0, 0, 1.318338, 0, 1.711093, 0, -3.468985, 0, 0, 0, -0.25, 0)
 
 [node name="Node3D_74" type="Node3D" parent="church_2" unique_id=2043649815]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.135, 0)
@@ -8454,13 +8443,6 @@ metadata/size = Vector3(0.7, 0.9, 0.3)
 [node name="gravestone-bevel2" type="Node3D" parent="church_2/gravestone-bevel2_2" unique_id=1164830574 instance=ExtResource("9_awi6g")]
 transform = Transform3D(1.5555556, 0, 0, 0, 1.7003479, 0, 0, 0, 1.2, 0, -0.45, 0)
 
-[node name="gravestone-bevel2_3" type="Node3D" parent="church_2" unique_id=1481640250]
-transform = Transform3D(0.9899349, 0, 0.14152327, 0, 1, 0, -0.14152327, 0, 0.9899349, 0.377, 0.51, 8.57)
-metadata/size = Vector3(0.7, 0.9, 0.3)
-
-[node name="gravestone-bevel2" type="Node3D" parent="church_2/gravestone-bevel2_3" unique_id=2000381112 instance=ExtResource("9_awi6g")]
-transform = Transform3D(1.5555556, 0, 0, 0, 1.7003479, 0, 0, 0, 1.2, 0, -0.45, 0)
-
 [node name="gravestone-bevel2_4" type="Node3D" parent="church_2" unique_id=1500710521]
 transform = Transform3D(0.9952018, 0, 0.09784321, 0, 1, 0, -0.09784321, 0, 0.9952018, 4.064, 0.51, 8.525)
 metadata/size = Vector3(0.7, 0.9, 0.3)
@@ -8503,13 +8485,6 @@ metadata/size = Vector3(0.7, 0.9, 0.3)
 [node name="gravestone-bevel2" type="Node3D" parent="church_2/gravestone-bevel2_9" unique_id=1196807354 instance=ExtResource("9_awi6g")]
 transform = Transform3D(1.5555556, 0, 0, 0, 1.7003479, 0, 0, 0, 1.2, 0, -0.45, 0)
 
-[node name="gravestone-bevel2_10" type="Node3D" parent="church_2" unique_id=2039980733]
-transform = Transform3D(0.9689124, 0, -0.24740396, 0, 1, 0, 0.24740396, 0, 0.9689124, 0.095, 0.51, 11.447)
-metadata/size = Vector3(0.7, 0.9, 0.3)
-
-[node name="gravestone-bevel2" type="Node3D" parent="church_2/gravestone-bevel2_10" unique_id=877233802 instance=ExtResource("9_awi6g")]
-transform = Transform3D(1.5555556, 0, 0, 0, 1.7003479, 0, 0, 0, 1.2, 0, -0.45, 0)
-
 [node name="gravestone-bevel2_11" type="Node3D" parent="church_2" unique_id=1051592518]
 transform = Transform3D(0.99232185, 0, 0.12368247, 0, 1, 0, -0.12368247, 0, 0.99232185, 3.934, 0.51, 11.427)
 metadata/size = Vector3(0.7, 0.9, 0.3)
@@ -8535,57 +8510,237 @@ transform = Transform3D(1.5555556, 0, 0, 0, 1.7003479, 0, 0, 0, 1.2, 0, -0.45, 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.76, 6.5)
 metadata/size = Vector3(13, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1269105797 instance=ExtResource("10_df4ug")]
-transform = Transform3D(13, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_0" unique_id=596463282 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -6, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1790169214 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1941602756 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -4, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_0" unique_id=79540562 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -3, -0.7, 0.354545)
+
+[node name="iron-fence2_4" type="Node3D" parent="church_2/iron-fence2_0" unique_id=450438385 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -2, -0.7, 0.354545)
+
+[node name="iron-fence2_5" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1843270759 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1, -0.7, 0.354545)
+
+[node name="iron-fence2_6" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1960265181 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0, -0.7, 0.354545)
+
+[node name="iron-fence2_7" type="Node3D" parent="church_2/iron-fence2_0" unique_id=63993163 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1, -0.7, 0.354545)
+
+[node name="iron-fence2_8" type="Node3D" parent="church_2/iron-fence2_0" unique_id=326068442 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 2, -0.7, 0.354545)
+
+[node name="iron-fence2_9" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1684559948 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 3, -0.7, 0.354545)
+
+[node name="iron-fence2_10" type="Node3D" parent="church_2/iron-fence2_0" unique_id=1124872394 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 4, -0.7, 0.354545)
+
+[node name="iron-fence2_11" type="Node3D" parent="church_2/iron-fence2_0" unique_id=873136220 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 5, -0.7, 0.354545)
+
+[node name="iron-fence2_12" type="Node3D" parent="church_2/iron-fence2_0" unique_id=755126758 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 6, -0.7, 0.354545)
 
 [node name="iron-fence2_1" type="Node3D" parent="church_2" unique_id=955864512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.76, 6.5)
 metadata/size = Vector3(13, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1466850687 instance=ExtResource("10_df4ug")]
-transform = Transform3D(13, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_1" unique_id=2115737399 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -6, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1397230486 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1245796908 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -4, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1028025018 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -3, -0.7, 0.354545)
+
+[node name="iron-fence2_4" type="Node3D" parent="church_2/iron-fence2_1" unique_id=589496089 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -2, -0.7, 0.354545)
+
+[node name="iron-fence2_5" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1411764111 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1, -0.7, 0.354545)
+
+[node name="iron-fence2_6" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1294769717 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0, -0.7, 0.354545)
+
+[node name="iron-fence2_7" type="Node3D" parent="church_2/iron-fence2_1" unique_id=975941283 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1, -0.7, 0.354545)
+
+[node name="iron-fence2_8" type="Node3D" parent="church_2/iron-fence2_1" unique_id=714388274 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 2, -0.7, 0.354545)
+
+[node name="iron-fence2_9" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1569948580 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 3, -0.7, 0.354545)
+
+[node name="iron-fence2_10" type="Node3D" parent="church_2/iron-fence2_1" unique_id=1835311451 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 4, -0.7, 0.354545)
+
+[node name="iron-fence2_11" type="Node3D" parent="church_2/iron-fence2_1" unique_id=442733005 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 5, -0.7, 0.354545)
+
+[node name="iron-fence2_12" type="Node3D" parent="church_2/iron-fence2_1" unique_id=57327735 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 6, -0.7, 0.354545)
 
 [node name="iron-fence2_2" type="Node3D" parent="church_2" unique_id=654774821]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 15, 0.76, 8.5)
 metadata/size = Vector3(4, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_2" unique_id=385038916 instance=ExtResource("10_df4ug")]
-transform = Transform3D(4, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_2" unique_id=1137835001 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1.5, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_2" unique_id=1110794735 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_2" unique_id=1530671189 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_2" unique_id=742064323 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1.5, -0.7, 0.354545)
 
 [node name="iron-fence2_3" type="Node3D" parent="church_2" unique_id=895183988]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 15, 0.76, 16.5)
 metadata/size = Vector3(4, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_3" unique_id=2130450228 instance=ExtResource("10_df4ug")]
-transform = Transform3D(4, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_3" unique_id=507978364 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1.5, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_3" unique_id=2077145607 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_3" unique_id=1657269181 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_3" unique_id=364960555 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1.5, -0.7, 0.354545)
 
 [node name="iron-fence2_4" type="Node3D" parent="church_2" unique_id=1310247546]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 8.5, 0.76, 18.5)
 metadata/size = Vector3(13, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1271236803 instance=ExtResource("10_df4ug")]
-transform = Transform3D(13, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1664361508 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -6, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1624225053 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_4" unique_id=2043077799 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -4, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_4" unique_id=247583793 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -3, -0.7, 0.354545)
+
+[node name="iron-fence2_4" type="Node3D" parent="church_2/iron-fence2_4" unique_id=279265682 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -2, -0.7, 0.354545)
+
+[node name="iron-fence2_5" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1738699012 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1, -0.7, 0.354545)
+
+[node name="iron-fence2_6" type="Node3D" parent="church_2/iron-fence2_4" unique_id=2125144254 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0, -0.7, 0.354545)
+
+[node name="iron-fence2_7" type="Node3D" parent="church_2/iron-fence2_4" unique_id=162271272 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1, -0.7, 0.354545)
+
+[node name="iron-fence2_8" type="Node3D" parent="church_2/iron-fence2_4" unique_id=420679097 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 2, -0.7, 0.354545)
+
+[node name="iron-fence2_9" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1846820143 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 3, -0.7, 0.354545)
+
+[node name="iron-fence2_10" type="Node3D" parent="church_2/iron-fence2_4" unique_id=389905485 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 4, -0.7, 0.354545)
+
+[node name="iron-fence2_11" type="Node3D" parent="church_2/iron-fence2_4" unique_id=1614433499 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 5, -0.7, 0.354545)
+
+[node name="iron-fence2_12" type="Node3D" parent="church_2/iron-fence2_4" unique_id=2033392993 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 6, -0.7, 0.354545)
 
 [node name="iron-fence2_5" type="Node3D" parent="church_2" unique_id=1788049605]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -8.5, 0.76, 18.499998)
 metadata/size = Vector3(13, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1427254285 instance=ExtResource("10_df4ug")]
-transform = Transform3D(13, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1050869153 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -6, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1496608501 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1077755727 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -4, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_5" unique_id=926552025 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -3, -0.7, 0.354545)
+
+[node name="iron-fence2_4" type="Node3D" parent="church_2/iron-fence2_5" unique_id=694065786 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -2, -0.7, 0.354545)
+
+[node name="iron-fence2_5" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1582934764 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1, -0.7, 0.354545)
+
+[node name="iron-fence2_6" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1196489558 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0, -0.7, 0.354545)
+
+[node name="iron-fence2_7" type="Node3D" parent="church_2/iron-fence2_5" unique_id=811060160 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1, -0.7, 0.354545)
+
+[node name="iron-fence2_8" type="Node3D" parent="church_2/iron-fence2_5" unique_id=552130129 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 2, -0.7, 0.354545)
+
+[node name="iron-fence2_9" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1475339975 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 3, -0.7, 0.354545)
+
+[node name="iron-fence2_10" type="Node3D" parent="church_2/iron-fence2_5" unique_id=961932764 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 4, -0.7, 0.354545)
+
+[node name="iron-fence2_11" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1314053450 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 5, -0.7, 0.354545)
+
+[node name="iron-fence2_12" type="Node3D" parent="church_2/iron-fence2_5" unique_id=1465617648 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 6, -0.7, 0.354545)
 
 [node name="iron-fence2_6" type="Node3D" parent="church_2" unique_id=176111081]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, 0.76, 16.5)
 metadata/size = Vector3(4, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_6" unique_id=892808762 instance=ExtResource("10_df4ug")]
-transform = Transform3D(4, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_6" unique_id=57184623 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1.5, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_6" unique_id=1212744844 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_6" unique_id=1363170614 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_6" unique_id=642213280 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1.5, -0.7, 0.354545)
 
 [node name="iron-fence2_7" type="Node3D" parent="church_2" unique_id=1368337593]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -15, 0.76, 8.5)
 metadata/size = Vector3(4, 1.4, 0.12)
 
-[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_7" unique_id=677597464 instance=ExtResource("10_df4ug")]
-transform = Transform3D(4, 0, 0, 0, 1.5929, 0, 0, 0, 1.0909089, 0, -0.7, 0.35454538)
+[node name="iron-fence2" type="Node3D" parent="church_2/iron-fence2_7" unique_id=1593723114 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -1.5, -0.7, 0.354545)
+
+[node name="iron-fence2_1" type="Node3D" parent="church_2/iron-fence2_7" unique_id=1907548004 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, -0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_2" type="Node3D" parent="church_2/iron-fence2_7" unique_id=1757122270 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 0.5, -0.7, 0.354545)
+
+[node name="iron-fence2_3" type="Node3D" parent="church_2/iron-fence2_7" unique_id=532463176 instance=ExtResource("10_df4ug")]
+transform = Transform3D(1, 0, 0, 0, 1.5929, 0, 0, 0, 1.090909, 1.5, -0.7, 0.354545)
 
 [node name="Collision" type="StaticBody3D" parent="church_2" unique_id=337727276]
 
@@ -8856,10 +9011,6 @@ shape = SubResource("BoxShape3D_vge2o")
 transform = Transform3D(0.9727467, 0, -0.23187035, 0, 1, 0, 0.23187035, 0, 0.9727467, -4.491, 0.51, 8.165)
 shape = SubResource("BoxShape3D_o66lr")
 
-[node name="ColBox_66" type="CollisionShape3D" parent="church_2/Collision" unique_id=454524815]
-transform = Transform3D(0.9899349, 0, 0.14152327, 0, 1, 0, -0.14152327, 0, 0.9899349, 0.377, 0.51, 8.57)
-shape = SubResource("BoxShape3D_xdm53")
-
 [node name="ColBox_67" type="CollisionShape3D" parent="church_2/Collision" unique_id=1198229457]
 transform = Transform3D(0.9952018, 0, 0.09784321, 0, 1, 0, -0.09784321, 0, 0.9952018, 4.064, 0.51, 8.525)
 shape = SubResource("BoxShape3D_3fyro")
@@ -8883,10 +9034,6 @@ shape = SubResource("BoxShape3D_l6oe8")
 [node name="ColBox_72" type="CollisionShape3D" parent="church_2/Collision" unique_id=901591267]
 transform = Transform3D(0.9833022, 0, -0.1819803, 0, 1, 0, 0.1819803, 0, 0.9833022, -4.34, 0.51, 11.472)
 shape = SubResource("BoxShape3D_0xnn3")
-
-[node name="ColBox_73" type="CollisionShape3D" parent="church_2/Collision" unique_id=275608459]
-transform = Transform3D(0.9689124, 0, -0.24740396, 0, 1, 0, 0.24740396, 0, 0.9689124, 0.095, 0.51, 11.447)
-shape = SubResource("BoxShape3D_n0k2c")
 
 [node name="ColBox_74" type="CollisionShape3D" parent="church_2/Collision" unique_id=729365496]
 transform = Transform3D(0.99232185, 0, 0.12368247, 0, 1, 0, -0.12368247, 0, 0.99232185, 3.934, 0.51, 11.427)
@@ -9115,14 +9262,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
 shape = SubResource("BoxShape3D_dfey4")
 
 [node name="pine-crooked2_0" type="Node3D" parent="church_2" unique_id=1369710841]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 20.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 16)
 metadata/size = Vector3(3.0733247, 5.5, 3.4817724)
 
 [node name="pine-crooked2" type="Node3D" parent="church_2/pine-crooked2_0" unique_id=1544331980 instance=ExtResource("17_50ybl")]
 transform = Transform3D(2.6089344, 0, 0, 0, 2.6089344, 0, 0, 0, 2.6089344, -0.046732556, 0.26089343, 0)
 
 [node name="StaticBody3D_13" type="StaticBody3D" parent="church_2" unique_id=1047623517]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 0, 20.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 16)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="church_2/StaticBody3D_13" unique_id=253732660]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
@@ -9458,14 +9605,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("BoxShape3D_xiy8e")
 
 [node name="stone-wall-column2_6" type="Node3D" parent="church_2" unique_id=156718113]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 6.5)
 metadata/size = Vector3(1.7647058, 1.5, 0.61764693)
 
 [node name="stone-wall-column2" type="Node3D" parent="church_2/stone-wall-column2_6" unique_id=708961026 instance=ExtResource("20_sfvdn")]
 transform = Transform3D(1.7647058, 0, 0, 0, 1.7647058, 0, 0, 0, 1.7647058, 0, 0, 0.7058824)
 
 [node name="StaticBody3D_37" type="StaticBody3D" parent="church_2" unique_id=1836928308]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 6.5)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="church_2/StaticBody3D_37" unique_id=1037789758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
@@ -9486,14 +9633,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("CylinderShape3D_3vap2")
 
 [node name="stone-wall-column2_7" type="Node3D" parent="church_2" unique_id=1744535514]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 6.5)
 metadata/size = Vector3(1.7647058, 1.5, 0.61764693)
 
 [node name="stone-wall-column2" type="Node3D" parent="church_2/stone-wall-column2_7" unique_id=373771390 instance=ExtResource("20_sfvdn")]
 transform = Transform3D(1.7647058, 0, 0, 0, 1.7647058, 0, 0, 0, 1.7647058, 0, 0, 0.7058824)
 
 [node name="StaticBody3D_39" type="StaticBody3D" parent="church_2" unique_id=1782090777]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, 6.5)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="church_2/StaticBody3D_39" unique_id=350715556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
@@ -9547,48 +9694,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 19.3)
 [node name="ColBox_0" type="CollisionShape3D" parent="church_2/StaticBody3D_42" unique_id=460278271]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.39999998, 0)
 shape = SubResource("BoxShape3D_4td00")
-
-[node name="candle-multiple2_0" type="Node3D" parent="church_2" unique_id=418617326]
-transform = Transform3D(-0.99111444, 0, -0.13301207, 0, 1, 0, 0.13301207, 0, -0.99111444, -0.9, 0, 18.3)
-metadata/size = Vector3(0.38247102, 0.3, 0.3997789)
-
-[node name="candle-multiple2" type="Node3D" parent="church_2/candle-multiple2_0" unique_id=1442298975 instance=ExtResource("28_mcmvd")]
-transform = Transform3D(1.498758, 0, 0, 0, 1.498758, 0, 0, 0, 1.498758, -0.0041063447, 0, -0.004272102)
-
-[node name="candle2_0" type="Node3D" parent="church_2" unique_id=1740285251]
-transform = Transform3D(-0.6985643, 0, -0.71554726, 0, 1, 0, 0.71554726, 0, -0.6985643, 0.8, 0, 18.2)
-metadata/size = Vector3(0.16999243, 0.25, 0.16999243)
-
-[node name="candle2" type="Node3D" parent="church_2/candle2_0" unique_id=1494997718 instance=ExtResource("29_5hmb7")]
-transform = Transform3D(1.2489649, 0, 0, 0, 1.2489649, 0, 0, 0, 1.2489649, 0, 0, 0)
-
-[node name="pumpkin-carved2_0" type="Node3D" parent="church_2" unique_id=1808457835]
-transform = Transform3D(0.8253356, 0, 0.5646425, 0, 1, 0, -0.5646425, 0, 0.8253356, -2, 0, 10)
-metadata/size = Vector3(0.5877231, 0.5, 0.5877231)
-
-[node name="pumpkin-carved2" type="Node3D" parent="church_2/pumpkin-carved2_0" unique_id=822271232 instance=ExtResource("30_yl4kw")]
-transform = Transform3D(1.5569153, 0, 0, 0, 1.5569153, 0, 0, 0, 1.5569153, 0, 0, 0)
-
-[node name="pumpkin-tall-carved2_0" type="Node3D" parent="church_2" unique_id=2050197976]
-transform = Transform3D(0.921061, 0, -0.38941833, 0, 1, 0, 0.38941833, 0, 0.921061, 6, 0, 13.2)
-metadata/size = Vector3(0.6334796, 0.7, 0.63347965)
-
-[node name="pumpkin-tall-carved2" type="Node3D" parent="church_2/pumpkin-tall-carved2_0" unique_id=164217698 instance=ExtResource("31_qxhs7")]
-transform = Transform3D(1.9462218, 0, 0, 0, 1.9462218, 0, 0, 0, 1.9462218, 0, 0, -0.050601784)
-
-[node name="pumpkin2_0" type="Node3D" parent="church_2" unique_id=565234199]
-transform = Transform3D(0.5511955, 0, 0.83437616, 0, 1, 0, -0.83437616, 0, 0.5511955, 10, 0, 16.8)
-metadata/size = Vector3(0.5289508, 0.45000002, 0.5289508)
-
-[node name="pumpkin2" type="Node3D" parent="church_2/pumpkin2_0" unique_id=315633848 instance=ExtResource("32_wgpdx")]
-transform = Transform3D(1.4012238, 0, 0, 0, 1.4012238, 0, 0, 0, 1.4012238, 0, 0, 0)
-
-[node name="shovel-dirt2_0" type="Node3D" parent="church_2" unique_id=1636636171]
-transform = Transform3D(0.6967067, 0, 0.7173561, 0, 1, 0, -0.7173561, 0, 0.6967067, -5.8, 0, 17.2)
-metadata/size = Vector3(1.0360034, 1.1, 0.87254184)
-
-[node name="shovel-dirt2" type="Node3D" parent="church_2/shovel-dirt2_0" unique_id=1815064071 instance=ExtResource("33_il0ms")]
-transform = Transform3D(1.664577, 0, 0, 0, 1.664577, 0, 0, 0, 1.664577, -0.021866478, 0, -0.0010742173)
 
 [node name="gas_station_3" type="Node3D" parent="." unique_id=982207062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 2, -12)

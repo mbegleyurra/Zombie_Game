@@ -34,10 +34,10 @@
   "files": [],
   "scenes": {
     "buildings": {
-      "nodes": 8830,
+      "nodes": 8924,
       "semantic": {
-        "collision_shapes": 957,
-        "glb_instances": 2388,
+        "collision_shapes": 955,
+        "glb_instances": 2440,
         "ground_loot": 0,
         "loot_containers": 0,
         "markers": 0,
@@ -60,7 +60,7 @@
       }
     },
     "markers": {
-      "nodes": 1488,
+      "nodes": 1469,
       "semantic": {
         "collision_shapes": 109,
         "glb_instances": 115,
