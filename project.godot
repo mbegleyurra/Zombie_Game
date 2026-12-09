@@ -12,6 +12,12 @@ Net="*res://scripts/net/network.gd"
 Building="*res://scripts/building/building_system.gd"
 Hud="*res://scenes/ui/hud.tscn"
 MouseGuard="*res://scripts/ui/mouse_guard.gd"
+DevMode="*res://scripts/dev/dev_mode.gd"
+
+[dead_acres]
+
+dev_mode/allow_in_release=false
+dev_mode/auto_enable=false
 
 [display]
 window/size/viewport_width=1280
