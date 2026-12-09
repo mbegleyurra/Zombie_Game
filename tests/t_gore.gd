@@ -108,8 +108,8 @@ func _run() -> void:
 	await _frames(3)
 	var range0 := za.attack_range
 	var dmg0 := za.attack_damage
-	za._take_damage(35.0, false, 0, za.global_position + Vector3(0.4, 1.0, 0), Vector3(0, 0, -1))
-	check((za.severed & Zombie.PART_ARM_R) != 0 and (za.severed & Zombie.PART_ARM_L) == 0, "arm shot severs the right arm only (severed=%d)" % za.severed)
+	za._take_damage(45.0, false, 0, za.global_position + Vector3(0.4, 1.0, 0), Vector3(0, 0, -1))
+	check(za._side_arm_lost(false) > 0 and za._side_arm_lost(true) == 0, "arm shot severs (part of) the right arm only (severed=%d)" % za.severed)
 	check(za.attack_range < range0 and za.attack_damage < dmg0, "arm loss reduces reach and damage (%.2f -> %.2f)" % [range0, za.attack_range])
 	check(is_instance_valid(za.last_gib), "severed arm spawns a flying gib")
 	check(za.health > 0.0 and za.state_id != Zombie.State.DEAD, "arm loss does not kill")
@@ -118,10 +118,14 @@ func _run() -> void:
 	var zl := _spawn(zsp, Vector3(50, 0.1, 20))
 	await _frames(3)
 	var base_speed := zl._speed_mult()
-	zl._take_damage(45.0, false, 0, zl.global_position + Vector3(-0.1, 0.3, 0), Vector3(0, 0, -1))
-	check((zl.severed & Zombie.PART_LEG_L) != 0 and zl._speed_mult() < base_speed, "one leg gone slows the zombie")
-	zl._take_damage(45.0, false, 0, zl.global_position + Vector3(0.1, 0.3, 0), Vector3(0, 0, -1))
-	check((zl.severed & Zombie.PART_LEG_R) != 0 and zl._crawling and zl._speed_mult() < base_speed * 0.3, "both legs gone = crawling, very slow")
+	zl._take_damage(45.0, false, 0, zl.global_position + Vector3(-0.1, 0.25, 0), Vector3(0, 0, -1))
+	check(zl._side_leg_lost(true) > 0 and zl._speed_mult() < base_speed, "one leg gone slows the zombie (severed=%d)" % zl.severed)
+	await create_timer(0.1).timeout
+	zl.downed = false   # losing the leg knocked it down; shoot the other leg standing
+	zl._down_t = 0.0
+	await _frames(2)
+	zl._take_damage(45.0, false, 0, zl.global_position + Vector3(0.1, 0.25, 0), Vector3(0, 0, -1))
+	check(zl._side_leg_lost(false) > 0 and zl._crawling and zl._speed_mult() < base_speed * 0.3, "both legs gone = crawling, very slow (severed=%d)" % zl.severed)
 	check(zl.state_id != Zombie.State.DEAD, "crawler is still alive")
 
 	# ---- dismemberment: head

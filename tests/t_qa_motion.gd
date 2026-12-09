@@ -96,7 +96,7 @@ func _run() -> void:
 	za.rotation.y = 0.0
 	await _frames(3)
 	check(za._arms.size() > 1, "walker has two arm nodes to hide (%d)" % za._arms.size())
-	za._take_damage(35.0, false, 0, za.global_position + Vector3(0.4, 1.0, 0), Vector3(0, 0, -1))
+	za._take_damage(45.0, false, 0, za.global_position + Vector3(0.4, 1.0, 0), Vector3(0, 0, -1))
 	if za._arms.size() > 1:
 		check(not (za._arms[1] as Node3D).visible, "severed right arm node is hidden")
 		check((za._arms[0] as Node3D).visible, "intact left arm node stays visible")
