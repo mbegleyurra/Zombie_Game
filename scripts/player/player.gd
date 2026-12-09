@@ -94,6 +94,10 @@ var _remote_speed: float = 0.0
 var _shown_gun_id: String = "?"
 var relay: DamageRelay
 var vehicle: Node = null   ## set by scripts/vehicles/vehicle.gd while seated: this body then stops walking
+## Developer mode hooks, set every frame by the DevMode autoload (scripts/dev/dev_mode.gd); defaults = normal play.
+var dev_god: bool = false        ## _hurt ignores all damage
+var dev_noclip: bool = false     ## normal movement is skipped; DevMode flies the body (no collision)
+var dev_speed_mult: float = 1.0  ## walk/sprint/crouch speed multiplier
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -245,6 +249,8 @@ func _physics_process(delta: float) -> void:
 	_update_stats(delta)
 	if vehicle != null and not is_dead:
 		return
+	if dev_noclip and not is_dead:
+		return   # dev mode noclip: scripts/dev/dev_mode.gd moves the body
 	if is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
@@ -265,6 +271,7 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.65
 	if hunger <= 0.0 or thirst <= 0.0:
 		speed *= 0.8
+	speed *= dev_speed_mult
 	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	var accel := 45.0 if on_floor else 6.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
@@ -438,7 +445,7 @@ func _rpc_hurt(amount: float) -> void:
 
 
 func _hurt(amount: float, flash: bool = true) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead or amount <= 0.0 or dev_god:
 		return
 	health -= amount
 	if flash:
