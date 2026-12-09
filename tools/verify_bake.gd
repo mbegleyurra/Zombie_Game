@@ -52,16 +52,18 @@ func _run() -> void:
 	for n in ForestData.nodes(forest):
 		if absf((n as Node3D).transform.basis.determinant()) < 1e-6:
 			veg_degenerate += 1
+	# counts the post-bake edit scripts (tools/edits/) intentionally change
+	var pe: Dictionary = man.get("post_bake_edits", {})
 	var checks := [
 		["loot_nodes", int(b["loot_nodes"]), totals["loot_containers"] + totals["ground_loot"]],
-		["vehicles", int(b["vehicles"]), totals["vehicles"]],
+		["vehicles", int(pe.get("vehicles", b["vehicles"])), totals["vehicles"]],
 		["locations", int(b["locations"]), mk.get_node("Locations").get_child_count()],
 		["forest nodes", int(b["forest"]["instances"]), totals["veg_nodes"]],
 		["forest sites", int(b["forest"]["instances"]), ForestData.sites(forest).size()],
 		["forest degenerate", 0, veg_degenerate],
 		["multimeshes", 0, totals["multimeshes"]],
-		["dressing models", int(b["dressing"]["models"]), w.get_node("Props/KenneyDressing").get_child_count()],
-		["dressing shapes", int(b["dressing"]["shapes"]), w.get_node("Props/KenneyDressing").find_children("*", "CollisionShape3D", true, false).size()],
+		["dressing models", int(pe.get("dressing_models", b["dressing"]["models"])), w.get_node("Props/KenneyDressing").get_child_count()],
+		["dressing shapes", int(pe.get("dressing_shapes", b["dressing"]["shapes"])), w.get_node("Props/KenneyDressing").find_children("*", "CollisionShape3D", true, false).size()],
 		["forest shapes", int(b["forest"]["shapes"]), veg_shapes],
 		["player spawns", 8, mk.get_node("PlayerSpawns").get_child_count()],
 	]

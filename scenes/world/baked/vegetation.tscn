@@ -2352,7 +2352,7 @@ transform = Transform3D(0.974445, 0, 0.69861144, 0, 1.199, 0, -0.69861144, 0, 0.
 metadata/kind = "bush"
 
 [node name="Bush_3_B_0007" type="Node3D" parent="KayKitForest/Bushes" unique_id=1854964047 instance=ExtResource("12_q4x4b")]
-transform = Transform3D(0.14834231, 0, -1.266341, 0, 1.275, 0, 1.266341, 0, 0.14834231, 73.046, 3.150454, 83.711)
+transform = Transform3D(0.148342, 0, -1.266341, 0, 1.275, 0, 1.266341, 0, 0.148342, 75.05, 3.039, 83.71)
 metadata/kind = "bush"
 
 [node name="Bush_3_A_0014" type="Node3D" parent="KayKitForest/Bushes" unique_id=2096731791 instance=ExtResource("9_dq3mq")]
@@ -3366,7 +3366,7 @@ transform = Transform3D(-1.6962504, 0, -0.16232757, 0, 1.704, 0, 0.16232757, 0, 
 metadata/kind = "rock"
 
 [node name="Rock_3_E_0007" type="Node3D" parent="KayKitForest/Rocks" unique_id=268580081 instance=ExtResource("18_fcsbe")]
-transform = Transform3D(-0.18941222, 0, 0.19100788, 0, 0.269, 0, -0.19100788, 0, -0.18941222, 27.473, 0.63220453, 97.493)
+transform = Transform3D(-0.189412, 0, 0.191008, 0, 0.269, 0, -0.191008, 0, -0.189412, 29.47, 0.7, 97.49)
 metadata/kind = "rock"
 
 [node name="Rock_3_E_0008" type="Node3D" parent="KayKitForest/Rocks" unique_id=1498993963 instance=ExtResource("18_fcsbe")]
@@ -5260,7 +5260,7 @@ transform = Transform3D(0.6633645, 0, 0.5441612, 0, 0.858, 0, -0.5441612, 0, 0.6
 metadata/kind = "grass"
 
 [node name="Grass_1_A_0093" type="Node3D" parent="KayKitForest/Grass" unique_id=465296126 instance=ExtResource("33_vaqqa")]
-transform = Transform3D(-0.024502425, 0, 1.2757648, 0, 1.276, 0, -1.2757648, 0, -0.024502425, 157.078, -1.1085405, 71.443)
+transform = Transform3D(-0.024502, 0, 1.275765, 0, 1.276, 0, -1.275765, 0, -0.024502, 155.23, -1.162, 72.21)
 metadata/kind = "grass"
 
 [node name="Grass_1_B_0082" type="Node3D" parent="KayKitForest/Grass" unique_id=1261471537 instance=ExtResource("31_xs4g4")]
@@ -6984,7 +6984,7 @@ transform = Transform3D(-0.39905193, 0, 0.95931154, 0, 1.039, 0, -0.95931154, 0,
 metadata/kind = "grass"
 
 [node name="Grass_2_B_0185" type="Node3D" parent="KayKitForest/Grass" unique_id=1497597639 instance=ExtResource("34_we05x")]
-transform = Transform3D(0.576896, 0, 0.4223931, 0, 0.715, 0, -0.4223931, 0, 0.576896, 21.196, -1.0762523, 173.16)
+transform = Transform3D(0.576896, 0, 0.422393, 0, 0.715, 0, -0.422393, 0, 0.576896, 19.35, -1.063, 173.93)
 metadata/kind = "grass"
 
 [node name="Grass_2_B_0186" type="Node3D" parent="KayKitForest/Grass" unique_id=540829003 instance=ExtResource("34_we05x")]

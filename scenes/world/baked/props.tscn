@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/rock-c.glb" id="25_u505x"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/rock-b.glb" id="26_bwyfc"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/rock-a.glb" id="27_asksh"]
+[ext_resource type="PackedScene" path="res://assets/kenney/survival/chest.glb" id="map_chest"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_m36h5"]
 height = 6.0
@@ -1095,19 +1096,19 @@ transform = Transform3D(2.616279, 0, 0, 0, 2.616279, 0, 0, 0, 2.616279, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_e8tjw")
 
-[node name="box-large2_3" type="Node3D" parent="KenneyDressing" unique_id=1252299400]
+[node name="chest2_3" type="Node3D" parent="KenneyDressing" unique_id=1252299400]
 transform = Transform3D(-0.8029354, 0, 0.596066, 0, 1, 0, -0.596066, 0, -0.8029354, -151.092, 6.5170474, -162.975)
 metadata/size = Vector3(0.7, 0.7, 1.4)
 metadata/_edit_group_ = true
 
-[node name="box-large2" type="Node3D" parent="KenneyDressing/box-large2_3" unique_id=982359802 instance=ExtResource("7_fjcra")]
-transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="KenneyDressing/chest2_3" unique_id=1877228605]
 
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/box-large2_3" unique_id=1877228605]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/box-large2_3/Body" unique_id=756012324]
+[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/chest2_3/Body" unique_id=756012324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_ao7ko")
+
+[node name="chest2" type="Node3D" parent="KenneyDressing/chest2_3" unique_id=167966005 instance=ExtResource("map_chest")]
+transform = Transform3D(2.830622, 0, 0, 0, 2.830622, 0, 0, 0, 2.830622, 0, 0, 0.016453)
 
 [node name="bucket2_0" type="Node3D" parent="KenneyDressing" unique_id=1539327235]
 transform = Transform3D(-0.49445155, 0, 0.8692052, 0, 1, 0, -0.8692052, 0, -0.49445155, -148.294, 6.553671, -168.801)
@@ -1189,19 +1190,19 @@ transform = Transform3D(2.616279, 0, 0, 0, 2.616279, 0, 0, 0, 2.616279, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_ptjxl")
 
-[node name="box-large2_4" type="Node3D" parent="KenneyDressing" unique_id=650986435]
+[node name="chest2_4" type="Node3D" parent="KenneyDressing" unique_id=650986435]
 transform = Transform3D(0.9951837, 0, -0.098027684, 0, 1, 0, 0.098027684, 0, 0.9951837, -19.947, -0.30000982, 86.032)
 metadata/size = Vector3(0.7, 0.7, 1.4)
 metadata/_edit_group_ = true
 
-[node name="box-large2" type="Node3D" parent="KenneyDressing/box-large2_4" unique_id=2021987320 instance=ExtResource("7_fjcra")]
-transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="KenneyDressing/chest2_4" unique_id=1083933566]
 
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/box-large2_4" unique_id=1083933566]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/box-large2_4/Body" unique_id=1073144601]
+[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/chest2_4/Body" unique_id=1073144601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_bt6eb")
+
+[node name="chest2" type="Node3D" parent="KenneyDressing/chest2_4" unique_id=772747661 instance=ExtResource("map_chest")]
+transform = Transform3D(2.830622, 0, 0, 0, 2.830622, 0, 0, 0, 2.830622, 0, 0, 0.016453)
 
 [node name="bucket2_1" type="Node3D" parent="KenneyDressing" unique_id=880784186]
 transform = Transform3D(0.8160889, 0, -0.5779264, 0, 1, 0, 0.5779264, 0, 0.8160889, -19.414, -1.1163361, 92.473)
@@ -1283,19 +1284,19 @@ transform = Transform3D(2.616279, 0, 0, 0, 2.616279, 0, 0, 0, 2.616279, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_re6ku")
 
-[node name="box-large2_5" type="Node3D" parent="KenneyDressing" unique_id=108263318]
+[node name="chest2_5" type="Node3D" parent="KenneyDressing" unique_id=108263318]
 transform = Transform3D(0.04078504, 0, 0.9991679, 0, 1, 0, -0.9991679, 0, 0.04078504, -182.754, 0.77304035, -75.095)
 metadata/size = Vector3(0.7, 0.7, 1.4)
 metadata/_edit_group_ = true
 
-[node name="box-large2" type="Node3D" parent="KenneyDressing/box-large2_5" unique_id=997217934 instance=ExtResource("7_fjcra")]
-transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="KenneyDressing/chest2_5" unique_id=1316966899]
 
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/box-large2_5" unique_id=1316966899]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/box-large2_5/Body" unique_id=1992901216]
+[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/chest2_5/Body" unique_id=1992901216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_a2lyk")
+
+[node name="chest2" type="Node3D" parent="KenneyDressing/chest2_5" unique_id=1371974174 instance=ExtResource("map_chest")]
+transform = Transform3D(2.830622, 0, 0, 0, 2.830622, 0, 0, 0, 2.830622, 0, 0, 0.016453)
 
 [node name="bucket2_2" type="Node3D" parent="KenneyDressing" unique_id=810869465]
 transform = Transform3D(0.53016603, 0, 0.84789383, 0, 1, 0, -0.84789383, 0, 0.53016603, -176.358, 1.0074204, -76.026)
@@ -1377,19 +1378,19 @@ transform = Transform3D(2.616279, 0, 0, 0, 2.616279, 0, 0, 0, 2.616279, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_desal")
 
-[node name="box-large2_6" type="Node3D" parent="KenneyDressing" unique_id=1701742527]
+[node name="chest2_6" type="Node3D" parent="KenneyDressing" unique_id=1701742527]
 transform = Transform3D(-0.07214096, 0, 0.99739444, 0, 1, 0, -0.99739444, 0, -0.07214096, -128.458, 0.48940682, -79.271)
 metadata/size = Vector3(0.7, 0.7, 1.4)
 metadata/_edit_group_ = true
 
-[node name="box-large2" type="Node3D" parent="KenneyDressing/box-large2_6" unique_id=1622957687 instance=ExtResource("7_fjcra")]
-transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="KenneyDressing/chest2_6" unique_id=1206660206]
 
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/box-large2_6" unique_id=1206660206]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/box-large2_6/Body" unique_id=1654472398]
+[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/chest2_6/Body" unique_id=1654472398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_s4khn")
+
+[node name="chest2" type="Node3D" parent="KenneyDressing/chest2_6" unique_id=1369179819 instance=ExtResource("map_chest")]
+transform = Transform3D(2.830622, 0, 0, 0, 2.830622, 0, 0, 0, 2.830622, 0, 0, 0.016453)
 
 [node name="bucket2_3" type="Node3D" parent="KenneyDressing" unique_id=1480495213]
 transform = Transform3D(0.48887214, 0, 0.87235546, 0, 1, 0, -0.87235546, 0, 0.48887214, -122.104, -0.050035477, -80.454)
@@ -1471,19 +1472,19 @@ transform = Transform3D(2.616279, 0, 0, 0, 2.616279, 0, 0, 0, 2.616279, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("BoxShape3D_oud7e")
 
-[node name="box-large2_7" type="Node3D" parent="KenneyDressing" unique_id=144919403]
+[node name="chest2_7" type="Node3D" parent="KenneyDressing" unique_id=144919403]
 transform = Transform3D(-0.8922048, 0, 0.451631, 0, 1, 0, -0.451631, 0, -0.8922048, -182.996, -0.67891216, 146.865)
 metadata/size = Vector3(0.7, 0.7, 1.4)
 metadata/_edit_group_ = true
 
-[node name="box-large2" type="Node3D" parent="KenneyDressing/box-large2_7" unique_id=1856510646 instance=ExtResource("7_fjcra")]
-transform = Transform3D(2.8, 0, 0, 0, 2.8, 0, 0, 0, 2.8, 0, 0, 0)
+[node name="Body" type="StaticBody3D" parent="KenneyDressing/chest2_7" unique_id=406499803]
 
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/box-large2_7" unique_id=406499803]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/box-large2_7/Body" unique_id=668602631]
+[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/chest2_7/Body" unique_id=668602631]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("BoxShape3D_6cai4")
+
+[node name="chest2" type="Node3D" parent="KenneyDressing/chest2_7" unique_id=777362744 instance=ExtResource("map_chest")]
+transform = Transform3D(2.830622, 0, 0, 0, 2.830622, 0, 0, 0, 2.830622, 0, 0, 0.016453)
 
 [node name="bucket2_4" type="Node3D" parent="KenneyDressing" unique_id=1365131122]
 transform = Transform3D(-0.7734104, 0, 0.63390565, 0, 1, 0, -0.63390565, 0, -0.7734104, -181.95, -1.171602, 140.486)
