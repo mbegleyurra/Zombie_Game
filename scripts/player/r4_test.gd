@@ -116,7 +116,11 @@ func _run() -> void:
 	await _frames(5)
 	w._cooldown = 0.0
 	w._try_fire(ak)
-	await _frames(2)
+	# bullets travel (715 m/s): 100 m takes about 9 physics steps, so give the round time to arrive
+	for _i in range(60):
+		await _frames(1)
+		if zt.health < 100.0:
+			break
 	check(zt.health < 100.0, "zeroed AK hits a zombie at 100 m (hp %.1f)" % zt.health)
 	zt.queue_free()
 

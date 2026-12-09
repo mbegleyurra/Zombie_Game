@@ -734,9 +734,42 @@ func broadcast_shot(origin: Vector3, velocities: PackedVector3Array, gravity: fl
 ## Remote side of broadcast_shot: spawns the harmless visual copies of the shooter's bullets.
 @rpc("authority", "call_remote", "unreliable")
 func _rpc_shot_fx(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float) -> void:
+	var vis := shot_visual_origin()
 	for v in velocities:
 		var b := Bullet.launch(self, origin, v, gravity, max_range)
 		b.exclude = [get_rid()]
+		if vis != Vector3.INF:
+			b.set_visual_start(vis)
+	# flash, smoke and brass at the gun this peer actually sees in the shooter's hands
+	var gun := shot_visual_gun()
+	if gun != null and velocities.size() > 0:
+		var dir := velocities[0].normalized()
+		var fx := preload("res://scripts/weapons/shot_fx.gd")
+		fx.world_flash(self, vis, dir, 1.5)
+		fx.muzzle_smoke(self, vis, dir, 2)
+		var wd := WeaponDB.get_weapon(equipped_id) if WeaponDB.has_weapon(equipped_id) else null
+		if wd != null and not bool((gun.get_meta("vm_profile", {}) as Dictionary).get("revolver", false)):
+			fx.eject_casing(self, gun, wd.caliber, velocity)
+
+
+## The body-held gun other players see (and the local player in third person); null when it is not shown.
+func shot_visual_gun() -> Node3D:
+	if _avatar_gun == null or not is_instance_valid(_avatar_gun) or not _avatar_gun.is_inside_tree():
+		return null
+	if is_multiplayer_authority() and not third_person:
+		return null   # first person: the viewmodel is the visible gun
+	if not _avatar_gun.is_visible_in_tree():
+		return null
+	return _avatar_gun
+
+
+## World muzzle of shot_visual_gun() (where a tracer should visibly start), or Vector3.INF.
+func shot_visual_origin() -> Vector3:
+	var g := shot_visual_gun()
+	if g == null:
+		return Vector3.INF
+	var m := GunMesh.muzzle_of(g)
+	return m.global_position if m != null else Vector3.INF
 
 
 func apply_look_delta(yaw_deg: float, pitch_deg: float) -> void:

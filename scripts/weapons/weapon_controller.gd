@@ -24,6 +24,8 @@ const ZOMBIE_MASK := 4
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
 const PERMANENT_RECOIL := 0.4   ## share of each kick that does not recover
+const FLASH_TIME := 0.05         ## seconds the muzzle flash shows
+const ShotFx := preload("res://scripts/weapons/shot_fx.gd")
 
 var player: Player
 var camera: Camera3D
@@ -53,8 +55,7 @@ var _vm: Node3D
 var _gun: Node3D
 var _hands: Node3D   ## first-person hands + reload animation (scripts/weapons/viewmodel.gd); null on remote peers
 var _muzzle: Node3D
-var _flash_light: OmniLight3D
-var _flash_mesh: MeshInstance3D
+var _flash_rig: Node3D   ## muzzle flash (star + side flames + light), see ShotFx.build_flash_rig
 var _flash_time: float = 0.0
 var _enabled: bool = false
 
@@ -263,10 +264,7 @@ func _update_timers(delta: float, wd: WeaponData) -> void:
 	if _flash_time > 0.0:
 		_flash_time -= delta
 		if _flash_time <= 0.0:
-			if _flash_light:
-				_flash_light.light_energy = 0.0
-			if _flash_mesh:
-				_flash_mesh.visible = false
+			ShotFx.show_flash(_flash_rig, false)
 
 
 ## True while the Building autoload is in build mode (left/right click build or remove).
@@ -347,10 +345,17 @@ func _fire_shot(wd: WeaponData) -> void:
 	var g := GRAVITY * wd.gravity_scale
 	var shot: Dictionary = {}
 	var velocities := PackedVector3Array()
+	# in third person the viewmodel is hidden: the tracer starts at the body's gun instead
+	var vis_start: Vector3 = player.shot_visual_origin() if player.has_method("shot_visual_origin") else Vector3.INF
 	for i in range(wd.pellets):
 		var v := _zeroed(_spread_dir(aim_basis, spread), wd) * wd.muzzle_velocity
 		velocities.append(v)
-		Bullet.launch(self, origin, v, g, wd.max_range).arm(wd, self, shot, exclude, pvp_enabled)
+		var b := Bullet.launch(self, origin, v, g, wd.max_range)
+		b.arm(wd, self, shot, exclude, pvp_enabled)
+		if vis_start != Vector3.INF:
+			b.set_visual_start(vis_start)
+		elif _muzzle != null and origin.is_equal_approx(_muzzle.global_position):
+			b.follow_muzzle(_muzzle)
 	# recoil: part is permanent for this burst, part is recoverable kick
 	var kick := wd.kick_for_shot(_shot_index)
 	if aiming:
@@ -364,9 +369,46 @@ func _fire_shot(wd: WeaponData) -> void:
 	# viewmodel slams back and pitches up with every shot (scaled by the weapon's recoil_scale)
 	_kickback = minf(_kickback + (0.045 + wd.recoil_pitch * 0.006) * wd.recoil_scale, 0.2)
 	_flash()
+	_shot_effects(wd, aim_dir)
 	player.emit_noise(player.global_position, wd.noise_radius)
 	player.broadcast_shot(origin, velocities, g, wd.max_range)
 	shot_fired.emit(wd.id)
+
+
+## Smoke at the muzzle and brass out of the ejection port (cosmetic, local view). Revolvers keep their
+## empties in the cylinder; pump and bolt guns throw the case when the action is worked, a beat later.
+func _shot_effects(wd: WeaponData, aim_dir: Vector3) -> void:
+	var gun := _gun
+	if player.has_method("shot_visual_gun") and player.shot_visual_gun() != null:
+		gun = player.shot_visual_gun()
+		var gm := GunMesh.muzzle_of(gun)
+		if gm != null:
+			ShotFx.world_flash(self, gm.global_position, aim_dir, 1.5)
+	var muzzle := GunMesh.muzzle_of(gun) if gun != null else null
+	if muzzle != null:
+		ShotFx.muzzle_smoke(self, muzzle.global_position, aim_dir, 3 if wd.pellets > 1 else 2)
+	if gun == null:
+		return
+	var prof: Dictionary = gun.get_meta("vm_profile", {})
+	if bool(prof.get("revolver", false)):
+		return
+	var delay := 0.0
+	if wd.per_round_reload or wd.fire_rate_rpm < 100.0:
+		delay = clampf(wd.seconds_between_shots() * 0.45, 0.2, 0.6)   # pump / bolt cycle
+	var vel: Vector3 = player.velocity if player is CharacterBody3D else Vector3.ZERO
+	if delay <= 0.0:
+		ShotFx.eject_casing(self, gun, wd.caliber, vel)
+	else:
+		# ids, not references: the gun (or this player) may be freed before the action is worked
+		get_tree().create_timer(delay).timeout.connect(
+			_eject_later.bind(gun.get_instance_id(), player.get_instance_id(), wd.caliber))
+
+
+static func _eject_later(gun_id: int, player_id: int, caliber: String) -> void:
+	var gun := instance_from_id(gun_id) as Node3D
+	var p := instance_from_id(player_id) as CharacterBody3D
+	if gun != null and p != null and gun.is_inside_tree():
+		ShotFx.eject_casing(gun, gun, caliber, p.velocity)
 
 
 ## Where bullets start: the muzzle, unless the muzzle pokes through a wall (then the eye, so shots
@@ -569,28 +611,10 @@ func _build_viewmodel() -> void:
 	if _enabled:
 		_hands = load("res://scripts/weapons/viewmodel.gd").attach(_gun, wd)
 	if _muzzle != null:
-		_flash_light = OmniLight3D.new()
-		_flash_light.light_color = Color(1.0, 0.75, 0.4)
-		_flash_light.omni_range = 6.0
-		_flash_light.light_energy = 0.0
-		_muzzle.add_child(_flash_light)
-		_flash_mesh = MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.035
-		sm.height = 0.07
-		sm.radial_segments = 8
-		sm.rings = 4
-		_flash_mesh.mesh = sm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.85, 0.4)
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.7, 0.25)
-		mat.emission_energy_multiplier = 4.0
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_mesh.material_override = mat
-		_flash_mesh.visible = false
-		_flash_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_muzzle.add_child(_flash_mesh)
+		var big := 2.0 if wd.model != "pistol" else 1.2
+		if wd.pellets > 1:
+			big = 2.4
+		_flash_rig = ShotFx.build_flash_rig(_muzzle, big)
 
 
 func _clear_viewmodel() -> void:
@@ -599,17 +623,12 @@ func _clear_viewmodel() -> void:
 	_gun = null
 	_hands = null
 	_muzzle = null
-	_flash_light = null
-	_flash_mesh = null
+	_flash_rig = null
 
 
 func _flash() -> void:
-	_flash_time = 0.045
-	if _flash_light:
-		_flash_light.light_energy = 3.0
-	if _flash_mesh:
-		_flash_mesh.visible = true
-		_flash_mesh.rotation = Vector3(0.0, 0.0, randf() * TAU)
+	_flash_time = FLASH_TIME
+	ShotFx.show_flash(_flash_rig, true)
 
 
 func _find_slot(id: String) -> int:
