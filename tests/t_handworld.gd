@@ -226,10 +226,11 @@ func _run() -> void:
 		for c in veh.get_children():
 			cars += 1
 			var p3: Vector3 = (c as Node3D).position
-			if terrain.road_distance(p3.x, p3.z) > 4.5:
+			# Car_0..9 are the authored roadside spawns; the others are parked at locations (lots, farms, depots)
+			if str(c.name).trim_prefix("Car_").to_int() < 10 and terrain.road_distance(p3.x, p3.z) > 4.5:
 				off_road += 1
-	check(cars >= 4 and cars <= 10, "drivable cars placed (%d)" % cars)
-	check(off_road == 0, "every drivable car is within 4.5 m of a road (%d off)" % off_road)
+	check(cars >= 4 and cars <= 80, "drivable cars placed (%d)" % cars)
+	check(off_road == 0, "every roadside car (Car_0..9) is within 4.5 m of a road (%d off)" % off_road)
 
 	# ---- map texture
 	var MapUI = load("res://scripts/ui/map_ui.gd")

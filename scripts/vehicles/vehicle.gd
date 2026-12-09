@@ -15,7 +15,34 @@ const CARS := "res://assets/kenney/cars/"
 const CAR_H := {
 	"sedan": 1.45, "sedan-sports": 1.35, "hatchback-sports": 1.35, "suv": 1.75, "suv-luxury": 1.75,
 	"van": 2.1, "truck": 2.6, "taxi": 1.45, "police": 1.5, "ambulance": 2.3, "delivery": 2.5,
-	"garbage-truck": 3.0, "firetruck": 3.1,
+	"garbage-truck": 3.0, "firetruck": 3.1, "tractor": 2.0, "tractor-police": 2.0, "tractor-shovel": 2.4,
+	"truck-flat": 2.6, "delivery-flat": 2.5, "race": 1.2, "race-future": 1.2,
+}
+## Per-kind handling: mass (kg), top speed (m/s), accel (engine force per traction wheel per kg), steer (rad),
+## brake (multiplier on the brake forces, heavier = needs more). Unknown kinds fall back to DEFAULT_SPEC with the
+## old height-based mass.
+const DEFAULT_SPEC := {"speed": 30.0, "accel": 1.6, "steer": 0.5, "brake": 1.0}
+const SPECS := {
+	"sedan": {"mass": 1250.0, "speed": 30.0, "accel": 1.6, "steer": 0.5, "brake": 1.0},
+	"taxi": {"mass": 1250.0, "speed": 30.0, "accel": 1.6, "steer": 0.5, "brake": 1.0},
+	"sedan-sports": {"mass": 1200.0, "speed": 38.0, "accel": 2.1, "steer": 0.5, "brake": 1.1},
+	"hatchback-sports": {"mass": 1150.0, "speed": 36.0, "accel": 2.0, "steer": 0.52, "brake": 1.1},
+	"race": {"mass": 1000.0, "speed": 42.0, "accel": 2.4, "steer": 0.5, "brake": 1.2},
+	"race-future": {"mass": 1000.0, "speed": 44.0, "accel": 2.5, "steer": 0.5, "brake": 1.2},
+	"police": {"mass": 1450.0, "speed": 36.0, "accel": 2.0, "steer": 0.5, "brake": 1.2},
+	"suv": {"mass": 1800.0, "speed": 29.0, "accel": 1.6, "steer": 0.48, "brake": 1.3},
+	"suv-luxury": {"mass": 1900.0, "speed": 31.0, "accel": 1.7, "steer": 0.48, "brake": 1.4},
+	"van": {"mass": 2100.0, "speed": 25.0, "accel": 1.4, "steer": 0.45, "brake": 1.5},
+	"ambulance": {"mass": 2800.0, "speed": 28.0, "accel": 1.5, "steer": 0.45, "brake": 1.9},
+	"delivery": {"mass": 3200.0, "speed": 23.0, "accel": 1.3, "steer": 0.42, "brake": 2.1},
+	"delivery-flat": {"mass": 3000.0, "speed": 23.0, "accel": 1.3, "steer": 0.42, "brake": 2.0},
+	"truck": {"mass": 3500.0, "speed": 24.0, "accel": 1.3, "steer": 0.42, "brake": 2.3},
+	"truck-flat": {"mass": 3300.0, "speed": 24.0, "accel": 1.3, "steer": 0.42, "brake": 2.2},
+	"garbage-truck": {"mass": 6000.0, "speed": 18.0, "accel": 1.1, "steer": 0.4, "brake": 3.5},
+	"firetruck": {"mass": 6500.0, "speed": 22.0, "accel": 1.2, "steer": 0.4, "brake": 3.8},
+	"tractor": {"mass": 2600.0, "speed": 11.0, "accel": 1.5, "steer": 0.6, "brake": 1.8},
+	"tractor-police": {"mass": 2600.0, "speed": 13.0, "accel": 1.5, "steer": 0.6, "brake": 1.8},
+	"tractor-shovel": {"mass": 3000.0, "speed": 10.0, "accel": 1.5, "steer": 0.6, "brake": 2.0},
 }
 
 const FORWARD := Vector3(0.0, 0.0, -1.0)   ## local travel direction; the glb front (+Z) is turned to match
@@ -32,6 +59,8 @@ const TOGGLE_DEBOUNCE_MSEC := 400   ## E both enters (hover ray) and exits (Play
 const REST := 0.2
 
 @export var kind: String = "sedan"
+## Handling for this kind (SPECS row merged over DEFAULT_SPEC), set in _build.
+var spec: Dictionary = DEFAULT_SPEC.duplicate()
 var driver_id: int = 0
 var size := Vector3(1.8, 1.4, 4.0)
 ## Control inputs, -1..1. Read from the keyboard for the local driver unless `scripted` is set (tests).
@@ -40,13 +69,14 @@ var steer_in: float = 0.0   ## +1 = left
 var handbrake_in: float = 0.0
 var scripted: bool = false
 
-var _wheels: Array = []   # {"vw": VehicleWheel3D, "mesh": Node3D, "front": bool, "spin": float}
+var _wheels: Array = []   # {"vw": VehicleWheel3D or null while frozen, "mesh": Node3D, "front": bool, "spin": float, "pos", "radius"}
 var _sync: MultiplayerSynchronizer
 var _cam: Camera3D
 var _hud: CanvasLayer
 var _hud_label: Label
 var _last_toggle: int = -100000
 var _flip_t: float = 0.0
+var _prev_pos := Vector3.ZERO
 var _seat := Vector3(-0.35, 0.6, 0.0)
 
 
@@ -61,6 +91,7 @@ func _ready() -> void:
 	_build()
 	_build_sync()
 	_update_sim_mode()
+	_prev_pos = global_position
 	if multiplayer.has_multiplayer_peer():
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	var net := get_node_or_null("/root/Net")
@@ -80,7 +111,9 @@ func _build() -> void:
 	size = m.get_meta("size") as Vector3
 	m.rotation.y = PI   # glb front is +Z, the vehicle drives toward -Z
 	add_child(m)
-	mass = 700.0 + 350.0 * h
+	spec = DEFAULT_SPEC.duplicate()
+	spec.merge(SPECS.get(kind, {}) as Dictionary, true)
+	mass = float(spec.get("mass", 700.0 + 350.0 * h))
 	linear_damp = 0.05
 	angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -103,10 +136,36 @@ func _find_wheels(n: Node, xf: Transform3D, out: Array) -> void:
 	for c in n.get_children():
 		if c is Node3D:
 			var t: Transform3D = xf * (c as Node3D).transform
-			if str(c.name).begins_with("wheel"):
-				out.append({"node": c, "pos": t.origin})
+			var cn := str(c.name)
+			# road wheels only: e.g. the suv's rear spare tyre ("wheel-back") is not a wheel on the ground
+			if cn.begins_with("wheel") and (cn.contains("left") or cn.contains("right")):
+				# Kenney wheel nodes sit on the inner face of the tyre: the physics wheel goes to the tyre's centre
+				var pos := t.origin
+				var bb := _mesh_bounds(c, t)
+				if bb.size != Vector3.ZERO:
+					pos.x = bb.get_center().x
+				out.append({"node": c, "pos": pos})
 			else:
 				_find_wheels(c, t, out)
+
+
+## Bounds of every mesh under `n` (whose transform in model space is `xf`), in model space.
+func _mesh_bounds(n: Node, xf: Transform3D) -> AABB:
+	var bb := AABB()
+	var first := true
+	var stack: Array = [[n, xf]]
+	while not stack.is_empty():
+		var it: Array = stack.pop_back()
+		var node: Node = it[0]
+		var t: Transform3D = it[1]
+		if node is MeshInstance3D:
+			var a: AABB = t * (node as MeshInstance3D).get_aabb()
+			bb = a if first else bb.merge(a)
+			first = false
+		for c in node.get_children():
+			if c is Node3D:
+				stack.append([c, t * (c as Node3D).transform])
+	return bb
 
 
 func _build_wheels(m: Node3D) -> void:
@@ -124,23 +183,40 @@ func _build_wheels(m: Node3D) -> void:
 				spots.append({"pos": Vector3(float(sx) * size.x * 0.42, 0.33, float(sz) * size.z * 0.3), "radius": 0.33, "mesh": null})
 	for s in spots:
 		var p: Vector3 = s["pos"]
-		var r: float = float(s["radius"])
-		var vw := VehicleWheel3D.new()
-		vw.position = Vector3(p.x, r + REST, p.z)
-		vw.wheel_radius = r
-		vw.wheel_rest_length = REST
-		vw.suspension_travel = 0.4
-		vw.suspension_stiffness = mass * 0.09
-		vw.suspension_max_force = mass * 12.0
-		vw.damping_compression = 0.9
-		vw.damping_relaxation = 1.1
-		vw.wheel_friction_slip = 2.0
-		vw.wheel_roll_influence = 0.02
-		var front: bool = p.dot(FORWARD) > 0.0
-		vw.use_as_steering = front
-		vw.use_as_traction = true
-		add_child(vw)
-		_wheels.append({"vw": vw, "mesh": s["mesh"], "front": front, "spin": 0.0})
+		_wheels.append({"vw": null, "mesh": s["mesh"], "front": p.dot(FORWARD) > 0.0, "spin": 0.0,
+			"pos": p, "radius": float(s["radius"])})
+
+
+## Physics wheels exist only while this peer simulates the car. A frozen (kinematic) VehicleBody3D still runs the
+## wheel raycasts with an infinite chassis mass, which fills the wheels with NaN (spinning NaN wheel meshes, and a car
+## that will not move or turns NaN once the client that takes it over unfreezes it). Fresh wheels on every unfreeze.
+func _set_physics_wheels(on: bool) -> void:
+	for w in _wheels:
+		var vw: VehicleWheel3D = w["vw"]
+		if on and vw == null:
+			var p: Vector3 = w["pos"]
+			var r: float = float(w["radius"])
+			vw = VehicleWheel3D.new()
+			vw.position = Vector3(p.x, r + REST, p.z)
+			vw.wheel_radius = r
+			vw.wheel_rest_length = REST
+			vw.suspension_travel = 0.4
+			# Godot multiplies the spring by the chassis mass already: a mass-independent stiffness gives every kind
+			# the same small sag (a mass-scaled one made the heavy trucks rattle on their springs)
+			vw.suspension_stiffness = clampf(mass * 0.09, 95.0, 130.0)
+			vw.suspension_max_force = mass * 12.0
+			vw.damping_compression = 0.9
+			vw.damping_relaxation = 1.1
+			vw.wheel_friction_slip = 2.0
+			vw.wheel_roll_influence = 0.02
+			vw.use_as_steering = bool(w["front"])
+			vw.use_as_traction = true
+			add_child(vw)
+			w["vw"] = vw
+		elif not on and vw != null:
+			remove_child(vw)
+			vw.queue_free()
+			w["vw"] = null
 
 
 func _build_sync() -> void:
@@ -148,7 +224,9 @@ func _build_sync() -> void:
 	for prop in ["position", "rotation"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
-		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+		# ON_CHANGE: ~50 cars are parked most of the time; a still car sends nothing (a late joiner still gets the
+		# current state when the car becomes visible to it)
+		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	_sync = MultiplayerSynchronizer.new()
 	_sync.name = "VehicleSync"
 	_sync.replication_config = cfg
@@ -176,6 +254,7 @@ func _refresh_visibility() -> void:
 ## Only the authority simulates; every other peer holds a kinematic copy driven by the synchronizer.
 func _update_sim_mode() -> void:
 	freeze = not is_multiplayer_authority()
+	_set_physics_wheels(not freeze)
 	if freeze:
 		engine_force = 0.0
 		steering = 0.0
@@ -395,12 +474,20 @@ func _process(delta: float) -> void:
 
 ## Cosmetic: roll the model's wheel meshes with the physics wheels and turn the front pair with the steering.
 func _spin_wheels(delta: float) -> void:
+	# a frozen copy (someone else drives) has no physics wheels: roll its wheels from the replicated motion
+	var copy_fwd := 0.0
+	if delta > 0.0:
+		copy_fwd = (global_position - _prev_pos).dot(global_transform.basis * FORWARD) / delta
+	_prev_pos = global_position
 	for w in _wheels:
 		var mesh = w["mesh"]
 		if mesh == null or not is_instance_valid(mesh):
 			continue
 		var vw: VehicleWheel3D = w["vw"]
-		var spin: float = float(w["spin"]) + vw.get_rpm() * TAU / 60.0 * delta
+		var rpm: float = vw.get_rpm() if vw != null else -copy_fwd / (TAU * maxf(float(w["radius"]), 0.1)) * 60.0
+		if not is_finite(rpm):
+			rpm = 0.0
+		var spin: float = float(w["spin"]) + rpm * TAU / 60.0 * delta
 		w["spin"] = spin
 		var steer: float = -steering if bool(w["front"]) else 0.0
 		(mesh as Node3D).basis = Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -spin)
@@ -430,7 +517,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if driver_id == 0:
 		engine_force = 0.0
-		brake = PARK_BRAKE
+		brake = PARK_BRAKE * float(spec.get("brake", 1.0))
 		steering = move_toward(steering, 0.0, delta * 2.0)
 		_check_flip(delta)
 		return
@@ -449,27 +536,29 @@ func _physics_process(delta: float) -> void:
 
 func _drive(delta: float) -> void:
 	var fwd := forward_speed()
-	var unit := ENGINE_PER_MASS * mass
+	var unit := float(spec.get("accel", ENGINE_PER_MASS)) * mass
+	var top := float(spec.get("speed", MAX_SPEED))
+	var bk := float(spec.get("brake", 1.0))
 	var eng := 0.0
 	var br := 0.0
 	if throttle_in > 0.01:
 		if fwd < -1.0:
-			br = BRAKE_FORCE * throttle_in
-		elif fwd < MAX_SPEED:
+			br = BRAKE_FORCE * bk * throttle_in
+		elif fwd < top:
 			eng = throttle_in * unit
 	elif throttle_in < -0.01:
 		if fwd > 1.0:
-			br = BRAKE_FORCE * -throttle_in
+			br = BRAKE_FORCE * bk * -throttle_in
 		elif fwd > -MAX_REVERSE:
 			eng = throttle_in * unit * 0.6
 	else:
-		br = COAST_BRAKE
+		br = COAST_BRAKE * bk
 	if handbrake_in > 0.5:
-		br = HANDBRAKE
+		br = HANDBRAKE * bk
 		eng = 0.0
 	engine_force = -eng   # VehicleBody3D pushes toward +Z for positive force; this car drives toward -Z
 	brake = br
-	var max_st := lerpf(MAX_STEER, 0.05, clampf(absf(fwd) / 18.0, 0.0, 1.0))
+	var max_st := lerpf(float(spec.get("steer", MAX_STEER)), 0.05, clampf(absf(fwd) / 18.0, 0.0, 1.0))
 	steering = move_toward(steering, steer_in * max_st, delta * 2.5)
 
 

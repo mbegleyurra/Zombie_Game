@@ -1,19 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/kenney/city-kit-roads/light-square.glb" id="1_ilxqf"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/police.glb" id="2_r24f0"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/ambulance.glb" id="3_rgp6g"]
 [ext_resource type="PackedScene" path="res://assets/kenney/cars/cone.glb" id="4_jxvvy"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/barrel-open.glb" id="5_a83u1"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/barrel.glb" id="6_wycjs"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/box-large.glb" id="7_fjcra"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/box.glb" id="8_simj8"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/delivery.glb" id="9_8ciwx"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/sedan-sports.glb" id="10_4jh6x"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/garbage-truck.glb" id="11_tms8m"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/hatchback-sports.glb" id="12_j8vqn"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/van.glb" id="13_xqn31"]
-[ext_resource type="PackedScene" path="res://assets/kenney/cars/suv.glb" id="14_x4vep"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/signpost.glb" id="15_0caix"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/tent.glb" id="16_nes8b"]
 [ext_resource type="PackedScene" path="res://assets/kenney/survival/campfire-pit.glb" id="17_3mhwv"]
@@ -100,12 +92,6 @@ radius = 0.2
 height = 6.0
 radius = 0.2
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_g2rwd"]
-size = Vector3(1.5576922, 1.35, 3.2192304)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_hq781"]
-size = Vector3(1.7249998, 2.07, 3.7374995)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_5iy6m"]
 size = Vector3(0.55687493, 0.80999994, 0.55687493)
 
@@ -130,9 +116,6 @@ size = Vector3(0.63, 0.63, 1.26)
 [sub_resource type="BoxShape3D" id="BoxShape3D_q7nkg"]
 size = Vector3(0.45, 0.45, 0.45)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_2spq0"]
-size = Vector3(2.0454547, 2.25, 4.431818)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_3ncjr"]
 size = Vector3(0.55687493, 0.80999994, 0.55687493)
 
@@ -144,39 +127,6 @@ size = Vector3(0.71999997, 0.71999997, 1.4399999)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_yraim"]
 size = Vector3(0.54, 0.54, 0.54)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_beeqs"]
-size = Vector3(1.7249998, 2.07, 3.7374995)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_ti31i"]
-size = Vector3(1.5576922, 1.35, 3.2192304)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_hotst"]
-size = Vector3(1.4359092, 1.215, 2.816591)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_lsm7w"]
-size = Vector3(2.6999998, 2.6999998, 5.8218746)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_fbty1"]
-size = Vector3(1.435909, 1.215, 3.1479545)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_v2foa"]
-size = Vector3(2.1000001, 1.8900001, 3.8500001)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_gbujs"]
-size = Vector3(1.4359092, 1.215, 2.816591)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_apcqj"]
-size = Vector3(1.435909, 1.215, 3.1479545)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_bk1nx"]
-size = Vector3(1.8173075, 1.5749999, 3.2711535)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_10h7a"]
-size = Vector3(2.1000001, 1.8900001, 3.8500001)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_86u5a"]
-size = Vector3(1.4359092, 1.215, 2.816591)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_wae25"]
 height = 2.1999998
@@ -791,34 +741,6 @@ shape = SubResource("CylinderShape3D_o8hry")
 
 [node name="KenneyDressing" type="Node3D" parent="." unique_id=1540598935]
 
-[node name="police_0" type="Node3D" parent="KenneyDressing" unique_id=1242310268]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 2.06, -79)
-metadata/size = Vector3(1.7307692, 1.5000001, 3.5769227)
-metadata/_edit_group_ = true
-
-[node name="police" type="Node3D" parent="KenneyDressing/police_0" unique_id=1722897075 instance=ExtResource("2_r24f0")]
-transform = Transform3D(1.1538461, 0, 0, 0, 1.1538461, 0, 0, 0, 1.1538461, 0, 0, 1.3754918e-07)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/police_0" unique_id=1224895557]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/police_0/Body" unique_id=36200467]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75000006, 0)
-shape = SubResource("BoxShape3D_g2rwd")
-
-[node name="ambulance_0" type="Node3D" parent="KenneyDressing" unique_id=844518630]
-transform = Transform3D(-0.00020365318, 0, 1, 0, 1, 0, -1, 0, -0.00020365318, 99, 2, -75.5)
-metadata/size = Vector3(1.9166665, 2.3, 4.152777)
-metadata/_edit_group_ = true
-
-[node name="ambulance" type="Node3D" parent="KenneyDressing/ambulance_0" unique_id=802387458 instance=ExtResource("3_rgp6g")]
-transform = Transform3D(1.2777777, 0, 0, 0, 1.2777777, 0, 0, 0, 1.2777777, 0, 0, 0.031944413)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/ambulance_0" unique_id=1304254365]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/ambulance_0/Body" unique_id=1781163461]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-shape = SubResource("BoxShape3D_hq781")
-
 [node name="cone2_0" type="Node3D" parent="KenneyDressing" unique_id=438889743]
 transform = Transform3D(0.6105828, 0, 0.7919524, 0, 1, 0, -0.7919524, 0, 0.6105828, 94.4, 2, -77.8)
 metadata/size = Vector3(0.44, 0.55, 0.44)
@@ -955,20 +877,6 @@ transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 shape = SubResource("BoxShape3D_q7nkg")
 
-[node name="delivery_0" type="Node3D" parent="KenneyDressing" unique_id=433770312]
-transform = Transform3D(0.999992, 0, -0.0039999895, 0, 1, 0, 0.0039999895, 0, 0.999992, 163, 1.9975393, -152.5)
-metadata/size = Vector3(2.2727275, 2.5, 4.9242425)
-metadata/_edit_group_ = true
-
-[node name="delivery" type="Node3D" parent="KenneyDressing/delivery_0" unique_id=396492895 instance=ExtResource("9_8ciwx")]
-transform = Transform3D(1.5151516, 0, 0, 0, 1.5151516, 0, 0, 0, 1.5151516, 0, 0, 0.037878755)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/delivery_0" unique_id=580536322]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/delivery_0/Body" unique_id=1242506635]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-shape = SubResource("BoxShape3D_2spq0")
-
 [node name="barrel2_2" type="Node3D" parent="KenneyDressing" unique_id=1975600441]
 transform = Transform3D(0.4264921, 0, -0.9044913, 0, 1, 0, 0.9044913, 0, 0.4264921, 184.8, 1.6558088, -134.7)
 metadata/size = Vector3(0.6187499, 0.9, 0.6187499)
@@ -1025,20 +933,6 @@ transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 shape = SubResource("BoxShape3D_yraim")
 
-[node name="ambulance_1" type="Node3D" parent="KenneyDressing" unique_id=533963927]
-transform = Transform3D(-0.11097466, 0, 0.99382323, 0, 1, 0, -0.99382323, 0, -0.11097466, -167.184, 1.9334042, 32.479)
-metadata/size = Vector3(1.9166665, 2.3, 4.152777)
-metadata/_edit_group_ = true
-
-[node name="ambulance" type="Node3D" parent="KenneyDressing/ambulance_1" unique_id=1643888492 instance=ExtResource("3_rgp6g")]
-transform = Transform3D(1.2777777, 0, 0, 0, 1.2777777, 0, 0, 0, 1.2777777, 0, 0, 0.031944413)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/ambulance_1" unique_id=1094070794]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/ambulance_1/Body" unique_id=1873954699]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-shape = SubResource("BoxShape3D_beeqs")
-
 [node name="cone2_3" type="Node3D" parent="KenneyDressing" unique_id=930653381]
 transform = Transform3D(-0.98226905, 0, 0.18747662, 0, 1, 0, -0.18747662, 0, -0.98226905, -162.941, 1.1908408, 32.408)
 metadata/size = Vector3(0.44, 0.55, 0.44)
@@ -1063,20 +957,6 @@ metadata/_edit_group_ = true
 [node name="cone2" type="Node3D" parent="KenneyDressing/cone2_5" unique_id=1870762119 instance=ExtResource("4_jxvvy")]
 transform = Transform3D(0.9239922, 0, 0, 0, 0.9239922, 0, 0, 0, 0.9239922, 0, 0, 0)
 
-[node name="police_1" type="Node3D" parent="KenneyDressing" unique_id=1547118858]
-transform = Transform3D(-0.013203281, 0, 0.99991286, 0, 1, 0, -0.99991286, 0, -0.013203281, -84.479, -6.3967156, 18.383)
-metadata/size = Vector3(1.7307692, 1.5000001, 3.5769227)
-metadata/_edit_group_ = true
-
-[node name="police" type="Node3D" parent="KenneyDressing/police_1" unique_id=873732381 instance=ExtResource("2_r24f0")]
-transform = Transform3D(1.1538461, 0, 0, 0, 1.1538461, 0, 0, 0, 1.1538461, 0, 0, 1.3754918e-07)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/police_1" unique_id=1366729343]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/police_1/Body" unique_id=1913842999]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75000006, 0)
-shape = SubResource("BoxShape3D_ti31i")
-
 [node name="cone2_6" type="Node3D" parent="KenneyDressing" unique_id=1995199208]
 transform = Transform3D(-0.5481943, 0, 0.836351, 0, 1, 0, -0.836351, 0, -0.5481943, -80.24, -6.6682954, 18.202)
 metadata/size = Vector3(0.44, 0.55, 0.44)
@@ -1100,132 +980,6 @@ metadata/_edit_group_ = true
 
 [node name="cone2" type="Node3D" parent="KenneyDressing/cone2_8" unique_id=861371007 instance=ExtResource("4_jxvvy")]
 transform = Transform3D(0.9239922, 0, 0, 0, 0.9239922, 0, 0, 0, 0.9239922, 0, 0, 0)
-
-[node name="sedan-sports_0" type="Node3D" parent="KenneyDressing" unique_id=1853715034]
-transform = Transform3D(-0.99344146, 0, -0.11434207, 0, 1, 0, 0.11434207, 0, -0.99344146, -3.424, -4.1507287, -59.386)
-metadata/size = Vector3(1.5954547, 1.35, 3.1295457)
-metadata/_edit_group_ = true
-
-[node name="sedan-sports" type="Node3D" parent="KenneyDressing/sedan-sports_0" unique_id=1920221322 instance=ExtResource("10_4jh6x")]
-transform = Transform3D(1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0.03068179)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/sedan-sports_0" unique_id=94156130]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/sedan-sports_0/Body" unique_id=2001030505]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
-shape = SubResource("BoxShape3D_hotst")
-
-[node name="garbage-truck_0" type="Node3D" parent="KenneyDressing" unique_id=701697050]
-transform = Transform3D(0.99480253, 0, 0.101823226, 0, 1, 0, -0.101823226, 0, 0.99480253, 27.216, 0.76039094, 85.027)
-metadata/size = Vector3(3, 3, 6.4687495)
-metadata/_edit_group_ = true
-
-[node name="garbage-truck" type="Node3D" parent="KenneyDressing/garbage-truck_0" unique_id=436003379 instance=ExtResource("11_tms8m")]
-transform = Transform3D(1.875, 0, 0, 0, 1.875, 0, 0, 0, 1.875, 0, 0, -0.046874955)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/garbage-truck_0" unique_id=265147422]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/garbage-truck_0/Body" unique_id=1796736725]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-shape = SubResource("BoxShape3D_lsm7w")
-
-[node name="hatchback-sports_0" type="Node3D" parent="KenneyDressing" unique_id=1976538053]
-transform = Transform3D(0.98722726, 0, -0.15931821, 0, 1, 0, 0.15931821, 0, 0.98722726, 26.689, 1.0299795, 70.801)
-metadata/size = Vector3(1.5954546, 1.35, 3.4977274)
-metadata/_edit_group_ = true
-
-[node name="hatchback-sports" type="Node3D" parent="KenneyDressing/hatchback-sports_0" unique_id=663824535 instance=ExtResource("12_j8vqn")]
-transform = Transform3D(1.2272727, 0, 0, 0, 1.2272727, 0, 0, 0, 1.2272727, 0, 0, 0.030681789)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/hatchback-sports_0" unique_id=56071874]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/hatchback-sports_0/Body" unique_id=1091924960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
-shape = SubResource("BoxShape3D_fbty1")
-
-[node name="van_0" type="Node3D" parent="KenneyDressing" unique_id=238857945]
-transform = Transform3D(0.18178001, 0, 0.98333925, 0, 1, 0, -0.98333925, 0, 0.18178001, 119.033, 2.938841, 52.151)
-metadata/size = Vector3(2.3333335, 2.1000001, 4.277778)
-metadata/_edit_group_ = true
-
-[node name="van" type="Node3D" parent="KenneyDressing/van_0" unique_id=28368524 instance=ExtResource("13_xqn31")]
-transform = Transform3D(1.5555556, 0, 0, 0, 1.5555556, 0, 0, 0, 1.5555556, 0, 0, 0.03888885)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/van_0" unique_id=986562456]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/van_0/Body" unique_id=1574045945]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0500001, 0)
-shape = SubResource("BoxShape3D_v2foa")
-
-[node name="sedan-sports_1" type="Node3D" parent="KenneyDressing" unique_id=775224309]
-transform = Transform3D(0.9855848, 0, 0.16918235, 0, 1, 0, -0.16918235, 0, 0.9855848, 162.633, -1.4335561, 74.205)
-metadata/size = Vector3(1.5954547, 1.35, 3.1295457)
-metadata/_edit_group_ = true
-
-[node name="sedan-sports" type="Node3D" parent="KenneyDressing/sedan-sports_1" unique_id=417766973 instance=ExtResource("10_4jh6x")]
-transform = Transform3D(1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0.03068179)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/sedan-sports_1" unique_id=337883689]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/sedan-sports_1/Body" unique_id=1025164967]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
-shape = SubResource("BoxShape3D_gbujs")
-
-[node name="hatchback-sports_1" type="Node3D" parent="KenneyDressing" unique_id=52483885]
-transform = Transform3D(-0.11792862, 0, -0.9930221, 0, 1, 0, 0.9930221, 0, -0.11792862, 98.207, -1.5184889, 128.138)
-metadata/size = Vector3(1.5954546, 1.35, 3.4977274)
-metadata/_edit_group_ = true
-
-[node name="hatchback-sports" type="Node3D" parent="KenneyDressing/hatchback-sports_1" unique_id=1121169154 instance=ExtResource("12_j8vqn")]
-transform = Transform3D(1.2272727, 0, 0, 0, 1.2272727, 0, 0, 0, 1.2272727, 0, 0, 0.030681789)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/hatchback-sports_1" unique_id=267441697]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/hatchback-sports_1/Body" unique_id=1492327310]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
-shape = SubResource("BoxShape3D_apcqj")
-
-[node name="suv_0" type="Node3D" parent="KenneyDressing" unique_id=11418750]
-transform = Transform3D(-0.9993306, 0, -0.03658447, 0, 1, 0, 0.03658447, 0, -0.9993306, 67.494, 3.8296406, 79.617)
-metadata/size = Vector3(2.0192306, 1.75, 3.634615)
-metadata/_edit_group_ = true
-
-[node name="suv" type="Node3D" parent="KenneyDressing/suv_0" unique_id=2043222072 instance=ExtResource("14_x4vep")]
-transform = Transform3D(1.3461537, 0, 0, 0, 1.3461537, 0, 0, 0, 1.3461537, 0, 0, 0)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/suv_0" unique_id=1355434146]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/suv_0/Body" unique_id=2035978827]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
-shape = SubResource("BoxShape3D_bk1nx")
-
-[node name="van_1" type="Node3D" parent="KenneyDressing" unique_id=519541472]
-transform = Transform3D(-0.07812403, 0, -0.99694365, 0, 1, 0, 0.99694365, 0, -0.07812403, -11.59, 1.0521009, 132.108)
-metadata/size = Vector3(2.3333335, 2.1000001, 4.277778)
-metadata/_edit_group_ = true
-
-[node name="van" type="Node3D" parent="KenneyDressing/van_1" unique_id=1899546390 instance=ExtResource("13_xqn31")]
-transform = Transform3D(1.5555556, 0, 0, 0, 1.5555556, 0, 0, 0, 1.5555556, 0, 0, 0.03888885)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/van_1" unique_id=552903471]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/van_1/Body" unique_id=1388005021]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0500001, 0)
-shape = SubResource("BoxShape3D_10h7a")
-
-[node name="sedan-sports_2" type="Node3D" parent="KenneyDressing" unique_id=1665891763]
-transform = Transform3D(-0.99187106, 0, 0.1272468, 0, 1, 0, -0.1272468, 0, -0.99187106, -93.231, -4.652592, -26.591)
-metadata/size = Vector3(1.5954547, 1.35, 3.1295457)
-metadata/_edit_group_ = true
-
-[node name="sedan-sports" type="Node3D" parent="KenneyDressing/sedan-sports_2" unique_id=995392693 instance=ExtResource("10_4jh6x")]
-transform = Transform3D(1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0, 1.2272729, 0, 0, 0.03068179)
-
-[node name="Body" type="StaticBody3D" parent="KenneyDressing/sedan-sports_2" unique_id=1713303937]
-
-[node name="Shape" type="CollisionShape3D" parent="KenneyDressing/sedan-sports_2/Body" unique_id=898768293]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
-shape = SubResource("BoxShape3D_86u5a")
 
 [node name="signpost2_0" type="Node3D" parent="KenneyDressing" unique_id=2065682104]
 transform = Transform3D(0.8906607, 0, -0.45466852, 0, 1, 0, 0.45466852, 0, 0.8906607, 36.364, 2, -62.357)

@@ -263,7 +263,9 @@ func _run() -> void:
 		for f in fps:
 			if _in_rect(p2, f, 1.0):
 				inb = true
-		check(onreach and not inb, "vehicle %s at %s: road dist %.1f m, connected to spawn, not inside a building" % [c.name, str(p2), rd])
+		# Car_0..9 are the authored roadside spawns; the others are parked at locations (lots, farms, depots)
+		var roadside: bool = str(c.name).trim_prefix("Car_").to_int() < 10
+		check((onreach or not roadside) and not inb, "vehicle %s at %s: road dist %.1f m, connected to spawn, not inside a building" % [c.name, str(p2), rd])
 		check(absf(p.y - world.get_height(p.x, p.z)) < 2.5, "vehicle %s rests near the terrain (%.2f vs %.2f)" % [c.name, p.y, world.get_height(p.x, p.z)])
 	# static city wrecks are on streets too
 	var wreck_bad := 0

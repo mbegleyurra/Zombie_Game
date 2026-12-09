@@ -65,16 +65,17 @@ func _run() -> void:
 			continue
 		var cars := vn.get_children()
 		print("INFO  seed %d: %d cars" % [seed_value, cars.size()])
-		check(cars.size() >= 4 and cars.size() <= 10, "seed %d: car count sane (%d)" % [seed_value, cars.size()])
+		check(cars.size() >= 4 and cars.size() <= 80, "seed %d: car count sane (%d)" % [seed_value, cars.size()])
 		var off_road := 0
 		var out := 0
 		for c in cars:
 			var p := Vector2((c as Node3D).position.x, (c as Node3D).position.z)
-			if _road_dist(w, p) > 4.5:
+			# Car_0..9 are the authored roadside spawns; the others are parked at locations (lots, farms, depots)
+			if str(c.name).trim_prefix("Car_").to_int() < 10 and _road_dist(w, p) > 4.5:
 				off_road += 1
 			if absf(p.x) > 256.0 - 30.0 or absf(p.y) > 256.0 - 30.0:
 				out += 1
-		check(off_road == 0, "seed %d: every car within 4.5 m of a road (%d off)" % [seed_value, off_road])
+		check(off_road == 0, "seed %d: every roadside car (Car_0..9) within 4.5 m of a road (%d off)" % [seed_value, off_road])
 		check(out == 0, "seed %d: every car inside the map edge margin" % seed_value)
 		var sig1 := _sig(w)
 		w.queue_free()

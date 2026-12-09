@@ -108,7 +108,10 @@ func _run() -> void:
 					cars += 1
 					if cars <= 3 and seed_value == 7:
 						info("sample car size %.2f x %.2f x %.2f" % [sz.x, sz.y, sz.z])
-		check(cars >= 5, "seed %d: %d car-sized models (>3 m long)" % [seed_value, cars])
+		# the dressing's cars are drivable vehicles now (tools/edits/vehicles_edit.py): count those too
+		var vn: Node = w.get_node_or_null("Vehicles")
+		var drivable: int = vn.get_child_count() if vn != null else 0
+		check(cars + drivable >= 5, "seed %d: %d car-sized models (>3 m long) + %d drivable cars" % [seed_value, cars, drivable])
 		var sig1 := _sig(w)
 		w.queue_free()
 		await physics_frame
