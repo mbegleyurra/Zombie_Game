@@ -149,3 +149,24 @@ python3 tools/edits/map_edit.py              # idempotent; --dry-run only report
 - The steeple cross no longer floats 4.5 m above the tower; camp cardboard boxes became supply chests; 4 vegetation
   nodes were nudged off the road surface; small box/dumpster clusters were added under `<location>/MapDressing`.
 - Counts after the pass: buildings.tscn 2415 model instances (was 2890), 984 building collision shapes (was 991).
+
+## Church clean-up (tools/edits/church_edit.py)
+
+Re-runnable TEXT edits on the Saint Brigid Chapel (`church_2`, buildings.tscn) and its loot containers (markers.tscn).
+Run after map_edit.py; both are idempotent, and replaying map_edit.py then church_edit.py is a no-op on these scenes.
+
+```
+python3 tools/edits/map_edit.py && python3 tools/edits/church_edit.py     # --dry-run only reports
+/home/kali/tools/godot/godot --headless --path . --script res://tools/edits/refresh_manifest.gd
+/home/kali/tools/godot/godot --headless --path . --script res://tests/t_church.gd
+```
+
+- Pews: the graveyard `bench.glb` has its backrest on model -Z; map_edit.py had yawed it -90 deg, so all 10 pews faced
+  the entrance. Pews now use yaw +90 deg (fixed in map_edit.py too): seats face the altar, 2 banks, 2 m centre aisle.
+- Removed: 3 pumpkins (2 carved), 2 loose candles pushed into the back fence, a shovel-in-dirt clipping a headstone,
+  and the 2 headstones standing in the graveyard gateway (plus their colliders in `church_2/Collision`).
+- The graveyard iron fence was one model stretched 13 m / 4 m per run; it is re-tiled with 1 m segments (68).
+- Gate pillars moved onto the fence line; the crooked pine that grew through the back wall moved into the empty corner.
+- Church loot containers keep their contents: the altar chest (was a second altar stone in front of the altar) is a
+  KayKit chest beside the altar; 2 cupboards (shop shelves of cardboard) and the locker (arcade vending machine against
+  a pew under a window) are KayKit storage trunks (kind "crate", collider fitted) by the vestry walls.

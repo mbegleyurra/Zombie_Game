@@ -59,6 +59,18 @@
 			3.63474750518799
 		]
 	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest.gltf": {
+		"pos": [
+			-0.850000023841858,
+			-0.000000238418579101562,
+			-0.700000762939453
+		],
+		"size": [
+			1.70000004768372,
+			1.30000030994415,
+			1.44580376148224
+		]
+	},
 	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/column.gltf": {
 		"pos": [
 			-0.350000023841858,
@@ -129,6 +141,18 @@
 			1.5,
 			4.0,
 			1.5
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/shelf_large.gltf": {
+		"pos": [
+			-1.0,
+			-0.350000381469727,
+			0.0
+		],
+		"size": [
+			2.0,
+			0.449999809265137,
+			0.5
 		]
 	},
 	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/shelves.gltf": {

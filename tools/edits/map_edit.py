@@ -179,7 +179,7 @@ R = [
     {'type': 'farm', 'size': [1.4, 0.8, 1.2], 'do': KD + 'table_medium.gltf', 'why': 'dinner table'},
     {'type': 'hospital', 'size': [2.2, 0.5, 0.6], 'do': K + 'graveyard/bench.glb', 'h': 0.8, 'why': 'waiting bench'},
     {'type': 'police_station', 'size': [2.4, 0.5, 0.6], 'do': K + 'graveyard/bench.glb', 'h': 0.8, 'why': 'lobby bench'},
-    {'type': 'church', 'size': [0.6, 0.5, 2.8], 'do': K + 'graveyard/bench.glb', 'h': 0.9, 'yaw': -math.pi / 2, 'why': 'pew (faces the altar)'},
+    {'type': 'church', 'size': [0.6, 0.5, 2.8], 'do': K + 'graveyard/bench.glb', 'h': 0.9, 'yaw': math.pi / 2, 'why': 'pew (faces the altar)'},   # bench backrest is on model -Z: +90 deg puts it toward the entrance
     {'type': 'church', 'size': [0.9, 1.1, 2.4], 'do': K + 'graveyard/altar-stone.glb', 'why': 'altar'},
     {'type': 'church', 'size': [2.4, 5.6, 2.4], 'do': KD + 'pillar.gltf', 'why': 'bell tower shaft'},
     {'type': 'farm', 'size': [1.4, 0.9, 1.0], 'do': K + 'graveyard/hay-bale.glb', 'why': 'hay bale'},
