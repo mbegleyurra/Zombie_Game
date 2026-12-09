@@ -11,6 +11,7 @@ extends VehicleBody3D
 
 const ModelUtil = preload("res://scripts/world/model_util.gd")
 const Dressing = preload("res://scripts/world/kenney_dressing.gd")
+const CarAudio = preload("res://scripts/vehicles/car_audio.gd")
 
 const FORWARD := Vector3(0.0, 0.0, -1.0)   ## local travel direction; the glb front (+Z) is turned to match
 const MAX_SPEED := 30.0
@@ -42,6 +43,7 @@ var _hud_label: Label
 var _last_toggle: int = -100000
 var _flip_t: float = 0.0
 var _seat := Vector3(-0.35, 0.6, 0.0)
+var audio: Node3D   ## CarAudio child (engine/skid/horn); its snd_* state is replicated with position/rotation
 
 
 func setup(p_kind: String) -> void:
@@ -53,6 +55,9 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
 	_build()
+	audio = CarAudio.new()
+	audio.name = "CarAudio"
+	add_child(audio)
 	_build_sync()
 	_update_sim_mode()
 	if multiplayer.has_multiplayer_peer():
@@ -143,6 +148,11 @@ func _build_sync() -> void:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+	# sound state: every peer plays the car sounds from these (see car_audio.gd)
+	for prop in ["snd_rpm", "snd_throttle", "snd_speed", "snd_slip", "snd_brake", "snd_horn_n", "snd_land_n", "snd_land_power"]:
+		var apath := NodePath("CarAudio:" + prop)
+		cfg.add_property(apath)
+		cfg.property_set_replication_mode(apath, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	_sync = MultiplayerSynchronizer.new()
 	_sync.name = "VehicleSync"
 	_sync.replication_config = cfg
@@ -383,7 +393,7 @@ func _process(delta: float) -> void:
 		_cam.look_at(_focus(), Vector3.UP)
 	if _hud_label != null:
 		var kmh := linear_velocity.length() * 3.6
-		_hud_label.text = "%s  %d km/h\nW/S throttle   A/D steer   Space handbrake   E exit" % [kind.replace("-", " "), int(kmh)]
+		_hud_label.text = "%s  %d km/h\nW/S throttle   A/D steer   Space handbrake   L horn   E exit" % [kind.replace("-", " "), int(kmh)]
 	_spin_wheels(delta)
 
 
