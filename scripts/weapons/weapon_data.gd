@@ -27,7 +27,8 @@ const RECOIL_GAIN := 1.5   ## global feel multiplier on every kick; tune a weapo
 # --- exterior ballistics ---
 @export var muzzle_velocity: float = 400.0  ## m/s
 @export var gravity_scale: float = 1.0      ## 1.0 = real 9.81 m/s^2 drop
-@export var zero_range: float = 50.0        ## metres where the sights are zeroed (bullet crosses the aim line)
+@export var zero_range: float = 50.0        ## spec-sheet zero (sight_offset_at); in game WeaponController solves the
+                                            ## arc to the exact point under the crosshair, so drop never shifts impacts
 
 # --- handling ---
 @export var mag_size: int = 15            ## rounds in the magazine (not counting chambered)

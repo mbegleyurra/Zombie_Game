@@ -20,6 +20,7 @@ const STREAK_MAX := 7.0          ## longest tracer tail after the first frame, m
 const STREAK_MIN := 0.6          ## shortest tail (slow rounds still read as a streak)
 const STREAK_WIDTH := 0.02       ## tracer width near the gun, metres
 const STREAK_PX := 0.0035        ## extra width per metre from the camera so a far tracer stays ~2 px wide
+const CHORD_TOL := 0.00003      ## max angle (rad) a swept chord may cut under the true arc
 const VIS_CONVERGE := 10.0       ## metres over which a set_visual_start offset blends into the true path
 const BLOOD := Color(0.55, 0.05, 0.05)
 const DUST := Color(0.6, 0.58, 0.5)
@@ -27,6 +28,8 @@ const DUST := Color(0.6, 0.58, 0.5)
 static var _streak_mat: StandardMaterial3D
 static var tracers_enabled: bool = true   ## tests / settings may switch the visible tracer off
 static var _impact_mats: Dictionary = {}
+static var log_impacts: bool = false     ## tests: record every impact point in impact_log
+static var impact_log: PackedVector3Array = PackedVector3Array()
 
 var damaging: bool = false
 var wd: WeaponData                  ## damage, falloff, penetration source; null for visual-only copies
@@ -56,7 +59,7 @@ var _speed: float = 1.0
 
 
 ## Creates a bullet and parents it under the current scene (or the tree root in tests).
-## `velocity` already contains aim, spread and the zeroing lift.
+## `velocity` already contains aim, spread and the gravity-drop compensation (WeaponController.ballistic_velocity).
 static func launch(ctx: Node, origin: Vector3, velocity: Vector3, gravity: float, max_range: float) -> Bullet:
 	var b := Bullet.new()
 	b._origin = origin
@@ -120,18 +123,33 @@ func _pos_at(t: float) -> Vector3:
 	return _origin + _v0 * t + Vector3.DOWN * 0.5 * _gravity * t * t
 
 
-## Advances one physics step: sweep the segment, resolve hits (with penetration), move, redraw the streak.
+## Advances one physics step: sweep the arc, resolve hits (with penetration), move.
+## The step is swept as a few straight chords: one chord per step would cut under the curved arc by up to
+## g*dt/(2v) radians (0.2 mrad for a pistol), enough to put close impacts off the crosshair point.
 func _physics_process(delta: float) -> void:
 	_life -= delta
 	if _life <= 0.0 or _travelled >= _max_range:
 		_finish(_t)
 		return
-	var p0 := global_position
-	var t1 := _t + delta
-	var p1 := _pos_at(t1)
+	var n := clampi(ceili(_gravity * delta / (2.0 * _speed * CHORD_TOL)), 1, 8)
+	var t0 := _t
+	var a := global_position
+	for k in range(n):
+		var ta := t0 + delta * float(k) / float(n)
+		var tb := t0 + delta * float(k + 1) / float(n)
+		var b := _pos_at(tb)
+		if _sweep(a, b, ta, tb):
+			return
+		a = b
+	_t = t0 + delta
+	global_position = a
+
+
+## Sweeps one chord of the arc (flight times ta..tb). Returns true when the round stopped on it.
+func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 	var space := get_world_3d().direct_space_state
 	var from := p0
-	# a step can cross several bodies when the round penetrates, so keep sweeping the rest of it
+	# a chord can cross several bodies when the round penetrates, so keep sweeping the rest of it
 	for _i in range(8):
 		var q := PhysicsRayQueryParameters3D.create(from, p1, mask, exclude)
 		var res := space.intersect_ray(q)
@@ -143,22 +161,22 @@ func _physics_process(delta: float) -> void:
 		if col != null and col.has_method("request_damage"):
 			_impact(self, hit_pos, BLOOD)
 			if damaging:
+				_t = ta
 				_hit_body(col, hit_pos)
 			if col is CollisionObject3D:
 				exclude.append((col as CollisionObject3D).get_rid())
 			if not damaging or _pen_left <= 0:
-				_end_at(p0, p1, t1, hit_pos)
-				return
+				_end_at(p0, p1, ta, tb, hit_pos)
+				return true
 			_pen_left -= 1
 			_damage *= wd.penetration
 			from = hit_pos
 			continue
 		_impact(self, hit_pos, DUST)
-		_end_at(p0, p1, t1, hit_pos)
-		return
+		_end_at(p0, p1, ta, tb, hit_pos)
+		return true
 	_travelled += from.distance_to(p1)
-	_t = t1
-	global_position = p1
+	return false
 
 
 ## Damage for one body: falloff by distance flown, headshot multiplier, then the shooter's hit path.
@@ -173,11 +191,11 @@ func _hit_body(col: Object, hit_pos: Vector3) -> void:
 
 
 ## Impact: stop simulating; the tracer keeps flying (render clock) until it reaches the hit point.
-func _end_at(p0: Vector3, p1: Vector3, t1: float, hit_pos: Vector3) -> void:
+func _end_at(p0: Vector3, p1: Vector3, ta: float, tb: float, hit_pos: Vector3) -> void:
 	var seg := p0.distance_to(p1)
 	var k := p0.distance_to(hit_pos) / seg if seg > 0.0001 else 1.0
 	global_position = hit_pos
-	_finish(lerpf(_t, t1, clampf(k, 0.0, 1.0)))
+	_finish(lerpf(ta, tb, clampf(k, 0.0, 1.0)))
 
 
 func _finish(t_end: float) -> void:
@@ -265,6 +283,8 @@ func _draw_ribbon(tail: Vector3, head: Vector3) -> void:
 
 ## Small blood or dust puff where a bullet struck; static so visual-only copies can use it too.
 static func _impact(ctx: Node, pos: Vector3, color: Color) -> void:
+	if log_impacts:
+		impact_log.append(pos)
 	var tree := ctx.get_tree()
 	var scene: Node = tree.current_scene if tree.current_scene != null else tree.root
 	var key := color.to_html()

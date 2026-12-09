@@ -307,17 +307,8 @@ func _build_ui() -> void:
 	abox.add_child(_ammo_hint)
 	_ammo_panel.visible = false
 
-	var cross := Control.new()
-	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cross.set_anchors_preset(Control.PRESET_CENTER)
-	root.add_child(cross)
-	for r in [Rect2(-12, -1, 8, 2), Rect2(4, -1, 8, 2), Rect2(-1, -12, 2, 8), Rect2(-1, 4, 2, 8)]:
-		var cr := ColorRect.new()
-		cr.color = Color(1, 1, 1, 0.85)
-		cr.position = r.position
-		cr.size = r.size
-		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cross.add_child(cr)
+	# No crosshair here: the local player draws the dynamic spread crosshair (scripts/ui/crosshair.gd), whose gap
+	# is the live spread cone. A second, static one here would show a different (wrong) cone on top of it.
 
 	# Messages (e.g. build rejections), below the player's own interaction prompt.
 	_prompt_panel = _panel(root, Control.PRESET_CENTER, -250, 110, 250, 110, false)

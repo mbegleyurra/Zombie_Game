@@ -109,7 +109,7 @@ var _hud: CanvasLayer
 var _lbl_prompt: Label
 var _prompt_panel: PanelContainer
 var _lbl_dead: Label
-var _crosshair: Label
+var _crosshair: Control   ## dynamic spread crosshair (scripts/ui/crosshair.gd)
 var _hurt_rect: ColorRect
 var _hovered: Object = null
 
@@ -950,9 +950,10 @@ func _build_hud() -> void:
 	_hurt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hurt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hud.add_child(_hurt_rect)
-	_crosshair = _make_label("+", Control.PRESET_CENTER, 22)
-	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_crosshair.position -= Vector2(10, 16)
+	_crosshair = preload("res://scripts/ui/crosshair.gd").new()
+	_crosshair.name = "Crosshair"
+	_crosshair.set("weapons", weapons)
+	_hud.add_child(_crosshair)
 	# Vitals, weapon and ammo are drawn by the Hud autoload (scripts/ui/hud.gd), not here.
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -999,7 +1000,8 @@ func _make_label(text: String, preset: int, font_size: int) -> Label:
 func _refresh_hud() -> void:
 	if _crosshair == null:
 		return
-	_crosshair.visible = not weapons.aiming and not is_dead
+	_crosshair.visible = not is_dead
+	_crosshair.set("aiming", weapons.aiming)
 
 
 func _on_hit_confirmed(headshot: bool) -> void:

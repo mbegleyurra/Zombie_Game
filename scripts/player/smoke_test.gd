@@ -100,7 +100,9 @@ func _run() -> void:
 	await _frames(2)
 	check(is_equal_approx(za.health, 100.0 - 27.0 * 3.0 * 1.0), "headshot x3: front zombie hp %.1f (expect 19.0)" % za.health)
 	check(zb.health < 100.0 and zb.health > za.health, "bullet penetrated into 2nd zombie at half damage (hp %.1f)" % zb.health)
-	# bullet drop: hunting rifle (850 m/s) at 300 m falls ~0.6 m, so an aimed-at-head shot lands on the body
+	# long range: the hunting rifle (850 m/s) would fall ~0.6 m over 300 m; the controller solves the launch arc
+	# to the point under the crosshair, so a round aimed at the head is a headshot and one aimed at the chest
+	# is a body hit (the old fixed 150 m zero put a head-aimed round on the body: crosshair and impact disagreed)
 	# clear the 10/13 m zombies first: bullets fly from the muzzle to the first thing under the crosshair
 	for q in [za, zb]:
 		q.free()
@@ -123,11 +125,30 @@ func _run() -> void:
 	w.current_slot = w._find_slot("hunting")
 	w.state = WeaponController.State.READY
 	w._cooldown = 0.0
+	# aim at the chest first: one body hit with 300 m falloff: 95 * lerp(1.0, 0.7, (300-200)/400) = 87.9
+	var chest: Vector3 = zc.global_position + Vector3(0, 1.0, 0)
+	var eye: Vector3 = player.camera.global_position
+	player.look_pitch = rad_to_deg(atan2(chest.y - eye.y, eye.z - chest.z))
+	player.head.rotation_degrees.x = player.look_pitch
 	w._try_fire(hunt)
 	await _frames(40)   # 300 m at 850 m/s is ~0.35 s of flight (~22 physics frames)
 	check(zc.health < 100.0, "hunting rifle hits at 300 m (hp %.1f)" % zc.health)
-	# clear lane now, so the expected hit is one body hit with 300 m falloff: 95 * lerp(1.0, 0.7, (300-200)/400) = 87.9
-	check(absf(zc.health - (100.0 - 95.0 * 0.925)) < 0.5, "300 m shot is a body hit because of drop, not a headshot (hp %.1f)" % zc.health)
+	check(absf(zc.health - (100.0 - 95.0 * 0.925)) < 0.5, "300 m chest-aimed shot is a body hit despite 0.6 m of drop (hp %.1f)" % zc.health)
+	# then the head: the crosshair is on it, so is the round
+	zc.health = 100.0
+	var headp: Vector3 = zc.global_position + Vector3(0, zc._head_y() + 0.06, 0)   # just above the head line
+	eye = player.camera.global_position
+	player.rotation.y = 0.0
+	player.look_pitch = rad_to_deg(atan2(headp.y - eye.y, eye.z - headp.z))
+	player.head.rotation_degrees.x = player.look_pitch
+	w._recoil_target = Vector2.ZERO
+	w._recoil_cur = Vector2.ZERO
+	w.state = WeaponController.State.READY
+	w._cooldown = 0.0
+	w.slots[w.current_slot]["chambered"] = true
+	w._try_fire(hunt)
+	await _frames(40)
+	check(zc.health < 100.0 - 95.0 * 0.925 - 1.0, "300 m head-aimed shot is a headshot: impact matches the crosshair (hp %.1f)" % zc.health)
 	zc.free()
 	w.current_slot = w._find_slot("pistol")
 	w.state = WeaponController.State.READY

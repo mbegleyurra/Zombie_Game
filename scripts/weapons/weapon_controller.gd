@@ -329,18 +329,25 @@ func _try_fire(wd: WeaponData) -> void:
 	ammo_changed.emit()
 
 
-## Fires one trigger pull: launches a traveling Bullet per pellet from the muzzle toward the point under
-## the crosshair, sends the same launch to remote peers (visual copies), then recoil, flash and noise.
+## Fires one trigger pull. Every pellet first picks its direction inside the spread cone around the
+## crosshair ray of the camera the player looks through (the drawn crosshair is that same cone), finds the
+## world point that ray hits, then launches a traveling Bullet from the muzzle on the ballistic arc that
+## passes exactly through that point (gravity drop compensated). So with no spread the round lands on the
+## crosshair centre at any distance, and with spread it lands inside the drawn gap. The same launch goes to
+## remote peers (visual copies); recoil, flash and noise come only after every direction is fixed.
 func _fire_shot(wd: WeaponData) -> void:
 	var cam_t := camera.global_transform
+	var view := view_transform()
 	var mask := WORLD_MASK | ZOMBIE_MASK
 	if pvp_enabled:
 		mask |= PLAYER_MASK
 	var exclude: Array[RID] = [player.get_rid()]
+	var fwd := -view.basis.z
 	var origin := _launch_origin(cam_t, mask, exclude)
-	var aim_dir := (_aim_point(cam_t, wd, mask, exclude) - origin).normalized()
-	var up := Vector3.UP if absf(aim_dir.dot(Vector3.UP)) < 0.99 else Vector3.BACK
-	var aim_basis := Basis.looking_at(aim_dir, up)
+	# point blank: the muzzle can reach past the point under the crosshair; then the round leaves the eye
+	var centre := _aim_point(view, fwd, wd, mask, exclude)
+	if (centre - origin).dot(fwd) < 0.05:
+		origin = cam_t.origin
 	var spread := _current_spread(wd)
 	var g := GRAVITY * wd.gravity_scale
 	var shot: Dictionary = {}
@@ -348,7 +355,8 @@ func _fire_shot(wd: WeaponData) -> void:
 	# in third person the viewmodel is hidden: the tracer starts at the body's gun instead
 	var vis_start: Vector3 = player.shot_visual_origin() if player.has_method("shot_visual_origin") else Vector3.INF
 	for i in range(wd.pellets):
-		var v := _zeroed(_spread_dir(aim_basis, spread), wd) * wd.muzzle_velocity
+		var target := centre if spread <= 0.0 else _aim_point(view, _spread_dir(view.basis, spread), wd, mask, exclude)
+		var v := ballistic_velocity(origin, target, wd.muzzle_velocity, g)
 		velocities.append(v)
 		var b := Bullet.launch(self, origin, v, g, wd.max_range)
 		b.arm(wd, self, shot, exclude, pvp_enabled)
@@ -356,6 +364,7 @@ func _fire_shot(wd: WeaponData) -> void:
 			b.set_visual_start(vis_start)
 		elif _muzzle != null and origin.is_equal_approx(_muzzle.global_position):
 			b.follow_muzzle(_muzzle)
+	var aim_dir := velocities[0].normalized() if velocities.size() > 0 else fwd
 	# recoil: part is permanent for this burst, part is recoverable kick
 	var kick := wd.kick_for_shot(_shot_index)
 	if aiming:
@@ -423,28 +432,56 @@ func _launch_origin(cam_t: Transform3D, mask: int, exclude: Array[RID]) -> Vecto
 	return muzzle_pos
 
 
-## The world point under the crosshair (first thing the eye ray hits, or the far end of range), so a
-## bullet launched from the offset muzzle still lands where the player aimed.
-func _aim_point(cam_t: Transform3D, wd: WeaponData, mask: int, exclude: Array[RID]) -> Vector3:
-	var fwd := -cam_t.basis.z
-	var far := cam_t.origin + fwd * wd.max_range
-	var q := PhysicsRayQueryParameters3D.create(cam_t.origin, far, mask, exclude)
+## Transform of the camera the player is looking through: its screen centre is the crosshair. First
+## person: the head camera. Third person: the shoulder camera (the head camera only follows it a frame late).
+func view_transform() -> Transform3D:
+	var tp: Camera3D = player.get("_tp_camera") if player != null else null
+	if player != null and bool(player.get("third_person")) and tp != null and tp.is_inside_tree():
+		return tp.global_transform.orthonormalized()
+	return camera.global_transform.orthonormalized()
+
+
+## The world point along a crosshair ray `dir` from the view camera: the first thing it hits, or the far
+## end of range. A third-person ray only counts from level with the head, so nothing between the shoulder
+## camera and the player (e.g. a zombie behind) is picked.
+func _aim_point(view: Transform3D, dir: Vector3, wd: WeaponData, mask: int, exclude: Array[RID]) -> Vector3:
+	var start := view.origin
+	var skip := (camera.global_position - view.origin).dot(dir)
+	if skip > 0.0:
+		start += dir * skip
+	var far := start + dir * wd.max_range
+	var q := PhysicsRayQueryParameters3D.create(start, far, mask, exclude)
 	var res := get_world_3d().direct_space_state.intersect_ray(q)
 	if res.is_empty():
 		return far
-	var p: Vector3 = res["position"]
-	# point-blank: aiming from the muzzle would angle sharply across the view, so aim parallel instead
-	if cam_t.origin.distance_to(p) < 2.0:
-		return far
-	return p
+	return res["position"]
 
 
-## Sights are zeroed: tilt the launch slightly up so the arc crosses the aim line at zero_range.
-static func _zeroed(dir: Vector3, wd: WeaponData) -> Vector3:
-	var lift_axis := dir.cross(Vector3.UP)
-	if lift_axis.length_squared() > 0.0001:
-		dir = dir.rotated(lift_axis.normalized(), wd.zero_angle())
-	return dir
+## Launch velocity (length `speed`) whose gravity arc from `from` passes exactly through `to`: the flatter of
+## the two ballistic solutions. Out of reach (never at game ranges) it uses the farthest-reaching angle.
+static func ballistic_velocity(from: Vector3, to: Vector3, speed: float, g: float) -> Vector3:
+	var d := to - from
+	var hz := Vector2(d.x, d.z)
+	var x := hz.length()
+	if g <= 0.0 or x < 0.0001:
+		return d.normalized() * speed
+	# tan(theta) solves a*T^2 - x*T + (y + a) = 0 with a = g x^2 / (2 v^2); the stable form of the smaller root
+	var a := g * x * x / (2.0 * speed * speed)
+	var c := d.y + a
+	var disc := x * x - 4.0 * a * c
+	var tan_t := x / (2.0 * a) if disc < 0.0 else 2.0 * c / (x + sqrt(disc))
+	var cos_t := 1.0 / sqrt(1.0 + tan_t * tan_t)
+	var hd := hz / x
+	return Vector3(hd.x * cos_t, tan_t * cos_t, hd.y * cos_t) * speed
+
+
+## Current spread cone half angle in degrees for the weapon in hand (0 when unarmed); the HUD crosshair
+## draws exactly this cone.
+func current_spread_deg() -> float:
+	var wd := weapon_data()
+	if wd == null or player == null:
+		return 0.0
+	return _current_spread(wd)
 
 
 func _current_spread(wd: WeaponData) -> float:
