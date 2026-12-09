@@ -56,6 +56,9 @@ static func muzzle_of(gun: Node3D) -> Node3D:
 
 ## Folder of the imported pack; a static var so a test can point it at nothing to exercise the fallback.
 static var blaster_dir: String = "res://assets/ithappy_weapons/Meshes/Assets/"
+## Quaternius Ultimate Gun Pack (CC0, assets/quaternius_guns/LICENSE.txt): the extra rifles, so no two weapons share a
+## model. FBX files, +X muzzle like the ITHappy pack, flat colour materials (re-tinted by QMAT_TINT).
+static var quaternius_dir: String = "res://assets/quaternius_guns/"
 
 const GRIP_Z := -0.03        ## gun-local z of the right-hand grip (same as the procedural guns)
 const MUZZLE_Y := 0.02       ## gun-local height of the barrel axis
@@ -63,32 +66,51 @@ const BLASTER_MAX_SCALE := 1.3
 const MODEL_YAW := PI * 0.5  ## turns the pack's +X muzzle direction onto -Z
 
 ## model key -> pack file, in-hand length (muzzle to butt, metres) and the magazine mesh shown in reloads.
-## Only four guns ship in the pack: every rifle-class key shares rifle_001, the bolt gun and the heavy
-## tier-3 rifle use sniper_rifle_001, the pump shotgun uses shotgun_001. Lengths tell them apart.
+## Every weapon has its OWN model (tests/t_blaster_guns.gd asserts it): the four ITHappy guns (revolver, AK, pump
+## shotgun, bolt rifle) plus Quaternius rifles for the M4, the assault rifle and the three workbench rifles.
+## "pack" = "ithappy" (default, atlas material) or "quaternius" (own flat materials).
 ## "part" = the gun's moving part (built under a "MovingPart" node, meta "kind"; viewmodel.gd animates it),
 ## every coordinate in the pack file's own space (+X muzzle, +Y up, +Z the gun's right side):
 ##   cylinder / pump : a separate pack mesh ("file") whose origin goes at "at" (pistol_001 is a revolver that ships
 ##                     without its drum, shotgun_001 ships without its pump forend)
 ##   charge / bolt   : the mesh components inside the AABB "split" are cut out of the fused gun and moved; "knob" is
 ##                     where the hand works them (rifle_001: the small cross bar on top of the receiver; sniper: bolt)
+##   handle          : a small charging-handle block built on top of the receiver above the grip (fused Quaternius guns)
 ## "well" = top of the magazine well (rifle_001 ships without a magazine; the clip is seated there).
+## "sight" = the iron sight line in pack space, measured from the meshes (tests/x_top_verts.gd): "rear" = bottom of the
+##   rear notch / centre of the rear aperture, "front" = tip of the front post / centre of the front ring. Aiming down
+##   sights puts the eye on this line, so the front post tip sits exactly on the screen centre (the crosshair).
+## "optic" = an ITHappy sight_001 scope mounted on the receiver: "len" metres long, centred at gun-local "z". The sight
+##   line is then the scope's own axis.
 const RIFLE_PART := {"kind": "charge", "split": AABB(Vector3(0.448, 0.3, -0.035), Vector3(0.03, 0.028, 0.07)), "knob": Vector3(0.463, 0.314, 0.029)}
 const RIFLE_WELL := Vector3(0.27, 0.19, 0.0)
-const SNIPER_WELL := Vector3(0.30, 0.0, 0.0)   ## ahead of sniper_rifle_001's trigger guard (x 0.047-0.214), under the stock line
 const SNIPER_PART := {"kind": "bolt", "split": AABB(Vector3(0.035, 0.04, -0.02), Vector3(0.105, 0.1, 0.16)), "knob": Vector3(0.097, 0.077, 0.101)}
+const HANDLE_PART := {"kind": "handle"}
 const BLASTERS := {
-	"pistol": {"file": "pistol_001", "len": 0.28, "clip": "", "part": {"kind": "cylinder", "file": "pistol_drum_001", "at": Vector3(0.196, 0.118, 0.0), "radius": 0.046}},
-	"ak": {"file": "rifle_001", "len": 0.78, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL},
-	"m4": {"file": "rifle_001", "len": 0.86, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL},
-	"shotgun": {"file": "shotgun_001", "len": 0.84, "clip": "", "part": {"kind": "pump", "file": "shotgun_handguard_001", "at": Vector3(0.68, 0.14, 0.0)}},
-	"hunting": {"file": "sniper_rifle_001", "len": 1.0, "clip": "rifle_magazine_001", "part": SNIPER_PART},
-	"ar": {"file": "rifle_001", "len": 0.82, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL},
-	"ar_t1": {"file": "rifle_001", "len": 0.7, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL},
-	"ar_t2": {"file": "rifle_001", "len": 0.74, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL},
-	"ar_t3": {"file": "sniper_rifle_001", "len": 0.98, "clip": "rifle_magazine_001", "part": SNIPER_PART, "well": SNIPER_WELL},
+	"pistol": {"file": "pistol_001", "len": 0.28, "clip": "", "part": {"kind": "cylinder", "file": "pistol_drum_001", "at": Vector3(0.196, 0.118, 0.0), "radius": 0.046},
+		"sight": {"rear": Vector3(0.106, 0.2000, 0.0), "front": Vector3(0.497, 0.1976, 0.0)}},
+	"ak": {"file": "rifle_001", "len": 0.78, "clip": "rifle_magazine_001", "part": RIFLE_PART, "well": RIFLE_WELL,
+		"sight": {"rear": Vector3(0.428, 0.3709, 0.0), "front": Vector3(1.113, 0.3832, 0.0)}},
+	"shotgun": {"file": "shotgun_001", "len": 0.84, "clip": "", "part": {"kind": "pump", "file": "shotgun_handguard_001", "at": Vector3(0.68, 0.14, 0.0)},
+		"sight": {"rear": Vector3(0.094, 0.2585, 0.0), "front": Vector3(0.945, 0.2440, 0.0)}},
+	"hunting": {"file": "sniper_rifle_001", "len": 1.0, "clip": "rifle_magazine_001", "part": SNIPER_PART, "optic": {"len": 0.34, "z": -0.33}},
+	"m4": {"pack": "quaternius", "file": "AssaultRifle2_2", "len": 0.84, "clip": "", "part": HANDLE_PART},
+	"ar": {"pack": "quaternius", "file": "AssaultRifle2_1", "len": 0.95, "clip": "", "part": HANDLE_PART, "optic": {"len": 0.2, "z": -0.13}},
+	"ar_t1": {"pack": "quaternius", "file": "AssaultRifle_5", "len": 0.82, "clip": "", "part": HANDLE_PART},
+	"ar_t2": {"pack": "quaternius", "file": "AssaultRifle2_4", "len": 0.74, "clip": "", "part": HANDLE_PART},
+	"ar_t3": {"pack": "quaternius", "file": "AssaultRifle_4", "len": 0.86, "clip": "", "part": HANDLE_PART},
+}
+## Quaternius material name -> albedo. The pack's own colours are near-black (they were authored for a dark preview);
+## these keep its light / dark split but read as blued steel, black polymer and wood under the game's light.
+const QMAT_TINT := {
+	"Black": Color(0.09, 0.09, 0.1), "DarkMetal": Color(0.16, 0.16, 0.17), "Metal": Color(0.3, 0.3, 0.31),
+	"Grey": Color(0.36, 0.36, 0.37), "DarkWood": Color(0.36, 0.22, 0.12), "Wood": Color(0.5, 0.32, 0.17),
+	"Main": Color(0.14, 0.14, 0.15), "MainDark": Color(0.08, 0.08, 0.09), "MainLight": Color(0.24, 0.24, 0.25),
+	"Brown": Color(0.42, 0.27, 0.15), "LightBrown": Color(0.55, 0.38, 0.22),
 }
 
 static var _blaster_cache: Dictionary = {}
+static var _sight_cache: Dictionary = {}   ## derived iron sight lines (ray scans are slow), by model path + scale
 
 
 static func has_blaster(model: String) -> bool:
@@ -126,13 +148,22 @@ static func world_pickup(model: String) -> Node3D:
 	return wrap
 
 
+## Full resource path of a BLASTERS entry's model file.
+static func spec_path(spec: Dictionary) -> String:
+	if str(spec.get("pack", "ithappy")) == "quaternius":
+		return quaternius_dir + str(spec["file"]) + ".fbx"
+	return blaster_dir + str(spec["file"]) + ".glb"
+
+
 static func _build_blaster(root: Node3D, model: String) -> bool:
 	var spec: Dictionary = BLASTERS[model]
 	var file: String = spec["file"]
-	var info := _blaster_info(file)
+	var path := spec_path(spec)
+	var quat := str(spec.get("pack", "ithappy")) == "quaternius"
+	var info := _blaster_info_at(path)
 	if info.is_empty():
 		return false
-	var ps := load(blaster_dir + file + ".glb") as PackedScene
+	var ps := load(path) as PackedScene
 	if ps == null:
 		return false
 	var inst := ps.instantiate() as Node3D
@@ -148,13 +179,17 @@ static func _build_blaster(root: Node3D, model: String) -> bool:
 	inst.scale = Vector3.ONE * s
 	inst.position = off
 	_no_shadow(inst)
-	apply_pack_material(inst)
+	if quat:
+		_apply_quaternius_material(inst)
+	else:
+		apply_pack_material(inst)
 	root.add_child(inst)
 	var mk := Marker3D.new()
 	mk.name = "Muzzle"
 	mk.position = Vector3(0.0, MUZZLE_Y, lo.z * s + off.z)
 	root.add_child(mk)
 	root.set_meta("blaster", file)
+	root.set_meta("blaster_path", path)
 
 	# ---- viewmodel profile, in final gun-local metres
 	var f_lo_y := lo.y * s + off.y
@@ -163,7 +198,9 @@ static func _build_blaster(root: Node3D, model: String) -> bool:
 	var xr := clampf(float(info["halfw"]) * s * 0.85, 0.0, 0.06)
 	var pistol := model == "pistol"
 	var p: Dictionary = {}
-	p["grip_r"] = Vector3(xr, palm_y, GRIP_Z)
+	# the palm wraps the grip from its right face (viewmodel.gd RIFLE_GRIP_X) and never sits below the frame-safe
+	# height viewmodel.gd GRIP_MIN_Y allows: record where the hand really rests, not the bottom of a deep grip
+	p["grip_r"] = Vector3(maxf(xr, 0.026), maxf(palm_y, -0.1), GRIP_Z)
 	if pistol:
 		# Palm behind and below the slide so the slide stays visible and the fingers curl round the grip front.
 		p["grip_r"] = Vector3(0.0, MUZZLE_Y - 0.085, GRIP_Z + 0.035)
@@ -206,6 +243,18 @@ static func _build_blaster(root: Node3D, model: String) -> bool:
 		"hi": Vector3(size.x * s * 0.5, f_hi_y, hi.z * s + off.z),
 	}
 	root.set_meta("vm_profile", p)
+	# ---- sight line (gun-local): optic axis, authored iron sights, or derived from the model's top profile
+	var sight: Dictionary = {}
+	if spec.has("optic"):
+		sight = _mount_optic(root, inst, spec["optic"])
+	elif spec.has("sight"):
+		var sd: Dictionary = spec["sight"]
+		sight = {"rear": inst.transform * (sd["rear"] as Vector3), "front": inst.transform * (sd["front"] as Vector3), "kind": "irons"}
+	if sight.is_empty():
+		if not _sight_cache.has(path + str(s)):
+			_sight_cache[path + str(s)] = _derive_sight(inst, MUZZLE_Y)
+		sight = (_sight_cache[path + str(s)] as Dictionary).duplicate()
+	root.set_meta("sight", sight)
 	return true
 
 
@@ -236,6 +285,22 @@ static func _build_moving_part(root: Node3D, inst: Node3D, part: Dictionary, s: 
 			apply_pack_material(mesh)
 			pivot.add_child(mesh)
 			handle = at_g
+		"handle":
+			# fused model: a small dark charging-handle block on top of the receiver, just ahead of the grip
+			var top := _ray_top(inst, inst.position.x, GRIP_Z - 0.05)
+			if top == -INF:
+				pivot.free()
+				return Vector3.INF
+			var hb := MeshInstance3D.new()
+			hb.name = "ChargingHandle"
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.012, 0.009, 0.022)
+			hb.mesh = bm
+			hb.material_override = _mat(DARK, 0.3)
+			hb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hb.position = Vector3(inst.position.x + 0.017, top - 0.014, GRIP_Z - 0.05)   # right side, below the sight line
+			pivot.add_child(hb)
+			handle = hb.position
 		"charge", "bolt":
 			var moved := _split_out(inst, part["split"])
 			if moved == null:
@@ -247,6 +312,256 @@ static func _build_moving_part(root: Node3D, inst: Node3D, part: Dictionary, s: 
 			handle = ixf * (part["knob"] as Vector3)
 	root.add_child(pivot)
 	return handle
+
+
+## Gun-local height of the top surface of `inst` straight above (x, z): a vertical ray against every triangle (vertex
+## sampling misses large flat faces). -INF when nothing is there. `inst` must already sit under the gun root.
+static func _ray_top(inst: Node3D, x: float, z: float) -> float:
+	var best := -INF
+	for c in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := inst.transform * _rel_xf(inst, mi)
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for t in range(idx.size() / 3):
+				var a := xf * v[idx[t * 3]]
+				var b := xf * v[idx[t * 3 + 1]]
+				var cc := xf * v[idx[t * 3 + 2]]
+				var hit = Geometry3D.ray_intersects_triangle(Vector3(x, 5.0, z), Vector3.DOWN, a, b, cc)
+				if hit == null:
+					hit = Geometry3D.ray_intersects_triangle(Vector3(x, 5.0, z), Vector3.DOWN, a, cc, b)
+				if hit != null:
+					best = maxf(best, (hit as Vector3).y)
+	return best
+
+
+## Top-surface heights of `inst` along the line x = cx, at z = z0, z0 + step, ... < z1 (-INF where empty), in ONE pass
+## over the triangles (a ray per sample against every triangle stalls a frame for a fused model).
+static func _top_profile(inst: Node3D, cx: float, z0: float, z1: float, step: float) -> PackedFloat32Array:
+	var n := maxi(int(ceil((z1 - z0) / step)), 0)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	out.fill(-INF)
+	if n == 0:
+		return out
+	for c in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := inst.transform * _rel_xf(inst, mi)
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var w := PackedVector3Array()
+			w.resize(v.size())
+			for i in v.size():
+				w[i] = xf * v[i]
+			for t in range(idx.size() / 3):
+				var a := w[idx[t * 3]]
+				var b := w[idx[t * 3 + 1]]
+				var cc := w[idx[t * 3 + 2]]
+				if minf(a.x, minf(b.x, cc.x)) > cx or maxf(a.x, maxf(b.x, cc.x)) < cx:
+					continue
+				var tz0 := minf(a.z, minf(b.z, cc.z))
+				var tz1 := maxf(a.z, maxf(b.z, cc.z))
+				var i0 := maxi(int(ceil((tz0 - z0) / step)), 0)
+				var i1 := mini(int(floor((tz1 - z0) / step)), n - 1)
+				for i in range(i0, i1 + 1):
+					var o := Vector3(cx, 5.0, z0 + step * float(i))
+					var hit = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, a, b, cc)
+					if hit == null:
+						hit = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, a, cc, b)
+					if hit != null:
+						out[i] = maxf(out[i], (hit as Vector3).y)
+	return out
+
+
+## Highest gun-local vertex of `inst` (already placed under the gun root) with z in [z0, z1] and |x - cx| < half_w.
+static func _top_y(inst: Node3D, z0: float, z1: float, cx: float, half_w: float) -> float:
+	var vs := PackedVector3Array()
+	var top := -INF
+	_collect_verts(inst, Transform3D.IDENTITY, vs)   # includes inst.transform itself: gun-local
+	for v in vs:
+		if v.z >= z0 and v.z <= z1 and absf(v.x - cx) < half_w:
+			top = maxf(top, v.y)
+	return top
+
+
+static var _qmats: Dictionary = {}
+
+
+## Quaternius guns: every surface gets a matte material in the QMAT_TINT colour of its pack material name.
+static func _apply_quaternius_material(n: Node) -> void:
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for si in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(si)
+			var nm := src.resource_name if src != null else ""
+			if not _qmats.has(nm):
+				var m := StandardMaterial3D.new()
+				var c: Color = QMAT_TINT.get(nm, Color(0.2, 0.2, 0.21))
+				m.albedo_color = c
+				m.roughness = 0.6 if nm.contains("Metal") else 0.8
+				m.metallic = 0.35 if nm.contains("Metal") else 0.0
+				m.metallic_specular = 0.35
+				_qmats[nm] = m
+			mi.set_surface_override_material(si, _qmats[nm])
+	for c in n.get_children():
+		_apply_quaternius_material(c)
+
+
+## Iron sight line derived from the model: the front post tip is the highest point of the front half of the gun near
+## the centre line. Behind it the top of the gun along the centre line is scanned (vertical rays, every 5 mm, from
+## 12 cm behind the post back to the grip): the eye must see the post tip over the highest point there, so the rear
+## point is that high point (plus a hair of clearance) when it stands above the post tip, else the line runs level
+## with the post tip (a rear notch / aperture centre sits level with the post on real rifles). Gun-local.
+static func _derive_sight(inst: Node3D, _bore_y: float) -> Dictionary:
+	var vs := PackedVector3Array()
+	_collect_verts(inst, Transform3D.IDENTITY, vs)
+	var lo_z := INF
+	var hi_z := -INF
+	for v in vs:
+		lo_z = minf(lo_z, v.z)
+		hi_z = maxf(hi_z, v.z)
+	var cx := inst.position.x
+	var best := Vector3(cx, -INF, lo_z)
+	var mid := lerpf(lo_z, hi_z, 0.45)
+	for v in vs:
+		if v.z < mid and absf(v.x - cx) < 0.008 and v.y > best.y:
+			best = Vector3(cx, v.y, v.z)
+	if best.y == -INF:
+		best = Vector3(cx, MUZZLE_Y + 0.04, lo_z + 0.05)
+	# smallest rise k (>= 0) of a line from the post tip that clears every scanned top point by 1.5 mm, scanned up to
+	# just ahead of the eye (cheek weld 0.1 m in front of the butt)
+	var k := 0.0
+	var z0 := best.z + 0.12
+	var tops := _top_profile(inst, cx, z0, hi_z - 0.13, 0.005)
+	for i in tops.size():
+		if tops[i] > -INF:
+			k = maxf(k, (tops[i] + 0.0015 - best.y) / (z0 + 0.005 * float(i) - best.z))
+	var rear := best + Vector3(0.0, k * 0.2, 0.2)
+	return {"rear": rear, "front": best, "kind": "irons"}
+
+
+const OPTIC_FILE := "sight_001"
+const OPTIC_AXIS_Y := 0.0879     ## sight_001 tube axis height (pack space; eyepiece, tube and objective all centre here)
+const OPTIC_BOTTOM_Y := 0.0031   ## bottom of its ring mounts
+const OPTIC_X := Vector2(-0.293, 0.388)   ## eyepiece / objective ends along its +X axis
+static var _optic_meshes: Dictionary = {}
+static var _optic_mat: StandardMaterial3D
+
+
+## Mounts the ITHappy scope on the receiver (rings on the gun's top, centred at gun-local z) and returns its sight line.
+## The lens faces are removed and the tube is drawn double-sided, so looking down it shows the dark tube wall round a
+## clear window with a thin reticle at the objective, centred on the axis (= the screen centre in ADS).
+static func _mount_optic(root: Node3D, inst: Node3D, o: Dictionary) -> Dictionary:
+	var path := blaster_dir + OPTIC_FILE + ".glb"
+	var ps := load(path) as PackedScene if ResourceLoader.exists(path) else null
+	if ps == null:
+		return {}
+	var opt := ps.instantiate() as Node3D
+	var plen := OPTIC_X.y - OPTIC_X.x
+	var s := float(o["len"]) / plen
+	var cz := float(o["z"])
+	var cx := inst.position.x
+	var top := maxf(_ray_top(inst, cx, cz - float(o["len"]) * 0.15), _ray_top(inst, cx, cz + float(o["len"]) * 0.15))
+	if top == -INF:
+		top = MUZZLE_Y + 0.03
+	opt.name = "Optic"
+	opt.rotation.y = MODEL_YAW
+	opt.scale = Vector3.ONE * s
+	var mid_x := (OPTIC_X.x + OPTIC_X.y) * 0.5
+	opt.position = Vector3(cx, top - OPTIC_BOTTOM_Y * s, cz + mid_x * s)
+	_no_shadow(opt)
+	apply_pack_material(opt)
+	_open_optic(opt)
+	root.add_child(opt)
+	var ax := opt.transform
+	var rear := ax * Vector3(OPTIC_X.x, OPTIC_AXIS_Y, 0.0)
+	var front := ax * Vector3(OPTIC_X.y, OPTIC_AXIS_Y, 0.0)
+	# reticle: fine black cross + centre dot in the objective plane, on the axis
+	var ret := Node3D.new()
+	ret.name = "Reticle"
+	ret.position = front + Vector3(0.0, 0.0, 0.004)
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color(0.02, 0.02, 0.02)
+	var r_in := 0.055 * s
+	for dims in [Vector3(r_in * 2.0, 0.0011 * s / 0.5, 0.0005), Vector3(0.0011 * s / 0.5, r_in * 2.0, 0.0005)]:
+		var bar := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = dims
+		bar.mesh = bm
+		bar.material_override = rmat
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ret.add_child(bar)
+	root.add_child(ret)
+	return {"rear": rear, "front": front, "kind": "optic", "radius": r_in}
+
+
+## Removes the (opaque cyan) lens triangles from the scope meshes and draws the rest double-sided.
+static func _open_optic(n: Node) -> void:
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var key := mi.mesh.get_instance_id()
+		if not _optic_meshes.has(key):
+			_optic_meshes[key] = _strip_lens(mi.mesh)
+		mi.mesh = _optic_meshes[key]
+		if _optic_mat == null and mi.material_override is StandardMaterial3D:
+			_optic_mat = (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			_optic_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if _optic_mat != null:
+			mi.material_override = _optic_mat
+	for c in n.get_children():
+		_open_optic(c)
+
+
+static func _strip_lens(src: Mesh) -> Mesh:
+	var img := _atlas_image()
+	if img == null:
+		return src
+	var out := ArrayMesh.new()
+	for si in src.get_surface_count():
+		var arr := src.surface_get_arrays(si)
+		if arr[Mesh.ARRAY_TEX_UV] == null:
+			out.add_surface_from_arrays(src.surface_get_primitive_type(si), arr)
+			continue
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(uv.size()))
+		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var keep := PackedInt32Array()
+		for t in range(idx.size() / 3):
+			var lens := true
+			for j in 3:
+				var c := _atlas_px(img, uv[idx[t * 3 + j]])
+				if not (c.b > 0.45 and c.g > 0.4 and c.r < 0.35):
+					lens = false
+			# the tube sections are capped cylinders: a cap is a flat disc across the axis (all three corners in one
+			# x plane, on one radius from the axis). Those discs would close the tube, so they go with the lenses.
+			var a := vv[idx[t * 3]]
+			var b := vv[idx[t * 3 + 1]]
+			var cc := vv[idx[t * 3 + 2]]
+			if absf(a.x - b.x) < 0.0005 and absf(a.x - cc.x) < 0.0005:
+				var ra := Vector2(a.y - OPTIC_AXIS_Y, a.z).length()
+				var rb := Vector2(b.y - OPTIC_AXIS_Y, b.z).length()
+				var rc := Vector2(cc.y - OPTIC_AXIS_Y, cc.z).length()
+				if absf(ra - rb) < 0.002 and absf(ra - rc) < 0.002 and ra < 0.08:
+					lens = true
+			# anything inside the narrow middle tube (the turret stem and ring blocks run through it) blocks the view
+			var cen := (a + b + cc) / 3.0
+			if cen.x > OPTIC_X.x + 0.09 and cen.x < OPTIC_X.y - 0.15 and Vector2(cen.y - OPTIC_AXIS_Y, cen.z).length() < 0.033:
+				lens = true
+			if not lens:
+				for j in 3:
+					keep.append(idx[t * 3 + j])
+		arr[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(src.surface_get_primitive_type(si), arr)
+	return out
 
 
 static var _split_cache: Dictionary = {}
@@ -457,11 +772,14 @@ static func _collect_verts(n: Node, xf: Transform3D, out: PackedVector3Array) ->
 
 ## Cached geometry analysis of one kit .glb in its native units ({} when it cannot be loaded).
 static func _blaster_info(file: String) -> Dictionary:
-	var key := blaster_dir + file
+	return _blaster_info_at(blaster_dir + file + ".glb")
+
+
+static func _blaster_info_at(path: String) -> Dictionary:
+	var key := path
 	if _blaster_cache.has(key):
 		return _blaster_cache[key]
 	var info: Dictionary = {}
-	var path := blaster_dir + file + ".glb"
 	if ResourceLoader.exists(path):
 		var ps := load(path) as PackedScene
 		if ps != null:

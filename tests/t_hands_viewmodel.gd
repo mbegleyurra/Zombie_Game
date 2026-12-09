@@ -202,7 +202,8 @@ func _run() -> void:
 		await _frames(3)
 		var h: Node3D = w._hands
 		var gun_file := str(w._gun.get_meta("blaster", "")) if w._gun != null else ""
-		check(gun_file.ends_with("_001"), "[%s] held gun is an ITHappy pack model (%s), not a Kenney or primitive gun" % [sid, gun_file])
+		var gun_path := str(w._gun.get_meta("blaster_path", "")) if w._gun != null else ""
+		check(gun_path.begins_with("res://assets/ithappy_weapons/") or gun_path.begins_with("res://assets/quaternius_guns/"), "[%s] held gun is a pack model (%s), not a Kenney or primitive gun" % [sid, gun_file])
 		check(h != null and is_instance_valid(h) and h.visible, "[%s] hands exist and are visible" % sid)
 		if h == null:
 			continue

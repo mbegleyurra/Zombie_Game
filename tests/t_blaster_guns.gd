@@ -1,21 +1,22 @@
 extends SceneTree
-## Kenney Blaster Kit gun skin: every WeaponDB weapon resolves to a Blaster Kit model with a valid muzzle,
-## hands/reload still work on it, dropped pickups use it, and a missing kit falls back to the procedural gun. Run:
+## Pack gun models: every WeaponDB weapon resolves to its OWN pack model (ITHappy or Quaternius; no two weapons share a
+## model, owner rule "only one gun per model") with a valid muzzle and sight line, hands/reload still work on it, dropped
+## pickups use it, and a missing kit falls back to the procedural gun. Run:
 ##   godot --headless --path . --script res://tests/t_blaster_guns.gd
 
 const ItemDB = preload("res://scripts/world/item_db.gd")
 const KIT := "res://assets/ithappy_weapons/Meshes/Assets/"
-## WeaponDB model key -> ITHappy pack file. The pack ships four guns, so rifle-class keys share rifle_001.
+## WeaponDB model key -> pack file: the four ITHappy guns plus Quaternius Ultimate Gun Pack rifles (CC0).
 const EXPECT := {
 	"pistol": "pistol_001",
 	"ak": "rifle_001",
-	"m4": "rifle_001",
+	"m4": "AssaultRifle2_2",
 	"shotgun": "shotgun_001",
 	"hunting": "sniper_rifle_001",
-	"ar": "rifle_001",
-	"ar_t1": "rifle_001",
-	"ar_t2": "rifle_001",
-	"ar_t3": "sniper_rifle_001",
+	"ar": "AssaultRifle2_1",
+	"ar_t1": "AssaultRifle_5",
+	"ar_t2": "AssaultRifle2_4",
+	"ar_t3": "AssaultRifle_4",
 }
 
 var fails := 0
@@ -56,9 +57,13 @@ func _run() -> void:
 			g.free()
 			continue
 		var file: String = str(g.get_meta("blaster"))
-		used[file] = true
-		check(ResourceLoader.exists(KIT + file + ".glb"), tag + " uses " + file + ".glb")
-		check(file == str(EXPECT[str(id)]), tag + " maps to the ITHappy model " + str(EXPECT[str(id)]))
+		var path: String = str(g.get_meta("blaster_path", ""))
+		check(not used.has(path), tag + " has its own model, not shared with " + str(used.get(path, "")))
+		used[path] = id
+		check(ResourceLoader.exists(path), tag + " uses " + path)
+		check(file == str(EXPECT[str(id)]), tag + " maps to the pack model " + str(EXPECT[str(id)]))
+		var sight: Dictionary = g.get_meta("sight", {})
+		check(sight.has("rear") and sight.has("front") and (sight["front"] as Vector3).z < (sight["rear"] as Vector3).z, tag + " has a sight line (%s) pointing down the barrel" % str(sight.get("kind", "-")))
 		check(not str(g.get_meta("blaster")).begins_with("blaster-"), tag + " no longer uses the Kenney Blaster Kit")
 		var model := g.get_node_or_null("Model") as Node3D
 		check(model != null and _has_mesh(model), tag + " has a real mesh under Model")
@@ -91,7 +96,12 @@ func _run() -> void:
 		if pk != null:
 			pk.free()
 		g.free()
-	check(used.size() == 4, "the roster uses %d distinct ITHappy models (pistol, rifle, shotgun, sniper)" % used.size())
+	check(used.size() == ids.size(), "every one of the %d weapons has a distinct model (%d distinct)" % [ids.size(), used.size()])
+	# model keys are unique too (two WeaponDB entries pointing at one GunMesh key would share a model)
+	var keys := {}
+	for id in ids:
+		keys[WeaponDB.get_weapon(id).model] = true
+	check(keys.size() == ids.size(), "no two weapons share a GunMesh model key (%d keys for %d weapons)" % [keys.size(), ids.size()])
 
 	# ---- loot item uses the blaster model
 	var li: Node = load("res://scripts/world/loot_item.gd").create("weapon_ak", 1, 5)
