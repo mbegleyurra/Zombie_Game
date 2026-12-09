@@ -8,6 +8,13 @@ extends SceneTree
 ##  - every loot container's front reachable from a door; kinds/tables/categories valid
 ##  - deterministic for a seed; expected furniture per kind; pews face the altar; tucked chairs face their table
 ##  - scale sanity (beds human size, chairs fit tables)
+##  - entry corridor (1.0 m wide, 2.5 m deep at doors[0], 2.0 m at the others) free of collision boxes; backed pieces
+##    (sofas, shelves...) never turned with their back to a door near its corridor
+##  - bedrooms: free floor all reachable from the door with a 0.6 m path (the bed does not split the room)
+##  - garage / fire station bay / barn: vehicles returned as data ("vehicles"), no vehicle model instanced, footprint
+##    clear, nose toward the main door
+##  - per kind: expected pieces present and forbidden pieces absent (no bathtub in a public WC, no checkout in a
+##    laundry, no double bed in fire bunks ...); office desks capped by floor area
 
 const Interiors = preload("res://tools/worldgen2/interiors.gd")
 const ItemDB = preload("res://scripts/world/item_db.gd")
@@ -52,6 +59,17 @@ const SIZES := {
 	"fire_station_bay": [Vector3(6.0, 5.0, 10.0), Vector3(10.0, 6.0, 14.0), Vector3(16.0, 8.0, 16.0)],
 	"office": [Vector3(3.0, 2.7, 3.5), Vector3(6.0, 2.8, 8.0), Vector3(10.0, 3.0, 12.0)],
 	"mystery_room": [Vector3(3.0, 2.6, 3.0), Vector3(5.0, 2.8, 5.0), Vector3(8.0, 3.0, 8.0)],
+	"public_wc": [Vector3(1.8, 2.6, 2.4), Vector3(3.6, 2.7, 4.0), Vector3(5.0, 2.8, 5.0)],
+	"church_vestry": [Vector3(3.0, 2.8, 3.2), Vector3(4.0, 3.0, 4.5), Vector3(5.5, 3.2, 6.0)],
+	"hardware_store": [Vector3(7.0, 3.2, 8.0), Vector3(10.0, 3.5, 12.0), Vector3(14.0, 4.0, 16.0)],
+	"police_briefing": [Vector3(4.0, 2.7, 5.0), Vector3(6.0, 2.8, 8.0), Vector3(8.0, 3.0, 10.0)],
+	"fire_bunks": [Vector3(3.6, 2.7, 4.5), Vector3(6.0, 2.8, 7.0), Vector3(8.0, 3.0, 10.0)],
+	"townhall_chamber": [Vector3(6.0, 3.0, 8.0), Vector3(9.0, 4.0, 12.0), Vector3(12.0, 5.0, 16.0)],
+	"townhall_records": [Vector3(3.5, 2.7, 4.0), Vector3(6.0, 2.8, 7.0), Vector3(9.0, 3.0, 10.0)],
+	"townhall_reception": [Vector3(4.0, 2.8, 4.5), Vector3(7.0, 3.0, 7.0), Vector3(10.0, 3.2, 9.0)],
+	"commercial_kitchen": [Vector3(3.5, 2.7, 4.0), Vector3(5.0, 2.8, 6.0), Vector3(7.0, 3.0, 8.0)],
+	"laundry": [Vector3(3.0, 2.6, 3.5), Vector3(4.5, 2.7, 5.0), Vector3(6.0, 2.8, 7.0)],
+	"staff_room": [Vector3(3.0, 2.6, 3.5), Vector3(4.5, 2.7, 5.0), Vector3(6.0, 2.8, 6.5)],
 }
 
 ## Furniture labels each kind must contain (in its medium room with the first door layout).
@@ -71,9 +89,44 @@ const EXPECT := {
 	"gas_shop": ["ShelfUnit", "Checkout", "DrinksCooler"], "grocery": ["ShelfUnit", "Checkout", "DrinksCooler", "ProduceStand"],
 	"store_generic": ["WallShelf", "Checkout"], "diner": ["BoothBench", "DinerTable", "Counter", "BarStool", "Stove"],
 	"church_nave": ["Pew", "Altar", "Cross", "Lectern", "DonationBox"], "barn": ["HayBale", "StallPartition", "Workbench"],
-	"garage": ["Car", "Workbench", "ToolChest"], "fire_station_bay": ["FireTruck", "GearLockers"],
+	"garage": ["Workbench", "ToolChest"], "fire_station_bay": ["GearLockers"],
 	"office": ["Desk", "OfficeChair"], "mystery_room": ["Bookcase"],
+	"public_wc": ["Toilet", "BathroomSink", "Mirror", "TrashCan"],
+	"church_vestry": ["RobeCupboard", "VestmentRack", "Desk", "Chair", "Bookcase", "CandleChest"],
+	"hardware_store": ["ToolWall", "MetalShelving", "LumberRack", "LadderDisplay", "Workbench", "Checkout"],
+	"police_briefing": ["Whiteboard", "Podium", "Chair", "Projector"],
+	"fire_bunks": ["GearLockers", "Footlocker"],
+	"townhall_chamber": ["CouncilTable", "OfficeChair", "Chair", "Podium", "Flag"],
+	"townhall_records": ["ArchiveShelf", "FilingCabinet", "Desk"],
+	"townhall_reception": ["Counter", "Chair", "NoticeBoard", "Plant"],
+	"commercial_kitchen": ["PrepTable", "Range", "CanopyHood", "ReachInFridge", "SteelSink", "MetalShelving"],
+	"laundry": ["WashingMachine", "Dryer", "FoldingTable", "LaundryCart"],
+	"staff_room": ["DinerTable", "Chair", "Sofa", "Fridge", "Kettle", "CoffeeMachine", "Lockers"],
 }
+
+## Catalog pieces a kind must never contain (checked in every size and door layout).
+const FORBID := {
+	"public_wc": ["bathtub", "washer", "washer_dryer", "shower", "bed_double", "bed_single", "sofa", "desk"],
+	"church_vestry": ["computer", "keyboard", "desk_steel", "office_chair", "gondola_boxes"],
+	"hardware_store": ["gondola_boxes", "gondola_bags", "cooler", "produce", "bread_stand", "chest_freezer"],
+	"police_briefing": ["desk", "desk_steel", "computer"],
+	"fire_bunks": ["bed_double", "bed_hotel", "desk", "laptop"],
+	"townhall_chamber": ["desk", "computer", "bed_single"],
+	"townhall_records": ["gondola_boxes", "bed_single", "sofa"],
+	"townhall_reception": ["bed_single", "gondola_boxes"],
+	"commercial_kitchen": ["table", "table_rustic", "chair", "chair_cushion", "toaster", "blender", "sofa"],
+	"laundry": ["checkout", "gondola_boxes", "gondola_bags", "cooler"],
+	"staff_room": ["checkout", "bed_single", "bed_double"],
+	"garage": ["car", "car_suv", "firetruck", "tractor"],
+	"fire_station_bay": ["car", "car_suv", "firetruck", "tractor"],
+	"barn": ["car", "car_suv", "firetruck", "tractor"],
+}
+const MIN_COUNT := {"fire_bunks": {"bed": 2}, "public_wc": {"toilet": 2}, "police_briefing": {"chair_modern": 8},
+	"townhall_chamber": {"chair_modern": 12}, "laundry": {"washer": 2, "dryer": 2}}
+const BEDROOMS := ["apartment_bedroom", "house_bedroom", "farmhouse_bedroom"]
+const VEHICLE_ROOMS := ["garage", "fire_station_bay", "barn"]
+const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
+var relaxed_pieces := 0
 
 
 func _initialize() -> void:
@@ -125,7 +178,17 @@ func _run() -> void:
 				var pieces := root.get_children()
 				n_pieces.append(pieces.size())
 				_check_room(tag, kind, root, room, doors, res, valid_kinds, valid_tables, types)
+				_check_rules(tag, kind, root, room, doors, res)
 				if si == 1 and li == 0:
+					var counts := {}
+					for w in pieces:
+						var pk := str(w.get_meta("piece", ""))
+						counts[pk] = int(counts.get(pk, 0)) + 1
+					counts["bed"] = int(counts.get("bed_single", 0)) + int(counts.get("bed_bunk", 0))
+					for pk in MIN_COUNT.get(kind, {}):
+						check(int(counts.get(pk, 0)) >= int(MIN_COUNT[kind][pk]), "%s: at least %d %s (has %d)" % [tag, MIN_COUNT[kind][pk], pk, int(counts.get(pk, 0))])
+					if VEHICLE_ROOMS.has(kind):
+						check(res.get("vehicles", []).size() >= 1, "%s: a vehicle returned as data" % tag)
 					var labels := {}
 					for w in pieces:
 						labels[str(w.name).rsplit("_", true, 1)[0]] = true
@@ -180,9 +243,18 @@ func _run() -> void:
 						tinted = true
 		check(bed != null and tinted, "showcase: hospital bed keeps its linen tint after reload")
 		check(sc.find_child("Room_church_nave", true, false) != null, "showcase: has the church room")
+		for k in ["public_wc", "church_vestry", "hardware_store", "police_briefing", "fire_bunks", "townhall_chamber",
+				"townhall_records", "townhall_reception", "commercial_kitchen", "laundry", "staff_room"]:
+			check(sc.find_child("Room_" + k, true, false) != null, "showcase: has the %s room" % k)
+		for k in VEHICLE_ROOMS:
+			var r := sc.find_child("Room_" + k, true, false)
+			if r != null:
+				check(r.find_child("Car_*", true, false) == null and r.find_child("FireTruck_*", true, false) == null and r.find_child("Tractor_*", true, false) == null,
+					"showcase: %s has no vehicle prop" % k)
 		sc.free()
 	for r in report:
 		print(r)
+	print("pieces placed with relaxed door corridors (tiny bedrooms only): %d" % relaxed_pieces)
 	print("---- t_interiors2: %d checks, %d FAIL" % [checks, fails])
 	Interiors.clear_cache()
 	quit(1 if fails > 0 else 0)
@@ -477,3 +549,137 @@ func _reach(fl: Dictionary, room: AABB, p: Vector3, cell: float, rad: int = 2) -
 			if seen[j * gw + i] != 0:
 				return true
 	return false
+
+
+
+# ------------------------------------------------------------------------------------------------ round 4 rules
+
+func _room_depth(room: AABB, s: String) -> float:
+	return room.size.z if s == "N" or s == "S" else room.size.x
+
+
+## Entry corridor of door i, computed independently of the planner: 1.0 m wide, 2.5 m (doors[0]) / 2.0 m deep,
+## stopping 0.65 m short of the opposite wall in shallow rooms (never shorter than the 1.2 m door zone).
+func _corridor(room: AABB, d: Vector3, i: int) -> Rect2:
+	var s := _side(room, d)
+	var n := _normal(s)
+	var depth := clampf(2.5 if i == 0 else 2.0, 1.2, maxf(1.2, _room_depth(room, s) - 0.65))
+	var w := Vector2(clampf(d.x, room.position.x, room.end.x), clampf(d.z, room.position.z, room.end.z))
+	var c := w + n * (depth * 0.5)
+	var sz := Vector2(absf(n.y), absf(n.x)) * 1.0 + Vector2(absf(n.x), absf(n.y)) * depth
+	return Rect2(c - sz * 0.5, sz)
+
+
+func _check_rules(tag: String, kind: String, root: Node3D, room: AABB, doors: Array, res: Dictionary) -> void:
+	var boxes: Array = []
+	for w in root.get_children():
+		var b = _box(w as Node3D)
+		if b != null:
+			boxes.append([w, b])
+	# forbidden pieces / vehicle props
+	for w in root.get_children():
+		var pk := str(w.get_meta("piece", ""))
+		check(not FORBID.get(kind, []).has(pk), "%s: forbidden piece %s (%s)" % [tag, pk, w.name])
+		check(not Interiors.VEHICLE_KINDS.has(pk), "%s: vehicle %s instanced as a prop" % [tag, w.name])
+		if w.get_meta("door_relaxed", false):
+			relaxed_pieces += 1
+			check(BEDROOMS.has(kind) and (pk.begins_with("bed") or pk.begins_with("nightstand") or pk.begins_with("lamp")),
+				"%s: only a tiny bedroom's bed group may relax the corridors (%s)" % [tag, w.name])
+	# entry corridors
+	for i in doors.size():
+		var cr := _corridor(room, doors[i], i)
+		for e in boxes:
+			var w: Node3D = e[0]
+			var bb: AABB = e[1]
+			if bb.position.y - room.position.y > 2.0 or w.get_meta("door_relaxed", false):
+				continue
+			var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).grow(-0.01)
+			check(not r.intersects(cr), "%s: %s stands in the entry corridor of door %d" % [tag, w.name, i])
+		# backed pieces never show their back to the door close to its corridor
+		var n := _normal(_side(room, doors[i]))
+		var dw := Vector2(clampf(doors[i].x, room.position.x, room.end.x), clampf(doors[i].z, room.position.z, room.end.z))
+		for e in boxes:
+			var w: Node3D = e[0]
+			var pk := str(w.get_meta("piece", ""))
+			if not Interiors.BACKED.has(pk) and not bool(Interiors.CAT.get(pk, {}).get("back", false)):
+				continue
+			var fwd := Vector2(sin(w.rotation.y), cos(w.rotation.y))
+			if fwd.dot(n) < 0.7:
+				continue
+			var sz: Vector3 = w.get_meta("size")
+			var back := Vector2(w.position.x, w.position.z) - fwd * sz.z * 0.5
+			if absf((back - dw).dot(n)) < 0.25:
+				continue
+			var bb: AABB = e[1]
+			var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).grow(-0.01)
+			check(not r.intersects(cr.grow(0.45)), "%s: %s turns its back to door %d right inside it" % [tag, w.name, i])
+	# bedrooms: the bed must not split the room (0.6 m path, fine grid, independent of the planner)
+	if BEDROOMS.has(kind) or kind == "fire_bunks":
+		var cov := _coverage(room, boxes, doors[0], 0.28, 0.05)
+		check(cov[1] <= 0.3, "%s: %.2f m2 of free floor cut off from the door (reachable %.0f%%)" % [tag, cov[1], cov[0] * 100.0])
+	# office desks capped by floor area
+	if kind == "office" or kind == "police_office" or kind == "warehouse_office":
+		var nd := 0
+		for w in root.get_children():
+			if str(w.get_meta("piece", "")).begins_with("desk"):
+				nd += 1
+		var cap := clampi(int(room.size.x * room.size.z / 9.0), 1, 6)
+		check(nd <= cap, "%s: %d desks for %.0f m2 (cap %d)" % [tag, nd, room.size.x * room.size.z, cap])
+	# vehicles as data
+	var vehs: Array = res.get("vehicles", [])
+	if not VEHICLE_ROOMS.has(kind):
+		check(vehs.is_empty(), "%s: no vehicles outside garages/bays/barns" % tag)
+	for v in vehs:
+		var vk := str(v.get("kind", ""))
+		check(VehicleScript.CAR_H.has(vk), "%s: vehicle kind %s is a vehicle.gd kind" % [tag, vk])
+		var pos: Vector3 = v["pos"]
+		var yaw: float = v["yaw"]
+		var vs: Vector3 = v["size"]
+		check(absf(pos.y - room.position.y) < 0.01, "%s: vehicle on the floor" % tag)
+		check(absf(wrapf(float(v["heading"]) - yaw - PI, -PI, PI)) < 0.001, "%s: heading = yaw + PI (vehicle.gd faces -Z)" % tag)
+		var c := absf(cos(yaw))
+		var sn := absf(sin(yaw))
+		var fs := Vector2(c * vs.x + sn * vs.z, sn * vs.x + c * vs.z)
+		var fr := Rect2(Vector2(pos.x, pos.z) - fs * 0.5, fs)
+		check(Rect2(room.position.x, room.position.z, room.size.x, room.size.z).grow(0.01).encloses(fr), "%s: vehicle footprint inside the room" % tag)
+		for e in boxes:
+			var bb: AABB = e[1]
+			var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).grow(-0.01)
+			check(not r.intersects(fr), "%s: %s stands in the vehicle's space" % [tag, (e[0] as Node).name])
+		# nose toward its door (on the main door's wall), lane to the door clear
+		var di := int(v.get("door", 0))
+		check(di >= 0 and di < doors.size() and _side(room, doors[di]) == _side(room, doors[0]), "%s: vehicle faces a door on the main wall" % tag)
+		var dp: Vector3 = doors[di]
+		var nose := Vector2(sin(yaw), cos(yaw))
+		var to_d := Vector2(dp.x - pos.x, dp.z - pos.z)
+		var wall_n := _normal(_side(room, dp))
+		check(nose.dot(-wall_n) > 0.999 and absf(to_d.dot(Vector2(wall_n.y, -wall_n.x))) < 0.75, "%s: vehicle parked nose-out toward its door" % tag)
+		var front := Vector2(pos.x, pos.z) + nose * vs.z * 0.5
+		var lane_len := maxf(to_d.dot(nose) - vs.z * 0.5, 0.05)
+		var lc := front + nose * lane_len * 0.5
+		var ls := Vector2(c * vs.x + sn * lane_len, sn * vs.x + c * lane_len)
+		var lane := Rect2(lc - ls * 0.5, ls)
+		for e in boxes:
+			var bb: AABB = e[1]
+			if bb.position.y - room.position.y > 2.0:
+				continue
+			var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).grow(-0.01)
+			check(not r.intersects(lane), "%s: %s blocks the vehicle's way out" % [tag, (e[0] as Node).name])
+
+
+## [reachable fraction, unreachable area m2] of the free floor (cells >= r from walls and boxes) from the door.
+func _coverage(room: AABB, boxes: Array, door: Vector3, r: float, cell: float) -> Array:
+	var g := _walk_grid(room, boxes, r, cell)
+	var fl := _flood(g, room, _door_inner(room, door), cell)
+	var gg: PackedByteArray = g["g"]
+	var seen: PackedByteArray = fl["seen"]
+	var free := 0
+	var got := 0
+	for k in gg.size():
+		if gg[k] == 0:
+			free += 1
+			if seen[k] != 0:
+				got += 1
+	if free == 0:
+		return [1.0, 0.0]
+	return [float(got) / free, (free - got) * cell * cell]

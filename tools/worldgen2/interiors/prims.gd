@@ -34,6 +34,29 @@ const MATS := {
 	"olive": [Color(0.3, 0.34, 0.2), 0.1, 0.7],
 	"olive_dark": [Color(0.22, 0.25, 0.15), 0.1, 0.7],
 	"rope": [Color(0.7, 0.6, 0.42), 0.0, 0.9],
+	"stainless": [Color(0.78, 0.8, 0.82), 0.75, 0.3],
+	"laminate": [Color(0.55, 0.6, 0.66), 0.0, 0.6],
+	"whiteboard": [Color(0.97, 0.97, 0.98), 0.0, 0.2],
+	"canvas": [Color(0.86, 0.84, 0.76), 0.0, 0.95],
+	"linen": [Color(0.94, 0.93, 0.9), 0.0, 0.95],
+	"linen_blue": [Color(0.66, 0.76, 0.86), 0.0, 0.95],
+	"plastic_blue": [Color(0.2, 0.45, 0.78), 0.0, 0.5],
+	"plastic_white": [Color(0.9, 0.9, 0.88), 0.0, 0.5],
+	"paint_red": [Color(0.72, 0.14, 0.12), 0.1, 0.5],
+	"paint_blue": [Color(0.16, 0.32, 0.66), 0.1, 0.5],
+	"paint_green": [Color(0.22, 0.5, 0.25), 0.1, 0.5],
+	"paint_yellow": [Color(0.9, 0.75, 0.15), 0.1, 0.5],
+	"paint_white": [Color(0.92, 0.92, 0.9), 0.1, 0.5],
+	"flag_blue": [Color(0.12, 0.2, 0.5), 0.0, 0.8],
+	"flag_red": [Color(0.7, 0.1, 0.12), 0.0, 0.8],
+	"flag_green": [Color(0.18, 0.42, 0.22), 0.0, 0.8],
+	"aluminium": [Color(0.8, 0.8, 0.78), 0.7, 0.4],
+	"pipe_grey": [Color(0.5, 0.52, 0.5), 0.5, 0.5],
+	"binder_a": [Color(0.15, 0.25, 0.55), 0.0, 0.6],
+	"binder_b": [Color(0.55, 0.12, 0.12), 0.0, 0.6],
+	"binder_c": [Color(0.15, 0.4, 0.2), 0.0, 0.6],
+	"cardboard": [Color(0.66, 0.5, 0.32), 0.0, 0.9],
+	"purple": [Color(0.4, 0.16, 0.42), 0.0, 0.85],
 }
 
 static var _mat_cache: Dictionary = {}
@@ -418,3 +441,386 @@ static func ammo_crate(w: float = 1.0, h: float = 0.42, d: float = 0.5) -> Node3
 		mb.box("rope", Vector3(0.025, 0.05, 0.16), Vector3(sx * (w * 0.5 + 0.012), h * 0.55, 0))
 	mb.box("white", Vector3(w * 0.35, 0.07, 0.004), Vector3(0, h * 0.45, d * 0.5 + 0.002))
 	return _finish(mb, Vector3(w + 0.03, h, d + 0.012), "AmmoCrate")
+
+
+
+# ======================================================================================================== added for
+# the room kinds of round 4 (public WC, vestry, hardware store, briefing, bunks, town hall, commercial kitchen, laundry)
+
+## Toilet cubicle panel: laminate board raised 0.15 m off the floor on chrome feet, along local X, 0.05 thick.
+static func wc_panel(length: float, h: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("laminate", Vector3(length, h - 0.15, 0.03), Vector3(0, 0.15 + (h - 0.15) * 0.5, 0))
+	mb.box("chrome", Vector3(length, 0.025, 0.04), Vector3(0, h - 0.0125, 0))
+	for sx in [-1.0, 1.0]:
+		mb.box("chrome", Vector3(0.04, 0.15, 0.04), Vector3(sx * (length * 0.5 - 0.06), 0.075, 0))
+	return _finish(mb, Vector3(length, h, 0.05), "WCPanel")
+
+
+## Wall-mounted electric hand dryer (bottom at the mount height). Front +Z.
+static func hand_dryer() -> Node3D:
+	var mb := MB.new()
+	mb.box("plastic_white", Vector3(0.28, 0.3, 0.16), Vector3(0, 0.15, -0.02))
+	mb.box("chrome", Vector3(0.08, 0.04, 0.06), Vector3(0, 0.02, 0.05))
+	mb.box("black", Vector3(0.12, 0.02, 0.01), Vector3(0, 0.22, 0.062))
+	return _finish(mb, Vector3(0.28, 0.3, 0.2), "HandDryer")
+
+
+## Wall-mounted paper towel dispenser. Front +Z.
+static func towel_dispenser() -> Node3D:
+	var mb := MB.new()
+	mb.box("plastic_white", Vector3(0.3, 0.38, 0.12), Vector3(0, 0.19, 0))
+	mb.box("black", Vector3(0.2, 0.015, 0.02), Vector3(0, 0.03, 0.055))
+	mb.box("linen", Vector3(0.18, 0.06, 0.004), Vector3(0, 0.0, 0.05))
+	return _finish(mb, Vector3(0.3, 0.38, 0.12), "TowelDispenser")
+
+
+## Wall whiteboard: aluminium frame, white face, marker tray and a few scribbles. Front +Z, depth 0.07.
+static func whiteboard(w: float, h: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("whiteboard", Vector3(w, h, 0.02), Vector3(0, h * 0.5, -0.01))
+	for y in [0.0, h]:
+		mb.box("aluminium", Vector3(w + 0.04, 0.03, 0.035), Vector3(0, y, 0))
+	for sx in [-1.0, 1.0]:
+		mb.box("aluminium", Vector3(0.03, h, 0.035), Vector3(sx * (w * 0.5 + 0.005), h * 0.5, 0))
+	mb.box("aluminium", Vector3(w * 0.6, 0.02, 0.07), Vector3(0, 0.0, 0.03))
+	mb.box("plastic_blue", Vector3(0.12, 0.018, 0.018), Vector3(-w * 0.15, 0.02, 0.04))
+	mb.box("red", Vector3(0.12, 0.018, 0.018), Vector3(w * 0.05, 0.02, 0.04))
+	for k in 6:
+		var y := h * 0.78 - k * h * 0.11
+		mb.box("black" if k % 3 != 2 else "plastic_blue", Vector3(w * (0.35 + 0.08 * (k % 3)), 0.012, 0.004), Vector3(-w * 0.18 + 0.02 * k, y, 0.002))
+	mb.box("red", Vector3(0.25, 0.25, 0.004), Vector3(w * 0.3, h * 0.6, 0.002))
+	return _finish(mb, Vector3(w + 0.04, h + 0.03, 0.07), "Whiteboard")
+
+
+## Ceiling-free video projector box (sits on a table), lens at +Z.
+static func projector() -> Node3D:
+	var mb := MB.new()
+	mb.box("steel_dark", Vector3(0.32, 0.11, 0.26), Vector3(0, 0.065, 0))
+	mb.box("black", Vector3(0.08, 0.08, 0.03), Vector3(0.08, 0.065, 0.14))
+	for sx in [-1.0, 1.0]:
+		mb.box("black", Vector3(0.03, 0.01, 0.03), Vector3(sx * 0.12, 0.005, 0.0))
+	return _finish(mb, Vector3(0.32, 0.12, 0.3), "Projector")
+
+
+## Speaker's podium: closed wooden front, slanted top, speaker side (+Z) open with a shelf.
+static func podium() -> Node3D:
+	var mb := MB.new()
+	mb.box("wood_dark", Vector3(0.65, 0.06, 0.5), Vector3(0, 0.03, 0))
+	mb.box("wood", Vector3(0.6, 1.05, 0.04), Vector3(0, 0.56, -0.21))
+	for sx in [-1.0, 1.0]:
+		mb.box("wood", Vector3(0.04, 1.05, 0.44), Vector3(sx * 0.28, 0.56, 0.0))
+	mb.box("wood_dark", Vector3(0.66, 0.04, 0.5), Vector3(0, 1.12, 0.0), Vector3(-0.2, 0, 0))
+	mb.box("wood", Vector3(0.52, 0.03, 0.4), Vector3(0, 0.75, 0.02))
+	mb.box("brass", Vector3(0.2, 0.12, 0.01), Vector3(0, 0.85, -0.235))
+	return _finish(mb, Vector3(0.66, 1.2, 0.52), "Podium")
+
+
+## Free-standing tool display wall (pegboard on a plinth between two posts); tools are hung by Interiors2.
+## Front +Z. meta "board_y0"/"board_h" = pegboard band.
+static func slatwall(w: float, h: float) -> Node3D:
+	var mb := MB.new()
+	var d := 0.4
+	mb.box("steel_dark", Vector3(w, 0.12, d), Vector3(0, 0.06, 0))
+	mb.box("pegboard", Vector3(w - 0.08, h - 0.15, 0.03), Vector3(0, 0.12 + (h - 0.15) * 0.5, -d * 0.5 + 0.05))
+	for sx in [-1.0, 1.0]:
+		mb.box("steel_dark", Vector3(0.05, h, 0.08), Vector3(sx * (w * 0.5 - 0.025), h * 0.5, -d * 0.5 + 0.04))
+	mb.box("steel_dark", Vector3(w, 0.06, 0.1), Vector3(0, h - 0.03, -d * 0.5 + 0.05))
+	mb.box("rack_orange", Vector3(w * 0.6, 0.16, 0.012), Vector3(0, h - 0.18, -d * 0.5 + 0.072))
+	var r := _finish(mb, Vector3(w, h, d), "ToolWall")
+	r.set_meta("board_z", -d * 0.5 + 0.07)
+	return r
+
+
+## Paint tin (two crossed boxes read as round), colour band label, steel lid.
+static func paint_can(colour: String) -> Node3D:
+	var mb := MB.new()
+	for a in [0.0, PI * 0.25]:
+		mb.box("steel", Vector3(0.15, 0.17, 0.15), Vector3(0, 0.085, 0), Vector3(0, a, 0))
+		mb.box(colour, Vector3(0.155, 0.1, 0.155), Vector3(0, 0.085, 0), Vector3(0, a, 0))
+	mb.box("steel_grey", Vector3(0.12, 0.012, 0.12), Vector3(0, 0.176, 0), Vector3(0, PI * 0.125, 0))
+	return _finish(mb, Vector3(0.17, 0.18, 0.17), "PaintCan")
+
+
+## Small hand tool box: red body, black lid and handle.
+static func toolbox_small() -> Node3D:
+	var mb := MB.new()
+	mb.box("locker_red", Vector3(0.45, 0.15, 0.2), Vector3(0, 0.075, 0))
+	mb.box("black", Vector3(0.46, 0.03, 0.21), Vector3(0, 0.165, 0))
+	mb.box("black", Vector3(0.2, 0.04, 0.03), Vector3(0, 0.2, 0))
+	mb.box("chrome", Vector3(0.04, 0.03, 0.01), Vector3(0, 0.12, 0.105))
+	return _finish(mb, Vector3(0.46, 0.22, 0.21), "Toolbox")
+
+
+## Coil of rope lying flat.
+static func rope_coil() -> Node3D:
+	var mb := MB.new()
+	for layer in 2:
+		for k in 10:
+			var a := k * TAU / 10.0 + layer * 0.3
+			mb.box("rope", Vector3(0.09, 0.045, 0.05), Vector3(cos(a) * 0.12, 0.025 + layer * 0.045, sin(a) * 0.12), Vector3(0, -a + PI * 0.5, 0))
+	return _finish(mb, Vector3(0.3, 0.095, 0.3), "Rope")
+
+
+## Cantilever lumber / pipe rack: steel columns at the back, arms reaching forward (+Z) on four levels with
+## planks and pipes lying along X.
+static func lumber_rack(length: float) -> Node3D:
+	var mb := MB.new()
+	var h := 2.2
+	var d := 0.75
+	var n := maxi(2, int(length / 1.2) + 1)
+	for i in n:
+		var x := -length * 0.5 + 0.05 + i * (length - 0.1) / (n - 1)
+		mb.box("rack_blue", Vector3(0.1, h, 0.12), Vector3(x, h * 0.5, -d * 0.5 + 0.06))
+		mb.box("rack_blue", Vector3(0.12, 0.08, d), Vector3(x, 0.04, 0))
+		for lv in 4:
+			mb.box("rack_orange", Vector3(0.06, 0.06, d - 0.12), Vector3(x, 0.45 + lv * 0.5, 0.06))
+	for lv in 4:
+		var y := 0.48 + lv * 0.5
+		if lv % 2 == 0:
+			for k in 5:
+				mb.box("wood_light", Vector3(length - 0.04, 0.05, 0.1), Vector3(0, y + 0.03 + (k % 2) * 0.05, -0.2 + k * 0.11))
+		else:
+			for k in 7:
+				mb.box("pipe_grey" if k % 3 != 0 else "white", Vector3(length - 0.1, 0.06, 0.06), Vector3(0, y + 0.03, -0.22 + k * 0.075), Vector3(PI * 0.25, 0, 0))
+	return _finish(mb, Vector3(length, h + 0.05, d), "LumberRack")
+
+
+## Ladder display: three aluminium step ladders standing in a low steel frame. Front +Z.
+static func ladder_display() -> Node3D:
+	var mb := MB.new()
+	var w := 1.5
+	mb.box("steel_dark", Vector3(w, 0.08, 0.7), Vector3(0, 0.04, 0))
+	mb.box("steel_dark", Vector3(w, 0.05, 0.05), Vector3(0, 1.6, -0.3))
+	for sx in [-1.0, 1.0]:
+		mb.box("steel_dark", Vector3(0.05, 1.6, 0.05), Vector3(sx * (w * 0.5 - 0.03), 0.8, -0.3))
+	for i in 3:
+		var x := -0.45 + i * 0.45
+		var hh := 1.25 + i * 0.15
+		var tilt := 0.16
+		for sx in [-1.0, 1.0]:
+			# front stiles (with steps) and rear stiles, leaning towards each other
+			mb.box("aluminium", Vector3(0.04, hh, 0.05), Vector3(x + sx * 0.17, 0.08 + hh * 0.5, 0.08), Vector3(tilt, 0, 0))
+			mb.box("aluminium", Vector3(0.035, hh, 0.035), Vector3(x + sx * 0.17, 0.08 + hh * 0.5, -0.12), Vector3(-tilt, 0, 0))
+		for s in 4:
+			var t := 0.2 + s * 0.25
+			mb.box("aluminium", Vector3(0.34, 0.025, 0.09), Vector3(x, 0.08 + hh * t, 0.08 + (0.5 - t) * hh * tilt))
+		mb.box("rack_orange", Vector3(0.38, 0.06, 0.24), Vector3(x, 0.1 + hh, -0.02))
+	return _finish(mb, Vector3(w, 1.65, 0.7), "LadderDisplay")
+
+
+## Indoor flag on a pole with a weighted base; flag hangs beside the pole. Front +Z.
+static func flag_stand(colour: String) -> Node3D:
+	var mb := MB.new()
+	var px := -0.26
+	mb.box("brass", Vector3(0.38, 0.06, 0.38), Vector3(px + 0.0, 0.03, 0))
+	mb.box("wood_dark", Vector3(0.04, 2.2, 0.04), Vector3(px, 1.13, 0))
+	mb.box("brass", Vector3(0.08, 0.12, 0.08), Vector3(px, 2.28, 0), Vector3(0, PI * 0.25, 0))
+	mb.box(colour, Vector3(0.62, 0.95, 0.02), Vector3(px + 0.33, 1.65, 0.0))
+	mb.box(colour, Vector3(0.3, 0.9, 0.02), Vector3(px + 0.46, 1.62, 0.04), Vector3(0, 0.3, 0.0))
+	mb.box("white", Vector3(0.2, 0.2, 0.024), Vector3(px + 0.3, 1.8, 0.0))
+	mb.box("brass", Vector3(0.66, 0.02, 0.02), Vector3(px + 0.33, 2.13, 0))
+	return _finish(mb, Vector3(0.9, 2.34, 0.38), "Flag")
+
+
+## Council table: long dark wood top on a closed modesty panel at -Z (the public side); councillors sit at +Z.
+static func council_table(length: float) -> Node3D:
+	var mb := MB.new()
+	var d := 0.8
+	mb.box("wood_dark", Vector3(length, 0.05, d), Vector3(0, 0.735, 0))
+	mb.box("wood", Vector3(length - 0.06, 0.68, 0.04), Vector3(0, 0.36, -d * 0.5 + 0.05))
+	for sx in [-1.0, 1.0]:
+		mb.box("wood", Vector3(0.05, 0.71, d - 0.06), Vector3(sx * (length * 0.5 - 0.04), 0.355, 0))
+	var n := maxi(1, int(length / 1.0))
+	for k in n:
+		var x := -length * 0.5 + (k + 0.5) * length / n
+		mb.box("black", Vector3(0.03, 0.18, 0.03), Vector3(x, 0.85, 0.12))
+		mb.box("white", Vector3(0.22, 0.008, 0.3), Vector3(x + 0.15, 0.764, 0.12))
+		mb.box("brass", Vector3(0.24, 0.07, 0.01), Vector3(x, 0.62, -d * 0.5 + 0.02))
+	return _finish(mb, Vector3(length, 0.94, d), "CouncilTable")
+
+
+## Row of upright ring binders (shelf filler), length w along X.
+static func binders(w: float) -> Node3D:
+	var mb := MB.new()
+	var n := maxi(1, int(w / 0.07))
+	var cols := ["binder_a", "binder_b", "binder_c", "binder_a", "white"]
+	for i in n:
+		mb.box(cols[i % cols.size()], Vector3(0.06, 0.3, 0.27), Vector3(-w * 0.5 + 0.035 + i * 0.07, 0.15, 0))
+	return _finish(mb, Vector3(w, 0.3, 0.27), "Binders")
+
+
+## Cardboard archive box with a lid and label.
+static func file_box() -> Node3D:
+	var mb := MB.new()
+	mb.box("cardboard", Vector3(0.38, 0.25, 0.3), Vector3(0, 0.125, 0))
+	mb.box("cardboard", Vector3(0.39, 0.05, 0.31), Vector3(0, 0.25, 0))
+	mb.box("white", Vector3(0.14, 0.08, 0.004), Vector3(0, 0.15, 0.152))
+	return _finish(mb, Vector3(0.39, 0.275, 0.31), "FileBox")
+
+
+## Stainless prep table with an under-shelf. Front +Z.
+static func prep_table(w: float, d: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("stainless", Vector3(w, 0.04, d), Vector3(0, 0.88, 0))
+	mb.box("stainless", Vector3(w, 0.06, 0.02), Vector3(0, 0.87, d * 0.5 - 0.01))
+	mb.box("steel", Vector3(w - 0.06, 0.025, d - 0.06), Vector3(0, 0.2, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.box("stainless", Vector3(0.04, 0.88, 0.04), Vector3(sx * (w * 0.5 - 0.04), 0.44, sz * (d * 0.5 - 0.04)))
+	return _finish(mb, Vector3(w, 0.9, d), "PrepTable")
+
+
+## Commercial range: stainless body, oven doors, six black burner grates, back riser. Front +Z.
+static func commercial_range(w: float) -> Node3D:
+	var mb := MB.new()
+	var d := 0.82
+	mb.box("stainless", Vector3(w, 0.86, d), Vector3(0, 0.45, 0))
+	mb.box("black", Vector3(w, 0.06, d), Vector3(0, 0.03, 0))
+	mb.box("steel_dark", Vector3(w - 0.04, 0.04, d - 0.1), Vector3(0, 0.9, 0.02))
+	var nb := maxi(2, int(w / 0.3))
+	for i in nb:
+		for j in 2:
+			var x := -w * 0.5 + (i + 0.5) * w / nb
+			mb.box("black", Vector3(0.24, 0.03, 0.24), Vector3(x, 0.935, -0.15 + j * 0.32))
+	mb.box("stainless", Vector3(w, 0.2, 0.06), Vector3(0, 1.0, -d * 0.5 + 0.03))
+	for k in 2:
+		var x := -w * 0.25 + k * w * 0.5
+		mb.box("steel_dark", Vector3(w * 0.45, 0.42, 0.01), Vector3(x, 0.4, d * 0.5 + 0.005))
+		mb.box("chrome", Vector3(w * 0.36, 0.025, 0.04), Vector3(x, 0.66, d * 0.5 + 0.03))
+	for i in nb:
+		mb.box("black", Vector3(0.04, 0.04, 0.03), Vector3(-w * 0.5 + (i + 0.5) * w / nb, 0.78, d * 0.5 + 0.015))
+	return _finish(mb, Vector3(w, 1.1, d + 0.05), "Range")
+
+
+## Stainless canopy hood (wall-mounted, bottom edge at the mount height). Front +Z.
+static func canopy_hood(w: float, d: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("stainless", Vector3(w, 0.45, d * 0.55), Vector3(0, 0.38, -d * 0.225))
+	mb.box("stainless", Vector3(w, 0.3, d), Vector3(0, 0.15, 0), Vector3(0.0, 0, 0))
+	mb.box("steel_dark", Vector3(w - 0.08, 0.02, d - 0.08), Vector3(0, 0.005, 0))
+	return _finish(mb, Vector3(w, 0.6, d), "CanopyHood")
+
+
+## Two-door stainless reach-in fridge / freezer. Front +Z.
+static func reach_in(w: float, freezer: bool) -> Node3D:
+	var mb := MB.new()
+	var d := 0.8
+	var h := 2.0
+	mb.box("stainless", Vector3(w, h - 0.12, d - 0.03), Vector3(0, 0.12 + (h - 0.12) * 0.5, -0.015))
+	mb.box("black", Vector3(w - 0.04, 0.12, d - 0.06), Vector3(0, 0.06, -0.015))
+	for k in 2:
+		var x := -w * 0.25 + k * w * 0.5
+		mb.box("steel", Vector3(w * 0.5 - 0.03, h - 0.4, 0.02), Vector3(x, 0.15 + (h - 0.4) * 0.5, d * 0.5 - 0.02))
+		mb.box("chrome", Vector3(0.025, 0.4, 0.04), Vector3(x + (0.18 if k == 0 else -0.18) * w / 1.3, 1.2, d * 0.5 + 0.01))
+	mb.box("plastic_blue" if freezer else "black", Vector3(w * 0.3, 0.08, 0.01), Vector3(0, h - 0.12, d * 0.5 - 0.005))
+	return _finish(mb, Vector3(w, h, d + 0.03), "ReachIn")
+
+
+## Double-bowl stainless sink on legs with a faucet and backsplash. Front +Z.
+static func steel_sink(w: float) -> Node3D:
+	var mb := MB.new()
+	var d := 0.65
+	mb.box("stainless", Vector3(w, 0.04, d), Vector3(0, 0.88, 0))
+	mb.box("stainless", Vector3(w, 0.25, 0.03), Vector3(0, 1.02, -d * 0.5 + 0.015))
+	for k in 2:
+		var x := -w * 0.22 + k * w * 0.44
+		mb.box("steel_dark", Vector3(w * 0.36, 0.02, d - 0.18), Vector3(x, 0.895, 0.03))
+		mb.box("stainless", Vector3(w * 0.36, 0.26, d - 0.18), Vector3(x, 0.74, 0.03))
+		mb.box("chrome", Vector3(0.03, 0.3, 0.03), Vector3(x, 1.05, -d * 0.5 + 0.08))
+		mb.box("chrome", Vector3(0.03, 0.03, 0.18), Vector3(x, 1.19, -d * 0.5 + 0.16))
+	mb.box("steel", Vector3(w - 0.06, 0.025, d - 0.06), Vector3(0, 0.2, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.box("stainless", Vector3(0.04, 0.6, 0.04), Vector3(sx * (w * 0.5 - 0.04), 0.3, sz * (d * 0.5 - 0.04)))
+	return _finish(mb, Vector3(w, 1.2, d), "SteelSink")
+
+
+## Laundry folding table: white laminate top at counter height on steel legs, shelf below.
+static func folding_table(w: float, d: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("plastic_white", Vector3(w, 0.04, d), Vector3(0, 0.88, 0))
+	mb.box("steel_grey", Vector3(w - 0.06, 0.025, d - 0.06), Vector3(0, 0.25, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.box("steel_grey", Vector3(0.04, 0.88, 0.04), Vector3(sx * (w * 0.5 - 0.04), 0.44, sz * (d * 0.5 - 0.04)))
+	for k in 3:
+		mb.box("linen" if k != 1 else "linen_blue", Vector3(0.36, 0.06, 0.3), Vector3(-w * 0.3, 0.27 + 0.0125 + 0.03 + k * 0.06, 0))
+	return _finish(mb, Vector3(w, 0.9, d), "FoldingTable")
+
+
+## Laundry cart: steel frame on castors carrying a canvas bin with linen. Front +Z.
+static func laundry_cart() -> Node3D:
+	var mb := MB.new()
+	var w := 0.85
+	var d := 0.58
+	mb.box("canvas", Vector3(w - 0.04, 0.55, d - 0.04), Vector3(0, 0.45, 0))
+	mb.box("linen", Vector3(w - 0.12, 0.08, d - 0.12), Vector3(0, 0.74, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.box("steel_grey", Vector3(0.03, 0.75, 0.03), Vector3(sx * (w * 0.5 - 0.02), 0.45, sz * (d * 0.5 - 0.02)))
+			mb.box("black", Vector3(0.06, 0.08, 0.06), Vector3(sx * (w * 0.5 - 0.05), 0.04, sz * (d * 0.5 - 0.05)))
+	for sz in [-1.0, 1.0]:
+		mb.box("steel_grey", Vector3(w, 0.03, 0.03), Vector3(0, 0.81, sz * (d * 0.5 - 0.02)))
+	return _finish(mb, Vector3(w, 0.83, d), "LaundryCart")
+
+
+## Plastic laundry basket with folded linen.
+static func laundry_basket() -> Node3D:
+	var mb := MB.new()
+	mb.box("plastic_blue", Vector3(0.52, 0.03, 0.38), Vector3(0, 0.015, 0))
+	for sx in [-1.0, 1.0]:
+		mb.box("plastic_blue", Vector3(0.03, 0.27, 0.38), Vector3(sx * 0.245, 0.135, 0))
+		mb.box("plastic_blue", Vector3(0.52, 0.27, 0.03), Vector3(0, 0.135, sx * 0.175))
+	mb.box("linen", Vector3(0.44, 0.18, 0.3), Vector3(0, 0.12, 0))
+	return _finish(mb, Vector3(0.52, 0.27, 0.38), "LaundryBasket")
+
+
+## Stack of folded linen (shelf filler).
+static func linen_stack() -> Node3D:
+	var mb := MB.new()
+	for k in 4:
+		mb.box("linen" if k % 2 == 0 else "linen_blue", Vector3(0.4, 0.055, 0.3), Vector3(0.01 * (k % 2), 0.03 + k * 0.057, 0))
+	return _finish(mb, Vector3(0.42, 0.23, 0.3), "Linen")
+
+
+## Footlocker trunk for a bunk room: olive steel-edged box with a brass hasp. Front +Z.
+static func footlocker() -> Node3D:
+	var mb := MB.new()
+	var w := 0.8
+	var h := 0.42
+	var d := 0.42
+	mb.box("olive", Vector3(w, h - 0.03, d), Vector3(0, (h - 0.03) * 0.5, 0))
+	mb.box("olive_dark", Vector3(w + 0.01, 0.06, d + 0.01), Vector3(0, h - 0.03, 0))
+	for sx in [-1.0, 1.0]:
+		mb.box("steel_dark", Vector3(0.04, h, d + 0.012), Vector3(sx * (w * 0.5 - 0.02), h * 0.5, 0))
+	mb.box("brass", Vector3(0.06, 0.08, 0.012), Vector3(0, h - 0.08, d * 0.5 + 0.006))
+	return _finish(mb, Vector3(w + 0.012, h, d + 0.012), "Footlocker")
+
+
+## Electric kettle.
+static func kettle() -> Node3D:
+	var mb := MB.new()
+	mb.box("black", Vector3(0.18, 0.02, 0.18), Vector3(0, 0.01, 0))
+	mb.box("steel", Vector3(0.15, 0.2, 0.15), Vector3(0, 0.12, 0), Vector3(0, PI * 0.25, 0))
+	mb.box("black", Vector3(0.03, 0.16, 0.05), Vector3(0, 0.13, -0.1))
+	mb.box("steel", Vector3(0.03, 0.03, 0.06), Vector3(0, 0.17, 0.1))
+	return _finish(mb, Vector3(0.18, 0.23, 0.24), "Kettle")
+
+
+## Vestment rack: chrome rail on two T-feet with robes and stoles hanging from it. Front +Z.
+static func vestment_rack(w: float) -> Node3D:
+	var mb := MB.new()
+	var d := 0.55
+	for sx in [-1.0, 1.0]:
+		mb.box("chrome", Vector3(0.03, 1.7, 0.03), Vector3(sx * (w * 0.5 - 0.03), 0.85, 0))
+		mb.box("chrome", Vector3(0.04, 0.03, d), Vector3(sx * (w * 0.5 - 0.03), 0.02, 0))
+	mb.box("chrome", Vector3(w, 0.03, 0.03), Vector3(0, 1.68, 0))
+	var n := maxi(2, int((w - 0.2) / 0.16))
+	for i in n:
+		var x := -w * 0.5 + 0.15 + i * (w - 0.3) / maxf(n - 1, 1)
+		var c := "white" if i % 3 != 1 else "purple"
+		var ln := 1.25 if c == "white" else 1.05
+		mb.box(c, Vector3(0.05, ln, 0.46), Vector3(x, 1.64 - ln * 0.5, 0))
+		mb.box("brass" if c == "white" else "white", Vector3(0.052, 0.5, 0.06), Vector3(x, 1.38, 0.0))
+	return _finish(mb, Vector3(w, 1.72, d), "VestmentRack")
