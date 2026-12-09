@@ -149,8 +149,8 @@ func _run() -> void:
 	var aid: int = B.slots.get(ak, 0)
 	var cid: int = B.slots.get(ck, 0)
 	check(aid != 0 and cid != 0 and base.linked_chest(aid) == cid, "assembler + chest placed and linked")
-	base.request_set_recipe(aid, "gun_ar_t2")
-	var r: Dictionary = Recipes.get_recipe("gun_ar_t2")
+	base.request_set_recipe(aid, "gun_shotgun")
+	var r: Dictionary = Recipes.get_recipe("gun_shotgun")
 	var inv_p0: int = int(B.local_stock["planks"])
 	var inv_s0: int = int(B.local_stock["scrap"])
 	base.request_deposit(cid, "planks", 30)
@@ -163,24 +163,25 @@ func _run() -> void:
 	var dur: float = float(base.asms[aid]["duration"])
 	check(is_equal_approx(dur, Extras.craft_time(r)), "cycle duration is craft_time (%.1f s)" % dur)
 	await _frames(int(dur * 60.0 * 0.5))
-	check(bool(base.asms[aid]["working"]) and base.chest_count(cid, "weapon_ar_t2") == 0, "no product before the cycle ends (halfway)")
+	check(bool(base.asms[aid]["working"]) and base.chest_count(cid, "weapon_shotgun") == 0, "no product before the cycle ends (halfway)")
 	base.time_scale = 30.0
 	await _frames(int(dur * 60.0 / 30.0) + 60)
-	check(base.chest_count(cid, "weapon_ar_t2") == 2 and base.chest_count(cid, "planks") == 6 and base.chest_count(cid, "scrap") == 12 and int(base.asms[aid]["produced"]) == 2,
-		"two cycles: 2 weapons, leftover 6 planks / 12 scrap (w=%d p=%d s=%d n=%d)" % [base.chest_count(cid, "weapon_ar_t2"), base.chest_count(cid, "planks"), base.chest_count(cid, "scrap"), int(base.asms[aid]["produced"])])
+	check(base.chest_count(cid, "weapon_shotgun") == 2 and base.chest_count(cid, "planks") == 6 and base.chest_count(cid, "scrap") == 12 and int(base.asms[aid]["produced"]) == 2,
+		"two cycles: 2 weapons, leftover 6 planks / 12 scrap (w=%d p=%d s=%d n=%d)" % [base.chest_count(cid, "weapon_shotgun"), base.chest_count(cid, "planks"), base.chest_count(cid, "scrap"), int(base.asms[aid]["produced"])])
 	check(String(base.asms[aid]["status"]) == "Waiting for materials", "starved -> '%s'" % base.asms[aid]["status"])
 	# the product reaches the real player (weapons live in the weapon controller's slots, not the grid)
 	var w = player.weapons
-	var had0: bool = w.has_weapon("ar_t2")
+	w.remove_weapon("shotgun")   # the player spawns with every gun; drop it so the built one is new
+	var had0: bool = w.has_weapon("shotgun")
 	var slots0: int = w.slots.size()
-	base.request_withdraw(cid, "weapon_ar_t2", 1)
+	base.request_withdraw(cid, "weapon_shotgun", 1)
 	await _frames(3)
-	check(not had0 and w.has_weapon("ar_t2") and w.slots.size() == slots0 + 1 and base.chest_count(cid, "weapon_ar_t2") == 1,
-		"withdrawing 1 built weapon puts it in a weapon slot and leaves 1 in the chest (slots %d -> %d, chest %d)" % [slots0, w.slots.size(), base.chest_count(cid, "weapon_ar_t2")])
+	check(not had0 and w.has_weapon("shotgun") and w.slots.size() == slots0 + 1 and base.chest_count(cid, "weapon_shotgun") == 1,
+		"withdrawing 1 built weapon puts it in a weapon slot and leaves 1 in the chest (slots %d -> %d, chest %d)" % [slots0, w.slots.size(), base.chest_count(cid, "weapon_shotgun")])
 	# a second copy of a weapon the player already holds: it must not be destroyed
-	base.request_withdraw(cid, "weapon_ar_t2", 1)
+	base.request_withdraw(cid, "weapon_shotgun", 1)
 	await _frames(3)
-	var chest_left: int = base.chest_count(cid, "weapon_ar_t2")
+	var chest_left: int = base.chest_count(cid, "weapon_shotgun")
 	print("  duplicate withdraw: chest now %d, weapon slots %d (a 2nd copy cannot be held: pickup_weapon never duplicates)" % [chest_left, w.slots.size()])
 	check(chest_left == 1, "a duplicate weapon withdraw does not consume the stored weapon (chest %d, expected 1)" % chest_left)
 	base.chests[cid] = {}
@@ -201,7 +202,7 @@ func _run() -> void:
 	base.request_place("chest", ck) if false else B.request_place("chest", ck)
 	await _frames(40)
 	var cid2: int = B.slots.get(ck, 0)
-	check(cid2 != 0 and base.chest_count(cid2, "weapon_ar_t2") == 1 and not bool(base.asms[aid]["working"]), "a replacement chest receives the parked cycle's product (%d)" % base.chest_count(cid2, "weapon_ar_t2"))
+	check(cid2 != 0 and base.chest_count(cid2, "weapon_shotgun") == 1 and not bool(base.asms[aid]["working"]), "a replacement chest receives the parked cycle's product (%d)" % base.chest_count(cid2, "weapon_shotgun"))
 
 	print("RESULT fails=%d" % fails)
 	quit(1 if fails > 0 else 0)

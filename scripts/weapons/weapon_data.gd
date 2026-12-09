@@ -9,7 +9,7 @@ const RECOIL_GAIN := 1.5   ## global feel multiplier on every kick; tune a weapo
 
 @export var id: String = ""
 @export var display_name: String = ""
-## Ammo item id consumed from the player inventory: 9mm, 556, 12ga, 762.
+## Ammo item id consumed from the player inventory: 9mm, 556, 12ga.
 @export var caliber: String = "9mm"
 @export var model: String = "pistol"      ## GunMesh model key
 
@@ -38,6 +38,9 @@ const RECOIL_GAIN := 1.5   ## global feel multiplier on every kick; tune a weapo
 @export var per_round_reload: bool = false ## tube fed (shotgun): one shell at a time
 @export var round_time: float = 0.55      ## seconds per shell when per_round_reload
 @export var chamber_time: float = 0.5     ## time to rack a round after a tube reload
+@export var reload_start_time: float = 0.0 ## tube guns: hand leaves the gun for the first shell
+@export var reload_end_time: float = 0.0  ## tube guns: hand back on the gun after the last shell (round already chambered)
+@export var draw_time: float = 0.4        ## seconds from equip until the gun is up and can fire (the arms Draw clip)
 
 # --- accuracy and recoil ---
 @export var spread_deg: float = 1.0       ## hip-fire cone half angle, standing still
@@ -65,11 +68,12 @@ func seconds_between_shots() -> float:
 
 ## Reload duration in seconds. Guns here never jam, so the time is deterministic.
 ## Magazine guns: reload_tactical (round still chambered) or reload_empty.
-## Tube guns: rounds_missing * round_time, plus chamber_time when empty (-1 = full tube).
+## Tube guns: reload_start_time + rounds_missing * round_time, then chamber_time when empty (the pump racks a
+## shell) or reload_end_time when a round is already chambered (-1 = full tube).
 func reload_time(empty: bool = false, rounds_missing: int = -1) -> float:
 	if per_round_reload:
 		var n := mag_size if rounds_missing < 0 else rounds_missing
-		return float(n) * round_time + (chamber_time if empty else 0.0)
+		return reload_start_time + float(n) * round_time + (chamber_time if empty else reload_end_time)
 	return reload_empty if empty else reload_tactical
 
 

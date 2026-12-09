@@ -4,6 +4,8 @@ extends Node3D
 ## Owns: weapon slots, magazine + chambered round state, reload, ballistics
 ## (segmented ray along a gravity arc with penetration), recoil, spread, sway.
 ## Only simulated on the node with multiplayer authority.
+## The local player sees the Kuptchi pack's first-person arms (viewmodel.gd) holding the gun; the arms clips do
+## the hip / ADS / reload / draw posing, this node only adds mouse sway. Gun sounds: gun_audio.gd.
 
 signal ammo_changed
 signal weapon_changed(weapon_id: String)
@@ -24,6 +26,10 @@ const PLAYER_MASK := 2
 const ZOMBIE_MASK := 4
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
+const HIDE_TIME := 0.22   ## the old gun's Hide clip is squeezed into this before the new one is drawn
+const FLASH_TIME := 0.05
+const FLASH_TEX := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"
+const GunAudio = preload("res://scripts/weapons/gun_audio.gd")
 const PERMANENT_RECOIL := 0.4   ## share of each kick that does not recover
 
 var player: Player
@@ -38,7 +44,9 @@ var aiming: bool = false
 var _cooldown: float = 0.0
 var _reload_timer: float = 0.0
 var _reload_total: float = 0.0
-var _reload_phase: int = 0            # 0 loading, 1 chambering (tube guns)
+var _reload_phase: int = 0            # tube guns: -1 hand to the pouch, 0 loading shells, 1 chambering / hand back
+var _switch_total: float = SWITCH_TIME
+var _hide_left: float = 0.0           # > 0 while the old gun is being holstered (its viewmodel is still up)
 var _switch_timer: float = 0.0
 var _shot_index: int = 0
 var _shot_idle: float = 0.0
@@ -56,6 +64,7 @@ var _hands: Node3D   ## first-person hands + reload animation (scripts/weapons/v
 var _muzzle: Node3D
 var _flash_light: OmniLight3D
 var _flash_mesh: MeshInstance3D
+static var _flash_mat: StandardMaterial3D
 var _flash_time: float = 0.0
 var _enabled: bool = false
 
@@ -158,13 +167,25 @@ func remove_weapon(id: String) -> void:
 func equip(idx: int) -> void:
 	if idx < 0 or idx >= slots.size() or idx == current_slot:
 		return
+	var had_gun := current_slot >= 0 and _hands != null and is_instance_valid(_hands)
+	if state == State.RELOADING and _hands != null:
+		_hands.cancel()
 	current_slot = idx
 	state = State.SWITCHING
-	_switch_timer = SWITCH_TIME
 	_reload_timer = 0.0
 	_shot_index = 0
 	_recoil_target = Vector2.ZERO
-	_build_viewmodel()
+	var wd := weapon_data()
+	_switch_total = maxf(wd.draw_time if (wd != null and _enabled) else SWITCH_TIME, 0.05)
+	if had_gun:
+		# holster the old gun (Hide clip), then build and draw the new one
+		_hide_left = HIDE_TIME
+		_hands.play_hide(HIDE_TIME)
+		_switch_timer = HIDE_TIME + _switch_total
+	else:
+		_hide_left = 0.0
+		_switch_timer = _switch_total
+		_build_viewmodel()
 	weapon_changed.emit(str(slots[idx]["id"]))
 	ammo_changed.emit()
 
@@ -199,14 +220,22 @@ func start_reload() -> bool:
 		return false
 	state = State.RELOADING
 	_reload_phase = 0
+	var empty := not bool(s["chambered"])
+	var missing := mini(wd.mag_size - int(s["mag"]), player.count_item(wd.caliber))
 	if wd.per_round_reload:
-		_reload_total = wd.round_time
+		if wd.reload_start_time > 0.0:
+			_reload_phase = -1
+			_reload_total = wd.reload_start_time
+		else:
+			_reload_total = wd.round_time
 	else:
-		_reload_total = wd.reload_tactical if bool(s["chambered"]) else wd.reload_empty
+		_reload_total = wd.reload_tactical if not empty else wd.reload_empty
 	_reload_timer = _reload_total
 	reload_started.emit(wd.id, _reload_total)
+	var whole := wd.reload_time(empty, missing if wd.per_round_reload else -1)
 	if _hands != null:
-		_hands.play_reload(wd, not bool(s["chambered"]), wd.mag_size - int(s["mag"]))
+		_hands.play_reload(wd, empty, missing)
+	_sfx("reload", whole, empty)
 	return true
 
 
@@ -256,6 +285,10 @@ func _update_timers(delta: float, wd: WeaponData) -> void:
 	_shot_idle += delta
 	if _shot_idle > 0.3:
 		_shot_index = 0
+	if _hide_left > 0.0:
+		_hide_left -= delta
+		if _hide_left <= 0.0:
+			_build_viewmodel()
 	if state == State.SWITCHING:
 		_switch_timer -= delta
 		if _switch_timer <= 0.0:
@@ -295,7 +328,7 @@ func _handle_actions(wd: WeaponData) -> void:
 		return
 	if state == State.RELOADING:
 		# Tube-fed guns can be interrupted by a shot if a round is chambered.
-		if wd.per_round_reload and _reload_phase == 0 and bool(slots[current_slot]["chambered"]):
+		if wd.per_round_reload and _reload_phase <= 0 and bool(slots[current_slot]["chambered"]):
 			cancel_reload()
 		else:
 			return
@@ -317,11 +350,13 @@ func _try_fire(wd: WeaponData) -> void:
 				reload_started.emit(wd.id, _reload_total)
 				if _hands != null:
 					_hands.play_rack(wd)
+				_sfx("rack", wd.chamber_time, true)
 			else:
 				_chamber(s)
 				ammo_changed.emit()
 		elif not start_reload():
 			dry_fire.emit()
+			GunAudio.dry(self, false)
 			_cooldown = 0.25
 		else:
 			pass
@@ -358,8 +393,12 @@ func _fire_shot(wd: WeaponData) -> void:
 	# viewmodel slams back and pitches up with every shot (scaled by the weapon's recoil_scale)
 	_kickback = minf(_kickback + (0.045 + wd.recoil_pitch * 0.006) * wd.recoil_scale, 0.2)
 	_flash()
+	var s: Dictionary = slots[current_slot]
+	if _hands != null:
+		_hands.play_fire(not bool(s["chambered"]) and int(s["mag"]) == 0, wd.seconds_between_shots())
+	GunAudio.shot(self, wd.id, false)
 	player.emit_noise(player.global_position, wd.noise_radius)
-	player.broadcast_shot(muzzle_pos, tracer_end)
+	player.broadcast_shot(muzzle_pos, tracer_end, wd.id)
 	spawn_tracer(self, muzzle_pos, tracer_end)
 	shot_fired.emit(wd.id)
 
@@ -476,6 +515,12 @@ func _apply_hits(hits: Dictionary) -> void:
 func _advance_reload(wd: WeaponData) -> void:
 	var s: Dictionary = slots[current_slot]
 	if wd.per_round_reload:
+		if _reload_phase == -1:
+			# hand reached the pouch: start pushing shells
+			_reload_phase = 0
+			_reload_total = wd.round_time
+			_reload_timer = wd.round_time
+			return
 		if _reload_phase == 1:
 			_chamber(s)
 			_finish_reload()
@@ -484,13 +529,13 @@ func _advance_reload(wd: WeaponData) -> void:
 		if got > 0:
 			s["mag"] = int(s["mag"]) + 1
 		ammo_changed.emit()
-		if got == 0 or int(s["mag"]) >= wd.mag_size:
-			if not bool(s["chambered"]) and int(s["mag"]) > 0:
-				_reload_phase = 1
-				_reload_total = wd.chamber_time
-				_reload_timer = wd.chamber_time
-			else:
-				_finish_reload()
+		if got == 0 or int(s["mag"]) >= wd.mag_size or player.count_item(wd.caliber) <= 0:
+			# last shell in: rack the pump if nothing is chambered, otherwise just bring the hand back
+			_reload_phase = 1
+			_reload_total = wd.chamber_time if not bool(s["chambered"]) else wd.reload_end_time
+			_reload_timer = _reload_total
+			if _reload_total <= 0.0:
+				_advance_reload(wd)
 		else:
 			_reload_timer = wd.round_time
 		return
@@ -534,6 +579,9 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	var ads_time := wd.ads_time if wd != null else 0.15
 	_ads = move_toward(_ads, 1.0 if aiming else 0.0, delta / maxf(ads_time, 0.01))
 	var ease_ads := _ads * _ads * (3.0 - 2.0 * _ads)
+	if _hands != null and is_instance_valid(_hands):
+		_update_arms(delta, wd, ease_ads)
+		return
 	var ads_pos := Vector3(0.0, -(wd.sight_height if wd != null else 0.07), -0.4)
 	var pos := HIP_POS.lerp(ads_pos, ease_ads)
 	var sway_mult := wd.sway if wd != null else 1.0
@@ -577,6 +625,20 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 		camera.fov = tgt
 
 
+## Viewmodel with the pack arms: the clips place the gun (hip, ADS, reload); this adds mouse sway and FOV.
+func _update_arms(delta: float, wd: WeaponData, ease_ads: float) -> void:
+	var sway_mult := wd.sway if wd != null else 1.0
+	var target_sway := Vector2(-_mouse_rel.x, _mouse_rel.y) * 0.0005 * sway_mult
+	_mouse_rel = Vector2.ZERO
+	_sway = _sway.lerp(target_sway.limit_length(0.04), clampf(delta * 10.0, 0.0, 1.0))
+	var k := 1.0 - 0.8 * ease_ads
+	_vm.position = Vector3(_sway.x * k, _sway.y * k, _kickback * 0.15)
+	_vm.rotation = Vector3(_sway.y * 0.5 * k, _sway.x * 0.5 * k, _sway.x * k)
+	_hands.set_motion(aiming, _ads, player.speed_ratio() if player.is_on_floor() else 0.0, player.is_sprinting, player.crouching)
+	if camera != null:
+		camera.fov = lerpf(player.base_fov, wd.ads_fov if wd != null else player.base_fov, ease_ads)
+
+
 func _build_viewmodel() -> void:
 	_clear_viewmodel()
 	var wd := weapon_data()
@@ -586,49 +648,79 @@ func _build_viewmodel() -> void:
 	_vm.add_child(_gun)
 	_muzzle = GunMesh.muzzle_of(_gun)
 	if _enabled:
-		_hands = load("res://scripts/weapons/viewmodel.gd").attach(_gun, wd)
+		_vm.position = Vector3.ZERO
+		_vm.rotation = Vector3.ZERO
+		_hands = load("res://scripts/weapons/viewmodel.gd").attach(_vm, _gun, wd)
 	if _muzzle != null:
 		_flash_light = OmniLight3D.new()
 		_flash_light.light_color = Color(1.0, 0.75, 0.4)
 		_flash_light.omni_range = 6.0
 		_flash_light.light_energy = 0.0
 		_muzzle.add_child(_flash_light)
-		_flash_mesh = MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.035
-		sm.height = 0.07
-		sm.radial_segments = 8
-		sm.rings = 4
-		_flash_mesh.mesh = sm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(1.0, 0.85, 0.4)
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.7, 0.25)
-		mat.emission_energy_multiplier = 4.0
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flash_mesh.material_override = mat
+		_flash_mesh = make_flash(0.16)
 		_flash_mesh.visible = false
-		_flash_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_muzzle.add_child(_flash_mesh)
 
 
 func _clear_viewmodel() -> void:
+	if _hands != null and is_instance_valid(_hands):
+		_hands.queue_free()
 	if _gun != null and is_instance_valid(_gun):
 		_gun.queue_free()
 	_gun = null
 	_hands = null
+	_hide_left = 0.0
 	_muzzle = null
 	_flash_light = null
 	_flash_mesh = null
 
 
 func _flash() -> void:
-	_flash_time = 0.045
+	_flash_time = FLASH_TIME
 	if _flash_light:
 		_flash_light.light_energy = 3.0
 	if _flash_mesh:
 		_flash_mesh.visible = true
-		_flash_mesh.rotation = Vector3(0.0, 0.0, randf() * TAU)
+		# billboarded, so vary it by size and a random mirror instead of a roll
+		var sc := randf_range(0.8, 1.2)
+		_flash_mesh.scale = Vector3(sc * (1.0 if randf() < 0.5 else -1.0), sc * (1.0 if randf() < 0.5 else -1.0), sc)
+
+
+## The pack's MuzzleFlash.png on a camera-facing additive quad `size` metres across (local and remote shots).
+static func make_flash(size: float) -> MeshInstance3D:
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.albedo_texture = load(FLASH_TEX) as Texture2D
+		_flash_mat.albedo_color = Color(1.0, 0.62, 0.28)   # the pack texture is a white star on black: tint it fire-orange
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_flash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_flash_mat.billboard_keep_scale = true
+		_flash_mat.no_depth_test = false
+		_flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "MuzzleFlash"
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	mi.mesh = q
+	mi.material_override = _flash_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Reload / rack sounds for the shooter, and the same event to the other peers.
+func _sfx(kind: String, seconds: float, empty: bool) -> void:
+	var wd := weapon_data()
+	if wd == null:
+		return
+	if kind == "rack":
+		GunAudio.play(self, wd.id, "pump", false, maxf(seconds * 0.26, 0.0))
+	else:
+		GunAudio.reload_sfx(self, wd.id, false, seconds, empty)
+	if player != null and player.has_method("broadcast_gun_sfx"):
+		player.broadcast_gun_sfx(wd.id, kind, seconds, empty)
 
 
 func _find_slot(id: String) -> int:

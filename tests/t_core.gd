@@ -96,7 +96,7 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 
 	# ------------------------------------------------------------------ weapons
-	for id in ["pistol", "ak", "m4", "shotgun", "hunting"]:
+	for id in ["pistol", "smg", "m4", "shotgun"]:
 		await _test_weapon(id)
 
 	# fire-while-building gap
@@ -191,7 +191,7 @@ func _test_weapon(id: String) -> void:
 
 
 func _test_fire_in_build_mode() -> void:
-	var wd := _ready_weapon("ak")
+	var wd := _ready_weapon("smg")
 	info("--- fire while Building.build_mode is true")
 	var src := FileAccess.get_file_as_string("res://scripts/weapons/weapon_controller.gd")
 	var src2 := FileAccess.get_file_as_string("res://scripts/player/player.gd")
@@ -202,11 +202,11 @@ func _test_fire_in_build_mode() -> void:
 	building.set_build_mode(true)
 	w._cooldown = 0.0
 	w.state = WeaponController.State.READY
-	var before := _loaded("ak")
+	var before := _loaded("smg")
 	Input.action_press("fire")
 	w._handle_actions(wd)
 	Input.action_release("fire")
-	var after := _loaded("ak")
+	var after := _loaded("smg")
 	building.set_build_mode(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if captured:
@@ -351,7 +351,7 @@ func _test_building_and_loot() -> void:
 	check(okp and picked[0] and player.count_item("9mm") == n9 + 7, "loot_item pickup adds 7 x 9mm to player (%d -> %d)" % [n9, player.count_item("9mm")])
 	check(not is_instance_valid(item), "picked-up item removed from world")
 	# loot ammo -> weapon reserve (loot ids are ammo_<cal>, weapons count their own caliber key)
-	for pair in [["ammo_9mm", "9mm"], ["ammo_556", "556"], ["ammo_762", "762"], ["ammo_12ga", "12ga"]]:
+	for pair in [["ammo_9mm", "9mm"], ["ammo_556", "556"], ["ammo_12ga", "12ga"]]:
 		var ai = LootItem.create(pair[0], 10, 5100)
 		root.add_child(ai)
 		var cal_before: int = player.count_item(pair[1])

@@ -57,7 +57,7 @@ func _run() -> void:
 	w = player.weapons
 
 	# (4) ammo id aliases
-	var pairs := {"ammo_9mm": "9mm", "ammo_556": "556", "ammo_762": "762", "ammo_12ga": "12ga"}
+	var pairs := {"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga"}
 	for loot_id in pairs:
 		var cal: String = pairs[loot_id]
 		var before: int = player.count_item(cal)
@@ -68,23 +68,26 @@ func _run() -> void:
 	player.add_item("556", 5)
 	player.give_weapon("m4")
 	w.equip(w._find_slot("m4"))
-	check(int(w.status()["reserve"]) == 15, "m4 status reserve counts loot ammo (%s)" % str(w.status()["reserve"]))
+	var res556: int = player.count_item("556")
+	check(int(w.status()["reserve"]) == res556, "m4 status reserve counts loot ammo (%s)" % str(w.status()["reserve"]))
 	var took: int = player.remove_item("ammo_556", 4)
-	check(took == 4 and player.count_item("556") == 11, "remove_item(ammo_556) removes from 556 reserve")
+	check(took == 4 and player.count_item("556") == res556 - 4, "remove_item(ammo_556) removes from 556 reserve")
 
-	# (6) weapon pickup
-	check(not w.has_weapon("ak"), "ak not owned before pickup")
-	player.add_item("ak", 1)
-	check(w.has_weapon("ak"), "add_item('ak') gives the weapon")
-	check(w.weapon_data() != null and w.weapon_data().id == "ak", "new weapon is equipped")
-	check(not player.inventory.has("ak"), "weapon id is not stored as a stackable item")
-	player.add_item("hunting rifle", 1)
-	check(w.has_weapon("hunting"), "'hunting rifle' alias gives hunting")
+	# (6) weapon pickup (the player spawns with every gun: drop the SMG and shotgun first)
+	w.remove_weapon("smg")
+	w.remove_weapon("shotgun")
+	check(not w.has_weapon("smg"), "smg not owned before pickup")
+	player.add_item("smg", 1)
+	check(w.has_weapon("smg"), "add_item('smg') gives the weapon")
+	check(w.weapon_data() != null and w.weapon_data().id == "smg", "new weapon is equipped")
+	check(not player.inventory.has("smg"), "weapon id is not stored as a stackable item")
+	player.add_item("remington 870".replace(" ", "_"), 1)
+	check(w.has_weapon("shotgun"), "'remington_870' alias gives the shotgun")
 	player.add_item("shotgun", 1)
 	check(w.has_weapon("shotgun"), "shotgun pickup")
-	var r762: int = player.count_item("762")
-	player.add_item("ak", 1)
-	check(player.count_item("762") == r762 + WeaponDB.dup_pickup_rounds(WeaponDB.get_weapon("ak")), "duplicate ak pickup gives %d mags of 762 (%d -> %d)" % [WeaponDB.DUP_PICKUP_MAGS, r762, player.count_item("762")])
+	var r9: int = player.count_item("9mm")
+	player.add_item("smg", 1)
+	check(player.count_item("9mm") == r9 + WeaponDB.dup_pickup_rounds(WeaponDB.get_weapon("smg")), "duplicate smg pickup gives %d mags of 9mm (%d -> %d)" % [WeaponDB.DUP_PICKUP_MAGS, r9, player.count_item("9mm")])
 	player.add_item("planks", 3)
 	check(player.count_item("planks") == 3, "non-weapon items still stack")
 

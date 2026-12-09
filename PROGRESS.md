@@ -21,7 +21,7 @@ Check command (headless): /home/kali/tools/godot/godot --headless --path /home/k
 - Player scene node name = peer id. Player owns a "PlayerSync" MultiplayerSynchronizer; do not add a second one for the same props.
 - World must contain ONE node with scripts/zombies/spawner.gd (class ZombieSpawner, group "spawner") at the same path on all peers.
   Day/night: put a node in group "daynight" with get_night_factor() -> 0..1, or call spawner.set_night_factor(f).
-- Weapon ids: pistol(9mm) ak(762) m4(556) shotgun(12ga) hunting(762). player.give_weapon(id), player.add_item("556", n).
+- Weapon ids (Kuptchi pack guns only, see Guns2 below): pistol(9mm) smg(9mm) m4(556) shotgun(12ga). player.give_weapon(id), player.add_item("556", n).
 - Bullet collision masks: world=layer 1, players=layer 2, zombies=layer 3 (value 4). Anything bullets should stop on must be on layer 1.
 - Interact: any collider (or a parent up to 3 levels) with interact(player) and optional get_prompt() -> String; E key.
 - Smoke test: godot --headless --path . --script res://scripts/player/smoke_test.gd  (46 checks)
@@ -44,3 +44,17 @@ Defects (see tests/ROUND1_REPORT.md): no zombies in main, two local players when
 - Reload times per gun already differ (WeaponDB reload_tactical/reload_empty; shotgun per shell); unchanged.
 - New test: tests/t_r5_dmg.gd (host + early client + late joiner, 13 PASS).
 - smoke_test.gd zombie-hit window widened 14 s -> 20 s (wind-up is longer).
+
+### Guns2 - Kuptchi Retro Weapon Pack guns + first gun sounds (agent/guns2)
+- The game has exactly four guns, all from the Kuptchi Retro Weapon Pack (assets/kuptchi_weapons, free for any use):
+  pistol = Pistol_01 / Colt M1911 in 9mm (9 rd, semi), smg = SMG_01 / suppressed Micro Uzi (9mm, 20 rd, 1100 rpm auto),
+  m4 = Rifle_01 / M4-AR-15 flat-top (5.56, 30 rd STANAG, auto), shotgun = Shotgun_01 / Remington 870 (12ga, 4 rd tube, per-shell).
+  Removed: ak, hunting, ar, ar_t1..3 and the 7.62 / 5.45 / 6.8 / .300 ammo (loot, recipes, ItemDB, map placements via tools/edits/guns2_edit.py).
+- The player spawns with all four guns (pistol in hand) plus 9mm / 5.56 / 12ga reserve.
+- First-person: scripts/weapons/viewmodel.gd = the pack's FP_Arms rig with per-gun clips (draw, hide, breathing/walk/run/crouch,
+  aim start/end + aiming cycles, fire / fire_aim, reload; shotgun reload_start/step/end). Clips are baked from the 670 MB of pack FBX into
+  assets/kuptchi_weapons/anims/*.res by tools/kuptchi/bake_anims.gd (run in a scratch project holding the raw pack). Clip speed = WeaponData time.
+  ADS: AdsCorrection puts GunMesh meta sight_front on the view axis with the sight line (sight_dir) parallel to it.
+- Sounds: scripts/weapons/gun_audio.gd, WAVs cut by tools/audio/make_gun_sfx.py from the CC0 Military SFX Pack v0.2 into assets/audio/guns.
+  Shooter: AudioStreamPlayer (polyphony 8, randomizer + pitch jitter); other peers: AudioStreamPlayer3D on the shooter via _rpc_shot_fx / _rpc_gun_sfx.
+- Tests: tests/t_kuptchi_guns.gd (headless), tests/r_kuptchi_guns.gd (game render: hip/ADS/reload/third person), tests/r_kuptchi_clips.gd (clip frames).

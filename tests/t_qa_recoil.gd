@@ -3,8 +3,9 @@ extends SceneTree
 ## (b2f39f0..634bfb3, before the recoil change). Pistol/rifles must be ~50% of that (45-55%); shotgun and hunting rifle
 ## were not part of the request and must be unchanged (95-105%).
 ## Run: godot --headless --path . --script res://tests/t_qa_recoil.gd
-const OLD := {"pistol": 1.7, "ak": 1.9, "m4": 1.3, "ar": 1.8, "ar_t1": 1.8, "ar_t2": 1.8, "ar_t3": 1.8, "shotgun": 6.2, "hunting": 3.6}
-const HALVED := ["pistol", "ak", "m4", "ar", "ar_t1", "ar_t2", "ar_t3"]
+## (only the guns still in the game: the AK, hunting rifle and AR tiers were removed with the Kuptchi gun swap)
+const OLD := {"pistol": 1.7, "m4": 1.3, "shotgun": 6.2}
+const HALVED := ["pistol", "m4"]
 var fails := 0
 
 func check(cond: bool, label: String) -> void:

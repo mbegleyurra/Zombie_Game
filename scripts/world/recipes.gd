@@ -18,22 +18,18 @@ const BACKPACKS := [
 	{"item": "backpack_large", "cost": {"planks": 14, "scrap": 26}},
 ]
 
-## Tiered assault rifles, cheapest first. Stats live in WeaponDB.
+## Guns the workbench can assemble, cheapest first (the game's guns, stats in WeaponDB).
 const RIFLES := [
-	{"weapon": "ar_t1", "cost": {"planks": 6, "scrap": 10}},
-	{"weapon": "ar_t2", "cost": {"planks": 12, "scrap": 24}},
-	{"weapon": "ar_t3", "cost": {"planks": 20, "scrap": 40}},
+	{"weapon": "smg", "cost": {"planks": 6, "scrap": 10}},
+	{"weapon": "shotgun", "cost": {"planks": 12, "scrap": 24}},
+	{"weapon": "m4", "cost": {"planks": 20, "scrap": 40}},
 ]
 
 ## caliber -> {count, cost} for one batch of ammo.
 const AMMO := {
 	"9mm": {"count": 60, "cost": {"planks": 1, "scrap": 2}},
 	"556": {"count": 60, "cost": {"planks": 1, "scrap": 3}},
-	"762": {"count": 40, "cost": {"planks": 1, "scrap": 4}},
 	"12ga": {"count": 24, "cost": {"planks": 2, "scrap": 2}},
-	"545": {"count": 60, "cost": {"planks": 1, "scrap": 3}},
-	"68": {"count": 60, "cost": {"planks": 2, "scrap": 4}},
-	"300": {"count": 60, "cost": {"planks": 2, "scrap": 6}},
 }
 ## Used for a caliber that has no AMMO row, so a new gun is never left without ammo.
 const AMMO_DEFAULT := {"count": 40, "cost": {"planks": 2, "scrap": 4}}

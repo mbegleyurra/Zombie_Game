@@ -77,7 +77,7 @@ func _run() -> void:
 	check(KR.ITEMS.size() >= 11, "ingots, nuggets, fuel, parts, logs and coin defined (%d)" % KR.ITEMS.size())
 	check(IDB.get_item("planks").get("model", "") != "" and "Wood_Planks" in str(IDB.get_item("planks")["model"]), "planks use the KayKit pallet-plank model")
 	check("Parts_" in str(IDB.get_item("scrap").get("model", "")), "scrap uses the KayKit parts model")
-	check(IDB.has_item("weapon_ar"), "rifle (weapon_ar) exists in ItemDB for the loot tables")
+	check(IDB.has_item("weapon_m4"), "rifle (weapon_m4) exists in ItemDB for the loot tables")
 
 	# ---- tables
 	var rng := RandomNumberGenerator.new()
@@ -104,7 +104,7 @@ func _run() -> void:
 	for _i in 300:
 		for it in IDB.roll_table("dungeon_gold", rng):
 			gold_seen[str(it["id"])] = true
-	check(gold_seen.has("weapon_ar") and gold_seen.has("gold_ingot") and gold_seen.has("medkit") and gold_seen.has("ammo_762"), "dungeon_gold can roll the rifle, gold, medkits and best ammo")
+	check(gold_seen.has("weapon_m4") and gold_seen.has("gold_ingot") and gold_seen.has("medkit") and gold_seen.has("ammo_556"), "dungeon_gold can roll the rifle, gold, medkits and best ammo")
 	var wh_has := false
 	var gas_has := false
 	rng.seed = 11
