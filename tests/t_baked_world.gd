@@ -84,10 +84,12 @@ func _run() -> void:
 	check(fshapes == 564, "vegetation colliders 564, one per blocking object (%d)" % fshapes)
 	var dress: Node = w.get_node_or_null("KenneyDressing")
 	var dshapes: int = dress.find_children("*", "CollisionShape3D", true, false).size() if dress else -1
-	check(dshapes == 131, "dressing colliders 131, one per blocking model (%d)" % dshapes)
+	# 14 dressing cars became drivable vehicles (tools/edits/vehicles_edit.py): 131 - 14
+	check(dshapes == 117, "dressing colliders 117, one per blocking model (%d)" % dshapes)
 	check(w.get_node_or_null("KayKitForest/Collision") == null and w.get_node_or_null("KenneyDressing/Collision") == null
 		and w.find_child("PropCollision", true, false) == null, "no shared collision body (each object owns its collider)")
-	check(_count_group(w, "vehicles") == 10, "10 baked cars (%d)" % _count_group(w, "vehicles"))
+	check(_count_group(w, "vehicles") >= 51 and _count_group(w, "vehicles") == _count_group(w, "vehicle_spawn"),
+		"every map car is a baked drivable car with a spawn marker (%d cars, %d markers)" % [_count_group(w, "vehicles"), _count_group(w, "vehicle_spawn")])
 	check(_count_group(w, "dungeon_door") == 12, "12 dungeon doors (%d)" % _count_group(w, "dungeon_door"))
 	check(_count_group(w, "zombie_spawn") == 253, "253 zombie spawn markers (%d)" % _count_group(w, "zombie_spawn"))
 	check(_count_group(w, "skeleton_spawn") == 158, "158 skeleton spawn markers (%d)" % _count_group(w, "skeleton_spawn"))

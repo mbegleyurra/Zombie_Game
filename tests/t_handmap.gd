@@ -135,7 +135,9 @@ func _run() -> void:
 		for n in get_nodes_in_group(pair[1]):
 			if wc.is_ancestor_of(n):
 				baked += 1
-		check(baked == rows, "baked %s nodes match authored %s rows (%d / %d)" % [pair[1], pair[0], baked, rows])
+		# every authored car is baked; the map's former static cars were made drivable on top (vehicles_edit.py)
+		var ok: bool = baked >= rows if pair[1] == "vehicles" else baked == rows
+		check(ok, "baked %s nodes match authored %s rows (%d / %d)" % [pair[1], pair[0], baked, rows])
 	wc.queue_free()
 	await process_frame
 

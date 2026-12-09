@@ -118,3 +118,14 @@ Behaviour of the generated path is unchanged: t_handmap, t_dungeon_access and t_
 7. **Copied metadata**: HandWorld meta `footprints` / `citykit`, CityInteriors meta `rooms` / `placed` and Markers meta `roads` are derived lists. They do not follow nodes you move in the editor. (Vegetation has no copied list: it is read from the nodes.)
 8. Zombie and skeleton spawners read the `zombie_spawn` / `skeleton_spawn` markers (same rows, same order as the old placements.json sections) via spawn_markers.gd.
 9. Inline arrays left in .tscn: only 6-point roof hulls (ConvexPolygonShape3D) and the metadata lists above. No mesh or terrain arrays.
+
+## Edit after the bake: every car is drivable (tools/edits/vehicles_edit.py)
+
+All 41 static Kenney car models (props.tscn `KenneyDressing/<kind>_N`, buildings.tscn location / `HandWorld` cars and
+their bake collider boxes in `<location>/Collision`) were replaced by drivable `Vehicles/Car_10..Car_50` (vehicle.gd,
+exported `kind` = the Kenney model name), so vehicles.tscn now holds 51 cars and markers.tscn 51 `VehicleSpawns/Car_N`.
+Spots were checked for car-on-car overlap (oriented footprints, 0.4 m gap), walls/props and uneven ground; the police
+station cars stand in one nose-out row. Re-apply after a merge (text edits only, idempotent):
+`python3 tools/edits/vehicles_edit.py` (`--check` = dry run). Re-plan spots (pre-edit scenes only):
+`godot --headless --path . --script res://tools/edits/plan_vehicles.gd`. Verify: `tests/t_vehicles_all.gd`.
+A re-bake brings the static cars back (the generator still places them); re-run the edit script afterwards.
