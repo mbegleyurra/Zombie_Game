@@ -31,7 +31,8 @@ const VISUALS := {
 	"ammo_545": {"models": [[SURV + "box-large.glb", 0.22]], "tint": Color(1.0, 0.55, 0.1), "accent": Color(1.0, 0.55, 0.1)},
 	"ammo_68": {"models": [[SURV + "bucket.glb", 0.18]], "tint": Color(0.15, 0.6, 1.0), "accent": Color(0.15, 0.6, 1.0)},
 	"ammo_300": {"models": [[SURV + "box-large-open.glb", 0.24]], "tint": Color(1.0, 0.1, 0.1), "accent": Color(1.0, 0.1, 0.1)},
-	"medkit": {"models": [[SURV + "box-open.glb", 0.22]], "accent": Color(0.95, 0.95, 0.95)},
+	# Medkit: a red first-aid case with a white heart (Kenney mini kit), not an open cardboard box.
+	"medkit": {"models": [[MINI + "aid-defibrillator-red.glb", 0.26]], "accent": Color(0.95, 0.95, 0.95)},
 	"food": {"models": [[FOOD + "can.glb", 0.17], [FOOD + "can-small.glb", 0.1]], "accent": Color(0.85, 0.55, 0.15)},
 	"water": {"models": [[FOOD + "soda-bottle.glb", 0.3]], "accent": Color(0.35, 0.7, 1.0)},
 	"scrap": {"models": [[CAR + "debris-plate-small-a.glb", 0.12], [CAR + "debris-plate-small-b.glb", 0.12], [CAR + "debris-bolt.glb", 0.12]],

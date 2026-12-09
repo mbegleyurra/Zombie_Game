@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest_gold.gltf" id="21_tina8"]
 [ext_resource type="Script" path="res://scripts/world/loot_item.gd" id="22_xiwyu"]
 [ext_resource type="PackedScene" path="res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/trunk_large_A.gltf" id="map_trunk_large_A"]
+[ext_resource type="PackedScene" path="res://assets/kenney/graveyard/altar-wood.glb" id="map_altar_wood"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_eur8d"]
 size = Vector3(1, 1.8, 0.5)
@@ -339,7 +340,7 @@ size = Vector3(1.0200001, 0.7800002, 0.8674823)
 size = Vector3(1.0200001, 0.7800002, 0.8674823)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_32"]
-size = Vector3(1, 0.764706, 0.850473)
+size = Vector3(1.2, 0.617285, 0.756335)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_church_Container_34"]
 size = Vector3(0.9, 0.6, 0.78)
@@ -922,7 +923,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("BoxShape3D_1b8oy")
 
 [node name="Container_32" type="StaticBody3D" parent="LootContainers" unique_id=322274598 groups=["interactable", "loot_container"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141.6, 2.21, -98.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 142.25, 2.21, -98.75)
 script = ExtResource("1_wc1gl")
 loot_id = 32
 kind = "altar_chest"
@@ -937,13 +938,13 @@ contents = [{
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_32" unique_id=997401270]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-metadata/size = Vector3(1, 0.764706, 0.850473)
+metadata/size = Vector3(1.2, 0.617285, 0.756335)
 
-[node name="chest" type="Node3D" parent="LootContainers/Container_32/Body" unique_id=2257074 instance=ExtResource("13_66c8f")]
-transform = Transform3D(0.588235, 0, 0, 0, 0.588235, 0, 0, 0, 0.588235, 0, 0, -0.013471)
+[node name="altar-wood" type="Node3D" parent="LootContainers/Container_32/Body" unique_id=751367658 instance=ExtResource("map_altar_wood")]
+transform = Transform3D(1.148223, 0, 0, 0, 1.148223, 0, 0, 0, 1.148223, 0, 0, 0)
 
 [node name="ColBox_0" type="CollisionShape3D" parent="LootContainers/Container_32" unique_id=742382683]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.382353, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.308642, 0)
 shape = SubResource("BoxShape3D_church_Container_32")
 
 [node name="Container_33" type="StaticBody3D" parent="LootContainers" unique_id=1418880840 groups=["interactable", "loot_container"]]
@@ -3346,7 +3347,7 @@ item_id = "water"
 loot_id = 37
 
 [node name="Loot_38" type="StaticBody3D" parent="GroundLoot" unique_id=884239280 groups=["interactable", "loot_item"]]
-transform = Transform3D(-0.98585296, 0, -0.16761239, 0, 1, 0, 0.16761239, 0, -0.98585296, 130.357, 2.08, -96.007)
+transform = Transform3D(-0.985853, 0, -0.167612, 0, 1, 0, 0.167612, 0, -0.985853, 125.7, 2.08, -99.95)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
@@ -3354,7 +3355,7 @@ item_id = "medkit"
 loot_id = 38
 
 [node name="Loot_39" type="StaticBody3D" parent="GroundLoot" unique_id=1486016715 groups=["interactable", "loot_item"]]
-transform = Transform3D(0.24332875, 0, 0.9699439, 0, 1, 0, -0.9699439, 0, 0.24332875, 137.094, 2.08, -95.638)
+transform = Transform3D(0.243329, 0, 0.969944, 0, 1, 0, -0.969944, 0, 0.243329, 136.75, 2.08, -92.05)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
@@ -3362,7 +3363,7 @@ item_id = "medkit"
 loot_id = 39
 
 [node name="Loot_40" type="StaticBody3D" parent="GroundLoot" unique_id=266343488 groups=["interactable", "loot_item"]]
-transform = Transform3D(0.61832625, 0, -0.7859216, 0, 1, 0, 0.7859216, 0, 0.61832625, 123.749, 2.08, -95.661)
+transform = Transform3D(0.618326, 0, -0.785922, 0, 1, 0, 0.785922, 0, 0.618326, 125.7, 2.08, -92.05)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")

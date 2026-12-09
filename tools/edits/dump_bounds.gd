@@ -17,8 +17,9 @@ const MODELS := [
 	K + "mini-shop/shelf-end.glb", K + "mini-shop/freezer.glb", K + "mini/wheelchair.glb", K + "mini/aid-defibrillator-red.glb",
 	KD + "bed_frame.gltf", KD + "bed_decorated.gltf", KD + "table_long.gltf", KD + "table_medium.gltf", KD + "pillar.gltf",
 	KD + "crates_stacked.gltf", KD + "box_stacked.gltf", KD + "box_large.gltf", KD + "shelves.gltf", KD + "wall.gltf", KD + "barrel_large.gltf",
-	KD + "trunk_large_A.gltf", KD + "chest.gltf", KD + "shelf_large.gltf", KD + "keg.gltf", KD + "column.gltf", KD + "floor_tile_large.gltf", KD + "floor_tile_small.gltf",
+	KD + "trunk_large_A.gltf", KD + "trunk_medium_A.gltf", KD + "chest.gltf", KD + "ceiling_tile.gltf", KD + "floor_wood_large.gltf", KD + "shelf_large.gltf", KD + "keg.gltf", KD + "column.gltf", KD + "floor_tile_large.gltf", KD + "floor_tile_small.gltf",
 	K + "city-kit-roads/tile-low.glb", K + "city-kit-roads/road-straight.glb", K + "city-kit-roads/road-square.glb", K + "city-kit-roads/dumpster.glb", K + "city-kit-roads/construction-cone.glb", K + "graveyard/iron-fence.glb", K + "city-kit-roads/construction-barrier.glb",
+	K + "city-kit-roads/tile-slantHigh.glb", K + "graveyard/brick-wall.glb", K + "graveyard/stone-wall-column.glb", K + "graveyard/cross-column.glb", K + "graveyard/altar-wood.glb",
 ]
 
 func _initialize() -> void:

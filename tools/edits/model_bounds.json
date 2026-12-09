@@ -59,6 +59,18 @@
 			3.63474750518799
 		]
 	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/ceiling_tile.gltf": {
+		"pos": [
+			-2.0,
+			-0.250001192092896,
+			-2.0
+		],
+		"size": [
+			4.0,
+			0.350002408027649,
+			4.0
+		]
+	},
 	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest.gltf": {
 		"pos": [
 			-0.850000023841858,
@@ -117,6 +129,18 @@
 			2.0,
 			0.150000005960464,
 			2.0
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_wood_large.gltf": {
+		"pos": [
+			-2.0,
+			-0.100000001490116,
+			-2.0
+		],
+		"size": [
+			4.0,
+			0.150000005960464,
+			4.0
 		]
 	},
 	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/keg.gltf": {
@@ -201,6 +225,18 @@
 			1.5,
 			0.999999940395355,
 			1.29999995231628
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/trunk_medium_A.gltf": {
+		"pos": [
+			-0.476518839597702,
+			-0.000000161018107291966,
+			-0.437525689601898
+		],
+		"size": [
+			0.953038334846497,
+			0.726468861103058,
+			0.875050485134125
 		]
 	},
 	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/wall.gltf": {
@@ -359,6 +395,18 @@
 			1.0
 		]
 	},
+	"res://assets/kenney/city-kit-roads/tile-slantHigh.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.519999980926514,
+			1.0
+		]
+	},
 	"res://assets/kenney/city-kit-suburban/fence-low.glb": {
 		"pos": [
 			-0.637500047683716,
@@ -395,6 +443,18 @@
 			0.653199970722198
 		]
 	},
+	"res://assets/kenney/graveyard/altar-wood.glb": {
+		"pos": [
+			-0.522546470165253,
+			0.0,
+			-0.329349994659424
+		],
+		"size": [
+			1.04509294033051,
+			0.537599980831146,
+			0.658699989318848
+		]
+	},
 	"res://assets/kenney/graveyard/bench-damaged.glb": {
 		"pos": [
 			-0.478477120399475,
@@ -419,6 +479,18 @@
 			0.455118417739868
 		]
 	},
+	"res://assets/kenney/graveyard/brick-wall.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.725000023841858,
+			0.300000011920929
+		]
+	},
 	"res://assets/kenney/graveyard/column-large.glb": {
 		"pos": [
 			-0.195000007748604,
@@ -429,6 +501,18 @@
 			0.390000015497208,
 			1.12999999523163,
 			0.390000015497208
+		]
+	},
+	"res://assets/kenney/graveyard/cross-column.glb": {
+		"pos": [
+			-0.224999994039536,
+			0.0,
+			-0.224999994039536
+		],
+		"size": [
+			0.449999988079071,
+			1.44703602790833,
+			0.449999988079071
 		]
 	},
 	"res://assets/kenney/graveyard/cross.glb": {
@@ -525,6 +609,18 @@
 			0.349999994039536,
 			1.14999997615814,
 			0.349999994039536
+		]
+	},
+	"res://assets/kenney/graveyard/stone-wall-column.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.574999988079071
+		],
+		"size": [
+			1.0,
+			0.850000023841858,
+			0.349999964237213
 		]
 	},
 	"res://assets/kenney/graveyard/stone-wall.glb": {

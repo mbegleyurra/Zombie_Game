@@ -168,5 +168,47 @@ python3 tools/edits/map_edit.py && python3 tools/edits/church_edit.py     # --dr
 - The graveyard iron fence was one model stretched 13 m / 4 m per run; it is re-tiled with 1 m segments (68).
 - Gate pillars moved onto the fence line; the crooked pine that grew through the back wall moved into the empty corner.
 - Church loot containers keep their contents: the altar chest (was a second altar stone in front of the altar) is a
-  KayKit chest beside the altar; 2 cupboards (shop shelves of cardboard) and the locker (arcade vending machine against
+  low wooden side cabinet with a stone top (graveyard `altar-wood`, a credence table) on the dais beside the altar
+  (it was a KayKit domed treasure chest until the mapfix pass); 2 cupboards (shop shelves of cardboard) and the locker (arcade vending machine against
   a pew under a window) are KayKit storage trunks (kind "crate", collider fitted) by the vestry walls.
+
+## Named locations read as real buildings (tools/edits/locations_edit.py)
+
+Re-runnable TEXT edits on the 12 factory locations (buildings.tscn) and the church medkits (markers.tscn). Nodes are
+matched by location type + local centre + size + current model; a second run reports nothing to change.
+
+Full replay order after a merge or on fresh scenes (each script is idempotent; replaying the whole chain is a no-op):
+
+```
+python3 tools/edits/map_edit.py
+python3 tools/edits/church_edit.py
+python3 tools/edits/locations_edit.py          # --dry-run only reports
+python3 tools/edits/vehicles_edit.py           # independent of the three above (cars only)
+/home/kali/tools/godot/godot --headless --path . --script res://tools/edits/refresh_manifest.gd
+/home/kali/tools/godot/godot --headless --path . --script res://tools/verify_bake.gd
+```
+
+- **Church gate**: the two 1.5 m gate pillars (their colliders cut into the iron fence colliders, t_kenney) now flank a
+  new opening in the churchyard's street-side stone wall: the 3 wall pieces in front of the back gate are removed with
+  their colliders, so the iron-fence gate (urns either side) opens onto the road. The memorial cross moved beside it.
+- **Floors** (were deck planks with gaps: grass showed through): stone flags in the church (+ a plain underlay that
+  closes the KayKit tile joints), solid boards in farmhouses / barns / on the altar dais, smooth concrete in hospital,
+  police, gas stations and warehouse.
+- **Flat roofs** (hospital, police, gas-station shop and canopy, church vestibule; were gappy planks): KayKit ceiling
+  tiles (dark top, ceiling underside).
+- **Gable roofs** (church, warehouse, farmhouse, barn; were one stretched open rafter frame): two closed slopes (dark
+  ceiling tiles on church / farmhouse, corrugated metal on barn / warehouse) + closed gable triangles (two
+  `tile-slantHigh` wedges per end) under `<loc>/Roof*/Tiles`. The convex roof collider is unchanged; doors untouched.
+- **Walls**: hospital and gas stations rendered plaster (`tile-low` on edge), police brick outside / plaster inside;
+  farm walls solid vertical boards. The corrugated shed panel (it shimmered at range) stays only on the warehouse.
+- **Lots**: police lot and forecourts were 2 m `road-square` tiles (white kerb grid, sunken asphalt under the grass):
+  one raised asphalt surface each (+5 bay lines at the police). The warehouse yard's outer half lies under a road bed
+  (terrain up to 0.4 m above the pad), so it gets a concrete apron along the building only.
+- **Police fence**: the farm rail fence is a low brick wall (1 m, same gate gaps); its colliders were lowered to match.
+- **Church medkits** (Loot_38/39/40) moved off the aisle to the floor by the walls. Every medkit pickup now shows a red
+  first-aid case (`mini/aid-defibrillator-red.glb`, scripts/world/pickup_visuals.gd) instead of an open cardboard box.
+- Model sizes: `tools/edits/model_bounds.json` (re-dump with `tools/edits/dump_bounds.gd`). Picking models:
+  `tools/edits/r_lineup.gd` (labelled render grid), `tools/edits/probe_models.gd` (AABB + top/bottom vertex centroids).
+- tests/t_r5_walk.gd: the warehouse used to be "unreachable" only because the terrain at its yard entrance is 0.4 m
+  above the warehouse origin and the test capsule floated a fixed 0.2 m above the origin (inside the terrain). The
+  capsule now follows the terrain where it rises above the pad; police, warehouse and church pass (all loot reachable).

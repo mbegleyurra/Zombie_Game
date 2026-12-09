@@ -3,7 +3,9 @@ extends SceneTree
 ## A player-sized capsule (r 0.35, h 1.8, same as player.tscn) is flood-filled (BFS, 0.25 m grid, 4-neighbour,
 ## physics shape queries against world layer 1) from OUTSIDE the entrance (gate/door) and must reach every
 ## loot container (line of sight within 3 m, like Player._hover_target) and every ground pickup (<= 1.5 m).
-## Capsule bottom floats 0.2 m above the location origin, so the 0.06 m floor slab never counts as a wall.
+## Capsule bottom floats 0.2 m above the location origin, so the 0.06 m floor slab never counts as a wall. Where the
+## terrain outside rises above the pad (the warehouse yard entrance sits on a road bed 0.4 m higher), the capsule
+## follows the terrain instead (lift + terrain height above the origin), like a walking player would.
 ## Run: godot --headless --path . --script res://tests/t_r5_walk.gd
 
 const STEP := 0.25
@@ -16,6 +18,15 @@ const SPECS := {
 
 var fails := 0
 var capsule := CapsuleShape3D.new()
+var _terrain: Node3D = null
+
+
+## Extra lift where the terrain is above the location origin (0 on the pad and inside buildings).
+func _ground(node: Node3D, c: Vector2) -> float:
+	if _terrain == null or not _terrain.has_method("height_at"):
+		return 0.0
+	var g := node.to_global(Vector3(c.x, 0.0, c.y))
+	return maxf(0.0, float(_terrain.height_at(g.x, g.z)) - node.global_position.y)
 
 
 func check(cond: bool, label: String) -> void:
@@ -47,7 +58,7 @@ func _free(space: PhysicsDirectSpaceState3D, node: Node3D, c: Vector2) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = capsule
 	q.collision_mask = 1
-	q.transform = Transform3D(Basis(), node.to_global(Vector3(c.x, LIFT + 0.9, c.y)))
+	q.transform = Transform3D(Basis(), node.to_global(Vector3(c.x, LIFT + _ground(node, c) + 0.9, c.y)))
 	return space.intersect_shape(q, 1).is_empty()
 
 
@@ -108,7 +119,7 @@ func _can_use(space: PhysicsDirectSpaceState3D, node: Node3D, reach: Dictionary,
 				continue
 			if not is_box:
 				return true
-			var from: Vector3 = node.to_global(Vector3(c.x, LIFT + 1.62, c.y))
+			var from: Vector3 = node.to_global(Vector3(c.x, LIFT + _ground(node, c) + 1.62, c.y))
 			var to: Vector3 = ln.global_position + Vector3(0, _box_mid(ln), 0)
 			var dir := (to - from).normalized()
 			var rq := PhysicsRayQueryParameters3D.create(from, from + dir * 3.0, 0xFFFFFFFF)
@@ -129,6 +140,7 @@ func _walk(w: Node3D, seed_value: int, type: String) -> void:
 	var locs: Array = w.get_locations(type)
 	check(locs.size() >= 1, "seed %d: %s exists" % [seed_value, type])
 	var space := w.get_world_3d().direct_space_state
+	_terrain = w.get("terrain") as Node3D
 	for l in locs:
 		var node: Node3D = l["node"]
 		var start: Vector2 = spec["start"]

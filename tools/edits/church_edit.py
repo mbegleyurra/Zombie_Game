@@ -18,7 +18,8 @@ in scenes/world/baked/buildings.tscn and its church loot containers in markers.t
 4. The gate pillars stood 1.1 m inside the fence, detached from it; they now stand on the fence line at the gate.
    The crooked pine squeezed between fence and back wall (canopy through the wall) moves into the empty NE corner.
 5. Loot containers (markers.tscn, table "church", functionality kept): the altar chest was a second altar stone in
-   front of the altar -> a wooden chest beside the altar; the two cupboards were shop shelves full of cardboard and
+   front of the altar -> a low wooden side cabinet with a stone top (graveyard altar-wood, a credence table) against
+   the east wall beside the altar; the two cupboards were shop shelves full of cardboard and
    the "locker" was an arcade vending machine squeezed against a pew under a window -> wooden storage trunks
    (kind "crate", collider fitted to the trunk) by the vestry walls. Contents are untouched.
 
@@ -263,8 +264,9 @@ def church_origin():
 # The new kinds keep the loot (contents are baked); only the label/visual/collider follow the believable object.
 TRUNK = KD + 'trunk_large_A.gltf'
 CONTAINERS = {
-    'altar_chest': ('altar_chest', KD + 'chest.gltf', [7.6, F + 0.15, -2.4], 0.0, [1.0, 0.8, 0.55],
-                    'altar chest: second altar stone in front of the altar -> wooden chest beside it'),
+    # (was a KayKit domed, iron-banded treasure chest here; the tester read it as fantasy loot -> credence table)
+    'altar_chest': ('altar_chest', GY + 'altar-wood.glb', [8.25, F + 0.15, -2.75], math.pi / 2, [1.2, 0.9, 0.6],
+                    'altar chest: second altar stone in front of the altar -> wooden side cabinet (credence table) beside it'),
     'cupboard': ('crate', TRUNK, [None, F, -3.9], 0.0, [0.9, 0.6, 0.78],
                  'cupboard: shop shelf of cardboard boxes -> wooden storage trunk by the vestry wall'),
     'locker': ('crate', TRUNK, [4.1, F, 3.9], math.pi, [0.9, 0.6, 0.78],
@@ -306,9 +308,14 @@ def pass_markers():
             bump('markers: church container kind %s -> %s' % (kind, new_kind))
         # collider follows the visible object's footprint (own BoxShape, the old one may be shared)
         sid = 'BoxShape3D_church_%s' % c.name
+        want = 'Vector3(%s, %s, %s)' % tuple(fmt(v) for v in fsz)
         for cs in sc.children.get(c.path, []):
-            if cs.attrs.get('type') == 'CollisionShape3D' and cs.prop('shape') != 'SubResource("%s")' % sid:
-                sc.add_sub('BoxShape3D', sid, [('size', 'Vector3(%s, %s, %s)' % tuple(fmt(v) for v in fsz))])
+            if cs.attrs.get('type') != 'CollisionShape3D':
+                continue
+            sub = sc.sub_by_id(sid)
+            if cs.prop('shape') != 'SubResource("%s")' % sid or sub is None or sub.prop('size') != want:
+                sc.add_sub('BoxShape3D', sid, [('size', want)])
+                sc.sub_by_id(sid).set_prop('size', want)   # an older run may have fitted it to a different model
                 cs.set_prop('shape', 'SubResource("%s")' % sid)
                 cs.set_prop('transform', xform_text([[1, 0, 0], [0, 1, 0], [0, 0, 1]], [0, fsz[1] / 2, 0]))
                 bump('markers: church container collider fitted to its model')
