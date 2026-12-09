@@ -1,0 +1,11 @@
+CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+To the extent possible under law, Polyy.AI has waived all copyright and related or neighbouring rights to the
+3D Zombies Pack: the models, textures, skeletons, skin weights and animations in this folder.
+
+You can copy, modify, distribute and use the work, even for commercial purposes, all without asking permission.
+
+  Use commercially      Paid games, free games, prototypes, jams, asset compilations. No royalties, no reporting.
+  Modify and remix      Edit the models, restyle them, mix them into your own packs, re-bake the textures.
+  A request             Please do not package the raw files and sell them on as your own pack. Remix work is fine.

@@ -343,10 +343,10 @@ func _phase2_world() -> void:
 
 func _phase4_zombie() -> void:
 	info("--- phase 4: zombie")
-	# Design change (Commander approved): only the walker uses a Kenney model (mini/character-zombie.glb).
+	# Design change: zombies use the Polyy.AI 3D Zombies Pack (assets/polyy_zombies), no Kenney model.
 	check(not FileAccess.get_file_as_string("res://scenes/zombies/zombie.tscn").to_lower().contains("kenney"), "zombie.tscn has no Kenney reference")
 	var zsrc := FileAccess.get_file_as_string("res://scripts/zombies/zombie.gd").to_lower()
-	check(zsrc.count("kenney/") == zsrc.count("kenney/mini/character-zombie.glb"), "zombie.gd references only mini/character-zombie.glb")
+	check(zsrc.count("kenney/") == 0, "zombie.gd references no Kenney model (Polyy zombies)")
 	var floor_body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -364,17 +364,16 @@ func _phase4_zombie() -> void:
 	check(arms.size() == 2, "zombie has 2 arms (%d)" % arms.size())
 	var kenney_nodes: Array = []
 	_models(z, "res://assets/kenney/", kenney_nodes)
-	check(kenney_nodes.size() <= 1, "default (walker) zombie contains at most the one Kenney walker model (%d)" % kenney_nodes.size())
-	if arms.size() == 2:
-		for st in [ZombieScript.State.IDLE, ZombieScript.State.CHASE]:
-			z.state_id = st
-			z._process(0.016)
-			var fwd: Vector3 = -(z as Node3D).global_transform.basis.z
-			for a in arms:
-				var arm: Node3D = a
-				var hang: Vector3 = -arm.global_transform.basis.y
-				check(arm.rotation.x > 0.0, "zombie state %d arm angle positive (%.2f)" % [st, arm.rotation.x])
-				check(hang.dot(fwd) > 0.0, "zombie state %d arm swings toward facing direction (dot %.2f)" % [st, hang.dot(fwd)])
+	# Design change: zombies are Polyy.AI "3D Zombies Pack" models driven by their own clips.
+	check(kenney_nodes.size() == 0, "zombie contains no Kenney model (%d)" % kenney_nodes.size())
+	check(z._polyy and z._anim_player != null and z._anim_player.is_playing(), "zombie is a Polyy model playing its own clip (%s)" % (z._anim_player.current_animation if z._anim_player else "none"))
+	if z._polyy:
+		var sk: Skeleton3D = z._skel
+		for side in ["Left", "Right"]:
+			var sh: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_%sArm" % side)).origin
+			var hd: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_%sHand" % side)).origin
+			check(hd.y < sh.y - 0.15, "idle %s hand hangs below the shoulder, no arms-out rest pose (%.2f m)" % [side, sh.y - hd.y])
+
 	z.queue_free()
 	floor_body.queue_free()
 	await physics_frame

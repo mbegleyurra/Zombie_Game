@@ -81,6 +81,10 @@ func _run() -> void:
 	var zb = (load("res://scenes/zombies/zombie.tscn") as PackedScene).instantiate()
 	za.position = Vector3(0, 0.0, -10)
 	zb.position = Vector3(0, 0.0, -13)
+	# fixed looks (Polyy zombies vary 1.60-1.95 m by seed): both the ~1.8 m cop, so an eye-level round
+	# clears neither head and the penetration check does not depend on a random model
+	za.variant_seed = 13
+	zb.variant_seed = 26
 	root.add_child(za)
 	root.add_child(zb)
 	za.set_physics_process(false)

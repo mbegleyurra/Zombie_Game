@@ -70,18 +70,18 @@ func _run() -> void:
 		await physics_frame
 	a1.variant_seed = 1111
 	a2.variant_seed = 2222
-	var c1: Color = a1._mat_shirt.albedo_color
-	var c2: Color = a2._mat_shirt.albedo_color
-	check(c1 != c2, "runners: different variant_seed -> different shirt colour (%s vs %s)" % [c1, c2])
+	# Polyy.AI models: the replicated seed picks the model from the kind's pool
+	await process_frame
+	check(a1.model_name() != a2.model_name() and Zombie.RUNNER_MODELS.has(a1.model_name()) and Zombie.RUNNER_MODELS.has(a2.model_name()), "runners: different variant_seed -> different runner model (%s vs %s)" % [a1.model_name(), a2.model_name()])
 	a2.variant_seed = 1111
-	check(a2._mat_shirt.albedo_color == a1._mat_shirt.albedo_color, "runners: same variant_seed -> same look (deterministic)")
-	# walkers are the Kenney model with one fixed look: the seed changes nothing
+	check(a2.model_name() == a1.model_name() and a2._model_path == a1._model_path, "runners: same variant_seed -> same look (deterministic)")
 	w1.variant_seed = 1111
 	w2.variant_seed = 2222
-	check(w1._skel != null and w2._skel != null, "walkers use the Kenney rig")
-	check(w1._mat_skin.albedo_color == w2._mat_skin.albedo_color and w1._body.scale == w2._body.scale, "walkers: every seed gives the same colour and scale")
-	check(w1._mat_skin.albedo_texture != null and w1._mat_skin.albedo_color == Color(1, 1, 1, 1), "walkers keep the model's own texture, untinted")
-	check(b._mat_skin.albedo_color != w._mat_skin.albedo_color or b._body.scale != w._body.scale, "bloater looks different from a walker")
+	await process_frame
+	check(w1._polyy and w2._polyy, "walkers use a Polyy model")
+	check(w1.model_name() != w2.model_name() and w1._model_path.ends_with(w1.model_name() + ".glb"), "walkers: different seeds -> different models (%s vs %s)" % [w1.model_name(), w2.model_name()])
+	check(w1._mat_skin.albedo_texture != null, "walkers keep the model's own texture")
+	check(b.model_name() == "zombie_bloater" and b.model_name() != w.model_name(), "bloater looks different from a walker (%s vs %s)" % [b.model_name(), w.model_name()])
 	# ---- speeds: runner outruns walker when both chase
 	check(r.runner_speed > r.chase_speed, "runner_speed %.1f > chase_speed %.1f" % [r.runner_speed, r.chase_speed])
 	# ---- all kinds still take damage, die once, and emit died once
@@ -116,11 +116,11 @@ func _run() -> void:
 	check(closed.get(Zombie.KIND_RUNNER, 0.0) > closed.get(Zombie.KIND_WALKER, 99.0), "runner closes more distance than walker (%.1f vs %.1f)" % [closed.get(Zombie.KIND_RUNNER, 0.0), closed.get(Zombie.KIND_WALKER, 0.0)])
 	# ---- mix by night vs day
 	sp.set_night_factor(0.0)
-	var day := {0: 0, 1: 0, 2: 0}
+	var day := {0: 0, 1: 0, 2: 0, 3: 0}
 	for _i in 2000:
 		day[sp.pick_kind()] += 1
 	sp.set_night_factor(1.0)
-	var night := {0: 0, 1: 0, 2: 0}
+	var night := {0: 0, 1: 0, 2: 0, 3: 0}
 	for _i in 2000:
 		night[sp.pick_kind()] += 1
 	info("pick_kind x2000 day=%s night=%s" % [str(day), str(night)])

@@ -278,20 +278,23 @@ func _row() -> Array:
 
 
 ## Variant mix from the authored row's roll (0..1), scaled by the night factor: by day mostly walkers, by
-## night many more runners and bloaters.
+## night many more runners, bloaters and brutes.
 func pick_kind(roll: float = -1.0) -> int:
 	var r: float = roll if roll >= 0.0 else float(_row()[3])
 	var bloater_p := 0.04 + 0.12 * night_factor
+	var brute_p := 0.02 + 0.06 * night_factor
 	var runner_p := 0.05 + 0.35 * night_factor
 	if r < bloater_p:
 		return Zombie.KIND_BLOATER
-	if r < bloater_p + runner_p:
+	if r < bloater_p + brute_p:
+		return Zombie.KIND_BRUTE
+	if r < bloater_p + brute_p + runner_p:
 		return Zombie.KIND_RUNNER
 	return Zombie.KIND_WALKER
 
 
 ## `kind` < 0 means "walker, or runner when `runner` is true" (back-compat);
-## otherwise it is Zombie.KIND_WALKER / KIND_RUNNER / KIND_BLOATER.
+## otherwise it is Zombie.KIND_WALKER / KIND_RUNNER / KIND_BLOATER / KIND_BRUTE.
 func spawn_zombie_at(pos: Vector3, runner: bool = false, kind: int = -1) -> Zombie:
 	if not multiplayer.is_server() or _packed == null:
 		return null

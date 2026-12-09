@@ -44,3 +44,17 @@ Defects (see tests/ROUND1_REPORT.md): no zombies in main, two local players when
 - Reload times per gun already differ (WeaponDB reload_tactical/reload_empty; shotgun per shell); unchanged.
 - New test: tests/t_r5_dmg.gd (host + early client + late joiner, 13 PASS).
 - smoke_test.gd zombie-hit window widened 14 s -> 20 s (wind-up is longer).
+
+### Zombies: Polyy.AI models + voices (agent/zombies2)
+- Every zombie is one of the 16 Polyy.AI "3D Zombies Pack" models (CC0, assets/polyy_zombies/, README/LICENSE inside).
+  Model = pool[variant_seed % size] (variant_seed is replicated, so all peers match): walker -> 13 everyday models,
+  runner -> zombie_runner (x2 weight) / yellow_hoodie / red_dress / green_sweater, bloater -> zombie_bloater,
+  NEW kind brute (Zombie.KIND_BRUTE = 3, 220 hp, hits 28) -> zombie_brute. Heights 1.60-1.95 m (short models scaled up), capsule sized per model.
+- Clips are the models' own (AnimationPlayer in manual mode, advanced in Zombie._process): Idle, Shamble (walk; runners sped up),
+  Reach (chasing), Drag (one leg gone), Attack (started on the replicated wind-up's rising edge, timed so the swipe peaks at 0.85 s
+  = when the wind-up ends). Walk playback rate = ground speed / feet-planted speed (measured per model), capped at 2.6x (runner 3.4x).
+- Hit regions use the posed Mixamo bones (mixamorig_Head etc.): head line = Head bone origin (chin); limb hits trace the shot line
+  through bone capsules. Dismemberment cuts the part's triangles out of the skinned mesh and throws them as a textured gib.
+- Voice: AudioStreamPlayer3D "Voice" per zombie (assets/audio/zombies, CC0 by ianzazz): groans every 4-12 s, aggro shout on
+  state -> CHASE, attack sound on wind-up, runners use fastzombie1.ogg; max 30 m, 6 voices at once per peer.
+- Tests: tests/t_polyy_zombies.gd; renders: tests/r_polyy_zombies.gd (xvfb).

@@ -153,11 +153,11 @@ func _run() -> void:
 	check(plain.kind == Zombie.KIND_WALKER and plain.max_health == 100.0, "legacy spawn_zombie_at(pos) is a 100 hp walker")
 	check(not sp.pick_kind() < 0, "pick_kind returns a valid kind")
 	sp.set_night_factor(1.0)
-	var counts := [0, 0, 0]
+	var counts := [0, 0, 0, 0]   # walker, runner, bloater, brute
 	for _i in range(600):
 		counts[sp.pick_kind()] += 1
 	sp.set_night_factor(0.0)
-	var dcounts := [0, 0, 0]
+	var dcounts := [0, 0, 0, 0]
 	for _i in range(600):
 		dcounts[sp.pick_kind()] += 1
 	check(counts[1] > dcounts[1] and counts[2] > dcounts[2], "night mix has more runners and bloaters (night %s vs day %s)" % [str(counts), str(dcounts)])
