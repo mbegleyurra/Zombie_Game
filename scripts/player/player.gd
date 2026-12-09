@@ -724,14 +724,19 @@ func _rpc_noise(pos: Vector3, radius: float) -> void:
 		get_tree().call_group("zombies", "hear_noise", pos, radius)
 
 
-func broadcast_shot(from: Vector3, to: Vector3) -> void:
+## Sends a shot's launch (start point plus each pellet's velocity) so other peers fly identical,
+## visual-only Bullets; damage stays with the shooter's own bullets.
+func broadcast_shot(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float) -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
-		rpc("_rpc_shot_fx", from, to)
+		rpc("_rpc_shot_fx", origin, velocities, gravity, max_range)
 
 
+## Remote side of broadcast_shot: spawns the harmless visual copies of the shooter's bullets.
 @rpc("authority", "call_remote", "unreliable")
-func _rpc_shot_fx(from: Vector3, to: Vector3) -> void:
-	WeaponController.spawn_tracer(self, from, to)
+func _rpc_shot_fx(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float) -> void:
+	for v in velocities:
+		var b := Bullet.launch(self, origin, v, gravity, max_range)
+		b.exclude = [get_rid()]
 
 
 func apply_look_delta(yaw_deg: float, pitch_deg: float) -> void:

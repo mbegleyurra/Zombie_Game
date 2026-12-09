@@ -211,7 +211,7 @@ func _run() -> void:
 		check(_palm_ok(cam, h, "Hand_R"), "[%s] right palm inside the camera frustum at rest" % sid)
 		check(_palm_ok(cam, h, "Hand_L"), "[%s] left palm inside the camera frustum at rest" % sid)
 		var palm := h.get_node("Hand_R/Palm") as MeshInstance3D
-		check((palm.material_override as StandardMaterial3D).no_depth_test, "[%s] hands draw over the gun body" % sid)
+		check(not (palm.material_override as StandardMaterial3D).no_depth_test, "[%s] hands are depth tested, so the gun body hides any part of a hand inside it" % sid)
 		var img := _shot("hands_%s_rest" % sid)
 		var skin := _skin_pixels(img)
 		print("INFO  [%s] skin-coloured pixels at rest: %d" % [sid, skin])

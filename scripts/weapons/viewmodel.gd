@@ -78,6 +78,7 @@ const MAG_LIFT_FADE := 0.07  ## a held magazine follows the palm-separation shov
 const CYL_SWING := 75.0      ## degrees a revolver cylinder swings out to the left on its crane
 const REV_ROLL_R := Vector3(0.03, -0.03, 0.035)   ## trigger palm offset on the grip while it rolls the revolver out for the speedloader
 const SPEEDLOADER_COLOR := Color(0.72, 0.58, 0.25)
+const ON_TOP_MIN := 5        ## render priority from which a material skips the depth test (only parts held in the fingers)
 
 ## Per-weapon tuning, keyed by GunMesh model key (ar_t1..3 reuse "ar"). Gun-local metres, gun points -Z.
 ## style, grip_r/grip_l (hand rest), mag_pos (pivot at the top of the magazine), mag_region (boxes that
@@ -594,8 +595,8 @@ func _make_speedloader(gun: Node3D) -> Node3D:
 	return pivot
 
 
-## The hands draw over the gun (no depth test), so a magazine the hand is working would vanish behind the
-## fingers; the handled clip gets the same treatment at a higher priority so it reads as held in the palm.
+## A magazine the hand is working sits partly inside the fist, so the handled clip draws over hand and gun
+## (no depth test, high priority) and reads as held in the palm.
 func _draw_on_top(n: Node, priority: int) -> void:
 	var mi := n as MeshInstance3D
 	if mi != null and mi.material_override is StandardMaterial3D:
@@ -631,6 +632,9 @@ func _make_prop(is_shell: bool) -> MeshInstance3D:
 	return mi
 
 
+## Shared material per colour. Hands and forearms (priority 1-4) are depth tested like the gun, so the gun body hides
+## any part of a hand behind or inside it (no fingers or forearm showing through the receiver or stock). Only parts
+## held in the fingers (priority >= ON_TOP_MIN: magazine, shell, clip, speedloader) skip the depth test.
 static func _mat(color: Color, ontop_priority: int = 0) -> StandardMaterial3D:
 	var key := color.to_html() + ("" if ontop_priority == 0 else "_top%d" % ontop_priority)
 	if _mats.has(key):
@@ -638,9 +642,7 @@ static func _mat(color: Color, ontop_priority: int = 0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 0.85
-	if ontop_priority != 0:
-		# Hands and forearms always draw over the gun: a fused gun model (stock, receiver, magazine)
-		# would otherwise hide the palm and fingers from the camera. Higher priority draws later.
+	if ontop_priority >= ON_TOP_MIN:
 		m.no_depth_test = true
 		m.render_priority = ontop_priority
 	_mats[key] = m

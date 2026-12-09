@@ -2,7 +2,7 @@ class_name WeaponController
 extends Node3D
 ## First-person weapon handling. Lives under the player's Camera3D.
 ## Owns: weapon slots, magazine + chambered round state, reload, ballistics
-## (segmented ray along a gravity arc with penetration), recoil, spread, sway.
+## (launches traveling Bullet projectiles; see bullet.gd), recoil, spread, sway.
 ## Only simulated on the node with multiplayer authority.
 
 signal ammo_changed
@@ -18,7 +18,6 @@ enum State { READY, RELOADING, SWITCHING }
 static var pvp_enabled: bool = false
 
 const HIP_POS := Vector3(0.13, -0.11, -0.4)
-const HIP_YAW := 0.3   ## radians the hip-held gun turns toward the screen centre
 const WORLD_MASK := 1
 const PLAYER_MASK := 2
 const ZOMBIE_MASK := 4
@@ -58,9 +57,6 @@ var _flash_light: OmniLight3D
 var _flash_mesh: MeshInstance3D
 var _flash_time: float = 0.0
 var _enabled: bool = false
-
-static var _tracer_mat: StandardMaterial3D
-static var _impact_mats: Dictionary = {}
 
 
 func setup(p_player: Player, p_camera: Camera3D, enabled: bool) -> void:
@@ -335,16 +331,26 @@ func _try_fire(wd: WeaponData) -> void:
 	ammo_changed.emit()
 
 
+## Fires one trigger pull: launches a traveling Bullet per pellet from the muzzle toward the point under
+## the crosshair, sends the same launch to remote peers (visual copies), then recoil, flash and noise.
 func _fire_shot(wd: WeaponData) -> void:
 	var cam_t := camera.global_transform
-	var muzzle_pos := _muzzle.global_position if _muzzle != null else cam_t.origin
+	var mask := WORLD_MASK | ZOMBIE_MASK
+	if pvp_enabled:
+		mask |= PLAYER_MASK
+	var exclude: Array[RID] = [player.get_rid()]
+	var origin := _launch_origin(cam_t, mask, exclude)
+	var aim_dir := (_aim_point(cam_t, wd, mask, exclude) - origin).normalized()
+	var up := Vector3.UP if absf(aim_dir.dot(Vector3.UP)) < 0.99 else Vector3.BACK
+	var aim_basis := Basis.looking_at(aim_dir, up)
 	var spread := _current_spread(wd)
-	var hits: Dictionary = {}
-	var tracer_end := cam_t.origin + (-cam_t.basis.z) * 50.0
+	var g := GRAVITY * wd.gravity_scale
+	var shot: Dictionary = {}
+	var velocities := PackedVector3Array()
 	for i in range(wd.pellets):
-		var dir := _spread_dir(cam_t.basis, spread)
-		tracer_end = _simulate_bullet(cam_t.origin, dir, wd, hits, muzzle_pos)
-	_apply_hits(hits)
+		var v := _zeroed(_spread_dir(aim_basis, spread), wd) * wd.muzzle_velocity
+		velocities.append(v)
+		Bullet.launch(self, origin, v, g, wd.max_range).arm(wd, self, shot, exclude, pvp_enabled)
 	# recoil: part is permanent for this burst, part is recoverable kick
 	var kick := wd.kick_for_shot(_shot_index)
 	if aiming:
@@ -359,9 +365,44 @@ func _fire_shot(wd: WeaponData) -> void:
 	_kickback = minf(_kickback + (0.045 + wd.recoil_pitch * 0.006) * wd.recoil_scale, 0.2)
 	_flash()
 	player.emit_noise(player.global_position, wd.noise_radius)
-	player.broadcast_shot(muzzle_pos, tracer_end)
-	spawn_tracer(self, muzzle_pos, tracer_end)
+	player.broadcast_shot(origin, velocities, g, wd.max_range)
 	shot_fired.emit(wd.id)
+
+
+## Where bullets start: the muzzle, unless the muzzle pokes through a wall (then the eye, so shots
+## cannot pass through geometry the player is pressed against).
+func _launch_origin(cam_t: Transform3D, mask: int, exclude: Array[RID]) -> Vector3:
+	if _muzzle == null:
+		return cam_t.origin
+	var muzzle_pos := _muzzle.global_position
+	var q := PhysicsRayQueryParameters3D.create(cam_t.origin, muzzle_pos, mask, exclude)
+	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		return cam_t.origin
+	return muzzle_pos
+
+
+## The world point under the crosshair (first thing the eye ray hits, or the far end of range), so a
+## bullet launched from the offset muzzle still lands where the player aimed.
+func _aim_point(cam_t: Transform3D, wd: WeaponData, mask: int, exclude: Array[RID]) -> Vector3:
+	var fwd := -cam_t.basis.z
+	var far := cam_t.origin + fwd * wd.max_range
+	var q := PhysicsRayQueryParameters3D.create(cam_t.origin, far, mask, exclude)
+	var res := get_world_3d().direct_space_state.intersect_ray(q)
+	if res.is_empty():
+		return far
+	var p: Vector3 = res["position"]
+	# point-blank: aiming from the muzzle would angle sharply across the view, so aim parallel instead
+	if cam_t.origin.distance_to(p) < 2.0:
+		return far
+	return p
+
+
+## Sights are zeroed: tilt the launch slightly up so the arc crosses the aim line at zero_range.
+static func _zeroed(dir: Vector3, wd: WeaponData) -> Vector3:
+	var lift_axis := dir.cross(Vector3.UP)
+	if lift_axis.length_squared() > 0.0001:
+		dir = dir.rotated(lift_axis.normalized(), wd.zero_angle())
+	return dir
 
 
 func _current_spread(wd: WeaponData) -> float:
@@ -384,72 +425,7 @@ static func _spread_dir(basis: Basis, cone_deg: float) -> Vector3:
 	return d.normalized()
 
 
-## Steps a bullet along its ballistic arc using short ray segments. Bodies are
-## recorded in `hits` ({collider: [damage, headshot]}); each body passed
-## reduces damage by weapon penetration. Returns the end point (for the tracer).
-func _simulate_bullet(origin: Vector3, dir: Vector3, wd: WeaponData, hits: Dictionary, _muzzle_pos: Vector3) -> Vector3:
-	var space := get_world_3d().direct_space_state
-	var mask := WORLD_MASK | ZOMBIE_MASK
-	if pvp_enabled:
-		mask |= PLAYER_MASK
-	var exclude: Array[RID] = [player.get_rid()]
-	var v := wd.muzzle_velocity
-	# sights are zeroed: launch slightly high so the arc crosses the aim line at zero_range
-	var lift_axis := dir.cross(Vector3.UP)
-	if lift_axis.length_squared() > 0.0001:
-		dir = dir.rotated(lift_axis.normalized(), wd.zero_angle())
-	var seg_dt := clampf(10.0 / v, 0.004, 0.05)
-	var g := GRAVITY * wd.gravity_scale
-	var t := 0.0
-	var p0 := origin
-	var end_point := origin
-	var travelled := 0.0
-	var dmg := wd.damage
-	var pen_left := wd.max_penetrations
-	var guard := 0
-	while travelled < wd.max_range and guard < 400:
-		guard += 1
-		var t1 := t + seg_dt
-		var p1 := origin + dir * v * t1 + Vector3.DOWN * 0.5 * g * t1 * t1
-		var q := PhysicsRayQueryParameters3D.create(p0, p1, mask, exclude)
-		var res := space.intersect_ray(q)
-		if res.is_empty():
-			travelled += p0.distance_to(p1)
-			p0 = p1
-			t = t1
-			end_point = p1
-			continue
-		var hit_pos: Vector3 = res["position"]
-		travelled += p0.distance_to(hit_pos)
-		end_point = hit_pos
-		var col: Object = res["collider"]
-		if col != null and col.has_method("request_damage"):
-			var d := dmg * _falloff(wd, travelled)
-			var head := col.has_method("is_head_hit") and bool(col.call("is_head_hit", hit_pos))
-			if head:
-				d *= wd.headshot_mult
-			# entry: [damage, headshot, hit position of the strongest pellet, its direction, its damage]
-			var entry: Array = hits.get(col, [0.0, false, hit_pos, dir, 0.0])
-			entry[0] = float(entry[0]) + d
-			entry[1] = bool(entry[1]) or head
-			if d > float(entry[4]):
-				entry[2] = hit_pos
-				entry[3] = dir
-				entry[4] = d
-			hits[col] = entry
-			_impact(hit_pos, Color(0.55, 0.05, 0.05))
-			exclude.append((col as CollisionObject3D).get_rid())
-			if pen_left <= 0:
-				break
-			pen_left -= 1
-			dmg *= wd.penetration
-			p0 = hit_pos
-			continue
-		_impact(hit_pos, Color(0.6, 0.58, 0.5))
-		break
-	return end_point
-
-
+## Damage multiplier for a bullet that has flown `dist` metres (used by Bullet).
 static func _falloff(wd: WeaponData, dist: float) -> float:
 	if dist <= wd.falloff_start:
 		return 1.0
@@ -457,17 +433,20 @@ static func _falloff(wd: WeaponData, dist: float) -> float:
 	return lerpf(1.0, wd.min_damage_frac, k)
 
 
-func _apply_hits(hits: Dictionary) -> void:
-	for col in hits.keys():
-		if not is_instance_valid(col):
-			continue
-		var entry: Array = hits[col]
-		var head := bool(entry[1])
-		if col.has_method("request_hit"):
-			# zombies also get the hit point (dismemberment regions) and shot direction (blood/knockback)
-			col.call("request_hit", float(entry[0]), head, player.get_multiplayer_authority(), entry[2], entry[3])
-		else:
-			col.call("request_damage", float(entry[0]), head, player.get_multiplayer_authority())
+## Called by this controller's own Bullets when one strikes a damageable body. `shot` is shared by the
+## pellets of one trigger pull so a shotgun blast shows one hit marker per target, not one per pellet.
+func apply_bullet_hit(col: Object, damage: float, head: bool, hit_pos: Vector3, dir: Vector3, shot: Dictionary) -> void:
+	if not is_instance_valid(col) or player == null or not is_instance_valid(player):
+		return
+	var attacker := player.get_multiplayer_authority()
+	if col.has_method("request_hit"):
+		# zombies also get the hit point (dismemberment regions) and shot direction (blood/knockback)
+		col.call("request_hit", damage, head, attacker, hit_pos, dir)
+	else:
+		col.call("request_damage", damage, head, attacker)
+	var key := col.get_instance_id()
+	if not shot.has(key) or (head and not bool(shot[key])):
+		shot[key] = head
 		hit_confirmed.emit(head)
 
 
@@ -530,6 +509,8 @@ func _update_recoil(delta: float, wd: WeaponData) -> void:
 	_kickback = move_toward(_kickback, 0.0, delta * 0.5)
 
 
+## Places the first-person gun each frame: hip/ADS blend, sway, bob, kick, reload/switch dip and sprint pose. At rest
+## and in ADS the barrel stays parallel to the view axis, so its line vanishes at the crosshair (no hip yaw).
 func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	var ads_time := wd.ads_time if wd != null else 0.15
 	_ads = move_toward(_ads, 1.0 if aiming else 0.0, delta / maxf(ads_time, 0.01))
@@ -551,8 +532,8 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	pos.x += cos(_bob_t) * 0.008 * spd * (1.0 - 0.85 * ease_ads)
 	pos.y += sin(_time * 1.3) * 0.0012 * sway_mult
 	pos.z += _kickback
-	# hip: the gun angles in toward the crosshair so its side is on show; a gun aimed dead along the view axis is a sliver
-	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6, _sway.x * 0.6 + HIP_YAW * (1.0 - ease_ads), _sway.x * 1.2)
+	# the barrel points straight down the view axis at the hip too; only kick and sway tilt it
+	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6, _sway.x * 0.6, _sway.x * 1.2)
 	# lower the gun while reloading or switching
 	var lower := 0.0
 	if state == State.RELOADING and _reload_total > 0.0:
@@ -636,58 +617,3 @@ func _find_slot(id: String) -> int:
 		if str(slots[i]["id"]) == id:
 			return i
 	return -1
-
-
-# ------------------------------------------------------------------ effects (static: also used for remote players)
-
-static func spawn_tracer(ctx: Node, from: Vector3, to: Vector3) -> void:
-	var scene := ctx.get_tree().current_scene
-	if scene == null:
-		return
-	var len := from.distance_to(to)
-	if len < 0.5:
-		return
-	if _tracer_mat == null:
-		_tracer_mat = StandardMaterial3D.new()
-		_tracer_mat.albedo_color = Color(1.0, 0.9, 0.55)
-		_tracer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.012, 0.012, minf(len, 14.0))
-	mi.mesh = bm
-	mi.material_override = _tracer_mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scene.add_child(mi)
-	var dir := (to - from).normalized()
-	# a short streak that sits near the far end of the path
-	var centre := to - dir * minf(len, 14.0) * 0.5
-	mi.global_position = centre
-	if absf(dir.dot(Vector3.UP)) < 0.99:
-		mi.look_at(centre + dir, Vector3.UP)
-	else:
-		mi.look_at(centre + dir, Vector3.RIGHT)
-	ctx.get_tree().create_timer(0.05).timeout.connect(mi.queue_free)
-
-
-func _impact(pos: Vector3, color: Color) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var key := color.to_html()
-	var mat: StandardMaterial3D = _impact_mats.get(key)
-	if mat == null:
-		mat = StandardMaterial3D.new()
-		mat.albedo_color = color
-		_impact_mats[key] = mat
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.05
-	sm.height = 0.1
-	sm.radial_segments = 6
-	sm.rings = 3
-	mi.mesh = sm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scene.add_child(mi)
-	mi.global_position = pos
-	get_tree().create_timer(0.5).timeout.connect(mi.queue_free)

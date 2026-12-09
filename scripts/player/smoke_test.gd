@@ -66,7 +66,7 @@ func _run() -> void:
 	wd2.spread_deg = 0.0
 	wd2.move_spread_deg = 0.0
 	w._try_fire(wd2)
-	await _frames(2)
+	await _frames(10)   # bullets travel: 14 m at 370 m/s is ~3 physics frames
 	var s0: Dictionary = w.status()
 	check(int(s0["mag"]) == 13 and bool(s0["chambered"]), "pistol after 1 shot: 13 in mag + 1 chambered")
 	check(z.health < 100.0, "bullet damaged zombie (hp %.1f)" % z.health)
@@ -101,6 +101,9 @@ func _run() -> void:
 	check(is_equal_approx(za.health, 100.0 - 27.0 * 3.0 * 1.0), "headshot x3: front zombie hp %.1f (expect 19.0)" % za.health)
 	check(zb.health < 100.0 and zb.health > za.health, "bullet penetrated into 2nd zombie at half damage (hp %.1f)" % zb.health)
 	# bullet drop: hunting rifle (850 m/s) at 300 m falls ~0.6 m, so an aimed-at-head shot lands on the body
+	# clear the 10/13 m zombies first: bullets fly from the muzzle to the first thing under the crosshair
+	for q in [za, zb]:
+		q.free()
 	var zc = (load("res://scenes/zombies/zombie.tscn") as PackedScene).instantiate()
 	zc.position = Vector3(0, 0.0, -300)
 	root.add_child(zc)
@@ -121,11 +124,11 @@ func _run() -> void:
 	w.state = WeaponController.State.READY
 	w._cooldown = 0.0
 	w._try_fire(hunt)
-	await _frames(2)
+	await _frames(40)   # 300 m at 850 m/s is ~0.35 s of flight (~22 physics frames)
 	check(zc.health < 100.0, "hunting rifle hits at 300 m (hp %.1f)" % zc.health)
-	check(zc.health > 100.0 - 95.0 * 0.8 * 4.0 and zc.health >= 100.0 - 95.0 * 0.78, "300 m shot is a body hit because of drop, not a headshot (hp %.1f)" % zc.health)
-	for q in [za, zb, zc]:
-		q.free()
+	# clear lane now, so the expected hit is one body hit with 300 m falloff: 95 * lerp(1.0, 0.7, (300-200)/400) = 87.9
+	check(absf(zc.health - (100.0 - 95.0 * 0.925)) < 0.5, "300 m shot is a body hit because of drop, not a headshot (hp %.1f)" % zc.health)
+	zc.free()
 	w.current_slot = w._find_slot("pistol")
 	w.state = WeaponController.State.READY
 

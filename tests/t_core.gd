@@ -103,6 +103,11 @@ func _run() -> void:
 	await _test_fire_in_build_mode()
 
 	# -------------------------------------------------------------------- zombies
+	# rounds fired by the weapon tests are real bullets still in flight down -Z: let them land first
+	var flying := 0
+	while flying < 300 and root.get_children().any(func(n: Node) -> bool: return n is Bullet):
+		flying += 1
+		await physics_frame
 	await _test_zombie()
 
 	# ------------------------------------------------------------ building + loot

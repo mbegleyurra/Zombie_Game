@@ -141,7 +141,7 @@ func _run() -> void:
 	var mag0: int = int(w.slots[w.current_slot]["mag"])
 	var noise_before: int = 0
 	w._try_fire(ar)
-	await _frames(2)
+	await _frames(10)   # bullets travel: 80 m takes ~6 physics frames
 	check(int(w.slots[w.current_slot]["mag"]) == mag0 - 1, "firing uses one round (mag %d -> %d)" % [mag0, int(w.slots[w.current_slot]["mag"])])
 	check(z.health < 100.0, "rifle round damaged a zombie at 80 m (hp %.1f)" % z.health)
 	var pistol_dmg: float = 27.0
