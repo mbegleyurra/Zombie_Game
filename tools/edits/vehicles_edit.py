@@ -16,6 +16,7 @@ Input: tools/edits/vehicles_plan.json (written by tools/edits/plan_vehicles.gd; 
 Nothing else in the files is touched (no re-save through PackedScene, no reordering).
 """
 import json
+import math
 import os
 import re
 import sys
@@ -264,6 +265,30 @@ def upsert(path, parent, items, make_block, check):
     return rep, add, same
 
 
+def apply_adjustments(plan):
+    """plan["adjust"]: hand corrections on top of the planner's cars (see vehicles_plan.json "adjust_note"):
+    {name, pos: [x, y, z], yaw_deg} moves a car to an absolute spot / heading (rotation.y, 0 = nose to -Z);
+    {name, flip: true} turns it 180 deg about its own up axis in place (same footprint, nose the other way).
+    Computed from the untouched planner xf every run, so re-running is idempotent."""
+    by_name = {c["name"]: c for c in plan["cars"]}
+    for a in plan.get("adjust", []):
+        car = by_name.get(a["name"])
+        if car is None:
+            print("WARNING   adjust: no car %s in the plan" % a["name"])
+            continue
+        xf = list(car["xf"])
+        if "yaw_deg" in a:
+            t = math.radians(float(a["yaw_deg"]))
+            c, s = math.cos(t), math.sin(t)
+            xf[0:9] = [c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c]
+        if a.get("flip"):
+            for i in (0, 3, 6, 2, 5, 8):   # basis x and z columns (text is row by row)
+                xf[i] = -xf[i]
+        if "pos" in a:
+            xf[9:12] = [float(v) for v in a["pos"]]
+        car["xf"] = xf
+
+
 def vehicle_script_id(path):
     for b in parse(path):
         if b.kind == "ext_resource" and b.attr("path") == "res://scripts/vehicles/vehicle.gd":
@@ -278,6 +303,7 @@ def main():
         BAKED = os.path.join(os.path.abspath(sys.argv[sys.argv.index("--root") + 1]), "scenes", "world", "baked")
     with open(PLAN, encoding="utf-8") as f:
         plan = json.load(f)
+    apply_adjustments(plan)
     pending = 0
     for scene in ("props", "buildings"):
         items = [r for r in plan["removals"] if r["scene"] == scene]

@@ -8,7 +8,10 @@ mkdir -p "$OUT"
 for f in tests/t_*.gd scripts/net/selftest.gd scripts/player/smoke_test.gd; do
 	[ -f "$f" ] || continue
 	n=$(basename "$f" .gd)
-	timeout 280 /home/kali/tools/godot/godot --headless --path . --script "res://$f" > "$OUT/$n.log" 2>&1
+	# Vehicle physics tests simulate many seconds of driving: run them unthrottled (same 1/60 s steps).
+	ff=""
+	case "$n" in t_vehicle*) ff="--fixed-fps 60" ;; esac
+	timeout 280 /home/kali/tools/godot/godot --headless --path . $ff --script "res://$f" > "$OUT/$n.log" 2>&1
 	rc=$?
 	echo "$n exit=$rc pass=$(grep -c 'PASS' "$OUT/$n.log") fail=$(grep -cE '(^|[^A-Za-z])FAIL' "$OUT/$n.log") script_err=$(grep -cE 'SCRIPT ERROR|Parse Error|Parser Error' "$OUT/$n.log") err=$(grep -c 'ERROR' "$OUT/$n.log")" >> "$OUT/summary.txt"
 done

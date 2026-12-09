@@ -29,6 +29,8 @@ var _build_label: Label
 var _ping_label: Label
 var _hint_label: Label
 var _hint_panel: PanelContainer
+var _build_panel: PanelContainer
+var seated := false   ## local player is in a vehicle: on-foot panels (ammo, key hints, build) step aside
 var _loot_panel: PanelContainer
 var _loot_title: Label
 var _loot_list: VBoxContainer
@@ -185,8 +187,13 @@ func _input(event: InputEvent) -> void:
 	if _net == null or not _net.active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
-		_hint_label.visible = not _hint_label.visible
-		_hint_panel.visible = not _hint_panel.visible
+		if seated and _player != null and is_instance_valid(_player):
+			var v = _player.get("vehicle")
+			if v != null and v.has_method("show_hints"):
+				v.call("show_hints")   # driving: F1 brings the car's own control hints back
+		else:
+			_hint_label.visible = not _hint_label.visible
+		_apply_seated()
 		get_viewport().set_input_as_handled()
 		return
 	if not event.is_action_pressed("ui_cancel"):
@@ -251,6 +258,18 @@ func _poll_player() -> void:
 			if v != null:
 				st[k] = v
 	apply_state(st)
+	seated = _player.get("vehicle") != null
+	_apply_seated()
+
+
+## The car draws its own driving HUD (speedometer + control hints, scripts/vehicles/vehicle.gd); while seated the
+## on-foot ammo panel, key hints and build strip hide so nothing overlaps it. The vitals stay.
+func _apply_seated() -> void:
+	if seated:
+		_ammo_panel.visible = false
+	_hint_panel.visible = _hint_label.visible and not seated
+	if _build_panel != null:
+		_build_panel.visible = not seated
 
 
 func _refresh_build() -> void:
@@ -357,6 +376,7 @@ func _build_ui() -> void:
 
 func _build_label_panel(root: Control) -> void:
 	var p := _panel(root, Control.PRESET_CENTER_BOTTOM, -270, -20, 270, -20, true)
+	_build_panel = p
 	_build_label = _text(FONT_BODY, HORIZONTAL_ALIGNMENT_CENTER)
 	_build_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p.add_child(_build_label)
