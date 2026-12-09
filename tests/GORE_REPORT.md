@@ -83,3 +83,4 @@ Unchanged pre-existing failures: t_r4_zombies 2 (runner shirt colour, bloater da
 `~/Documents/gore_shots/final/`: A* shotgun blows an arm off (gib in flight, stump close-ups), B* rifle
 decapitation (neck spurt), C* shin shot knock-down + one-legged hopper, D* legless crawler, E* armless biter,
 F* squirming torso. Player views include the gun.
+`~/Documents/gore_shots/kinds/`: walker/runner/bloater on the new model. `~/Documents/gore_shots/before/`: old model, before this branch.
