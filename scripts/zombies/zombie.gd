@@ -1,12 +1,18 @@
 class_name Zombie
 extends CharacterBody3D
-## Low-poly humanoid zombie. AI runs ONLY on the multiplayer server; clients
-## receive position/rotation/state/health through a MultiplayerSynchronizer built
-## in _ready and only play animation. Works without a baked navmesh (whisker
-## steering); uses NavigationAgent3D automatically if a navmesh region exists.
+## Humanoid zombie. AI runs ONLY on the multiplayer server; clients receive position/rotation/
+## state/health/severed limbs through a MultiplayerSynchronizer built in _ready and only animate.
+## Works without a baked navmesh (whisker steering); uses NavigationAgent3D if a navmesh exists.
+##
+## Body: the Kenney "Animated Characters Survivors" rig (zombieA / zombieC skins, CC0), a single
+## skinned mesh with real upper arm / forearm / thigh / shin / neck bones, posed procedurally
+## (zombie_rig.gd). Dismemberment cuts the actual triangles of a bone chain out of the body and
+## throws them as a physics gib, leaves a torn stump with a bone stub that spurts blood, and
+## changes how the zombie moves and fights (see _recompute_limb_effects).
 ##
 ## Public API:
 ##   request_damage(amount, headshot, attacker_peer)  (bullets call this; routes to server)
+##   request_hit(amount, headshot, attacker, hit_pos, shot_dir)  (bullets with a hit point)
 ##   is_head_hit(world_pos)
 ##   hear_noise(pos, radius)    (called via group "zombies" by Player.emit_noise)
 ##   alert_to(player)           (aggro on a player)
@@ -16,6 +22,9 @@ signal died(zombie: Zombie)
 
 enum State { IDLE, WANDER, INVESTIGATE, CHASE, ATTACK, DEAD }
 
+const Rig = preload("res://scripts/zombies/zombie_rig.gd")
+const Gore = preload("res://scripts/zombies/zombie_gore.gd")
+
 const GRAVITY := 18.0
 const MASK_WORLD := 1
 const KIND_WALKER := 0
@@ -23,29 +32,45 @@ const KIND_RUNNER := 1
 const KIND_BLOATER := 2
 const FLINCH_TIME := 0.28
 const DEATH_TIME := 1.1   ## seconds for the full collapse animation
-const WALKER_MODEL := "res://assets/kenney/mini/character-zombie.glb"
-const WALKER_SCALE := 2.43       ## Kenney model is ~0.70 tall: x2.43 = ~1.70 m (was 2.6 = 1.82 m, taller than the 1.8 m player once the huge head is counted)
-const WALKER_WIDTH := 0.8        ## extra x/z squash on the Kenney model: its chibi head is ~0.94 m wide at unit scale, so height alone left it looking giant; ~0.7 m wide head now
-const WALKER_HEIGHT := 1.7       ## walker capsule height (feet to crown)
-const WALKER_HEAD_LINE := 1.36   ## head hit line for the Kenney walker (head spans ~0.9-1.77 m); must stay above the ~1.32 m a 300 m rifle drop lands at
-const WALKER_RADIUS := 0.34      ## collision capsule radius for the Kenney walker: its scaled head/legs are ~0.6-0.7 m wide, the stock 0.32 let shots pass through the head edge
-const WALKER_HEAD_RADIUS := 0.36 ## extra head sphere: the head is ~0.7 m wide, wider than the capsule; centre offset + radius must stay under half the narrowest door (1.2 m)
+const WALKER_HEIGHT := 1.74      ## walker height, feet to crown
+const WALKER_HEAD_LINE := 1.36   ## legacy head line (procedural fallback / tests); rig zombies test the real head
+const WALKER_RADIUS := 0.3       ## collision capsule radius (the survivor model is ~0.5 m across the shoulders)
 
 # --- dismemberment: bit flags in `severed` (replicated) ---
 const PART_HEAD := 1
-const PART_ARM_L := 2    ## _arms[0], zombie-local -X side
-const PART_ARM_R := 4    ## _arms[1], +X side
-const PART_LEG_L := 8    ## _legs[0], -X side
-const PART_LEG_R := 16   ## _legs[1], +X side
-const ARM_SEVER_FRAC := 0.3     ## damage a limb must take, as a fraction of max health, before it comes off
+const PART_ARM_L := 2        ## whole left arm off at the shoulder (zombie-local -X side = character's left)
+const PART_ARM_R := 4
+const PART_LEG_L := 8        ## whole left leg off at the hip
+const PART_LEG_R := 16
+const PART_FOREARM_L := 32   ## left forearm off at the elbow
+const PART_FOREARM_R := 64
+const PART_SHIN_L := 128     ## left lower leg off at the knee
+const PART_SHIN_R := 256
+const PART_TORSO := 512      ## upper body blown off at the waist (fatal)
+const ARM_SEVER_FRAC := 0.3     ## legacy (skeleton enemies): limb damage as a fraction of max health
 const LEG_SEVER_FRAC := 0.4
-const HEAD_SEVER_FRAC := 0.9    ## accumulated head damage that decapitates (a killing headshot always does)
-const ARM_REACH_LOSS := 0.2     ## attack range lost per missing arm
-const ARM_DAMAGE_LOSS := 0.3    ## attack damage lost per missing arm
-const LEG_SPEED := [1.0, 0.55, 0.25]   ## speed multiplier by number of missing legs (2 = crawling)
-const CRAWL_HEIGHT := 0.5       ## head line and collision height multiplier while crawling
-const MAX_GIBS := 16
-const MAX_DECALS := 48
+const HEAD_SEVER_FRAC := 0.9
+const ARM_REACH_LOSS := 0.2     ## legacy per-missing-arm losses (skeleton enemies)
+const ARM_DAMAGE_LOSS := 0.3
+const LEG_SPEED := [1.0, 0.42, 0.27]   ## speed multiplier by number of missing legs (2 = crawling)
+const CRAWL_HEIGHT := 0.5       ## legacy head-line multiplier while crawling
+const MAX_GIBS := 14
+const MAX_DECALS := 64
+const GIB_LIFE := 20.0
+const BURST_MS := 70            ## hits closer together than this pool (shotgun pellets, full-auto)
+## Trauma a part takes before it comes off (walker; runner x0.9, bloater x1.5). A hit's trauma
+## grows faster than its damage (see trauma_of), so heavy rounds and concentrated buckshot tear
+## limbs off in one hit while a 9 mm needs several.
+const PART_HP := {1: 70.0, 2: 34.0, 4: 34.0, 8: 56.0, 16: 56.0, 32: 24.0, 64: 24.0, 128: 40.0, 256: 40.0, 512: 1.0e9}
+const TORSO_BLOWOUT := 100.0    ## pooled torso damage in one burst that splits a killed zombie at the waist
+const PART_BONE := {1: "Head", 2: "LeftArm", 4: "RightArm", 8: "LeftUpLeg", 16: "RightUpLeg",
+	32: "LeftForeArm", 64: "RightForeArm", 128: "LeftLeg", 256: "RightLeg", 512: "Spine"}
+const PART_PARENT := {32: 2, 64: 4, 128: 8, 256: 16}
+const PART_RADIUS := {1: 0.075, 2: 0.06, 4: 0.06, 8: 0.085, 16: 0.085, 32: 0.05, 64: 0.05, 128: 0.065, 256: 0.065, 512: 0.15}
+const GAIT_WALK := 0
+const GAIT_HOP := 1      ## one leg (or shin) gone: hops/limps on the other, lurching
+const GAIT_CRAWL := 2    ## both legs gone: drags itself on its arms
+const GAIT_SQUIRM := 3   ## no legs, no arms: wriggles in place
 
 @export var max_health: float = 100.0
 @export var walk_speed: float = 1.1
@@ -86,12 +111,14 @@ var winding: bool = false:
 			_attack_anim = 0.6
 		winding = v
 ## Bit mask of PART_* flags for body parts shot off. Server writes it; the setter plays the
-## visuals/gib on every peer and reapplies the gameplay effects (reach, crawl).
+## visuals/gib on every peer and reapplies the gameplay effects (reach, gait, crawl).
 var severed: int = 0:
 	set(v):
 		severed = v
 		if _built:
 			_apply_severed(true)
+## Knocked off its feet (leg shot while running, a hopper losing balance). Replicated pose flag.
+var downed: bool = false
 ## Set by the spawner at creation (server only uses these).
 var night_mult: float = 0.0
 
@@ -117,16 +144,31 @@ var _nav_timer: float = 0.0
 var _use_nav: bool = false
 var _dead_handled: bool = false
 # dismemberment bookkeeping
-var _part_dmg: Dictionary = {}          ## PART_* -> damage taken so far (server)
+var _part_dmg: Dictionary = {}          ## PART_* -> trauma taken so far (server)
+var _burst: Dictionary = {}             ## PART_* -> [msec, pooled damage] of the current burst (server)
 var _sev_applied: int = 0               ## bits whose visuals are already applied on this peer
 var _base_range: float = -1.0
 var _base_damage: float = -1.0
+var _base_wind: float = -1.0
+var _base_piece: float = -1.0
 var _leg_speed: float = 1.0
 var _crawling: bool = false
+var _gait: int = GAIT_WALK
+var _gait_phase: float = 0.0
+var _bite: bool = false                 ## no hands left: bites / headbutts only
+var _down_timer: float = 0.0
+var _down_t: float = 0.0
+var _stumble_cool: float = 0.0
 var _stumps: Array[Node] = []
+var _stump_info: Array = []             ## [bone, node, spurt, age, power] per body stump
+var _hitboxes: Dictionary = {}          ## PART_* -> LimbHitbox
+var _trail_dist: float = 0.0
+var _trail_pos: Vector3 = Vector3.ZERO
+var _headless_t: float = 0.0
 var last_gib: RigidBody3D = null
+var last_hit_part: int = 0              ## for tests / debugging: primary part of the last hit (server)
 static var _gibs: Array = []
-static var _decals: Array = []
+static var _decals: Array = Gore._decals
 static var _blood_mat: StandardMaterial3D
 
 # visuals / animation
@@ -135,16 +177,20 @@ var _body: Node3D
 var _head: Node3D
 var _arms: Array[Node3D] = []
 var _legs: Array[Node3D] = []
-var _skel: Skeleton3D          ## Kenney walker rig (null for the procedural bodies)
+var _rig: Rig = null
+var _skel: Skeleton3D          ## the rig's skeleton (null for skeleton enemies / fallback bodies)
 var _bone_head: int = -1
 var _bone_arm: Array[int] = []
 var _bone_leg: Array[int] = []
-var _body_dims := Vector2(1.0, 1.0)   ## (width, height) multipliers of the Kenney zombie for this kind
+var _body_dims := Vector3(1.0, 1.0, 1.0)   ## (width, height, depth) multipliers of the model for this kind
 var _body_tint := Color.WHITE
+var _skin := "zombieA"
 var _mat_skin: StandardMaterial3D
 var _mat_shirt: StandardMaterial3D
 var _mat_pants: StandardMaterial3D
 var _mat_blood: StandardMaterial3D
+var _gib_mat: StandardMaterial3D
+var _crawl_shift := 1.25
 var _prev_health: float = 100.0
 var _flinch: float = 0.0
 var _flinch_side: float = 1.0
@@ -155,8 +201,28 @@ var _attack_anim: float = 0.0
 var _hit_flash: float = 0.0
 var _wind_pose: float = 0.0
 var _fall: float = 0.0
+var _crawl_t: float = 0.0
+var _gib_dir: Vector3 = Vector3.BACK
 
 @onready var nav: NavigationAgent3D = $NavAgent
+
+
+## Thin collision body that follows one limb bone so shots at outstretched arms (outside the
+## movement capsule) still land. Layer 4 like the zombie, mask 0: only rays see it.
+class LimbHitbox extends StaticBody3D:
+	var zombie: Zombie
+	var part: int = 0
+
+	func request_damage(amount: float, headshot: bool = false, attacker: int = 0) -> void:
+		if is_instance_valid(zombie):
+			zombie.request_damage(amount, headshot, attacker)
+
+	func request_hit(amount: float, headshot: bool = false, attacker: int = 0, hit_pos: Vector3 = Vector3.ZERO, shot_dir: Vector3 = Vector3.ZERO) -> void:
+		if is_instance_valid(zombie):
+			zombie.request_hit(amount, headshot, attacker, hit_pos, shot_dir)
+
+	func is_head_hit(world_pos: Vector3) -> bool:
+		return is_instance_valid(zombie) and zombie.is_head_hit(world_pos)
 
 
 func _ready() -> void:
@@ -175,6 +241,7 @@ func _ready() -> void:
 	_setup_sync()
 	_home = global_position
 	_last_pos = global_position
+	_trail_pos = global_position
 	_think_timer = randf() * 0.2
 	_avoid_timer = randf() * 0.1
 	_state_limit = randf_range(2.0, 6.0)
@@ -185,7 +252,7 @@ func _ready() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop in ["position", "rotation", "state_id", "health", "runner", "kind", "variant_seed", "winding", "severed"]:
+	for prop in ["position", "rotation", "state_id", "health", "runner", "kind", "variant_seed", "winding", "severed", "downed"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)
@@ -194,6 +261,16 @@ func _setup_sync() -> void:
 	sync.name = "ZombieSync"
 	sync.replication_config = cfg
 	sync.replication_interval = 0.05
+	# Spawn visibility is evaluated the moment this zombie emits `ready` (inside the spawner's
+	# add_child), before ZombieSpawner._gate_visibility runs: hide it from peers whose scene is not
+	# built yet right here, or they get a spawn packet for a spawner they do not have yet and
+	# their replication cache breaks for good (t_r5_late "early joiner sees the zombies").
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		var net := get_node_or_null("/root/Net")
+		if net != null and "scene_ready_peers" in net:
+			sync.public_visibility = false
+			for id in net.scene_ready_peers:
+				sync.set_visibility_for(id, true)
 	add_child(sync)
 
 
@@ -207,7 +284,9 @@ func request_damage(amount: float, headshot: bool = false, attacker: int = 0) ->
 
 
 ## Like request_damage, but also carries where the bullet hit (world position, picks the body
-## part for dismemberment) and its direction (blood spray + knockback). Bullets call this.
+## part for dismemberment) and its direction (blood spray, gib fling, knockback). Bullets call this.
+## A penetrating round that crosses an outstretched arm (its hitbox) and then the body is two
+## wounds, like any other penetration; limb hitboxes switch off while inside the body capsule.
 func request_hit(amount: float, headshot: bool = false, attacker: int = 0, hit_pos: Vector3 = Vector3.ZERO, shot_dir: Vector3 = Vector3.ZERO) -> void:
 	if multiplayer.is_server():
 		_take_damage(amount, headshot, attacker, hit_pos, shot_dir)
@@ -228,7 +307,36 @@ func _rpc_hit(amount: float, headshot: bool, attacker: int, hit_pos: Vector3, sh
 
 
 func is_head_hit(world_pos: Vector3) -> bool:
+	if _rig != null:
+		if not _part_present(PART_HEAD):
+			return false
+		# the bullet reports where it met the movement capsule, which sits up to ~0.25 m off the
+		# skull (behind it, from the back): above the chin and within the capsule's reach of the
+		# head counts. Works the same for a crawler's low head.
+		var hc := _rig.head_world()
+		if world_pos.distance_to(hc) <= _rig.head_radius + 0.04:
+			return true
+		if _crawling or downed:
+			return world_pos.distance_to(hc) <= _rig.head_radius + 0.12
+		var chin := hc.y - _rig.head_radius * 0.85
+		var flat := Vector2(world_pos.x - hc.x, world_pos.z - hc.z).length()
+		var off := Vector2(hc.x - global_position.x, hc.z - global_position.z).length()
+		return world_pos.y >= chin and world_pos.y <= hc.y + _rig.head_radius * 1.4 and flat <= _capsule_radius() + off + 0.05
 	return world_pos.y > global_position.y + _head_y() * (CRAWL_HEIGHT if _crawling else 1.0)
+
+
+func _capsule_radius() -> float:
+	var cs := get_node_or_null("Collision") as CollisionShape3D
+	if cs != null and cs.shape is CapsuleShape3D:
+		return (cs.shape as CapsuleShape3D).radius
+	return WALKER_RADIUS
+
+
+## Trauma `x` damage on a limb does when the zombie takes `blast` damage in that burst: grows
+## faster than linear, so one heavy round (or a full load of buckshot at close range) does far
+## more than the same damage spread over separate pistol hits.
+static func trauma_of(x: float, blast: float = -1.0) -> float:
+	return x * clampf((blast if blast >= 0.0 else x) / 45.0, 0.5, 2.0)
 
 
 ## Server only. `hit_pos` ZERO = unknown (region falls back to the headshot flag).
@@ -238,15 +346,43 @@ func _take_damage(amount: float, headshot: bool, attacker: int, hit_pos: Vector3
 	health -= amount
 	_hit_flash = 0.15
 	var dir := _push_dir(attacker, shot_dir)
-	# dismemberment: the part under the bullet takes the damage and comes off past its threshold
-	var part := _part_at(hit_pos, headshot)
 	var fatal := health <= 0.0
-	var off := _damage_part(part, amount, fatal)
+	# dismemberment: the part under the bullet (and any limb right next to it) takes trauma
+	var parts := _hit_parts(hit_pos, shot_dir, headshot, amount)
+	var primary: int = parts[0][0] if not parts.is_empty() else 0
+	last_hit_part = primary
+	# the whole blast this zombie takes in one burst (all pellets of a shotgun shell) sets how
+	# violently each wound tears
+	var bz := _pooled(-1) + amount
+	var prev: Array = _burst[-1] if _pooled(-1) > 0.0 else [0, 0.0, 0, Vector3.ZERO, 0.0]
+	var n_hits := int(prev[2]) + 1
+	# where the pellet crosses the body's mid-plane (a target sheet at body depth)
+	var at := hit_pos if hit_pos != Vector3.ZERO else global_position + Vector3.UP
+	if hit_pos != Vector3.ZERO and shot_dir.length_squared() > 0.0001:
+		var sd := shot_dir.normalized()
+		var mid := global_position
+		mid.y = hit_pos.y
+		at = hit_pos + sd * (mid - hit_pos).dot(sd)
+	var centroid_sum: Vector3 = (prev[3] as Vector3) + at * amount
+	_burst[-1] = [Time.get_ticks_msec(), bz, n_hits, centroid_sum, float(prev[4])]
+	if amount < 20.0:
+		bz *= 0.75   # single buckshot pellets wound, the blast's centre (_burst_shock) tears
+	var off := 0
+	var torso_burst := 0.0
+	for e in parts:
+		var res := _damage_part(int(e[0]), amount * float(e[1]), fatal and int(e[0]) == primary, bz)
+		off |= res
+		if int(e[0]) == 0 or int(e[0]) == PART_TORSO:
+			torso_burst = maxf(torso_burst, _pooled(PART_TORSO))
+	if fatal and _rig != null and (primary == 0 or primary == PART_TORSO) and torso_burst >= TORSO_BLOWOUT * _kind_toughness():
+		off |= PART_TORSO
+	off |= _burst_shock(fatal)
+	var legs_before := _legs_lost()
 	if off != 0:
 		_gib_dir = dir
 		severed |= off
-		if off & PART_HEAD:
-			health = 0.0   # no head, no zombie
+		if off & (PART_HEAD | PART_TORSO):
+			health = 0.0   # no head (or no upper body), no zombie
 			fatal = true
 	_hit_fx_all(hit_pos, dir, amount, headshot or (off & PART_HEAD) != 0)
 	if fatal:
@@ -255,6 +391,7 @@ func _take_damage(amount: float, headshot: bool, attacker: int, hit_pos: Vector3
 		return
 	var push := _knock(dir, amount, headshot)
 	_stagger = maxf((0.35 if headshot else 0.2) * (0.4 if kind == KIND_BLOATER else 1.0), push / 14.0)
+	_maybe_knockdown(primary, amount, legs_before)
 	# a hit interrupts a swing in progress
 	if winding:
 		winding = false
@@ -266,6 +403,31 @@ func _take_damage(amount: float, headshot: bool, attacker: int, hit_pos: Vector3
 		if p != null and p.peer_id == attacker and not p.is_dead:
 			alert_to(p)
 			break
+
+
+## Server: a leg shot can take a running zombie off its feet, a fresh leg loss always does, and a
+## one-legged hopper goes down easily. Downed zombies get back up after a moment.
+func _maybe_knockdown(primary: int, amount: float, legs_before: int) -> void:
+	if _crawling or _rig == null:
+		return
+	var legs_now := _legs_lost()
+	var flat := Vector2(velocity.x, velocity.z).length()
+	var p := 0.0
+	if legs_now > legs_before:
+		p = 1.0
+	elif primary in [PART_LEG_L, PART_LEG_R, PART_SHIN_L, PART_SHIN_R] and amount >= 15.0 and (_anim_speed > 2.4 or flat > 2.4 or runner):
+		p = 0.55
+	elif _gait == GAIT_HOP:
+		p = 0.3
+	if p > 0.0 and randf() < p:
+		_knock_down(randf_range(1.3, 2.0))
+
+
+func _knock_down(secs: float) -> void:
+	downed = true
+	_down_timer = secs
+	winding = false
+	_attack_wind = false
 
 
 ## Horizontal direction the hit shoves the zombie: along the shot when known, else away
@@ -288,22 +450,25 @@ func _push_dir(attacker: int, shot_dir: Vector3) -> Vector3:
 
 
 ## Server only: shove the zombie along `dir`. Scales with damage, harder on a headshot,
-## bloaters barely move. Returns the horizontal speed added.
+## bloaters barely move, crawlers slide less. Returns the horizontal speed added.
 func _knock(dir: Vector3, amount: float, headshot: bool) -> float:
 	var push := clampf(4.5 + amount * 0.08, 4.5, 10.0)
 	if headshot:
 		push *= 1.4
 	if kind == KIND_BLOATER:
 		push *= 0.35
+	if _crawling:
+		push *= 0.4
 	velocity.x += dir.x * push
 	velocity.z += dir.z * push
-	velocity.y = maxf(velocity.y, 1.6)   # small hop so the shove reads
+	velocity.y = maxf(velocity.y, 1.6 if not _crawling else 0.5)   # small hop so the shove reads
 	return push
 
 
 func _die() -> void:
 	_set_state(State.DEAD)
 	velocity = Vector3.ZERO
+	downed = false
 	died.emit(self)
 	get_tree().create_timer(corpse_time).timeout.connect(func() -> void:
 		if is_instance_valid(self):
@@ -312,11 +477,8 @@ func _die() -> void:
 
 # ================================================================== dismemberment & gore
 
-var _crawl_t: float = 0.0
-var _gib_dir: Vector3 = Vector3.BACK
-
-
-## Body-region lines in zombie-local metres. Subclasses with another build override these.
+## Body-region lines in zombie-local metres (legacy region test, used by skeleton enemies and
+## when the rig is missing). Subclasses with another build override these.
 func _head_y() -> float:
 	return WALKER_HEAD_LINE if _skel != null else 1.48
 
@@ -343,11 +505,160 @@ func _supports_crawl() -> bool:
 	return true
 
 
+func _kind_toughness() -> float:
+	match kind:
+		KIND_RUNNER:
+			return 0.9
+		KIND_BLOATER:
+			return 1.5
+	return 1.0
+
+
+## True while a part (and the limb it hangs from) is still attached.
+func _part_present(part: int) -> bool:
+	if (severed & (part | PART_TORSO)) != 0 and part != 0:
+		return false
+	if PART_PARENT.has(part) and (severed & int(PART_PARENT[part])) != 0:
+		return false
+	if part in [PART_HEAD, PART_ARM_L, PART_ARM_R] and (severed & PART_TORSO) != 0:
+		return false
+	return true
+
+
+func _side_arm_lost(left: bool) -> int:
+	## 0 = intact, 1 = forearm/hand gone, 2 = whole arm gone
+	var arm := PART_ARM_L if left else PART_ARM_R
+	var fore := PART_FOREARM_L if left else PART_FOREARM_R
+	if (severed & arm) != 0:
+		return 2
+	if (severed & fore) != 0:
+		return 1
+	return 0
+
+
+func _side_leg_lost(left: bool) -> int:
+	var leg := PART_LEG_L if left else PART_LEG_R
+	var shin := PART_SHIN_L if left else PART_SHIN_R
+	if (severed & leg) != 0:
+		return 2
+	if (severed & shin) != 0:
+		return 1
+	return 0
+
+
+func _arms_lost() -> int:
+	return (1 if _side_arm_lost(true) > 0 else 0) + (1 if _side_arm_lost(false) > 0 else 0)
+
+
+func _legs_lost() -> int:
+	return (1 if _side_leg_lost(true) > 0 else 0) + (1 if _side_leg_lost(false) > 0 else 0)
+
+
 ## Which PART_* a bullet at `hit_pos` struck (0 = torso). ZERO position = unknown: the
 ## headshot flag alone decides.
 func _part_at(hit_pos: Vector3, headshot: bool) -> int:
+	var parts := _hit_parts(hit_pos, Vector3.ZERO, headshot)
+	return int(parts[0][0]) if not parts.is_empty() else 0
+
+
+## Parts a hit affects as [[part, weight], ...]; the first entry is the part the bullet struck
+## (weight 1). Rig zombies trace the shot line through the posed limb segments: the first limb
+## the line enters wins, limbs grazed within 15 cm take a share (buckshot and big rounds tear
+## the neighbouring limb too). Legacy bodies use the old height/side regions.
+func _hit_parts(hit_pos: Vector3, shot_dir: Vector3, headshot: bool, amount: float = 30.0) -> Array:
 	if hit_pos == Vector3.ZERO:
-		return PART_HEAD if headshot else 0
+		return [[PART_HEAD if headshot else 0, 1.0]]
+	if _rig == null:
+		return [[_legacy_part_at(hit_pos, headshot), 1.0]]
+	var segs := _segments()
+	var dir := shot_dir.normalized() if shot_dir.length_squared() > 0.0001 else Vector3.ZERO
+	var best := {}     # part -> min (distance - radius)
+	var entry := {}    # part -> first sample index inside
+	var samples: Array[Vector3] = []
+	if dir == Vector3.ZERO:
+		samples.append(hit_pos)
+	else:
+		for i in range(26):
+			samples.append(hit_pos + dir * (-0.35 + 0.05 * i))
+	for s in segs:
+		var part: int = s[0]
+		var m := INF
+		for i in range(samples.size()):
+			var d := _seg_dist(samples[i], s[1], s[2]) - float(s[3])
+			if d < m:
+				m = d
+			if d < 0.03 and not entry.has(part):
+				entry[part] = i
+		best[part] = m
+	var primary := -1
+	var first := 1 << 30
+	for part in entry:
+		# on a tie the limb wins over the torso it hangs beside
+		var tie_win: bool = primary == PART_TORSO or (part != PART_TORSO and float(best[part]) < float(best.get(primary, INF)))
+		if int(entry[part]) < first or (int(entry[part]) == first and tie_win):
+			first = int(entry[part])
+			primary = part
+	if primary == -1:
+		var m := INF
+		for part in best:
+			if float(best[part]) < m:
+				m = float(best[part])
+				primary = part
+		if m > 0.25:
+			primary = PART_TORSO
+	if headshot and _part_present(PART_HEAD) and primary != PART_HEAD and float(best.get(PART_HEAD, INF)) < 0.12:
+		primary = PART_HEAD
+	var out := [[0 if primary == PART_TORSO else primary, 1.0]]
+	# a limb hit tears the limb it joins too (forearm <-> upper arm, shin <-> thigh) and one it
+	# grazes; the torso soaks up its own hits
+	var reach_r := 0.15 if primary != PART_TORSO else 0.04
+	for part in best:
+		if part == primary or part == PART_TORSO or part == PART_HEAD:
+			continue
+		var d: float = best[part]
+		if d < reach_r:
+			out.append([part, 0.5 * (1.0 - maxf(d, 0.0) / reach_r)])
+	return out
+
+
+## Posed limb segments in world space: [part, a, b, radius] for every attached part.
+func _segments() -> Array:
+	var r := _rig
+	var w := _body_dims.x
+	var out := []
+	var defs := [
+		[PART_TORSO, "Spine", "Neck"],
+		[PART_ARM_L, "LeftArm", "LeftForeArm"], [PART_ARM_R, "RightArm", "RightForeArm"],
+		[PART_FOREARM_L, "LeftForeArm", "LeftHandIndex3_end"], [PART_FOREARM_R, "RightForeArm", "RightHandIndex3_end"],
+		[PART_LEG_L, "LeftUpLeg", "LeftLeg"], [PART_LEG_R, "RightUpLeg", "RightLeg"],
+		[PART_SHIN_L, "LeftLeg", "LeftToes"], [PART_SHIN_R, "RightLeg", "RightToes"],
+	]
+	for d in defs:
+		var part: int = d[0]
+		if part != PART_TORSO and not _part_present(part):
+			continue
+		var a := r.b(d[1])
+		var bb := r.b(d[2])
+		if a < 0 or bb < 0:
+			continue
+		var rad: float = PART_RADIUS[part] * (w if part != PART_TORSO else w * 1.1)
+		out.append([part, r.joint(a), r.joint(bb), rad])
+	if _part_present(PART_HEAD):
+		var hc := r.head_world()
+		out.append([PART_HEAD, hc, hc, r.head_radius])
+	return out
+
+
+static func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 1e-8:
+		return p.distance_to(a)
+	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+func _legacy_part_at(hit_pos: Vector3, headshot: bool) -> int:
 	if headshot or is_head_hit(hit_pos):
 		return PART_HEAD
 	var l := to_local(hit_pos)
@@ -359,10 +670,92 @@ func _part_at(hit_pos: Vector3, headshot: bool) -> int:
 	return 0
 
 
-## Server: adds `amount` to the part's damage tally. Returns the part when it comes off
-## (tally past its threshold, or the hit is fatal), else 0.
-func _damage_part(part: int, amount: float, fatal: bool) -> int:
-	if part == 0 or (severed & part) != 0:
+## Server: a close shotgun blast dumps its load where its pellets centre: once three or more pellets
+## of one burst hit, the limb at the centre of their impacts (within ~10 cm) takes the blast's
+## shock on top of its own pellet wounds. Centre-mass blasts centre on the chest and spare the
+## arms; a blast aimed at a limb tears it off even when half the spread misses it.
+func _burst_shock(fatal: bool) -> int:
+	if _rig == null or _pooled(-1) <= 0.0:
+		return 0
+	var e: Array = _burst[-1]
+	var n := int(e[2])
+	var total := float(e[1])
+	if n < 3:
+		return 0
+	var c: Vector3 = (e[3] as Vector3) / maxf(total, 0.001)
+	var best_part := 0
+	var best_d := 0.08
+	for s in _segments():
+		var part: int = s[0]
+		if part == PART_TORSO or part == PART_HEAD:
+			continue
+		var d := _seg_dist(c, s[1], s[2]) - float(s[3])
+		if d < best_d:
+			best_d = d
+			best_part = part
+	if best_part == 0:
+		return 0
+	var want := trauma_of(total * 0.8, total * 1.5)
+	var done := float(e[4])
+	if want <= done:
+		return 0
+	e[4] = want
+	return _add_trauma(best_part, want - done, fatal)
+
+
+func _add_trauma(part: int, t: float, fatal: bool) -> int:
+	if not _part_present(part):
+		return 0
+	var total := float(_part_dmg.get(part, 0.0)) + t
+	_part_dmg[part] = total
+	var hp: float = float(PART_HP[part]) * _kind_toughness()
+	if total >= hp or (fatal and total >= hp * 0.5):
+		return part
+	return 0
+
+
+## Server: pooled damage of the current burst on `part`.
+func _pooled(part: int) -> float:
+	var e = _burst.get(part, null)
+	if e == null or Time.get_ticks_msec() - int(e[0]) > BURST_MS:
+		return 0.0
+	return float(e[1])
+
+
+## Server: adds the hit's trauma to the part's tally. Returns the part when it comes off
+## (tally past its threshold, or a fatal hit that tore it hard), else 0.
+func _damage_part(part: int, amount: float, fatal: bool, blast: float = -1.0) -> int:
+	if part == 0:
+		var b0 := _pooled(PART_TORSO)
+		_burst[PART_TORSO] = [Time.get_ticks_msec(), b0 + amount]
+		return 0
+	if not _part_present(part):
+		return 0
+	if _rig == null:
+		return _legacy_damage_part(part, amount, fatal)
+	if part == PART_HEAD:
+		# the skull takes accumulated punishment (or one enormous hit); a killing headshot always
+		var raw := float(_part_dmg.get(PART_HEAD, 0.0)) + amount
+		_part_dmg[PART_HEAD] = raw
+		if fatal or raw >= max_health * HEAD_SEVER_FRAC or amount >= 150.0:
+			return PART_HEAD
+		return 0
+	var b_old := _pooled(part)
+	var b_new := b_old + amount
+	_burst[part] = [Time.get_ticks_msec(), b_new]
+	var bl := maxf(blast, b_new)
+	var total := float(_part_dmg.get(part, 0.0)) + trauma_of(b_new, bl) - trauma_of(b_old, bl)
+	_part_dmg[part] = total
+	var hp: float = float(PART_HP[part]) * _kind_toughness()
+	if total >= hp:
+		return part
+	if fatal and (part == PART_HEAD or total >= hp * 0.5):
+		return part
+	return 0
+
+
+func _legacy_damage_part(part: int, amount: float, fatal: bool) -> int:
+	if part not in _part_list():
 		return 0
 	var total := float(_part_dmg.get(part, 0.0)) + amount
 	_part_dmg[part] = total
@@ -376,7 +769,11 @@ func _damage_part(part: int, amount: float, fatal: bool) -> int:
 	return 0
 
 
+## Parts in the order their visuals apply: children before parents, so a forearm and the arm it
+## hangs from shot off together come off as two pieces.
 func _part_list() -> Array:
+	if _rig != null:
+		return [PART_FOREARM_L, PART_FOREARM_R, PART_SHIN_L, PART_SHIN_R, PART_ARM_L, PART_ARM_R, PART_LEG_L, PART_LEG_R, PART_HEAD, PART_TORSO]
 	return [PART_HEAD, PART_ARM_L, PART_ARM_R, PART_LEG_L, PART_LEG_R]
 
 
@@ -386,12 +783,36 @@ func _apply_severed(gibs: bool) -> void:
 	_sev_applied = severed
 	for part in _part_list():
 		if (diff & part) != 0:
-			_hide_part(part)
-			_add_stump(part)
-			if gibs:
-				_spawn_gib(part)
+			if _rig != null:
+				_sever_rig_part(part, gibs)
+			else:
+				_hide_part(part)
+				_add_stump(part)
+				if gibs:
+					_spawn_gib(part)
 	_recompute_limb_effects()
 	_apply_sever_pose()
+
+
+## Rig body: cut the chain's triangles out, throw them as a gib, cap the wound.
+func _sever_rig_part(part: int, gibs: bool) -> void:
+	_hide_part(part)
+	var bone := _rig.b(PART_BONE[part])
+	var tris := _rig.sever(bone)
+	var hb: Node = _hitboxes.get(part, null)
+	if hb != null:
+		hb.queue_free()
+		_hitboxes.erase(part)
+	if PART_PARENT.values().has(part):
+		for child in PART_PARENT:
+			if int(PART_PARENT[child]) == part and _hitboxes.has(child):
+				(_hitboxes[child] as Node).queue_free()
+				_hitboxes.erase(child)
+	if tris.is_empty():
+		return   # nothing left of it (its child chain already took everything)
+	_add_rig_stump(part, bone, gibs)
+	if gibs:
+		_spawn_rig_gib(part, bone, tris)
 
 
 func _hide_part(part: int) -> void:
@@ -399,19 +820,19 @@ func _hide_part(part: int) -> void:
 	match part:
 		PART_HEAD:
 			n = _head
-		PART_ARM_L:
+		PART_ARM_L, PART_FOREARM_L:
 			n = _arms[0] if _arms.size() > 0 else null
-		PART_ARM_R:
+		PART_ARM_R, PART_FOREARM_R:
 			n = _arms[1] if _arms.size() > 1 else null
-		PART_LEG_L:
+		PART_LEG_L, PART_SHIN_L:
 			n = _legs[0] if _legs.size() > 0 else null
-		PART_LEG_R:
+		PART_LEG_R, PART_SHIN_R:
 			n = _legs[1] if _legs.size() > 1 else null
 	if n != null:
 		n.visible = false
 
 
-## Zombie-local position of the joint a part comes off at.
+## Zombie-local position of the joint a part comes off at (legacy bodies).
 func _joint_local(part: int) -> Vector3:
 	var sx := 1.0
 	if (part & (PART_ARM_L | PART_LEG_L)) != 0:
@@ -423,6 +844,7 @@ func _joint_local(part: int) -> Vector3:
 	return Vector3(sx * 0.13, _leg_y() + 0.1, 0.0)
 
 
+## Legacy stump (skeleton enemies): a small sphere at the joint.
 func _add_stump(part: int) -> void:
 	if _body == null:
 		return
@@ -436,50 +858,157 @@ func _add_stump(part: int) -> void:
 	_stumps.append(mi)
 
 
-## Skinned bodies cannot hide a limb by visibility: scale its bone to nothing instead
-## (reapplied every frame, animation clips rewrite bone poses).
-func _apply_sever_pose() -> void:
-	if _skel == null:
+## Rig stump: torn flesh cap + bone stub at the joint, facing along the lost limb, spurting.
+func _add_rig_stump(part: int, bone: int, live: bool) -> void:
+	var r: float = PART_RADIUS[part] * _body_dims.x * 1.3   # a little proud of the torn sleeve
+	if part == PART_HEAD:
+		r = 0.075 * _body_dims.x     # neck
+	var node := Gore.stump_node(r)
+	node.name = "Stump%d" % part
+	add_child(node)
+	_stumps.append(node)
+	var power := 1.0
+	if part == PART_HEAD:
+		power = 1.45
+	elif part == PART_TORSO:
+		power = 1.3
+	elif part in [PART_LEG_L, PART_LEG_R, PART_ARM_L, PART_ARM_R]:
+		power = 1.15
+	var sp: CPUParticles3D = Gore.spurt(node, power) if live else null
+	_stump_info.append([bone, node, sp, 0.0, power])
+	_update_stumps(0.0)
+
+
+## Keeps stumps on their joints (the pose moves every frame) and runs the spurt heartbeat:
+## strong pulses for ~4 s (neck 6 s), then a dribble, then nothing.
+func _update_stumps(delta: float) -> void:
+	if _rig == null:
 		return
-	var tiny := Vector3(0.001, 0.001, 0.001)
-	if (severed & PART_HEAD) != 0 and _bone_head >= 0:
-		_skel.set_bone_pose_scale(_bone_head, tiny)
-	for i in range(mini(_bone_arm.size(), 2)):
-		if (severed & (PART_ARM_L if i == 0 else PART_ARM_R)) != 0 and _bone_arm[i] >= 0:
-			_skel.set_bone_pose_scale(_bone_arm[i], tiny)
-	for i in range(mini(_bone_leg.size(), 2)):
-		if (severed & (PART_LEG_L if i == 0 else PART_LEG_R)) != 0 and _bone_leg[i] >= 0:
-			_skel.set_bone_pose_scale(_bone_leg[i], tiny)
+	for e in _stump_info:
+		var node := e[1] as Node3D
+		if not is_instance_valid(node):
+			continue
+		var bone: int = e[0]
+		var pos := _rig.joint(bone)
+		var d := _rig.bone_dir_world(bone)
+		if d.length_squared() < 0.0001:
+			d = Vector3.UP
+		var x := d.cross(Vector3.FORWARD if absf(d.z) < 0.9 else Vector3.RIGHT).normalized()
+		var z := x.cross(d).normalized()
+		node.global_transform = Transform3D(Basis(x, d, z), pos)
+		e[3] = float(e[3]) + delta
+		var sp = e[2]
+		if sp != null and is_instance_valid(sp):
+			var age: float = e[3]
+			var strong := 6.0 if float(e[4]) > 1.4 else 4.0
+			var ps := sp as CPUParticles3D
+			if age < strong:
+				ps.emitting = fmod(age, 0.42) < 0.24     # heartbeat pulses
+				ps.initial_velocity_max = (3.4 - age * 0.35) * float(e[4])
+			elif age < strong + 5.0:
+				ps.emitting = fmod(age, 0.9) < 0.15
+				ps.initial_velocity_min = 0.2
+				ps.initial_velocity_max = 0.7
+			else:
+				ps.emitting = false
+				ps.queue_free()
+				e[2] = null
+
+
+## Skinned bodies of skeleton enemies hide a limb by scaling its bone (overridden there);
+## rig zombies cut triangles instead, nothing to do per frame.
+func _apply_sever_pose() -> void:
+	pass
 
 
 static func _bits(v: int, a: int, b: int) -> int:
 	return (1 if (v & a) != 0 else 0) + (1 if (v & b) != 0 else 0)
 
 
-## Gameplay effects of missing limbs: arms cut reach and damage, legs cut speed, two
-## legs gone = crawling (low, slow, smaller hitbox).
+## Gameplay effects of missing limbs (every peer, from `severed`):
+##   one hand/arm gone: swings with the other only, less reach and damage, lopsided gait;
+##   both gone: no grabbing, bites/headbutts only (must get right up close, weak);
+##   one leg/shin gone: hops on the other (slow, lurching, falls easily);
+##   both gone: crawls on its arms (low, slow, still bites ankles); no arms either: squirms.
 func _recompute_limb_effects() -> void:
 	if _base_range < 0.0:
 		_base_range = attack_range
 		_base_damage = attack_damage
-	var arms := _bits(severed, PART_ARM_L, PART_ARM_R)
-	var legs := _bits(severed, PART_LEG_L, PART_LEG_R)
-	attack_range = _base_range * (1.0 - ARM_REACH_LOSS * arms)
-	attack_damage = _base_damage * (1.0 - ARM_DAMAGE_LOSS * arms)
-	_leg_speed = float(LEG_SPEED[legs])
+		_base_wind = wind_up_time
+		_base_piece = piece_damage
+	if _rig == null:
+		var arms0 := _bits(severed, PART_ARM_L, PART_ARM_R)
+		var legs0 := _bits(severed, PART_LEG_L, PART_LEG_R)
+		attack_range = _base_range * (1.0 - ARM_REACH_LOSS * arms0)
+		attack_damage = _base_damage * (1.0 - ARM_DAMAGE_LOSS * arms0)
+		_leg_speed = float(LEG_SPEED[legs0])
+		if legs0 >= 2 and _supports_crawl() and not _crawling:
+			_crawling = true
+			_apply_crawl_shape()
+		return
+	var reach := 1.0
+	var dmg := 1.0
+	for left in [true, false]:
+		match _side_arm_lost(left):
+			1:
+				reach -= 0.1
+				dmg -= 0.3
+			2:
+				reach -= 0.15
+				dmg -= 0.35
+	var arms := _arms_lost()
+	var legs := _legs_lost()
+	_bite = arms >= 2
+	wind_up_time = _base_wind
+	piece_damage = _base_piece * (0.35 if _bite else 1.0)
+	if _bite:
+		reach = 0.95 / _base_range * (1.25 if kind == KIND_BLOATER else 1.0)
+		dmg = 0.5
+		wind_up_time = _base_wind * 0.6
 	var crawl := legs >= 2 and _supports_crawl()
+	if crawl:
+		_gait = GAIT_SQUIRM if arms >= 2 else GAIT_CRAWL
+		if _gait == GAIT_SQUIRM:
+			reach = 0.85 / _base_range
+			dmg = 0.35
+			_leg_speed = 0.05
+		else:
+			reach = 1.25 / _base_range
+			dmg = 0.6 * (0.7 if arms == 1 else 1.0)
+			_leg_speed = float(LEG_SPEED[2]) * (0.65 if arms == 1 else 1.0)
+	elif legs == 1:
+		_gait = GAIT_HOP
+		_leg_speed = float(LEG_SPEED[1])
+	else:
+		_gait = GAIT_WALK
+		_leg_speed = 1.0
+	attack_range = _base_range * reach
+	attack_damage = _base_damage * dmg
 	if crawl and not _crawling:
 		_crawling = true
+		if multiplayer.is_server():
+			downed = false
+		_down_timer = 0.0
 		_apply_crawl_shape()
+	_update_hitboxes()
 
 
+## Crawling: the movement capsule lies down along the body (low, long), centred on the torso.
 func _apply_crawl_shape() -> void:
 	var cs := get_node_or_null("Collision") as CollisionShape3D
 	if cs != null and cs.shape is CapsuleShape3D:
-		var shape := (cs.shape as CapsuleShape3D).duplicate() as CapsuleShape3D   # never edit the shared scene shape
-		shape.height = maxf(shape.radius * 2.0 + 0.02, shape.height * CRAWL_HEIGHT)
-		cs.shape = shape
-		cs.position.y = shape.height * 0.5
+		var old := cs.shape as CapsuleShape3D
+		var shape := old.duplicate() as CapsuleShape3D   # never edit the shared scene shape
+		if _rig != null:
+			shape.radius = 0.2 * maxf(_body_dims.x, 1.0) if kind != KIND_BLOATER else 0.3
+			shape.height = maxf(shape.radius * 2.0 + 0.1, 1.05)
+			cs.shape = shape
+			cs.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+			cs.position = Vector3(0.0, shape.radius + 0.02, 0.0)
+		else:
+			shape.height = maxf(shape.radius * 2.0 + 0.02, shape.height * CRAWL_HEIGHT)
+			cs.shape = shape
+			cs.position.y = shape.height * 0.5
 	var hc := get_node_or_null("HeadCollision") as CollisionShape3D
 	if hc != null:
 		hc.position.y *= CRAWL_HEIGHT
@@ -492,7 +1021,96 @@ func _fx_root() -> Node:
 	return cur if cur != null else get_tree().root
 
 
-## A severed part tumbling away: a real physics body that never collides with actors.
+func _register_gib(rb: RigidBody3D) -> void:
+	while _gibs.size() >= MAX_GIBS:
+		var old = _gibs.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+	_gibs.append(rb)
+	get_tree().create_timer(GIB_LIFE).timeout.connect(rb.queue_free)
+	last_gib = rb
+
+
+static func gib_count() -> int:
+	var n := 0
+	for g in _gibs:
+		if is_instance_valid(g) and not (g as Node).is_queued_for_deletion():
+			n += 1
+	return n
+
+
+## A severed rig limb: the limb's own triangles (sleeve, hand, shoe...) as a tumbling rigid
+## body, flung along the shot with spin, a bloody cap at the torn end and a short blood trail.
+func _spawn_rig_gib(part: int, bone: int, tris: PackedInt32Array) -> RigidBody3D:
+	var scene := _fx_root()
+	if scene == null:
+		return null
+	var gm: Array = _rig.gib_mesh(tris, bone)
+	var mesh := gm[0] as ArrayMesh
+	var centre: Vector3 = gm[1]
+	var rb := RigidBody3D.new()
+	rb.name = "Gib"
+	rb.collision_layer = 0
+	rb.collision_mask = MASK_WORLD
+	var aabb := mesh.get_aabb()
+	var size := aabb.size
+	rb.mass = clampf(size.x * size.y * size.z * 900.0, 0.6, 30.0)
+	rb.linear_damp = 0.2
+	rb.angular_damp = 0.6
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	if _gib_mat == null:
+		_gib_mat = _rig.mat.duplicate() as StandardMaterial3D
+		_gib_mat.emission_enabled = false
+	mi.material_override = _gib_mat
+	rb.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = (size * 0.8).max(Vector3(0.05, 0.05, 0.05))
+	cs.shape = box
+	cs.position = aabb.get_center()
+	rb.add_child(cs)
+	# bloody torn end where it came off
+	var joint := _rig.joint(bone)
+	var r: float = PART_RADIUS[part] * _body_dims.x
+	if part == PART_HEAD:
+		r = 0.06 * _body_dims.x
+	var cap := Gore.stump_node(r)
+	rb.add_child(cap)
+	var outward := -_rig.bone_dir_world(bone)   # the torn end faces back where the body was
+	if outward.length_squared() < 0.0001:
+		outward = Vector3.DOWN
+	outward = outward.normalized()
+	# sit the cap on the actual torn end of the limb mesh (the skinning split can stop a few cm
+	# short of the joint)
+	var rel := joint - centre
+	var t_end := -INF
+	for v in (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		t_end = maxf(t_end, v.dot(outward))
+	if t_end > -INF:
+		rel = rel - outward * rel.dot(outward) + outward * (t_end - r * 0.35)
+	var x := outward.cross(Vector3.FORWARD if absf(outward.z) < 0.9 else Vector3.RIGHT).normalized()
+	cap.transform = Transform3D(Basis(x, outward, x.cross(outward).normalized()), rel)
+	var trail := Gore.spurt(cap, 0.6)
+	trail.amount = 20
+	scene.add_child(rb)
+	rb.global_position = centre
+	var away := _gib_dir
+	if away.length_squared() < 0.01:
+		away = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized()
+	var heavy: bool = part in [PART_TORSO, PART_LEG_L, PART_LEG_R]
+	var spd := randf_range(2.5, 4.5) if heavy else randf_range(3.5, 6.0)
+	rb.linear_velocity = away * spd + Vector3(randf_range(-0.8, 0.8), randf_range(2.0, 3.5) if not heavy else randf_range(1.0, 2.0), randf_range(-0.8, 0.8))
+	rb.angular_velocity = Vector3(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0), randf_range(-10.0, 10.0)) * (0.5 if heavy else 1.0)
+	get_tree().create_timer(1.6).timeout.connect(trail.set.bind("emitting", false))
+	_blood_burst(joint, away, 55 if not heavy else 80, 1.4)
+	Gore.chunks(scene, joint, away, 12 if not heavy else 22, 1.0)
+	Gore.splat(scene, get_world_3d().direct_space_state, joint, randf_range(0.25, 0.4), [get_rid()])
+	_register_gib(rb)
+	return rb
+
+
+## Legacy gib (skeleton enemies): a primitive bone-coloured piece.
 func _spawn_gib(part: int) -> RigidBody3D:
 	var scene := _fx_root()
 	if scene == null:
@@ -527,15 +1145,7 @@ func _spawn_gib(part: int) -> RigidBody3D:
 	rb.linear_velocity = away * randf_range(2.5, 4.5) + Vector3(randf_range(-1.0, 1.0), randf_range(2.5, 4.5), randf_range(-1.0, 1.0))
 	rb.angular_velocity = Vector3(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0), randf_range(-9.0, 9.0))
 	_blood_burst(rb.global_position, away, 40, 1.3)
-	while _gibs.size() >= MAX_GIBS:
-		var old = _gibs.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
-	_gibs.append(rb)
-	get_tree().create_timer(12.0).timeout.connect(func() -> void:
-		if is_instance_valid(rb):
-			rb.queue_free())
-	last_gib = rb
+	_register_gib(rb)
 	return rb
 
 
@@ -569,7 +1179,7 @@ func _hit_fx(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> CPUPa
 
 static func _blood_material() -> StandardMaterial3D:
 	if _blood_mat == null:
-		_blood_mat = _material(Color(0.5, 0.02, 0.02), 0.4)
+		_blood_mat = Gore.mat("blood")
 	return _blood_mat
 
 
@@ -587,9 +1197,11 @@ func _blood_burst(pos: Vector3, dir: Vector3, n: int, speed: float = 1.0) -> CPU
 	ps.initial_velocity_min = 1.5 * speed
 	ps.initial_velocity_max = (3.0 + n * 0.04) * speed
 	ps.gravity = Vector3(0.0, -9.8, 0.0)
+	ps.scale_amount_min = 0.5
+	ps.scale_amount_max = 1.2
 	var sm := SphereMesh.new()
-	sm.radius = 0.03
-	sm.height = 0.06
+	sm.radius = 0.016
+	sm.height = 0.032
 	sm.radial_segments = 4
 	sm.rings = 2
 	ps.mesh = sm
@@ -598,41 +1210,41 @@ func _blood_burst(pos: Vector3, dir: Vector3, n: int, speed: float = 1.0) -> CPU
 	scene.add_child(ps)
 	ps.global_position = pos
 	ps.emitting = true
-	get_tree().create_timer(1.3).timeout.connect(func() -> void:
-		if is_instance_valid(ps):
-			ps.queue_free())
+	get_tree().create_timer(1.3).timeout.connect(ps.queue_free)
 	return ps
 
 
-## Flat blood puddles on the floor below the hit: more and bigger for harder hits.
+## Irregular blood pools on the floor below the hit: more and bigger for harder hits.
 func _floor_splat(pos: Vector3, amount: float, headshot: bool) -> void:
 	var scene := _fx_root()
 	if scene == null:
 		return
-	var q := PhysicsRayQueryParameters3D.create(pos, pos + Vector3.DOWN * 3.0, MASK_WORLD, [get_rid()])
-	var res := get_world_3d().direct_space_state.intersect_ray(q)
-	if res.is_empty():
-		return
 	var count := clampi(1 + int(amount / 40.0) + (2 if headshot else 0), 1, 4)
+	var space := get_world_3d().direct_space_state
 	for i in range(count):
-		var cm := CylinderMesh.new()
-		cm.top_radius = randf_range(0.08, 0.16) + minf(amount, 100.0) * 0.002
-		cm.bottom_radius = cm.top_radius
-		cm.height = 0.004
-		cm.radial_segments = 8
-		cm.rings = 1
-		var mi := MeshInstance3D.new()
-		mi.mesh = cm
-		mi.material_override = _blood_material()
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		scene.add_child(mi)
-		var fp: Vector3 = res["position"]
-		mi.global_position = fp + Vector3(randf_range(-0.5, 0.5), 0.012 + 0.002 * i, randf_range(-0.5, 0.5))
-		while _decals.size() >= MAX_DECALS:
-			var old = _decals.pop_front()
-			if is_instance_valid(old):
-				old.queue_free()
-		_decals.append(mi)
+		var r := randf_range(0.08, 0.16) + minf(amount, 100.0) * 0.002
+		Gore.splat(scene, space, pos + Vector3(randf_range(-0.5, 0.5), 0.0, randf_range(-0.5, 0.5)), r, [get_rid()])
+
+
+## Wounded zombies leave a blood trail: a drop every ~0.6 m they move (every peer, local).
+func _blood_trail(delta: float) -> void:
+	var stumps_alive := 0
+	for e in _stump_info:
+		if float(e[3]) < 30.0:
+			stumps_alive += 1
+	if stumps_alive == 0 or state_id == State.DEAD:
+		return
+	var d := global_position - _trail_pos
+	d.y = 0.0
+	_trail_pos = global_position
+	_trail_dist += d.length()
+	if _trail_dist < 0.6:
+		return
+	_trail_dist = 0.0
+	var e: Array = _stump_info[randi() % _stump_info.size()]
+	var node := e[1] as Node3D
+	var p := node.global_position if is_instance_valid(node) else global_position
+	Gore.splat(_fx_root(), get_world_3d().direct_space_state, p, randf_range(0.06, 0.13), [get_rid()])
 
 
 # ================================================================== senses / alerts
@@ -697,7 +1309,7 @@ func _can_see(p: Player, d: float) -> bool:
 		fwd.y = 0.0
 		if fwd.normalized().dot(to.normalized()) < cos(deg_to_rad(sight_fov_deg * 0.5)):
 			return false
-	var from := global_position + Vector3.UP * 1.6
+	var from := global_position + Vector3.UP * (0.4 if _crawling else 1.6)
 	var q := PhysicsRayQueryParameters3D.create(from, p.global_position + Vector3.UP * 1.4, MASK_WORLD, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -780,6 +1392,7 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	_jump_cool = maxf(0.0, _jump_cool - delta)
 	_attack_cool = maxf(0.0, _attack_cool - delta)
+	_stumble_cool = maxf(0.0, _stumble_cool - delta)
 	_think_timer -= delta
 	if _think_timer <= 0.0:
 		_think_timer = 0.2
@@ -789,12 +1402,24 @@ func _physics_process(delta: float) -> void:
 	if _nav_timer <= 0.0:
 		_nav_timer = 2.0
 		_use_nav = NavigationServer3D.map_get_regions(nav.get_navigation_map()).size() > 0
+	if downed:
+		_down_timer -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
+		if _down_timer <= 0.0 or _crawling:
+			downed = false
+			_stumble_cool = 3.0
+		move_and_slide()
+		return
 	if _stagger > 0.0:
 		_stagger -= delta
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
 		move_and_slide()
 		return
+	# a hopper chasing at full tilt loses its balance now and then
+	if _gait == GAIT_HOP and state_id == State.CHASE and _stumble_cool <= 0.0 and randf() < 0.06 * delta:
+		_knock_down(randf_range(1.2, 1.8))
 	match state_id:
 		State.IDLE:
 			_do_idle(delta)
@@ -848,7 +1473,7 @@ func _do_chase(delta: float) -> void:
 	var tp := _target.global_position
 	var flat := tp - global_position
 	flat.y = 0.0
-	if flat.length() < attack_range * 0.9 and absf(tp.y - global_position.y) < 1.6:
+	if flat.length() < attack_range * 0.9 and absf(tp.y - global_position.y) < (1.0 if _crawling else 1.6):
 		_set_state(State.ATTACK)
 		return
 	if _attack_blocking_piece(tp, delta):
@@ -866,7 +1491,7 @@ func _do_attack(delta: float) -> void:
 	var to := _target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	_face(to, 10.0, delta)
+	_face(to, 10.0 if not _crawling else 4.0, delta)
 	velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 	if _attack_wind:
@@ -875,7 +1500,7 @@ func _do_attack(delta: float) -> void:
 			_attack_wind = false
 			winding = false
 			_attack_cool = attack_interval
-			if dist < attack_range * 1.3:
+			if dist < attack_range * 1.3 and absf(_target.global_position.y - global_position.y) < (1.0 if _crawling else 1.6):
 				_target.request_damage(attack_damage * (1.0 + 0.3 * night_mult), false, 0)
 		return
 	if dist > attack_range * 1.3:
@@ -890,6 +1515,18 @@ func _do_attack(delta: float) -> void:
 
 func _speed_mult() -> float:
 	return (1.0 + 0.2 * night_mult) * _leg_speed
+
+
+## Speed pulse of the current gait: hoppers surge on each hop, crawlers on each arm pull.
+func _gait_pulse() -> float:
+	match _gait:
+		GAIT_HOP:
+			return 0.3 + 1.4 * maxf(0.0, sin(_gait_phase))
+		GAIT_CRAWL:
+			return 0.35 + 1.3 * maxf(0.0, sin(_gait_phase * 2.0))
+		GAIT_SQUIRM:
+			return 0.5 + 0.5 * sin(_gait_phase * 2.0)
+	return 1.0
 
 
 ## While chasing: if a player-built piece (wall, barricade, window, closed door) is in
@@ -929,7 +1566,7 @@ func _find_blocking_piece(building: Node, tp: Vector3) -> int:
 	flat.y = 0.0
 	if flat.length_squared() < 0.01:
 		return 0
-	var from := global_position + Vector3.UP * 1.0
+	var from := global_position + Vector3.UP * (0.3 if _crawling else 1.0)
 	var to := from + flat.normalized() * (attack_range * 1.1 + 0.3)
 	var q := PhysicsRayQueryParameters3D.create(from, to, MASK_WORLD, [get_rid()])
 	var res := get_world_3d().direct_space_state.intersect_ray(q)
@@ -987,11 +1624,15 @@ func _steer(target_pos: Vector3, speed: float, delta: float) -> void:
 		_avoid_angle = _pick_clear_angle(dir)
 	dir = dir.rotated(Vector3.UP, _avoid_angle)
 	dir = (dir + _sep * 0.8).normalized()
-	var accel := 14.0
+	speed *= _gait_pulse()
+	var accel := 14.0 if _gait == GAIT_WALK else 9.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, accel * delta)
-	_face(dir, 7.0 if state_id != State.CHASE else 10.0, delta)
-	if is_on_wall() and is_on_floor() and _jump_cool <= 0.0 and (state_id == State.CHASE or state_id == State.INVESTIGATE):
+	var turn := 7.0 if state_id != State.CHASE else 10.0
+	if _crawling:
+		turn *= 0.45
+	_face(dir, turn, delta)
+	if is_on_wall() and is_on_floor() and _jump_cool <= 0.0 and not _crawling and _gait != GAIT_HOP and (state_id == State.CHASE or state_id == State.INVESTIGATE):
 		velocity.y = 5.0   # clamber low fences / curbs
 		_jump_cool = 1.0
 
@@ -999,7 +1640,7 @@ func _steer(target_pos: Vector3, speed: float, delta: float) -> void:
 ## Whisker probe: returns the smallest turn (radians) that has a clear path ahead.
 func _pick_clear_angle(dir: Vector3) -> float:
 	var space := get_world_3d().direct_space_state
-	var base := global_position + Vector3.UP * 0.5
+	var base := global_position + Vector3.UP * (0.3 if _crawling else 0.5)
 	var angles := [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]
 	if _avoid_angle < 0.0:
 		angles = [0.0, -0.6, 0.6, -1.2, 1.2, -1.9, 1.9]
@@ -1021,9 +1662,19 @@ func _process(delta: float) -> void:
 	_last_pos = global_position
 	_anim_speed = lerpf(_anim_speed, moved.length() / maxf(delta, 0.0001), clampf(delta * 8.0, 0.0, 1.0))
 	_anim_phase += delta * (2.0 + _anim_speed * 1.6)
+	var gait_rate := 1.0
+	match _gait:
+		GAIT_HOP:
+			gait_rate = 5.0 + (2.0 if runner else 0.0)
+		GAIT_CRAWL:
+			gait_rate = 2.6 + (1.0 if runner else 0.0)
+		GAIT_SQUIRM:
+			gait_rate = 4.0
+	_gait_phase += delta * gait_rate * (1.0 if (_anim_speed > 0.15 or _gait == GAIT_SQUIRM) else 0.25)
 	_attack_anim = maxf(0.0, _attack_anim - delta)
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	_crawl_t = move_toward(_crawl_t, 1.0 if _crawling else 0.0, delta * 2.5)
+	_down_t = move_toward(_down_t, 1.0 if downed else 0.0, delta * (3.0 if downed else 1.4))
 	if _sev_applied != severed:
 		_apply_severed(false)   # late joiner: parts already gone when this zombie spawned here
 	_wind_pose = move_toward(_wind_pose, 1.0 if winding else 0.0, delta * (5.0 if winding else 16.0))
@@ -1034,46 +1685,30 @@ func _process(delta: float) -> void:
 	_prev_health = health
 	_flinch = maxf(0.0, _flinch - delta)
 	var dead := state_id == State.DEAD
-	_fall = move_toward(_fall, 1.0 if dead else 0.0, delta / (DEATH_TIME * (1.3 if kind == KIND_BLOATER else 1.0)))
-	if dead:
-		_death_pose()
-		_sync_rig()
-		return
-	_body.rotation.x = 0.0
-	_body.position.y = 0.0
-	var swing := sin(_anim_phase * 2.0) * clampf(_anim_speed / 2.5, 0.15, 1.0)
-	# wind-up: planted feet, no step cycle, arms cocked overhead, body leaning back
-	swing *= 1.0 - _wind_pose
-	if _legs.size() == 2:
-		_legs[0].rotation.x = swing * 0.7
-		_legs[1].rotation.x = -swing * 0.7
-	var reach := state_id == State.CHASE or state_id == State.ATTACK
-	# Zombie faces -Z; a +X rotation swings a hanging arm toward -Z (forward).
-	var arm_base := 1.35 if reach else 0.25
-	if _arms.size() == 2:
-		var punch := 0.0
-		if _attack_anim > 0.0:
-			punch = sin((0.6 - _attack_anim) / 0.6 * PI) * 0.9
-		_arms[0].rotation.x = arm_base - swing * 0.2 + punch
-		_arms[1].rotation.x = arm_base + swing * 0.2 + punch
-		_arms[0].rotation.x = lerpf(_arms[0].rotation.x, 2.75, _wind_pose)
-		_arms[1].rotation.x = lerpf(_arms[1].rotation.x, 2.75, _wind_pose)
-		_arms[0].rotation.z = 0.1 + sin(_anim_phase) * 0.05
-		_arms[1].rotation.z = -0.1 - sin(_anim_phase) * 0.05
-	var lurch := 0.12 if reach else 0.05
-	_body.rotation.x += lurch + absf(swing) * 0.05
-	_body.rotation.x -= 1.0 * _crawl_t   # legless: pitched onto the arms, dragging forward
-	_body.rotation.z = sin(_anim_phase) * 0.04
-	_body.rotation.x -= 0.4 * _wind_pose
-	_head.rotation.z = sin(_anim_phase * 0.7) * 0.12
-	_head.rotation.x = (0.1 if reach else 0.25) - 0.35 * _wind_pose
-	if _flinch > 0.0:
-		_apply_flinch()
-	_sync_rig()
+	if dead and (severed & PART_HEAD) != 0 and _headless_t < 0.7:
+		_headless_t += delta   # a headless body staggers a moment before it drops
+	else:
+		_fall = move_toward(_fall, 1.0 if dead else 0.0, delta / (DEATH_TIME * (1.3 if kind == KIND_BLOATER else 1.0)))
+	if _rig != null:
+		_pose_rig(delta)
+		_update_stumps(delta)
+		_update_hitbox_xforms()
+		_blood_trail(delta)
+	else:
+		_pose_pivots(dead)
 	# hit flash tint
 	if _mat_skin:
 		_mat_skin.emission_enabled = _hit_flash > 0.0
 		_mat_skin.emission = Color(0.8, 0.1, 0.1)
+
+
+## Fallback body (no rig): only the pivots animate (nothing visible hangs off them).
+func _pose_pivots(dead: bool) -> void:
+	if dead:
+		_death_pose()
+		return
+	_body.rotation.x = -1.0 * _crawl_t
+	_body.position.y = 0.0
 
 
 func _on_state_applied() -> void:
@@ -1082,6 +1717,8 @@ func _on_state_applied() -> void:
 		# bullets and bodies pass through corpses on every peer
 		collision_layer = 0
 		collision_mask = MASK_WORLD
+		for k in _hitboxes:
+			(_hitboxes[k] as CollisionObject3D).collision_layer = 0
 
 
 func _build_body() -> void:
@@ -1092,71 +1729,8 @@ func _build_body() -> void:
 	_mat_shirt = _material(Color(0.4, 0.3, 0.3))
 	_mat_pants = _material(Color(0.25, 0.28, 0.35))
 	_mat_blood = _material(Color(0.35, 0.03, 0.03), 0.6)
-	_build_walker()
-	_built = true
-
-
-## Every zombie kind is the downloaded Kenney zombie; kinds differ by proportions and tint only
-## (runner: lean and tall, bloater: broad and short). No primitive body exists any more.
-func _build_walker() -> void:
-	match kind:
-		KIND_RUNNER:
-			_body_dims = Vector2(0.85, 1.06)
-			_body_tint = Color(1.0, 0.8, 0.8)
-		KIND_BLOATER:
-			_body_dims = Vector2(1.55, 0.95)
-			_body_tint = Color(0.85, 1.0, 0.7)
-		_:
-			_body_dims = Vector2(1.0, 1.0)
-			_body_tint = Color.WHITE
-	_build_kenney_walker()
-
-
-## Walker: the Kenney Mini Characters zombie, scaled up to near-human height. Its pose is
-## driven from code through the same pivots the procedural bodies use (_head/_arms/_legs
-## are empty Node3Ds whose rotations _sync_rig copies onto the bones). Returns false, so the
-## procedural body is built instead, when the asset or its bones are missing.
-func _build_kenney_walker() -> bool:
-	if not ResourceLoader.exists(WALKER_MODEL):
-		return false
-	var ps := load(WALKER_MODEL) as PackedScene
-	if ps == null:
-		return false
-	var model := ps.instantiate() as Node3D
-	if model == null:
-		return false
-	var skel := model.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skel == null:
-		model.free()
-		return false
-	var head_b := skel.find_bone("head")
-	var arm_b: Array[int] = [skel.find_bone("arm-left"), skel.find_bone("arm-right")]
-	var leg_b: Array[int] = [skel.find_bone("leg-left"), skel.find_bone("leg-right")]
-	if head_b < 0 or arm_b.has(-1) or leg_b.has(-1):
-		model.free()
-		return false
-	var ap := model.find_child("AnimationPlayer", true, false)
-	if ap != null:
-		ap.get_parent().remove_child(ap)   # poses come from code, not the stock clips
-		ap.free()
-	model.scale = Vector3(WALKER_SCALE * WALKER_WIDTH * _body_dims.x, WALKER_SCALE * _body_dims.y, WALKER_SCALE * WALKER_WIDTH * _body_dims.x)
-	model.rotation.y = PI   # Kenney faces +Z; zombies face -Z
-	_body.add_child(model)
-	# one fixed look for every walker: the model's own texture. Private copy so the hit
-	# flash does not light up every walker sharing the imported material.
-	var tex_mat: StandardMaterial3D = null
-	for n in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		if tex_mat == null:
-			var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
-			if src != null:
-				tex_mat = src.duplicate() as StandardMaterial3D
-		if tex_mat != null:
-			mi.material_override = tex_mat
-	if tex_mat != null:
-		tex_mat.albedo_color = _body_tint
-		_mat_skin = tex_mat
 	_head = Node3D.new()
+	_head.name = "HeadPivot"
 	_body.add_child(_head)
 	for _i in range(2):
 		var arm := Node3D.new()
@@ -1165,66 +1739,128 @@ func _build_kenney_walker() -> bool:
 		var leg := Node3D.new()
 		_body.add_child(leg)
 		_legs.append(leg)
-	_skel = skel
-	_bone_head = head_b
-	_bone_arm = arm_b
-	_bone_leg = leg_b
+	_build_walker()
+	_built = true
+
+
+## Every kind is the Kenney survivor rig with a zombie skin; kinds differ by skin, proportions
+## and tint (runner: zombieC, lean and tall; bloater: zombieA swollen green, broad).
+func _build_walker() -> void:
+	var h := WALKER_HEIGHT
+	match kind:
+		KIND_RUNNER:
+			_body_dims = Vector3(0.9, 1.0, 0.9)
+			_body_tint = Color(1.0, 0.92, 0.9)
+			_skin = "zombieC"
+			h = 1.8
+		KIND_BLOATER:
+			_body_dims = Vector3(1.5, 1.0, 1.45)
+			_body_tint = Color(0.78, 0.95, 0.62)
+			_skin = "zombieA"
+			h = 1.8
+		_:
+			_body_dims = Vector3(1.0, 1.0, 1.0)
+			_body_tint = Color.WHITE
+			_skin = "zombieA"
+	var rig := Rig.new()
+	if not rig.build(h, _body_dims, _skin, _body_tint):
+		push_warning("Zombie: survivor rig missing, zombie has no visible body")
+		return
+	_rig = rig
+	_body.add_child(rig.model)
+	_skel = rig.skel
+	_mat_skin = rig.mat
+	_bone_head = rig.b("Head")
+	_bone_arm = [rig.b("LeftArm"), rig.b("RightArm")]
+	_bone_leg = [rig.b("LeftUpLeg"), rig.b("RightUpLeg")]
+	var hips_h := rig.joint_rest_height(rig.b("Hips"))
+	_crawl_shift = (hips_h + h) * 0.5
 	var cs := get_node_or_null("Collision") as CollisionShape3D
 	if cs != null and cs.shape is CapsuleShape3D:
 		var shape := (cs.shape as CapsuleShape3D).duplicate() as CapsuleShape3D   # scene sub-resource is shared by every zombie
-		shape.radius = WALKER_RADIUS * maxf(_body_dims.x, 1.0)
-		shape.height = WALKER_HEIGHT * _body_dims.y
+		shape.radius = WALKER_RADIUS * maxf(_body_dims.x * 0.9, 1.0) if kind == KIND_BLOATER else WALKER_RADIUS * _body_dims.x
+		shape.height = h
 		cs.shape = shape
-		cs.position.y = WALKER_HEIGHT * 0.5
-	_add_walker_head_shape()
-	return true
+		cs.position.y = h * 0.5
+	_make_hitboxes()
 
 
-## Second collision shape over the walker's head, centred on the head mesh's rest-pose x/z
-## bounds (zombie-local), so shots at the head edge that the capsule misses still hit.
-func _add_walker_head_shape() -> void:
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for n in _body.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var xf := Transform3D.IDENTITY
-		var node: Node = mi
-		while node != null and node != self:
-			xf = (node as Node3D).transform * xf
-			node = node.get_parent()
-		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for v in verts:
-			var w := xf * v
-			if w.y >= WALKER_HEAD_LINE:
-				lo = Vector2(minf(lo.x, w.x), minf(lo.y, w.z))
-				hi = Vector2(maxf(hi.x, w.x), maxf(hi.y, w.z))
-	if lo.x > hi.x:
+## Limb hitboxes for the arms (they reach out of the movement capsule) and the legs (they trail
+## behind a crawler). Kept in sync with the pose in _update_hitbox_xforms.
+## Plain children of the zombie, their local transform rewritten from the pose every frame.
+func _make_hitboxes() -> void:
+	if not _hitboxes.is_empty():
 		return
-	var sphere := SphereShape3D.new()
-	sphere.radius = WALKER_HEAD_RADIUS
-	var head_cs := CollisionShape3D.new()
-	head_cs.name = "HeadCollision"
-	head_cs.shape = sphere
-	head_cs.position = Vector3((lo.x + hi.x) * 0.5, 1.33, (lo.y + hi.y) * 0.5)
-	add_child(head_cs)
+	for part in [PART_ARM_L, PART_ARM_R, PART_FOREARM_L, PART_FOREARM_R, PART_LEG_L, PART_LEG_R, PART_SHIN_L, PART_SHIN_R]:
+		var hb := LimbHitbox.new()
+		hb.name = "Hitbox%d" % part
+		hb.zombie = self
+		hb.part = part
+		hb.collision_layer = 4
+		hb.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = float(PART_RADIUS[part]) * _body_dims.x
+		cap.height = 0.3
+		cs.shape = cap
+		hb.add_child(cs)
+		add_child(hb)
+		_hitboxes[part] = hb
+	_update_hitboxes()
 
 
-## Copies the pivot rotations onto the Kenney bones. The model is turned 180 deg about Y, so
-## X/Z rotations flip sign; arms are aimed by direction (the rest pose is a T-pose along +-X).
-## _arms[0]/_legs[0] sit on the zombie's -X side = the model's +X side = "arm-left"/"leg-left".
-func _sync_rig() -> void:
-	if _skel == null:
+## Hitboxes only exist for attached limbs of a live zombie; _update_hitbox_xforms further switches
+## each one off while its limb is inside the movement capsule (one collider per bullet path, so a
+## penetrating round is not counted twice for the same flesh).
+func _update_hitboxes() -> void:
+	for part in _hitboxes:
+		var hb := _hitboxes[part] as LimbHitbox
+		if not is_instance_valid(hb):
+			continue
+		hb.set_meta("allowed", state_id != State.DEAD and _part_present(part))
+		if not bool(hb.get_meta("allowed")):
+			hb.collision_layer = 0
+
+
+func _update_hitbox_xforms() -> void:
+	if _hitboxes.is_empty() or state_id == State.DEAD:
 		return
-	_skel.set_bone_pose_rotation(_bone_head, Quaternion.from_euler(Vector3(-_head.rotation.x, 0.0, -_head.rotation.z)))
-	for i in range(2):
-		_skel.set_bone_pose_rotation(_bone_leg[i], Quaternion(Vector3.RIGHT, -_legs[i].rotation.x))
-		var r := _arms[i]
-		var el := -PI * 0.5 + r.rotation.x   # 0 rad = hanging, +x swings up/forward
-		var out := absf(r.rotation.z) * (1.0 if i == 0 else -1.0)
-		var d := Vector3(out, sin(el), cos(el)).normalized()   # model +Z = zombie forward
-		_skel.set_bone_pose_rotation(_bone_arm[i], Quaternion(Vector3.RIGHT if i == 0 else Vector3.LEFT, d))
-	_apply_sever_pose()
-
+	var segs := {}
+	for s in _segments():
+		segs[s[0]] = s
+	# movement capsule axis (world) to tell which limbs stick out of it
+	var cs := get_node_or_null("Collision") as CollisionShape3D
+	var cap_a := global_position
+	var cap_b := global_position
+	var cap_r := 0.0
+	if cs != null and cs.shape is CapsuleShape3D:
+		var c := cs.shape as CapsuleShape3D
+		cap_r = c.radius
+		var half := maxf(c.height * 0.5 - c.radius, 0.0)
+		cap_a = cs.global_transform * Vector3(0.0, -half, 0.0)
+		cap_b = cs.global_transform * Vector3(0.0, half, 0.0)
+	var inv := global_transform.affine_inverse()
+	for part in _hitboxes:
+		var hb := _hitboxes[part] as LimbHitbox
+		if not is_instance_valid(hb) or not bool(hb.get_meta("allowed", false)) or not segs.has(part):
+			continue
+		var a: Vector3 = segs[part][1]
+		var bpos: Vector3 = segs[part][2]
+		var lr: float = segs[part][3]
+		var outside := _seg_dist(bpos, cap_a, cap_b) > cap_r - lr * 0.5 or _seg_dist(a, cap_a, cap_b) > cap_r - lr * 0.5
+		hb.collision_layer = 4 if outside else 0
+		if not outside:
+			continue
+		var axis := bpos - a
+		var l := axis.length()
+		if l < 0.01:
+			continue
+		var y := axis / l
+		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+		hb.transform = inv * Transform3D(Basis(x, y, x.cross(y).normalized()), (a + bpos) * 0.5)
+		var cap := (hb.get_child(0) as CollisionShape3D).shape as CapsuleShape3D
+		if absf(cap.height - (l + cap.radius * 2.0)) > 0.02:
+			cap.height = l + cap.radius * 2.0
 
 
 func _apply_kind() -> void:
@@ -1256,27 +1892,265 @@ func _apply_kind() -> void:
 
 
 func _apply_variant() -> void:
-	if _skel != null:
-		return   # Kenney walkers all share one fixed look: model texture, scale 1
+	if _rig != null:
+		return   # every kind has one fixed look: its skin texture, fixed proportions
 	var rng := RandomNumberGenerator.new()
 	rng.seed = variant_seed
 	_mat_skin.albedo_color = Color(0.55 + rng.randf() * 0.2, 0.62 + rng.randf() * 0.15, 0.5 + rng.randf() * 0.1)
 	_mat_shirt.albedo_color = Color.from_hsv(rng.randf(), rng.randf_range(0.1, 0.5), rng.randf_range(0.25, 0.55))
 	_mat_pants.albedo_color = Color.from_hsv(rng.randf_range(0.5, 0.7), rng.randf_range(0.1, 0.4), rng.randf_range(0.15, 0.4))
-	var s := rng.randf_range(0.93, 1.08)
-	match kind:
-		KIND_RUNNER:
-			_mat_skin.albedo_color = _mat_skin.albedo_color.lerp(Color(0.75, 0.72, 0.65), 0.5)
-			_body.scale = Vector3(s * 0.95, s * 1.04, s * 0.95)
-		KIND_BLOATER:
-			_mat_skin.albedo_color = _mat_skin.albedo_color.lerp(Color(0.55, 0.62, 0.3), 0.5)
-			_body.scale = Vector3(s, 1.0, s)   # height stays put so head-hit checks hold
+
+
+# ------------------------------------------------------------------ procedural rig animation
+# Poses are written in the rig's character frame: x = the zombie's own left, y = up,
+# z = forward. Upper arm "el" angles: 0 = hanging, pi/2 = straight forward, pi = overhead.
+
+static func _limb_dir(side: float, out: float, el: float) -> Vector3:
+	return Vector3(side * out, -cos(el), sin(el))
+
+
+func _pose_rig(_delta: float) -> void:
+	var r := _rig
+	var dead := state_id == State.DEAD
+	r.begin_pose()
+	var flinch := sin(_flinch / FLINCH_TIME * PI) if _flinch > 0.0 else 0.0
+	var fw := 0.5 if kind == KIND_BLOATER else 1.0
+	# ---- body pivot: lying flat for crawlers / knocked down, toppling when dead
+	var flat_t := maxf(_crawl_t, _down_t)
+	if dead and _crawl_t < 0.5:
+		_death_pose()
+	else:
+		_body.rotation = Vector3(-PI * 0.5 * flat_t, 0.0, 0.0)
+		_body.position = Vector3(0.0, 0.13 * _body_dims.z * flat_t, _crawl_shift * flat_t)
+		if _gait == GAIT_SQUIRM and not dead:
+			_body.rotation.z = sin(_gait_phase * 2.0) * 0.25
+	if dead:
+		_pose_dead(r, flat_t)
+		return
+	if flat_t > 0.5:
+		_pose_flat(r, flinch)
+		return
+	match _gait:
+		GAIT_HOP:
+			_pose_hop(r, flinch * fw)
 		_:
-			_body.scale = Vector3(s, s, s)
+			_pose_walk(r, flinch * fw)
 
 
-## Hit reaction: the torso snaps back, the head whips to one side, arms jerk
-## down. Purely cosmetic: no dismemberment, no sound.
+## Upright shamble / run, with lopsided balance when a hand or arm is missing.
+func _pose_walk(r: Rig, flinch: float) -> void:
+	var reach := state_id == State.CHASE or state_id == State.ATTACK
+	var amp := clampf(_anim_speed / 2.5, 0.12, 1.0) * (1.0 - _wind_pose)
+	var run := _anim_speed > 3.6
+	var ph := _anim_phase * 2.0
+	var s := sin(ph)
+	var thigh_amp := 0.75 if run else 0.42
+	var knee_amp := 1.2 if run else 0.6
+	var drag := 0.15 if variant_seed % 2 == 0 else -0.15   # walkers drag one foot a little
+	# legs
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var p := ph + (0.0 if i == 0 else PI)
+		var a := sin(p) * thigh_amp * amp + (drag * side * 0.3 if not run else 0.0)
+		var k := 0.1 + knee_amp * maxf(0.0, sin(p + 1.2)) * amp
+		r.aim(r.b("LeftUpLeg" if i == 0 else "RightUpLeg"), _limb_dir(side, 0.05, a))
+		_legs[i].rotation.x = a
+		r.aim(r.b("LeftLeg" if i == 0 else "RightLeg"), _limb_dir(side, 0.03, a - k))
+		r.aim(r.b("LeftFoot" if i == 0 else "RightFoot"), Vector3(side * 0.08, -0.25, 1.0))
+	# lopsided body when arms are missing: leans towards the lost side, sways more
+	var lostL := _side_arm_lost(true)
+	var lostR := _side_arm_lost(false)
+	var lean_side := 0.0
+	if lostL > 0 and lostR == 0:
+		lean_side = 1.0
+	elif lostR > 0 and lostL == 0:
+		lean_side = -1.0
+	var sway := (0.05 + 0.06 * absf(lean_side)) * (1.0 + amp)
+	var lean := (0.35 if run else 0.14) + (0.1 if reach else 0.0)
+	var strike := 0.0
+	if _attack_anim > 0.0:
+		strike = sin((0.6 - _attack_anim) / 0.6 * PI)
+	if _bite:
+		lean += 0.55 * strike - 0.25 * _wind_pose
+	else:
+		lean += 0.3 * strike - 0.35 * _wind_pose
+	lean -= 0.3 * flinch
+	r.hips_offset(Vector3(0.0, -0.025 + 0.035 * absf(s) * amp, 0.0))
+	r.turn(r.b("Hips"), Quaternion(Vector3.UP, 0.12 * s * amp))
+	r.turn(r.b("Spine"), Quaternion(Vector3.RIGHT, lean * 0.5) * Quaternion(Vector3.BACK, lean_side * -0.14 + sin(_anim_phase) * sway + 0.12 * flinch * _flinch_side))
+	r.turn(r.b("Chest"), Quaternion(Vector3.RIGHT, lean * 0.3) * Quaternion(Vector3.UP, -0.1 * s * amp))
+	r.turn(r.b("UpperChest"), Quaternion(Vector3.RIGHT, lean * 0.2))
+	var head_pitch := (0.05 if reach else 0.3) - 0.25 * _wind_pose - 0.35 * flinch
+	if _bite:
+		head_pitch += 0.5 * strike - 0.3 * _wind_pose
+	r.turn(r.b("Neck"), Quaternion(Vector3.RIGHT, head_pitch * 0.5))
+	_head.rotation.x = head_pitch
+	r.turn(r.b("Head"), Quaternion(Vector3.RIGHT, head_pitch * 0.5) * Quaternion(Vector3.BACK, sin(_anim_phase * 0.7) * 0.14 + lean_side * 0.12 + 0.3 * flinch * _flinch_side))
+	# arms
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var lost := lostL if i == 0 else lostR
+		var arm_b := r.b("LeftArm" if i == 0 else "RightArm")
+		var fore_b := r.b("LeftForeArm" if i == 0 else "RightForeArm")
+		var hand_b := r.b("LeftHand" if i == 0 else "RightHand")
+		var el := 1.35 if reach else 0.25
+		var out := 0.12 + sin(_anim_phase) * 0.04
+		if run:
+			el = 1.1 + 0.35 * sin(ph + (PI if i == 0 else 0.0))
+		else:
+			el += 0.18 * s * side * amp
+		if lost == 1:
+			# forearm gone: the upper-arm stump flops with the gait
+			el = 0.35 + 0.25 * sin(ph + i) * amp + (0.5 if reach else 0.0)
+			out = 0.25
+		elif not _bite:
+			# wind-up: the arm(s) that can still swing cock overhead; strike sweeps down
+			var swing_arm := (lostL == 0 and lostR == 0) or lost == 0
+			if swing_arm:
+				el = lerpf(el, 2.7, _wind_pose)
+				if _attack_anim > 0.0:
+					var u := 1.0 - _attack_anim / 0.6
+					el = lerpf(2.6, 0.9, smoothstep(0.0, 1.0, u / 0.45)) if u < 0.45 else lerpf(0.9, el, (u - 0.45) / 0.55)
+		el += 0.5 * flinch
+		var d := _limb_dir(side, out, el)
+		r.aim(arm_b, d)
+		_arms[i].rotation = Vector3(el, 0.0, side * out)   # pivots mirror the pose (tests, legacy readers)
+		var bend := 0.2 if reach else 0.35
+		r.aim(fore_b, _limb_dir(side, out * 0.6, el + bend))
+		r.aim(hand_b, _limb_dir(side, out * 0.4, el + bend - 0.7))
+
+
+## One leg (or shin) gone: hops on the good leg, body over it, arms out for balance, lurching.
+func _pose_hop(r: Rig, flinch: float) -> void:
+	var good_left := _side_leg_lost(true) == 0
+	var gs := 1.0 if good_left else -1.0     # side of the good leg in the character frame
+	var hp := _gait_phase
+	var moving := _anim_speed > 0.2
+	var crouch := (0.25 + 0.45 * maxf(0.0, cos(hp))) if moving else 0.2
+	var lift := 0.07 * maxf(0.0, sin(hp)) if moving else 0.0
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var good := (i == 0) == good_left
+		var thigh := r.b("LeftUpLeg" if i == 0 else "RightUpLeg")
+		var shin := r.b("LeftLeg" if i == 0 else "RightLeg")
+		if good:
+			var a := 0.25 * sin(hp) * (1.0 if moving else 0.0) + crouch * 0.5
+			r.aim(thigh, _limb_dir(side, -0.1, a))
+			r.aim(shin, _limb_dir(side, -0.05, a - crouch * 1.1))
+			r.aim(r.b("LeftFoot" if i == 0 else "RightFoot"), Vector3(side * 0.08, -0.25, 1.0))
+		else:
+			# thigh stump (shin gone) held up and dangling
+			r.aim(thigh, _limb_dir(side, 0.15, 0.55 + 0.15 * sin(hp * 2.0)))
+			r.aim(shin, _limb_dir(side, 0.1, 0.2))
+	r.hips_offset(Vector3(gs * 0.07, -0.06 * crouch + lift, 0.0))
+	var roll := gs * -0.16 + 0.09 * sin(hp) - 0.1 * flinch * _flinch_side
+	var strike := sin((0.6 - _attack_anim) / 0.6 * PI) if _attack_anim > 0.0 else 0.0
+	r.turn(r.b("Spine"), Quaternion(Vector3.RIGHT, 0.25 + 0.15 * maxf(0.0, cos(hp)) + 0.3 * strike - 0.3 * _wind_pose - 0.3 * flinch) * Quaternion(Vector3.BACK, roll))
+	r.turn(r.b("Chest"), Quaternion(Vector3.RIGHT, 0.1))
+	r.turn(r.b("Neck"), Quaternion(Vector3.RIGHT, -0.15))
+	r.turn(r.b("Head"), Quaternion(Vector3.BACK, -roll * 0.6 + sin(_anim_phase * 0.7) * 0.1))
+	var reach := state_id == State.CHASE or state_id == State.ATTACK
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var lost := _side_arm_lost(i == 0)
+		var el := (1.1 if reach else 0.6) + 0.35 * sin(hp + i * 1.7)
+		var out := 0.55 + 0.2 * sin(hp * 2.0 + i)
+		if lost == 1:
+			el = 0.5 + 0.3 * sin(hp + i)
+		elif not _bite:
+			el = lerpf(el, 2.6, _wind_pose)
+			if _attack_anim > 0.0:
+				el = lerpf(2.5, 0.9, strike)
+				out = 0.15
+		r.aim(r.b("LeftArm" if i == 0 else "RightArm"), _limb_dir(side, out, el))
+		r.aim(r.b("LeftForeArm" if i == 0 else "RightForeArm"), _limb_dir(side, out * 0.7, el + 0.3))
+		_arms[i].rotation = Vector3(el, 0.0, side * out)
+		r.aim(r.b("LeftHand" if i == 0 else "RightHand"), _limb_dir(side, out * 0.5, el - 0.3))
+
+
+## Lying flat (pivot pitched forward 90 deg): crawling on the arms, squirming, or knocked down.
+## In the character frame now: +y = world forward, +z = world down, -z = world up.
+func _pose_flat(r: Rig, flinch: float) -> void:
+	var gp := _gait_phase
+	var moving := _anim_speed > 0.12
+	var squirm := _gait == GAIT_SQUIRM
+	var getting_up := not _crawling and _down_t > 0.0 and not downed
+	r.hips_offset(Vector3.ZERO)
+	r.turn(r.b("Spine"), Quaternion(Vector3.UP, (0.3 if squirm else 0.13) * sin(gp * 2.0)) * Quaternion(Vector3.RIGHT, -0.08 - 0.15 * flinch))
+	r.turn(r.b("Chest"), Quaternion(Vector3.RIGHT, -0.12 if not getting_up else -0.35))
+	var strike := sin((0.6 - _attack_anim) / 0.6 * PI) if _attack_anim > 0.0 else 0.0
+	# head up, looking ahead along the ground; snaps forward on a bite
+	r.turn(r.b("Neck"), Quaternion(Vector3.RIGHT, -0.55 + 0.3 * strike - 0.2 * _wind_pose))
+	r.turn(r.b("Head"), Quaternion(Vector3.RIGHT, -0.45 + 0.25 * strike) * Quaternion(Vector3.BACK, 0.15 * sin(gp)))
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var arm := r.b("LeftArm" if i == 0 else "RightArm")
+		var fore := r.b("LeftForeArm" if i == 0 else "RightForeArm")
+		var hand := r.b("LeftHand" if i == 0 else "RightHand")
+		var lost := _side_arm_lost(i == 0)
+		var c := gp * 2.0 + (0.0 if i == 0 else PI)
+		var v := 0.5 + 0.5 * sin(c) if moving else 0.75   # 1 = reaching far ahead, 0 = pulled in
+		# army crawl, shoulders ~0.2 m off the ground: reach far ahead with the hand on the
+		# ground, then pull with the elbow cocked up and out and the forearm planted
+		var reach_d := Vector3(side * 0.35, 0.92, 0.12)
+		var pull_d := Vector3(side * 0.85, -0.1, -0.3)
+		var d := pull_d.lerp(reach_d, v).normalized()
+		var fd := Vector3(side * 0.15, 0.75, 0.55).lerp(Vector3(side * 0.08, 0.95, 0.28), v).normalized()
+		if getting_up or (downed and not _crawling):
+			d = Vector3(side * 0.75, 0.1, 0.25)            # elbows out, palms under the shoulders
+			fd = Vector3(side * 0.15, 0.35, 0.6)
+		if not _bite and (_wind_pose > 0.0 or strike > 0.0) and lost == 0:
+			d = d.lerp(Vector3(side * 0.2, 1.0, -0.35), _wind_pose).lerp(Vector3(side * 0.15, 1.0, 0.18), strike)
+			fd = d
+		if lost == 1:
+			d = Vector3(side * 0.6, 0.3 * v, 0.55)
+		r.aim(arm, d)
+		r.aim(fore, fd)
+		r.aim(hand, fd + Vector3(0.0, 0.4, 0.05))
+	for i in range(2):
+		var side := 1.0 if i == 0 else -1.0
+		var wob := 0.08 * sin(gp * 2.0 + i * PI)
+		# legs (or thigh stumps) trail flat behind on the ground, toes dug in
+		r.aim(r.b("LeftUpLeg" if i == 0 else "RightUpLeg"), Vector3(side * (0.12 + wob), -1.0, 0.06))
+		r.aim(r.b("LeftLeg" if i == 0 else "RightLeg"), Vector3(side * 0.1, -1.0, 0.1 if not getting_up else -0.15))
+		r.aim(r.b("LeftFoot" if i == 0 else "RightFoot"), Vector3(side * 0.1, -0.6, 0.8))
+
+
+## Dead: knees buckle, the body topples (driven by _death_pose on the pivot), limbs go slack.
+## A headless body first staggers upright with its arms jerking up.
+func _pose_dead(r: Rig, flat_t: float) -> void:
+	var k := _fall
+	var buckle := clampf(k * 2.5, 0.0, 1.0)
+	var topple := clampf((k - 0.25) / 0.75, 0.0, 1.0)
+	var side := 1.0 if variant_seed % 2 == 0 else -1.0
+	r.hips_offset(Vector3.ZERO)
+	if flat_t > 0.5:
+		# a crawler just goes limp where it lies
+		r.turn(r.b("Neck"), Quaternion(Vector3.RIGHT, 0.2 * k))
+		for i in range(2):
+			var s := 1.0 if i == 0 else -1.0
+			r.aim(r.b("LeftArm" if i == 0 else "RightArm"), Vector3(s * 0.8, 0.3, 0.2))
+			r.aim(r.b("LeftForeArm" if i == 0 else "RightForeArm"), Vector3(s * 0.6, 0.6, 0.25))
+		return
+	var stagger := clampf(_headless_t / 0.7, 0.0, 1.0) * (1.0 - k) if (severed & PART_HEAD) != 0 else 0.0
+	# folding legs lift the feet: drop the hips by as much so the feet stay on the ground
+	var fold_a := buckle * 0.9 * (1.0 - topple) + 0.1
+	var fold_k := buckle * 1.3 * (1.0 - topple)
+	r.hips_offset(Vector3(0.0, -0.27 * (2.0 - cos(fold_a) - cos(fold_a - fold_k)), 0.0))
+	r.turn(r.b("Spine"), Quaternion(Vector3.RIGHT, 0.2 * buckle * (1.0 - topple) - 0.25 * stagger) * Quaternion(Vector3.BACK, side * 0.2 * topple + 0.15 * sin(_headless_t * 18.0) * stagger))
+	r.turn(r.b("Neck"), Quaternion(Vector3.RIGHT, 0.6 * topple))
+	r.turn(r.b("Head"), Quaternion(Vector3.BACK, side * 0.45 * topple))
+	for i in range(2):
+		var s := 1.0 if i == 0 else -1.0
+		var a := buckle * 0.9 * (1.0 - topple) + 0.1
+		r.aim(r.b("LeftUpLeg" if i == 0 else "RightUpLeg"), _limb_dir(s, 0.1 + 0.15 * topple, a + s * side * 0.15 * topple))
+		r.aim(r.b("LeftLeg" if i == 0 else "RightLeg"), _limb_dir(s, 0.08, a - buckle * 1.3 * (1.0 - topple)))
+		var el := lerpf(0.3, 1.4, topple) + 2.2 * stagger + 0.3 * sin(_headless_t * 14.0 + i) * stagger
+		r.aim(r.b("LeftArm" if i == 0 else "RightArm"), _limb_dir(s, 0.3 + 0.7 * topple, el))
+		r.aim(r.b("LeftForeArm" if i == 0 else "RightForeArm"), _limb_dir(s, 0.3 + 0.6 * topple, el + 0.3))
+
+
+## Hit reaction for pivot bodies: the torso snaps back, the head whips, arms jerk down.
 func _apply_flinch() -> void:
 	var f := sin(_flinch / FLINCH_TIME * PI)
 	var weight := 0.5 if kind == KIND_BLOATER else 1.0
@@ -1288,8 +2162,8 @@ func _apply_flinch() -> void:
 		a.rotation.x += 0.5 * f
 
 
-## Death: knees buckle first, then the body topples (forward or backward by
-## variant) while the arms fall open and the head lolls. No sound.
+## Death: the body topples (forward or backward by variant) about the feet while the
+## knees buckle (rig poses in _pose_dead). No sound.
 func _death_pose() -> void:
 	var k := _fall
 	var buckle := clampf(k * 2.5, 0.0, 1.0)
@@ -1297,19 +2171,18 @@ func _death_pose() -> void:
 	topple = topple * topple * (3.0 - 2.0 * topple)
 	var side := 1.0 if variant_seed % 2 == 0 else -1.0
 	var dir := 1.0 if variant_seed % 3 == 0 else -1.0   # +1 falls backwards
+	if (severed & PART_TORSO) != 0:
+		dir = -1.0
 	_body.rotation.x = dir * topple * PI * 0.5
 	_body.rotation.z = side * topple * 0.2
-	_body.position.y = -0.28 * buckle * (1.0 - topple) - 0.1 * topple
-	if _legs.size() == 2:
-		_legs[0].rotation.x = buckle * 0.7 * (1.0 - topple) + side * 0.25 * topple
-		_legs[1].rotation.x = buckle * 0.7 * (1.0 - topple) - side * 0.25 * topple
+	_body.position = Vector3(0.0, 0.1 * topple, 0.0)   # rig knees buckle in _pose_dead (hips drop there)
+	_head.rotation.x = lerpf(0.25, dir * 0.8, topple)
+	_head.rotation.z = side * 0.45 * topple
 	if _arms.size() == 2:
 		for i in range(2):
 			var s := 1.0 if i == 0 else -1.0
-			_arms[i].rotation.x = lerpf(_arms[i].rotation.x, -0.2 + dir * 0.4 * topple, 0.3)
+			_arms[i].rotation.x = -0.2 + dir * 0.4 * topple
 			_arms[i].rotation.z = s * (0.15 + 0.9 * topple)
-	_head.rotation.x = lerpf(0.25, dir * 0.8, topple)
-	_head.rotation.z = side * 0.45 * topple
 
 
 static func _box_mesh(size: Vector3) -> BoxMesh:

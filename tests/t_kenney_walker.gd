@@ -83,7 +83,7 @@ func _run() -> void:
 	var gy: float = w.global_position.y
 	var ext := _mesh_extent(w._body)
 	info("walker origin y=%.3f ; mesh AABB y %.3f..%.3f (height %.3f, feet offset %.3f), x width %.3f, z depth %.3f" % [gy, ext.position.y, ext.end.y, ext.size.y, ext.position.y - gy, ext.size.x, ext.size.z])
-	var head_w := _bone_world(w, skel, "head")
+	var head_w := _bone_world(w, skel, "Head")
 	info("head bone world y above origin: %.3f ; head hit line %.2f" % [head_w.y - gy, Zombie.WALKER_HEAD_LINE])
 	check(absf(ext.size.y - 1.75) < 0.25, "walker mesh height %.2f is near 1.75 m" % ext.size.y)
 	check(absf(ext.position.y - gy) < 0.15, "feet are at the zombie origin (offset %.3f)" % (ext.position.y - gy))
@@ -101,7 +101,8 @@ func _run() -> void:
 	for y in [1.30, 1.36, 1.40, 1.70, 1.80, 1.95]:
 		var hp := Vector3(w.global_position.x, gy + y, w.global_position.z)
 		info("is_head_hit at +%.2f m -> walker %s | runner %s | bloater %s" % [y, str(w.is_head_hit(hp)), str(r.is_head_hit(hp)), str(b.is_head_hit(hp))])
-	check(not w.is_head_hit(Vector3(0, gy + 1.0, 0)) and w.is_head_hit(Vector3(0, gy + 1.7, 0)), "walker body hit below 1.0 m, head hit at 1.7 m")
+	var wp: Vector3 = w.global_position
+	check(not w.is_head_hit(Vector3(wp.x, gy + 1.0, wp.z)) and w.is_head_hit(Vector3(wp.x, gy + 1.6, wp.z)), "walker body hit below 1.0 m, head hit at 1.6 m")
 	# the head bone origin is the NECK BASE; the head spans from there up to the top of the mesh
 	var head_top: float = ext.end.y - gy
 	var neck: float = head_w.y - gy
@@ -138,14 +139,9 @@ func _run() -> void:
 		for _i in 6:
 			await physics_frame
 		var res_s := []
-		for side in ["arm-left", "arm-right"]:
-			var bi := skel.find_bone(side)
-			# arm bone Y axis points along the limb in the Kenney rig? measure via child or via basis axes
-			var t: Transform3D = skel.global_transform * skel.get_bone_global_pose(bi)
-			# limb axis in the rest pose is +-X (model left arm = +X); carry it through the current pose
-			var rest_axis := Vector3.RIGHT if side == "arm-left" else Vector3.LEFT
-			var local_axis: Vector3 = skel.get_bone_global_rest(bi).basis.inverse() * rest_axis
-			var tip: Vector3 = (skel.global_transform.basis * (skel.get_bone_global_pose(bi).basis * local_axis)).normalized()
+		for side in ["LeftArm", "RightArm"]:
+			# limb direction: shoulder joint -> elbow joint (the survivor rig's bone axes are Z-up)
+			var tip: Vector3 = (_bone_world(w, skel, side.replace("Arm", "ForeArm")) - _bone_world(w, skel, side)).normalized()
 			var f: Vector3 = (-w.global_transform.basis.z)
 			res_s.append("%s fwd=%.2f up=%.2f side=%.2f" % [side, tip.dot(f), tip.y, tip.dot(w.global_transform.basis.x)])
 		arm_dirs[st] = res_s
@@ -158,12 +154,12 @@ func _run() -> void:
 	for _i in 12:
 		for _j in 5:
 			await physics_frame
-		samples.append(skel.get_bone_pose_rotation(skel.find_bone("leg-left")))
+		samples.append(skel.get_bone_pose_rotation(skel.find_bone("LeftUpLeg")))
 	var distinct := 0
 	for i in range(1, samples.size()):
 		if not (samples[i] as Quaternion).is_equal_approx(samples[0]):
 			distinct += 1
-	info("leg-left pose changed in %d of %d later samples" % [distinct, samples.size() - 1])
+	info("LeftUpLeg pose changed in %d of %d later samples" % [distinct, samples.size() - 1])
 	check(distinct >= 3, "walk animation moves the legs")
 
 	# ---- 8. death pose, flinch, bloater/runner still alive
