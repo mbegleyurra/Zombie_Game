@@ -56,7 +56,7 @@ Re-baking is deterministic: the only file that differs between two runs is marke
 | `scenes/world/world_baked.tscn` | Root `World` (Node3D): instances the 8 sub-scenes below + `DayNight` (day_night.gd, time_hours = 9). Written as plain text, no overrides. |
 | `baked/terrain.tscn` | `Terrain`: 64 `Chunk_X_Z` MeshInstance3D (64 m each, mesh = `res/terrain_mesh_NNNN.res`, material `res/mat_*.tres`, visibility_range_end 300), each with child `Collision` StaticBody3D + CollisionShape3D (trimesh `res/terrain_shape_NNNN.res`). No terrain.gd script. |
 | `baked/roads.tscn` | `Roads`: 123 terrain-hugging road pieces (62 `Road_NNN` + 61 `Junction_NNN`, meshes `res/roads_mesh_NNNN.res`), no collision (as before). The bake raises any road vertex below heightmap height + 0.041 m onto it (120 vertices, mostly the dungeon approach cut the 1 m grid cannot follow; `road_vertices_raised` in the manifest). |
-| `baked/buildings.tscn` | `Buildings`: the 12 location roots (`hospital_0` ... `farm_11`, meta loc_id/location_type/location_name) with all factory geometry and authored graveyard/farm models, plus `HandWorld` (23 cottages, 24 city towers, CityInteriors, street lamps, street cars, storefront props, `Collision` body). Loot containers were moved OUT to markers.tscn. 2890 model instances. |
+| `baked/buildings.tscn` | `Buildings`: the 12 location roots (`hospital_0` ... `farm_11`, meta loc_id/location_type/location_name) with all factory geometry and authored graveyard/farm models, plus `HandWorld` (23 cottages, 24 city towers, CityInteriors, street lamps, street cars, storefront props, `Collision` body). Loot containers were moved OUT to markers.tscn. 2890 model instances at bake time (2415 after tools/edits/map_edit.py). |
 | `baked/vegetation.tscn` | `KayKitForest`: 2450 prop-scene instances in `Trees` (520), `Bushes` (260), `Rocks` (170), `Grass` (1500); 564 per-object colliders (trees + big rocks). |
 | `scenes/world/props/vegetation/` | 34 prop scenes (one per model, `_Solid` = with collider) + `res/` with the 26 shared model meshes (meta `source_asset`). Written once by the bake when missing, never overwritten: hand edits survive a re-bake. |
 | `baked/props.tscn` | `Props` (roadside street lights, each with its own collider) and `KenneyDressing` (155 models, 131 of them with their own collider). |
@@ -118,3 +118,23 @@ Behaviour of the generated path is unchanged: t_handmap, t_dungeon_access and t_
 7. **Copied metadata**: HandWorld meta `footprints` / `citykit`, CityInteriors meta `rooms` / `placed` and Markers meta `roads` are derived lists. They do not follow nodes you move in the editor. (Vegetation has no copied list: it is read from the nodes.)
 8. Zombie and skeleton spawners read the `zombie_spawn` / `skeleton_spawn` markers (same rows, same order as the old placements.json sections) via spawn_markers.gd.
 9. Inline arrays left in .tscn: only 6-point roof hulls (ConvexPolygonShape3D) and the metadata lists above. No mesh or terrain arrays.
+
+## Scripted map clean-up (tools/edits/map_edit.py)
+
+The baked scenes were later tidied by a re-runnable TEXT-edit script (no Godot re-save, small mergeable diffs):
+
+```
+python3 tools/edits/map_edit.py              # idempotent; --dry-run only reports
+/home/kali/tools/godot/godot --headless --path . --script res://tools/edits/refresh_manifest.gd   # sync manifest counts
+/home/kali/tools/godot/godot --headless --path . --script res://tools/edits/audit_world.gd -- /tmp/audit.json  # road / building / floating audit
+```
+
+- The location factory used a stretched `survival/box-large.glb` as the visual for every primitive that was not a wall
+  panel or floor, so window sills, lintels, signs, beds, counters, pews, the bell tower, hay bales, shipping containers,
+  shelf planks, parking lines and two whole car wrecks were cardboard boxes. They are now metal panels, KayKit beds and
+  tables, graveyard benches / altar / hay bales, Kenney shipping containers and a dumpster, or removed (the box-built
+  wrecks lost their colliders too). Cardboard stays only on the warehouse racks and in its corner crate stack.
+- Church walls are KayKit stone, farm walls timber planks; outdoor slabs (police lot, forecourts, loading yard) asphalt.
+- The steeple cross no longer floats 4.5 m above the tower; camp cardboard boxes became supply chests; 4 vegetation
+  nodes were nudged off the road surface; small box/dumpster clusters were added under `<location>/MapDressing`.
+- Counts after the pass: buildings.tscn 2415 model instances (was 2890), 984 building collision shapes (was 991).

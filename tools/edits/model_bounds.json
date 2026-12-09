@@ -1,0 +1,722 @@
+{
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/barrel_large.gltf": {
+		"pos": [
+			-0.900000035762787,
+			0.00000095367431640625,
+			-0.899999558925629
+		],
+		"size": [
+			1.79999995231628,
+			2.0,
+			1.79999995231628
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/bed_decorated.gltf": {
+		"pos": [
+			-0.75,
+			0.0,
+			-1.5572475194931
+		],
+		"size": [
+			2.60632228851318,
+			1.70079529285431,
+			3.05724763870239
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/bed_frame.gltf": {
+		"pos": [
+			-0.75,
+			0.0000000614672899246216,
+			-1.5
+		],
+		"size": [
+			1.5,
+			1.06263196468353,
+			3.0
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/box_large.gltf": {
+		"pos": [
+			-0.75,
+			0.0000000596046447753906,
+			-0.750000059604645
+		],
+		"size": [
+			1.5,
+			1.5,
+			1.50000011920929
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/box_stacked.gltf": {
+		"pos": [
+			-1.75040125846863,
+			-0.000000161018107291966,
+			-1.77348017692566
+		],
+		"size": [
+			3.47527503967285,
+			3.30890536308289,
+			3.63474750518799
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/column.gltf": {
+		"pos": [
+			-0.350000023841858,
+			0.0,
+			-0.350000023841858
+		],
+		"size": [
+			0.700000047683716,
+			1.40000009536743,
+			0.700000047683716
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/crates_stacked.gltf": {
+		"pos": [
+			-1.09000408649445,
+			-0.00000404999218517332,
+			-1.15724778175354
+		],
+		"size": [
+			2.08918356895447,
+			2.14229583740234,
+			2.2494010925293
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_tile_large.gltf": {
+		"pos": [
+			-2.0,
+			-0.100000008940697,
+			-2.0
+		],
+		"size": [
+			4.0,
+			0.150000020861626,
+			4.0
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/floor_tile_small.gltf": {
+		"pos": [
+			-1.0,
+			-0.100000008940697,
+			-1.0
+		],
+		"size": [
+			2.0,
+			0.150000005960464,
+			2.0
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/keg.gltf": {
+		"pos": [
+			-0.900000989437103,
+			0.000000357627868652344,
+			-0.975607872009277
+		],
+		"size": [
+			1.79999995231628,
+			2.05072402954102,
+			2.0
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/pillar.gltf": {
+		"pos": [
+			-0.750012040138245,
+			0.0,
+			-0.749999940395355
+		],
+		"size": [
+			1.5,
+			4.0,
+			1.5
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/shelves.gltf": {
+		"pos": [
+			-1.0,
+			0.75,
+			0.25
+		],
+		"size": [
+			2.0,
+			1.94999980926514,
+			0.5
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/table_long.gltf": {
+		"pos": [
+			-1.00000035762787,
+			0.0000000819563865661621,
+			-2.0
+		],
+		"size": [
+			2.00000047683716,
+			0.999999940395355,
+			4.00000047683716
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/table_medium.gltf": {
+		"pos": [
+			-1.0,
+			0.0000000819563865661621,
+			-1.0
+		],
+		"size": [
+			2.00000047683716,
+			0.999999940395355,
+			2.00000047683716
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/trunk_large_A.gltf": {
+		"pos": [
+			-0.749999582767487,
+			-0.000000202792364234483,
+			-0.650000631809235
+		],
+		"size": [
+			1.5,
+			0.999999940395355,
+			1.29999995231628
+		]
+	},
+	"res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/wall.gltf": {
+		"pos": [
+			-2.0,
+			0.0,
+			-0.5
+		],
+		"size": [
+			4.0,
+			4.0,
+			1.0
+		]
+	},
+	"res://assets/kenney/city-kit-industrial/chimney-large.glb": {
+		"pos": [
+			-0.539999961853027,
+			0.0,
+			-0.539999961853027
+		],
+		"size": [
+			1.07999992370605,
+			1.70000004768372,
+			1.07999992370605
+		]
+	},
+	"res://assets/kenney/city-kit-industrial/detail-tank.glb": {
+		"pos": [
+			-0.424000233411789,
+			-0.00000000000000000281996644846806,
+			-0.257647633552551
+		],
+		"size": [
+			0.848000407218933,
+			0.415295660495758,
+			0.515295684337616
+		]
+	},
+	"res://assets/kenney/city-kit-industrial/shipping-container-a.glb": {
+		"pos": [
+			-0.186300233006477,
+			0.000000000685730416893904,
+			-0.411300033330917
+		],
+		"size": [
+			0.372600138187408,
+			0.348079979419708,
+			0.822600066661835
+		]
+	},
+	"res://assets/kenney/city-kit-industrial/shipping-container-b.glb": {
+		"pos": [
+			-0.186300188302994,
+			0.000000000685730416893904,
+			-0.411300033330917
+		],
+		"size": [
+			0.372600138187408,
+			0.348079979419708,
+			0.822600066661835
+		]
+	},
+	"res://assets/kenney/city-kit-industrial/shipping-container-c.glb": {
+		"pos": [
+			-0.186300173401833,
+			0.000000000685730416893904,
+			-0.411300033330917
+		],
+		"size": [
+			0.372600138187408,
+			0.348079979419708,
+			0.822600066661835
+		]
+	},
+	"res://assets/kenney/city-kit-roads/construction-barrier.glb": {
+		"pos": [
+			-0.0677499994635582,
+			0.0,
+			-0.112499997019768
+		],
+		"size": [
+			0.135499998927116,
+			0.129999995231628,
+			0.224999994039536
+		]
+	},
+	"res://assets/kenney/city-kit-roads/construction-cone.glb": {
+		"pos": [
+			-0.0375000014901161,
+			0.0,
+			-0.0375000014901161
+		],
+		"size": [
+			0.0750000029802322,
+			0.09375,
+			0.0750000029802322
+		]
+	},
+	"res://assets/kenney/city-kit-roads/dumpster.glb": {
+		"pos": [
+			-0.13000001013279,
+			0.0,
+			-0.184999957680702
+		],
+		"size": [
+			0.275000035762787,
+			0.209441766142845,
+			0.370000153779984
+		]
+	},
+	"res://assets/kenney/city-kit-roads/light-square.glb": {
+		"pos": [
+			-0.025000000372529,
+			0.0,
+			-0.212500020861626
+		],
+		"size": [
+			0.0500000007450581,
+			0.600000023841858,
+			0.23750002682209
+		]
+	},
+	"res://assets/kenney/city-kit-roads/road-square.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.0199999995529652,
+			1.0
+		]
+	},
+	"res://assets/kenney/city-kit-roads/road-straight.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.0199999995529652,
+			1.0
+		]
+	},
+	"res://assets/kenney/city-kit-roads/tile-low.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.0199999995529652,
+			1.0
+		]
+	},
+	"res://assets/kenney/city-kit-suburban/fence-low.glb": {
+		"pos": [
+			-0.637500047683716,
+			0.0,
+			-0.4375
+		],
+		"size": [
+			1.27500009536743,
+			0.170000001788139,
+			0.837499976158142
+		]
+	},
+	"res://assets/kenney/city-kit-suburban/planter.glb": {
+		"pos": [
+			-0.200000002980232,
+			0.0,
+			-0.150573372840881
+		],
+		"size": [
+			0.400000005960464,
+			0.17710953950882,
+			0.300000011920929
+		]
+	},
+	"res://assets/kenney/graveyard/altar-stone.glb": {
+		"pos": [
+			-0.51979649066925,
+			0.0,
+			-0.326599985361099
+		],
+		"size": [
+			1.0395929813385,
+			0.48759999871254,
+			0.653199970722198
+		]
+	},
+	"res://assets/kenney/graveyard/bench-damaged.glb": {
+		"pos": [
+			-0.478477120399475,
+			-0.00000000372529029846191,
+			-0.227559208869934
+		],
+		"size": [
+			0.908385276794434,
+			0.518381059169769,
+			0.455118417739868
+		]
+	},
+	"res://assets/kenney/graveyard/bench.glb": {
+		"pos": [
+			-0.403576284646988,
+			0.0,
+			-0.227559208869934
+		],
+		"size": [
+			0.807152569293976,
+			0.525979578495026,
+			0.455118417739868
+		]
+	},
+	"res://assets/kenney/graveyard/column-large.glb": {
+		"pos": [
+			-0.195000007748604,
+			0.0,
+			-0.195000007748604
+		],
+		"size": [
+			0.390000015497208,
+			1.12999999523163,
+			0.390000015497208
+		]
+	},
+	"res://assets/kenney/graveyard/cross.glb": {
+		"pos": [
+			-0.334552705287933,
+			0.0,
+			-0.125
+		],
+		"size": [
+			0.669105410575867,
+			1.04955267906189,
+			0.25
+		]
+	},
+	"res://assets/kenney/graveyard/debris-wood.glb": {
+		"pos": [
+			-0.229255527257919,
+			0.0,
+			-0.251386761665344
+		],
+		"size": [
+			0.458511054515839,
+			0.100000001490116,
+			0.50422477722168
+		]
+	},
+	"res://assets/kenney/graveyard/debris.glb": {
+		"pos": [
+			-0.287745416164398,
+			0.0,
+			-0.310720562934875
+		],
+		"size": [
+			0.536216139793396,
+			0.159999996423721,
+			0.547269761562347
+		]
+	},
+	"res://assets/kenney/graveyard/hay-bale-bundled.glb": {
+		"pos": [
+			-0.303287923336029,
+			0.0000000000000000890545492975897,
+			-0.215585991740227
+		],
+		"size": [
+			0.606575846672058,
+			0.379842013120651,
+			0.431171983480453
+		]
+	},
+	"res://assets/kenney/graveyard/hay-bale.glb": {
+		"pos": [
+			-0.303287923336029,
+			0.0128760002553463,
+			-0.200969994068146
+		],
+		"size": [
+			0.606575846672058,
+			0.354090005159378,
+			0.401939988136292
+		]
+	},
+	"res://assets/kenney/graveyard/iron-fence.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.379999995231628
+		],
+		"size": [
+			1.0,
+			0.878900051116943,
+			0.110000014305115
+		]
+	},
+	"res://assets/kenney/graveyard/lightpost-single.glb": {
+		"pos": [
+			-0.104399755597115,
+			-0.000000000000000056399331450903,
+			-0.101574204862118
+		],
+		"size": [
+			0.208799988031387,
+			1.26659393310547,
+			0.464851707220078
+		]
+	},
+	"res://assets/kenney/graveyard/pillar-square.glb": {
+		"pos": [
+			-0.174999997019768,
+			0.0,
+			-0.174999997019768
+		],
+		"size": [
+			0.349999994039536,
+			1.14999997615814,
+			0.349999994039536
+		]
+	},
+	"res://assets/kenney/graveyard/stone-wall.glb": {
+		"pos": [
+			-0.5,
+			0.0,
+			-0.5
+		],
+		"size": [
+			1.0,
+			0.725000023841858,
+			0.199999988079071
+		]
+	},
+	"res://assets/kenney/graveyard/trunk.glb": {
+		"pos": [
+			-0.269646733999252,
+			0.0,
+			-0.269646733999252
+		],
+		"size": [
+			0.539293467998505,
+			0.449999988079071,
+			0.554244816303253
+		]
+	},
+	"res://assets/kenney/mini-shop/freezer.glb": {
+		"pos": [
+			-0.400000005960464,
+			0.0,
+			-0.300000011920929
+		],
+		"size": [
+			0.800000011920929,
+			0.337500005960464,
+			0.600000023841858
+		]
+	},
+	"res://assets/kenney/mini-shop/shelf-end.glb": {
+		"pos": [
+			-0.400000005960464,
+			-0.000000000000000166533453693773,
+			-0.401109516620636
+		],
+		"size": [
+			0.800000071525574,
+			1.05000007152557,
+			0.400000065565109
+		]
+	},
+	"res://assets/kenney/mini/aid-defibrillator-red.glb": {
+		"pos": [
+			-0.112727306783199,
+			0.0000000152202304093407,
+			-0.0700001269578934
+		],
+		"size": [
+			0.225454583764076,
+			0.289999932050705,
+			0.140010178089142
+		]
+	},
+	"res://assets/kenney/mini/wheelchair.glb": {
+		"pos": [
+			-0.250000059604645,
+			0.00000000124176346982807,
+			-0.364638805389404
+		],
+		"size": [
+			0.50000011920929,
+			0.495000034570694,
+			0.582415163516998
+		]
+	},
+	"res://assets/kenney/survival/barrel.glb": {
+		"pos": [
+			-0.118249997496605,
+			0.0,
+			-0.118249997496605
+		],
+		"size": [
+			0.23649999499321,
+			0.34400001168251,
+			0.23649999499321
+		]
+	},
+	"res://assets/kenney/survival/box-large-open.glb": {
+		"pos": [
+			-0.125,
+			0.0,
+			-0.25
+		],
+		"size": [
+			0.25,
+			0.306250005960464,
+			0.5
+		]
+	},
+	"res://assets/kenney/survival/box-large.glb": {
+		"pos": [
+			-0.125,
+			0.0,
+			-0.25
+		],
+		"size": [
+			0.25,
+			0.25,
+			0.5
+		]
+	},
+	"res://assets/kenney/survival/box-open.glb": {
+		"pos": [
+			-0.125,
+			0.0,
+			-0.125
+		],
+		"size": [
+			0.25,
+			0.306250005960464,
+			0.25
+		]
+	},
+	"res://assets/kenney/survival/box.glb": {
+		"pos": [
+			-0.125,
+			0.0,
+			-0.125
+		],
+		"size": [
+			0.25,
+			0.25,
+			0.25
+		]
+	},
+	"res://assets/kenney/survival/chest.glb": {
+		"pos": [
+			-0.130199998617172,
+			0.0,
+			-0.141825005412102
+		],
+		"size": [
+			0.260399997234344,
+			0.257191479206085,
+			0.272024989128113
+		]
+	},
+	"res://assets/kenney/survival/fence.glb": {
+		"pos": [
+			-0.25,
+			0.0,
+			-0.25
+		],
+		"size": [
+			0.5,
+			0.517466843128204,
+			0.0427800118923187
+		]
+	},
+	"res://assets/kenney/survival/floor.glb": {
+		"pos": [
+			-0.255347490310669,
+			0.0,
+			-0.24667689204216
+		],
+		"size": [
+			0.5,
+			0.0511999987065792,
+			0.5
+		]
+	},
+	"res://assets/kenney/survival/metal-panel.glb": {
+		"pos": [
+			-0.25,
+			0.0,
+			-0.025000000372529
+		],
+		"size": [
+			0.5,
+			0.5,
+			0.0500000007450581
+		]
+	},
+	"res://assets/kenney/survival/resource-planks.glb": {
+		"pos": [
+			-0.186470508575439,
+			0.0,
+			-0.312977015972137
+		],
+		"size": [
+			0.372941017150879,
+			0.0935999974608421,
+			0.625954031944275
+		]
+	},
+	"res://assets/kenney/survival/structure-metal-floor.glb": {
+		"pos": [
+			-0.25,
+			-0.000000000000000135358392835189,
+			-0.25
+		],
+		"size": [
+			0.5,
+			0.512499988079071,
+			0.5
+		]
+	},
+	"res://assets/kenney/survival/workbench.glb": {
+		"pos": [
+			-0.147826239466667,
+			0.0,
+			-0.147826239466667
+		],
+		"size": [
+			0.325652480125427,
+			0.286590695381165,
+			0.295652478933334
+		]
+	}
+}
