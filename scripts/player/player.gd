@@ -218,11 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_multiplayer_authority():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not is_dead:
-		var rel := (event as InputEventMouseMotion).relative
-		var s := mouse_sensitivity * (0.6 if weapons.aiming else 1.0)
-		rotate_y(-rel.x * s)
-		look_pitch = clampf(look_pitch - rad_to_deg(rel.y * s), -89.0, 89.0)
-		head.rotation_degrees.x = look_pitch
+		_look_motion((event as InputEventMouseMotion).relative)
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
@@ -230,13 +226,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and not is_dead:
 		_interact()
 	elif event.is_action_pressed("toggle_camera"):
-		set_third_person(not third_person)
+		if vehicle != null and vehicle.has_method("toggle_view"):
+			vehicle.call("toggle_view")   # chase <-> cockpit; the player's own cameras stay off while seated
+		else:
+			set_third_person(not third_person)
 	elif event.is_action_pressed("use_medkit") and not is_dead:
 		use_item("medkit")
 	elif event.is_action_pressed("use_food") and not is_dead:
 		use_item("food")
 	elif event.is_action_pressed("use_water") and not is_dead:
 		use_item("water")
+
+
+## Mouse look (relative pixels). Seated in a vehicle, the motion turns the car's free-look camera instead of the
+## (hidden) body, so the car's heading is untouched and steering stays on A/D.
+func _look_motion(rel: Vector2) -> void:
+	if vehicle != null and vehicle.has_method("add_look"):
+		vehicle.call("add_look", -rel.x * mouse_sensitivity, -rel.y * mouse_sensitivity)
+		return
+	var s := mouse_sensitivity * (0.6 if weapons.aiming else 1.0)
+	rotate_y(-rel.x * s)
+	look_pitch = clampf(look_pitch - rad_to_deg(rel.y * s), -89.0, 89.0)
+	head.rotation_degrees.x = look_pitch
 
 
 func _physics_process(delta: float) -> void:
