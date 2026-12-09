@@ -6,29 +6,22 @@ extends RefCounted
 const KayKitRes = preload("res://scripts/world/kaykit_resources.gd")
 
 const ITEMS := {
+	# The four guns of the game (Kuptchi Retro Weapon Pack models, stats in WeaponDB).
 	"weapon_pistol": {
-		"name": "9mm Pistol", "type": "weapon", "weapon_id": "pistol", "stack": 1, "weight": 1.0,
-		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Semi-auto sidearm.",
+		"name": "M1911 Pistol", "type": "weapon", "weapon_id": "pistol", "stack": 1, "weight": 1.1,
+		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Semi-auto 9mm sidearm, 9 round magazine.",
 	},
-	"weapon_ak": {
-		"name": "AK Rifle", "type": "weapon", "weapon_id": "ak", "stack": 1, "weight": 3.5,
-		"color": Color(0.38, 0.27, 0.16), "shape": "gun", "desc": "Rugged 7.62 assault rifle.",
+	"weapon_smg": {
+		"name": "Micro Uzi", "type": "weapon", "weapon_id": "smg", "stack": 1, "weight": 2.4,
+		"color": Color(0.14, 0.14, 0.15), "shape": "gun", "desc": "Suppressed 9mm submachine gun, 20 round magazine. Quiet.",
 	},
 	"weapon_m4": {
 		"name": "M4 Carbine", "type": "weapon", "weapon_id": "m4", "stack": 1, "weight": 3.2,
-		"color": Color(0.16, 0.17, 0.18), "shape": "gun", "desc": "5.56 carbine.",
+		"color": Color(0.16, 0.17, 0.18), "shape": "gun", "desc": "5.56 carbine, 30 round magazine, full auto.",
 	},
 	"weapon_shotgun": {
-		"name": "Pump Shotgun", "type": "weapon", "weapon_id": "shotgun", "stack": 1, "weight": 3.4,
-		"color": Color(0.3, 0.22, 0.14), "shape": "gun", "desc": "12 gauge pump action.",
-	},
-	"weapon_hunting": {
-		"name": "Hunting Rifle", "type": "weapon", "weapon_id": "hunting", "stack": 1, "weight": 3.6,
-		"color": Color(0.45, 0.32, 0.18), "shape": "gun", "desc": "Bolt-action 7.62 rifle.",
-	},
-	"weapon_ar": {
-		"name": "Assault Rifle", "type": "weapon", "weapon_id": "ar", "stack": 1, "weight": 3.8,
-		"color": Color(0.15, 0.16, 0.17), "shape": "gun", "desc": "Heavy-hitting 5.56 assault rifle, 20 round magazine.",
+		"name": "Remington 870", "type": "weapon", "weapon_id": "shotgun", "stack": 1, "weight": 3.6,
+		"color": Color(0.3, 0.22, 0.14), "shape": "gun", "desc": "12 gauge pump action, 4 shell tube.",
 	},
 	"ammo_9mm": {
 		"name": "9mm Rounds", "type": "ammo", "caliber": "9mm", "stack": 120, "weight": 0.012,
@@ -36,15 +29,11 @@ const ITEMS := {
 	},
 	"ammo_556": {
 		"name": "5.56x45mm Rounds", "type": "ammo", "caliber": "5.56", "stack": 120, "weight": 0.012,
-		"color": Color(0.55, 0.62, 0.3), "shape": "box", "desc": "Rifle cartridges for carbines and assault rifles.",
+		"color": Color(0.55, 0.62, 0.3), "shape": "box", "desc": "Rifle cartridges for the M4 carbine.",
 	},
 	"ammo_12ga": {
 		"name": "12 Gauge Shells", "type": "ammo", "caliber": "12ga", "stack": 40, "weight": 0.045,
 		"color": Color(0.8, 0.2, 0.18), "shape": "box", "desc": "Shotgun shells.",
-	},
-	"ammo_762": {
-		"name": "7.62x51mm Rounds", "type": "ammo", "caliber": "7.62", "stack": 80, "weight": 0.025,
-		"color": Color(0.35, 0.4, 0.55), "shape": "box", "desc": "Heavy rifle cartridges for battle and hunting rifles.",
 	},
 	"medkit": {
 		"name": "Medkit", "type": "medical", "stack": 3, "weight": 0.8, "heal": 60.0,
@@ -68,31 +57,6 @@ const ITEMS := {
 	"planks": {
 		"name": "Wood Planks", "type": "material", "stack": 30, "weight": 0.6,
 		"color": Color(0.65, 0.47, 0.28), "shape": "long", "desc": "Used for building barricades.",
-	},
-	# Workbench rifles and their own ammo types (crafted at the workbench).
-	"weapon_ar_t1": {
-		"name": "Scrapper AR (Mk1)", "type": "weapon", "weapon_id": "ar_t1", "stack": 1, "weight": 3.6,
-		"color": Color(0.85, 0.5, 0.15), "shape": "gun", "desc": "Workbench-built assault rifle, 5.45 rounds, 24 round magazine.",
-	},
-	"weapon_ar_t2": {
-		"name": "Marauder AR (Mk2)", "type": "weapon", "weapon_id": "ar_t2", "stack": 1, "weight": 3.9,
-		"color": Color(0.2, 0.5, 0.85), "shape": "gun", "desc": "Workbench-built assault rifle, 6.8 rounds, 30 round magazine.",
-	},
-	"weapon_ar_t3": {
-		"name": "Reaper AR (Mk3)", "type": "weapon", "weapon_id": "ar_t3", "stack": 1, "weight": 4.2,
-		"color": Color(0.8, 0.12, 0.12), "shape": "gun", "desc": "Workbench-built assault rifle, .300 rounds, 40 round magazine.",
-	},
-	"ammo_545": {
-		"name": "5.45x39mm Rounds", "type": "ammo", "caliber": "545", "stack": 120, "weight": 0.011,
-		"color": Color(0.85, 0.5, 0.15), "shape": "box", "desc": "Ammo for the Scrapper AR.",
-	},
-	"ammo_68": {
-		"name": "6.8mm Rounds", "type": "ammo", "caliber": "68", "stack": 120, "weight": 0.013,
-		"color": Color(0.2, 0.5, 0.85), "shape": "box", "desc": "Ammo for the Marauder AR.",
-	},
-	"ammo_300": {
-		"name": ".300 Rounds", "type": "ammo", "caliber": "300", "stack": 120, "weight": 0.015,
-		"color": Color(0.8, 0.12, 0.12), "shape": "box", "desc": "Ammo for the Reaper AR.",
 	},
 	# Backpacks (type "backpack"): wearing one adds "pack_cols" columns to the grid. No pack in the asset library has a real
 	# backpack model, so Kenney bag / luggage models stand in. "worn_*" is how it sits on the back (bone space, PlayerModel;
@@ -123,14 +87,11 @@ const ITEMS := {
 ## Loot tables: "rolls" = [min, max] number of weighted picks, "entries" = [item_id, weight, min_count, max_count].
 ## Maps ammo item ids and caliber strings (both forms) to the canonical item id.
 const ALIASES := {
-	"9mm": "ammo_9mm", "556": "ammo_556", "5.56": "ammo_556",
-	"762": "ammo_762", "7.62": "ammo_762", "12ga": "ammo_12ga",
-	"545": "ammo_545", "68": "ammo_68", "300": "ammo_300",
+	"9mm": "ammo_9mm", "556": "ammo_556", "5.56": "ammo_556", "12ga": "ammo_12ga",
 }
 ## Ammo item id -> the reserve key weapons read via player.count_item(caliber).
 const RESERVE_KEYS := {
-	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_762": "762", "ammo_12ga": "12ga",
-	"ammo_545": "545", "ammo_68": "68", "ammo_300": "300",
+	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga",
 }
 
 ## Every ammo entry in a loot table (and so every ground pile, container and dungeon drop) is multiplied by this.
@@ -141,15 +102,15 @@ const TABLES := {
 		"rolls": [1, 3],
 		"entries": [
 			["food", 20, 1, 2], ["water", 18, 1, 2], ["ammo_12ga", 14, 2, 6], ["scrap", 10, 1, 3],
-			["planks", 12, 2, 4], ["ammo_762", 6, 3, 8], ["ammo_9mm", 8, 5, 15], ["medkit", 5, 1, 1],
-			["ammo_556", 3, 5, 10], ["weapon_shotgun", 1.5, 1, 1], ["weapon_hunting", 1.5, 1, 1], ["ammo_545", 3, 4, 8], ["backpack_small", 2, 1, 1],
+			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
+			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
 		],
 	},
 	"barn": {
 		"rolls": [1, 3],
 		"entries": [
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
-			["food", 6, 1, 1], ["ammo_762", 5, 3, 6], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
+			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
 			["weapon_shotgun", 1.5, 1, 1],
 			],
 	},
@@ -158,15 +119,15 @@ const TABLES := {
 		"entries": [
 			["food", 26, 1, 3], ["water", 26, 1, 3], ["scrap", 10, 1, 3], ["ammo_9mm", 12, 6, 18],
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
-			["weapon_pistol", 2, 1, 1], ["weapon_ak", 1, 1, 1], ["ammo_545", 2, 4, 8], ["backpack_small", 2, 1, 1],
+			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
 			],
 	},
 	"hospital": {
 		"rolls": [2, 4],
 		"entries": [
 			["medkit", 34, 1, 2], ["water", 14, 1, 2], ["food", 10, 1, 2], ["ammo_9mm", 8, 6, 15],
-			["scrap", 6, 1, 2], ["ammo_556", 3, 5, 10], ["ammo_762", 2, 3, 6],
-			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_ar", 0.8, 1, 1], ["ammo_68", 2, 4, 8],
+			["scrap", 6, 1, 2], ["ammo_556", 4, 5, 10],
+			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_smg", 0.8, 1, 1],
 			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.8, 1, 1],
 			],
 	},
@@ -174,9 +135,8 @@ const TABLES := {
 		"rolls": [2, 4],
 		"entries": [
 			["ammo_9mm", 20, 8, 20], ["ammo_12ga", 12, 3, 8], ["ammo_556", 8, 6, 15], ["medkit", 8, 1, 1],
-			["weapon_pistol", 8, 1, 1], ["weapon_shotgun", 6, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_ar", 3, 1, 1],
-			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3],
-			["ammo_545", 4, 5, 10], ["ammo_68", 3, 4, 8], ["ammo_300", 2, 3, 6],
+			["weapon_pistol", 8, 1, 1], ["weapon_shotgun", 6, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_smg", 3, 1, 1],
+			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3], ["ammo_556", 5, 5, 10],
 			["backpack_medium", 3, 1, 1], ["backpack_large", 1, 1, 1],
 		],
 	},
@@ -185,7 +145,7 @@ const TABLES := {
 		"entries": [
 			["planks", 22, 3, 8], ["scrap", 24, 2, 6], ["food", 10, 1, 3], ["water", 8, 1, 2],
 			["ammo_12ga", 6, 2, 5], ["ammo_9mm", 6, 5, 12], ["medkit", 3, 1, 1],
-			["weapon_hunting", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
+			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
 			["backpack_small", 2, 1, 1], ["backpack_medium", 2, 1, 1], ["backpack_large", 0.8, 1, 1],
 		],
 	},
@@ -193,18 +153,17 @@ const TABLES := {
 		"rolls": [1, 3],
 		"entries": [
 			["medkit", 20, 1, 2], ["water", 18, 1, 3], ["food", 14, 1, 3], ["planks", 12, 2, 5],
-			["scrap", 6, 1, 3], ["ammo_9mm", 6, 4, 10], ["ammo_12ga", 6, 2, 5], ["ammo_762", 4, 3, 6],
-			["weapon_hunting", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1],
+			["scrap", 6, 1, 3], ["ammo_9mm", 6, 4, 10], ["ammo_12ga", 10, 2, 5],
+			["weapon_shotgun", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1],
 		],
 	},
 	"wild": {
 		"rolls": [1, 2],
 		"entries": [
 			["scrap", 25, 1, 2], ["planks", 20, 1, 3], ["food", 12, 1, 1], ["water", 12, 1, 1],
-			["ammo_9mm", 10, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 4, 4, 8],
-			["ammo_762", 3, 3, 6],
-			["weapon_pistol", 1, 1, 1], ["weapon_hunting", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_ar", 0.7, 1, 1],
-			["ammo_545", 2, 4, 8], ["ammo_300", 1, 3, 6], ["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1],
+			["ammo_9mm", 12, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 6, 4, 8],
+			["weapon_pistol", 1, 1, 1], ["weapon_shotgun", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_smg", 0.7, 1, 1],
+			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1],
 			],
 	},
 }
@@ -408,8 +367,7 @@ static func pick_one(table: String, rng: RandomNumberGenerator) -> Dictionary:
 ## Cells an item occupies in the player's grid, [w, h]. An item entry may carry its own "cells": [w, h] and wins over
 ## this table; anything not listed takes the type default in footprint() (weapons 4x2, everything else 1x1).
 const FOOTPRINTS := {
-	"weapon_pistol": [2, 1], "weapon_ak": [4, 2], "weapon_m4": [4, 2], "weapon_shotgun": [4, 2],
-	"weapon_hunting": [4, 2], "weapon_ar": [4, 2],
+	"weapon_pistol": [2, 1], "weapon_smg": [3, 2], "weapon_m4": [4, 2], "weapon_shotgun": [4, 2],
 }
 
 ## Base materials an item breaks down into, per unit (see deconstruct_unit): item id -> {planks / scrap: n}.
@@ -417,11 +375,9 @@ const FOOTPRINTS := {
 ## deconstruct_yield(); materials, food and water give nothing.
 const DECONSTRUCT := {
 	"weapon_pistol": {"scrap": 3},
-	"weapon_ak": {"scrap": 5, "planks": 2},
+	"weapon_smg": {"scrap": 4},
 	"weapon_m4": {"scrap": 6},
 	"weapon_shotgun": {"scrap": 5, "planks": 2},
-	"weapon_hunting": {"scrap": 3, "planks": 3},
-	"weapon_ar": {"scrap": 7, "planks": 1},
 	"medkit": {"scrap": 1},
 }
 ## Ammo is broken down in bundles of this many rounds per unit of yield (default 10, yield scrap 1).

@@ -161,7 +161,7 @@ func _run() -> void:
 	other.lean = 0.0
 
 	# --- remote held gun direction
-	other.equipped_id = "ak"
+	other.equipped_id = "m4"
 	await _frames(5)
 	check(other._avatar_gun != null and other._avatar_gun.get_parent() == model, "remote gun is held by the body")
 	for p in [-30.0, 0.0, 30.0]:

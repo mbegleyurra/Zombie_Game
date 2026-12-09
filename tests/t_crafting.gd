@@ -45,8 +45,8 @@ func _run() -> void:
 
 
 func _test_data() -> void:
-	# --- rifles
-	var tiers := ["ar_t1", "ar_t2", "ar_t3"]
+	# --- guns the workbench assembles (the game's own guns, cheapest first)
+	var tiers := ["smg", "shotgun", "m4"]
 	var prev = null
 	var cals := {}
 	for id in tiers:
@@ -58,17 +58,16 @@ func _test_data() -> void:
 		check(only_mats and int(rc["cost"].get("planks", 0)) > 0 and int(rc["cost"].get("scrap", 0)) > 0, "%s costs planks and scrap only" % id)
 		check(IDB.has_item("weapon_" + id) and IDB.get_item("weapon_" + id)["weapon_id"] == id, "%s has an ItemDB weapon entry" % id)
 		check(IDB.ammo_item_for(wd.caliber) != "" and IDB.reserve_key(IDB.ammo_item_for(wd.caliber)) == wd.caliber, "%s ammo type %s is in ItemDB with matching reserve key" % [id, wd.caliber])
-		check(not cals.has(wd.caliber) and not ["9mm", "556", "762", "12ga"].has(wd.caliber), "%s has its own ammo type (%s)" % [id, wd.caliber])
+		check(WeaponDB.CALIBERS.has(wd.caliber), "%s uses one of the game's ammo types (%s)" % [id, wd.caliber])
 		cals[wd.caliber] = true
 		var gun := GunMesh.build(wd.model)
-		check(GunMesh.muzzle_of(gun) != null and (GunMesh.is_blaster(gun) or gun.get_child_count() > 20), "%s gun model builds with a muzzle" % id)
+		check(GunMesh.muzzle_of(gun) != null and GunMesh.is_kuptchi(gun), "%s gun model builds (Kuptchi pack) with a muzzle" % id)
 		gun.free()
 		if prev != null:
 			var pw: WeaponData = prev["wd"]
-			check(wd.damage > pw.damage and wd.fire_rate_rpm > pw.fire_rate_rpm and wd.mag_size > pw.mag_size, "%s out-damages, out-fires and out-holds the previous tier" % id)
 			check(int(rc["cost"]["planks"]) > int(prev["rc"]["cost"]["planks"]) and int(rc["cost"]["scrap"]) > int(prev["rc"]["cost"]["scrap"]), "%s costs more than the previous tier" % id)
 		prev = {"wd": wd, "rc": rc}
-	check(WeaponDB.get_weapon("ar_t1").damage > 0 and WeaponDB.get_weapon("ar_t1").damage < WeaponDB.get_weapon("ar_t2").damage, "tier 1 damage is below tier 2")
+	check(WeaponDB.get_weapon("smg").damage < WeaponDB.get_weapon("m4").damage, "the cheap SMG hits softer than the expensive M4")
 
 	# --- ammo for every gun in WeaponDB (old and new)
 	for wid in WeaponDB.ids():
@@ -77,11 +76,11 @@ func _test_data() -> void:
 		check(not ar.is_empty() and ar["kind"] == "ammo" and ar["give"] == wd.caliber and int(ar["count"]) > 0, "ammo recipe exists for %s (%s)" % [wid, wd.caliber])
 		var only_mats: bool = ar["cost"].keys().all(func(k): return k == "planks" or k == "scrap")
 		check(only_mats and not ar["cost"].is_empty(), "ammo for %s costs planks/scrap only" % wid)
-	for wid in ["pistol", "shotgun", "ak", "m4", "hunting", "ar"]:
+	for wid in WeaponDB.GUN_IDS:
 		check(WeaponDB.has_weapon(wid) and not Recipes.get_recipe(Recipes.ammo_id(WeaponDB.get_weapon(wid).caliber)).is_empty(), "pre-existing gun %s has ammo crafting" % wid)
 
 	# --- affordability helpers
-	var r := Recipes.get_recipe("gun_ar_t1")
+	var r := Recipes.get_recipe("gun_smg")
 	check(Recipes.can_afford(r, {"planks": 999, "scrap": 999}), "can_afford true with enough")
 	check(not Recipes.can_afford(r, {"planks": 999, "scrap": int(r["cost"]["scrap"]) - 1}), "can_afford false one scrap short")
 	check(Recipes.cost_text(r).contains("planks") and Recipes.cost_text(r).contains("scrap"), "cost_text names both materials (%s)" % Recipes.cost_text(r))
@@ -108,6 +107,9 @@ func _test_end_to_end() -> void:
 	player.position = Vector3(0, 0.1, 0)
 	root.add_child(player)
 	await _frames(5)
+	# the player spawns with every gun: drop the craftable ones so crafting grants them
+	for gid in ["smg", "shotgun", "m4"]:
+		player.weapons.remove_weapon(gid)
 	check(net.host(17932, 4243) == OK, "Net.host ok")
 	net.players[1] = player
 	await _frames(3)
@@ -128,9 +130,9 @@ func _test_end_to_end() -> void:
 		check(gained == want, "%s granted +%d (got +%d)" % [rc["id"], want, gained])
 		check(p0 - int(B.local_stock["planks"]) == int(rc["cost"].get("planks", 0)) and s0 - int(B.local_stock["scrap"]) == int(rc["cost"].get("scrap", 0)),
 			"%s took exactly its cost" % rc["id"])
-	for id in ["ar_t1", "ar_t2", "ar_t3"]:
+	for id in ["smg", "shotgun", "m4"]:
 		check(player.weapons.has_weapon(id), "player owns crafted %s" % id)
-	check(player.count_item("545") > 0 and player.count_item("68") > 0 and player.count_item("300") > 0, "new rifle ammo is in the reserve")
+	check(player.count_item("9mm") > 0 and player.count_item("556") > 0 and player.count_item("12ga") > 0, "crafted ammo is in the reserve")
 
 	# insufficient materials: nothing taken, nothing given
 	B.stock[1] = {"planks": 0, "scrap": 0}
@@ -158,8 +160,8 @@ func _test_end_to_end() -> void:
 	for row in ui.rows:
 		if not (row["button"] as Button).disabled:
 			open_rows += 1
-	# the three rifles are owned already, everything else (ammo) is craftable
-	check(open_rows == Recipes.all().size() - 3, "with materials only the owned rifles stay disabled (%d enabled)" % open_rows)
+	# the three guns are owned already, everything else (ammo) is craftable
+	check(open_rows == Recipes.all().size() - 3, "with materials only the owned guns stay disabled (%d enabled)" % open_rows)
 	var ammo_row: Dictionary = {}
 	for row in ui.rows:
 		if row["id"] == "ammo_556":
@@ -173,4 +175,4 @@ func _test_end_to_end() -> void:
 
 	# --- ItemDB / WeaponDB inspect sanity for new guns
 	var all_specs := WeaponDB.inspect_all()
-	check(all_specs.has("ar_t1") and all_specs.has("ar_t2") and all_specs.has("ar_t3"), "WeaponDB.inspect_all lists the new rifles")
+	check(all_specs.keys().size() == 4 and all_specs.has("smg") and all_specs.has("m4") and all_specs.has("shotgun") and all_specs.has("pistol"), "WeaponDB.inspect_all lists exactly the four guns")

@@ -68,7 +68,7 @@ func _run() -> void:
 	w._try_fire(wd2)
 	await _frames(2)
 	var s0: Dictionary = w.status()
-	check(int(s0["mag"]) == 13 and bool(s0["chambered"]), "pistol after 1 shot: 13 in mag + 1 chambered")
+	check(int(s0["mag"]) == 7 and bool(s0["chambered"]), "M1911 after 1 shot: 7 in mag + 1 chambered")
 	check(z.health < 100.0, "bullet damaged zombie (hp %.1f)" % z.health)
 	# drop check: 14 m pistol round should still hit near centre
 	print("INFO  zombie hp after hit = ", z.health)
@@ -104,13 +104,14 @@ func _run() -> void:
 	await _frames(2)
 	check(is_equal_approx(za.health, 100.0 - 27.0 * 3.0 * 1.0), "headshot x3: front zombie hp %.1f (expect 19.0)" % za.health)
 	check(zb.health < 100.0 and zb.health > za.health, "bullet penetrated into 2nd zombie at half damage (hp %.1f)" % zb.health)
-	# bullet drop: hunting rifle (850 m/s) at 300 m falls ~0.6 m, so an aimed-at-head shot lands on the body
+	# bullet drop: M4 (880 m/s, zeroed at 100 m) at 300 m lands ~0.4 m under the aim point, so an aimed-at-head
+	# shot hits the body
 	var zc = (load("res://scenes/zombies/zombie.tscn") as PackedScene).instantiate()
 	zc.position = Vector3(0, 0.0, -300)
 	root.add_child(zc)
 	zc.set_physics_process(false)
 	await _frames(3)
-	var hunt: WeaponData = WeaponDB.get_weapon("hunting")
+	var hunt: WeaponData = WeaponDB.get_weapon("m4")
 	hunt.spread_deg = 0.0
 	hunt.move_spread_deg = 0.0
 	# earlier pistol recoil left the view pitched up: re-level it (recoil is real, 0.5 deg = 2.6 m at 300 m)
@@ -120,14 +121,14 @@ func _run() -> void:
 	player.rotation.y = 0.0
 	w._recoil_target = Vector2.ZERO
 	w._recoil_cur = Vector2.ZERO
-	w.give_weapon("hunting")
-	w.current_slot = w._find_slot("hunting")
+	w.give_weapon("m4")
+	w.current_slot = w._find_slot("m4")
 	w.state = WeaponController.State.READY
 	w._cooldown = 0.0
 	w._try_fire(hunt)
 	await _frames(2)
-	check(zc.health < 100.0, "hunting rifle hits at 300 m (hp %.1f)" % zc.health)
-	check(zc.health > 100.0 - 95.0 * 0.8 * 4.0 and zc.health >= 100.0 - 95.0 * 0.78, "300 m shot is a body hit because of drop, not a headshot (hp %.1f)" % zc.health)
+	check(zc.health < 100.0, "M4 hits at 300 m (hp %.1f)" % zc.health)
+	check(zc.health >= 100.0 - hunt.damage - 0.01, "300 m shot is a body hit because of drop, not a headshot (hp %.1f)" % zc.health)
 	for q in [za, zb, zc]:
 		q.free()
 	w.current_slot = w._find_slot("pistol")
@@ -142,8 +143,8 @@ func _run() -> void:
 	w._reload_timer = 0.0
 	w._advance_reload(wd2)
 	var s1: Dictionary = w.status()
-	check(int(s1["mag"]) == 15 and bool(s1["chambered"]), "tactical reload gives 15 + 1 chambered")
-	check(player.count_item("9mm") == reserve_before - (15 - mag_before), "reserve reduced by exactly the rounds loaded (%d -> %d)" % [reserve_before, player.count_item("9mm")])
+	check(int(s1["mag"]) == 9 and bool(s1["chambered"]), "tactical reload gives 9 + 1 chambered")
+	check(player.count_item("9mm") == reserve_before - (9 - mag_before), "reserve reduced by exactly the rounds loaded (%d -> %d)" % [reserve_before, player.count_item("9mm")])
 	# empty the gun
 	var slot: Dictionary = w.slots[w.current_slot]
 	slot["mag"] = 0
@@ -153,10 +154,10 @@ func _run() -> void:
 	w._reload_timer = 0.0
 	w._advance_reload(wd2)
 	var s2: Dictionary = w.status()
-	check(int(s2["mag"]) == 14 and bool(s2["chambered"]), "empty reload gives 14 + 1 chambered (15 total)")
+	check(int(s2["mag"]) == 8 and bool(s2["chambered"]), "empty reload gives 8 + 1 chambered (9 total)")
 
 	# ---- every weapon fires and ammo accounting
-	for id in ["ak", "m4", "shotgun", "hunting"]:
+	for id in ["smg", "m4", "shotgun"]:
 		w.give_weapon(id)
 		var idx: int = w._find_slot(id)
 		w.state = WeaponController.State.READY
@@ -174,6 +175,8 @@ func _run() -> void:
 	w.slots[w.current_slot]["mag"] = 2
 	check(w.start_reload(), "shotgun reload starts")
 	w._reload_timer = 0.0
+	w._advance_reload(sg)   # ReloadStart: hand to the shell pouch
+	check(int(w.slots[w.current_slot]["mag"]) == 2, "shotgun: no shell before the hand reaches the pouch")
 	w._advance_reload(sg)
 	check(int(w.slots[w.current_slot]["mag"]) == 3, "shotgun loads one shell per step")
 	w.cancel_reload()

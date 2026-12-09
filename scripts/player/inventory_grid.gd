@@ -23,7 +23,7 @@ const WEAPON_PREFIX := "weapon:"
 
 
 ## Where an id lands: {"kind": "weapon", "key": weapon_id} or {"kind": "inv", "key": reserve/item key}.
-## Accepts ItemDB ids ("weapon_ak", "ammo_9mm"), caliber strings and Player-normalised ids ("ak", "9mm").
+## Accepts ItemDB ids ("weapon_m4", "ammo_9mm"), caliber strings and Player-normalised ids ("m4", "9mm").
 static func resolve(id: String) -> Dictionary:
 	var cid: String = ItemDB.canonical(id)
 	var d: Dictionary = ItemDB.get_item(cid)
@@ -37,7 +37,7 @@ static func resolve(id: String) -> Dictionary:
 	return {"kind": "inv", "key": id}
 
 
-## ItemDB id for a grid key (weapon id "ak" -> "weapon_ak", reserve key "9mm" -> "ammo_9mm").
+## ItemDB id for a grid key (weapon id "m4" -> "weapon_m4", reserve key "9mm" -> "ammo_9mm").
 static func item_id_of(kind: String, key: String) -> String:
 	return "weapon_" + key if kind == "weapon" else ItemDB.canonical(key)
 

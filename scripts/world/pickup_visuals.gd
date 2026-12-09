@@ -27,10 +27,6 @@ const VISUALS := {
 	"ammo_9mm": {"models": [[ITH + "pistol_drum_001.glb", 0.2]], "tint": Color(0.95, 0.75, 0.2), "accent": Color(0.95, 0.75, 0.2)},
 	"ammo_556": {"models": [[ITH + "rifle_magazine_001.glb", 0.26]], "tint": Color(0.5, 0.75, 0.3), "accent": Color(0.5, 0.8, 0.3)},
 	"ammo_12ga": {"models": [[SURV + "bottle.glb", 0.2]], "tint": Color(0.9, 0.2, 0.15), "accent": Color(0.95, 0.2, 0.15)},
-	"ammo_762": {"models": [[SURV + "box.glb", 0.2]], "tint": Color(0.4, 0.5, 0.85), "accent": Color(0.4, 0.5, 0.9)},
-	"ammo_545": {"models": [[SURV + "box-large.glb", 0.22]], "tint": Color(1.0, 0.55, 0.1), "accent": Color(1.0, 0.55, 0.1)},
-	"ammo_68": {"models": [[SURV + "bucket.glb", 0.18]], "tint": Color(0.15, 0.6, 1.0), "accent": Color(0.15, 0.6, 1.0)},
-	"ammo_300": {"models": [[SURV + "box-large-open.glb", 0.24]], "tint": Color(1.0, 0.1, 0.1), "accent": Color(1.0, 0.1, 0.1)},
 	"medkit": {"models": [[SURV + "box-open.glb", 0.22]], "accent": Color(0.95, 0.95, 0.95)},
 	"food": {"models": [[FOOD + "can.glb", 0.17], [FOOD + "can-small.glb", 0.1]], "accent": Color(0.85, 0.55, 0.15)},
 	"water": {"models": [[FOOD + "soda-bottle.glb", 0.3]], "accent": Color(0.35, 0.7, 1.0)},
@@ -59,7 +55,7 @@ const VISUALS := {
 }
 
 
-## Item ids the table must cover: everything in ItemDB except weapons (guns show their own ITHappy model).
+## Item ids the table must cover: everything in ItemDB except weapons (guns show their own Kuptchi pack model).
 static func pickup_ids() -> Array:
 	var out: Array = []
 	for id in ItemDB.all_ids():

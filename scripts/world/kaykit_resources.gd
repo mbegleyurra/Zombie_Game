@@ -103,20 +103,19 @@ const TABLES := {
 	"dungeon_chest": {
 		"rolls": [3, 5],
 		"entries": [
-			["ammo_762", 14, 6, 14], ["ammo_556", 14, 8, 20], ["ammo_9mm", 10, 10, 24], ["ammo_12ga", 10, 4, 10],
+			["ammo_556", 22, 8, 20], ["ammo_9mm", 16, 10, 24], ["ammo_12ga", 10, 4, 10],
 			["medkit", 16, 1, 2], ["iron_ingot", 10, 1, 3], ["copper_ingot", 9, 1, 3], ["silver_ingot", 6, 1, 2],
 			["gold_nuggets", 8, 1, 4], ["coin", 14, 6, 20], ["parts", 7, 1, 3], ["fuel_can", 3, 1, 1],
-			["weapon_hunting", 3, 1, 1], ["weapon_shotgun", 3, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_ak", 3, 1, 1],
-			["weapon_ar", 4, 1, 1],
+			["weapon_smg", 5, 1, 1], ["weapon_shotgun", 4, 1, 1], ["weapon_m4", 4, 1, 1],
 		],
 	},
 	"dungeon_gold": {
 		"rolls": [4, 6],
 		"entries": [
-			["ammo_762", 16, 20, 40], ["ammo_556", 16, 20, 40], ["ammo_12ga", 8, 8, 16], ["ammo_9mm", 6, 20, 40],
+			["ammo_556", 26, 20, 40], ["ammo_12ga", 8, 8, 16], ["ammo_9mm", 12, 20, 40],
 			["medkit", 16, 2, 3], ["gold_ingot", 14, 1, 3], ["silver_ingot", 10, 1, 3], ["gold_nuggets", 10, 2, 6],
-			["coin", 16, 15, 40], ["weapon_hunting", 8, 1, 1], ["weapon_m4", 8, 1, 1], ["weapon_ak", 8, 1, 1],
-			["weapon_shotgun", 6, 1, 1], ["weapon_ar", 10, 1, 1],
+			["coin", 16, 15, 40], ["weapon_smg", 12, 1, 1], ["weapon_m4", 14, 1, 1],
+			["weapon_shotgun", 8, 1, 1],
 		],
 	},
 	"dungeon_barrel": {

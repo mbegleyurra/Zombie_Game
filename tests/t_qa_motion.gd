@@ -26,8 +26,14 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Hand bones of the pack's FP arms (viewmodel space) and the gun's transform relative to the viewmodel.
 func _snap(h: Node3D, gun: Node3D) -> Array:
-	return [(h.get_node("Hand_L") as Node3D).position, (h.get_node("Hand_R") as Node3D).position, gun.position, gun.rotation]
+	var sk := h.arms_root().find_child("Skeleton3D", true, false) as Skeleton3D
+	var inv := (h.get_parent() as Node3D).global_transform.affine_inverse()
+	var hl: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_l")).origin)
+	var hr: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_r")).origin)
+	var g := inv * gun.global_transform
+	return [hl, hr, g.origin, g.basis.get_euler()]
 
 
 func _dist(a: Array, b: Array) -> float:
@@ -64,7 +70,7 @@ func _run() -> void:
 			continue
 		if w.current_slot != idx:
 			w.equip(idx)
-		await _frames(40)
+		await _frames(90)   # Hide + Draw clips
 		var h: Node3D = w._hands
 		if h == null:
 			check(false, "[%s] hands exist" % sid)

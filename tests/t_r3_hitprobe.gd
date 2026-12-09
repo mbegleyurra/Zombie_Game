@@ -31,8 +31,8 @@ func _run() -> void:
 	var sp = get_first_node_in_group("spawner")
 	sp.enabled = false
 	var w = p.weapons
-	w.give_weapon("ak")
-	w.equip(w._find_slot("ak"))
+	w.give_weapon("m4")
+	w.equip(w._find_slot("m4"))
 	await create_timer(1.5).timeout
 	var cam: Camera3D = p.camera
 	var fwd: Vector3 = -cam.global_transform.basis.z
