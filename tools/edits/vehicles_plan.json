@@ -1574,5 +1574,138 @@
         132.108001708984
       ]
     }
+  ],
+  "adjust_note": "Applied by vehicles_edit.py on top of `cars` (absolute pos/yaw_deg, or flip = turn 180 deg about the car's up axis in place); keeps the planner output untouched and re-runnable.",
+  "adjust": [
+    {
+      "name": "Car_10",
+      "pos": [
+        37.0,
+        2.41,
+        -82.6
+      ],
+      "yaw_deg": -90,
+      "why": "police lot: nose to the centre aisle (fence 5 m ahead before); gate is mid-fence at x 42-49"
+    },
+    {
+      "name": "Car_11",
+      "pos": [
+        37.0,
+        2.41,
+        -77.6
+      ],
+      "yaw_deg": -90,
+      "why": "police lot: nose to the centre aisle"
+    },
+    {
+      "name": "Car_12",
+      "pos": [
+        55.0,
+        2.41,
+        -80.1
+      ],
+      "yaw_deg": 90,
+      "why": "police lot: nose to the centre aisle"
+    },
+    {
+      "name": "Car_13",
+      "pos": [
+        55.0,
+        2.41,
+        -75.1
+      ],
+      "yaw_deg": 90,
+      "why": "police lot: nose to the centre aisle"
+    },
+    {
+      "name": "Car_22",
+      "pos": [
+        155.8,
+        2.35,
+        -98.0
+      ],
+      "yaw_deg": 180,
+      "why": "was on the church lawn: parked at the west kerb of the road beside the church, facing the traffic direction"
+    },
+    {
+      "name": "Car_38",
+      "pos": [
+        93.5,
+        2.35,
+        -69.0
+      ],
+      "yaw_deg": 90,
+      "why": "was on the hospital lawn: ambulance bay at the kerb in front of the hospital's south door"
+    },
+    {
+      "name": "Car_15",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_18",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_19",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_20",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_21",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_23",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_25",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_27",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_29",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_31",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_33",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_37",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_44",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    },
+    {
+      "name": "Car_49",
+      "flip": true,
+      "why": "parked nose-in (blocked within 8 m forward, clear behind): turned 180 deg in place so it drives out forward"
+    }
   ]
 }

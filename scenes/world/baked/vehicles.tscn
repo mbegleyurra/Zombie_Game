@@ -117,7 +117,7 @@ script = ExtResource("1_44g5v")
 kind = "hatchback-sports"
 
 [node name="Car_10" type="VehicleBody3D" parent="Vehicles" unique_id=1138499889 groups=["vehicles"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 38.5, 2.41, -79.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37, 2.41, -82.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -128,7 +128,7 @@ script = ExtResource("1_44g5v")
 kind = "police"
 
 [node name="Car_11" type="VehicleBody3D" parent="Vehicles" unique_id=886772135 groups=["vehicles"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 41.5, 2.41, -79.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37, 2.41, -77.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -139,7 +139,7 @@ script = ExtResource("1_44g5v")
 kind = "police"
 
 [node name="Car_12" type="VehicleBody3D" parent="Vehicles" unique_id=768753693 groups=["vehicles"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 50.5, 2.41, -79.2)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 55, 2.41, -80.1)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -150,7 +150,7 @@ script = ExtResource("1_44g5v")
 kind = "sedan"
 
 [node name="Car_13" type="VehicleBody3D" parent="Vehicles" unique_id=1523937419 groups=["vehicles"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 53.5, 2.41, -79.2)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 55, 2.41, -75.1)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -172,7 +172,7 @@ script = ExtResource("1_44g5v")
 kind = "sedan"
 
 [node name="Car_15" type="VehicleBody3D" parent="Vehicles" unique_id=867620286 groups=["vehicles"]]
-transform = Transform3D(-0.9950042, 0, -0.09983347, 0, 1, 0, 0.09983347, 0, -0.9950042, 80, 2.35, -68.2)
+transform = Transform3D(0.9950042, 0, 0.09983347, 0, 1, 0, -0.09983347, 0, 0.9950042, 80, 2.35, -68.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -205,7 +205,7 @@ script = ExtResource("1_44g5v")
 kind = "suv"
 
 [node name="Car_18" type="VehicleBody3D" parent="Vehicles" unique_id=1292347651 groups=["vehicles"]]
-transform = Transform3D(0.9899925, 0, -0.14112, 0, 1, 0, 0.14112, 0, 0.9899925, 100, 2.35, -111.5)
+transform = Transform3D(-0.9899925, 0, 0.14112, 0, 1, 0, -0.14112, 0, -0.9899925, 100, 2.35, -111.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -216,7 +216,7 @@ script = ExtResource("1_44g5v")
 kind = "suv"
 
 [node name="Car_19" type="VehicleBody3D" parent="Vehicles" unique_id=973117845 groups=["vehicles"]]
-transform = Transform3D(0.9991351, 0, -0.04158076, 0, 1, 0, 0.04158076, 0, 0.9991351, 37, 2.35, -24.3)
+transform = Transform3D(-0.9991351, 0, 0.04158076, 0, 1, 0, -0.04158076, 0, -0.9991351, 37, 2.35, -24.3)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -227,7 +227,7 @@ script = ExtResource("1_44g5v")
 kind = "suv"
 
 [node name="Car_20" type="VehicleBody3D" parent="Vehicles" unique_id=1760654066 groups=["vehicles"]]
-transform = Transform3D(-0.07073717, 0, -0.997495, 0, 1, 0, 0.997495, 0, -0.07073717, 25, 2.35, -60)
+transform = Transform3D(0.07073717, 0, 0.997495, 0, 1, 0, -0.997495, 0, 0.07073717, 25, 2.35, -60)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -238,7 +238,7 @@ script = ExtResource("1_44g5v")
 kind = "van"
 
 [node name="Car_21" type="VehicleBody3D" parent="Vehicles" unique_id=536232548 groups=["vehicles"]]
-transform = Transform3D(-0.9800666, 0, -0.1986693, 0, 1, 0, 0.1986693, 0, -0.9800666, 60, 2.35, -155.5)
+transform = Transform3D(0.9800666, 0, 0.1986693, 0, 1, 0, -0.1986693, 0, 0.9800666, 60, 2.35, -155.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -249,7 +249,7 @@ script = ExtResource("1_44g5v")
 kind = "van"
 
 [node name="Car_22" type="VehicleBody3D" parent="Vehicles" unique_id=117380062 groups=["vehicles"]]
-transform = Transform3D(-0.921061, 0, -0.3894184, 0, 1, 0, 0.3894184, 0, -0.921061, 148, 2.35, -105)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 155.8, 2.35, -98)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -260,7 +260,7 @@ script = ExtResource("1_44g5v")
 kind = "sedan"
 
 [node name="Car_23" type="VehicleBody3D" parent="Vehicles" unique_id=1912087368 groups=["vehicles"]]
-transform = Transform3D(-0.1375623, 0, 0.9904931, 0, 1, 0, -0.9904931, 0, -0.1375623, 100.1031, -0.8668, 92.20235)
+transform = Transform3D(0.1375623, 0, -0.9904931, 0, 1, 0, 0.9904931, 0, 0.1375623, 100.1031, -0.8668, 92.20235)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -282,7 +282,7 @@ script = ExtResource("1_44g5v")
 kind = "tractor"
 
 [node name="Car_25" type="VehicleBody3D" parent="Vehicles" unique_id=412845693 groups=["vehicles"]]
-transform = Transform3D(0.9794661, 0, 0.2016086, 0, 1, 0, -0.2016086, 0, 0.9794661, 127.5611, -6.0531, 145.3278)
+transform = Transform3D(-0.9794661, 0, -0.2016086, 0, 1, 0, 0.2016086, 0, -0.9794661, 127.5611, -6.0531, 145.3278)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -304,7 +304,7 @@ script = ExtResource("1_44g5v")
 kind = "tractor"
 
 [node name="Car_27" type="VehicleBody3D" parent="Vehicles" unique_id=1989535569 groups=["vehicles"]]
-transform = Transform3D(-0.1435028, 0, -0.9896499, 0, 1, 0, 0.9896499, 0, -0.1435028, -13.30126, -5.800529, -86.40168)
+transform = Transform3D(0.1435028, 0, 0.9896499, 0, 1, 0, -0.9896499, 0, 0.1435028, -13.30126, -5.800529, -86.40168)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -326,7 +326,7 @@ script = ExtResource("1_44g5v")
 kind = "tractor"
 
 [node name="Car_29" type="VehicleBody3D" parent="Vehicles" unique_id=288213590 groups=["vehicles"]]
-transform = Transform3D(-0.9940654, 0, -0.1087842, 0, 1, 0, 0.1087842, 0, -0.9940654, -47.77983, -0.9001001, -135.126)
+transform = Transform3D(0.9940654, 0, 0.1087842, 0, 1, 0, -0.1087842, 0, 0.9940654, -47.77983, -0.9001001, -135.126)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -348,7 +348,7 @@ script = ExtResource("1_44g5v")
 kind = "tractor"
 
 [node name="Car_31" type="VehicleBody3D" parent="Vehicles" unique_id=116224805 groups=["vehicles"]]
-transform = Transform3D(0.1908226, 0, -0.9816245, 0, 1, 0, 0.9816245, 0, 0.1908226, -113.3339, -3.9688, -32.44805)
+transform = Transform3D(-0.1908226, 0, 0.9816245, 0, 1, 0, -0.9816245, 0, -0.1908226, -113.3339, -3.9688, -32.44805)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -370,7 +370,7 @@ script = ExtResource("1_44g5v")
 kind = "tractor"
 
 [node name="Car_33" type="VehicleBody3D" parent="Vehicles" unique_id=1759711753 groups=["vehicles"]]
-transform = Transform3D(0.9821926, 0, -0.1878766, 0, 1, 0, 0.1878766, 0, 0.9821926, -32.43834, -2.0287, 153.3274)
+transform = Transform3D(-0.9821926, 0, 0.1878766, 0, 1, 0, -0.1878766, 0, -0.9821926, -32.43834, -2.0287, 153.3274)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -414,7 +414,7 @@ script = ExtResource("1_44g5v")
 kind = "suv"
 
 [node name="Car_37" type="VehicleBody3D" parent="Vehicles" unique_id=1871631888 groups=["vehicles"]]
-transform = Transform3D(-0.2955202, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.2955202, 165, 2.125764, -160)
+transform = Transform3D(0.2955202, 0, -0.9553365, 0, 1, 0, 0.9553365, 0, 0.2955202, 165, 2.125764, -160)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -425,7 +425,7 @@ script = ExtResource("1_44g5v")
 kind = "van"
 
 [node name="Car_38" type="VehicleBody3D" parent="Vehicles" unique_id=2133969793 groups=["vehicles"]]
-transform = Transform3D(0.000203685, 0, -1, 0, 1, 0, 1, 0, 0.000203685, 99, 2.35, -75.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 93.5, 2.35, -69)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -491,7 +491,7 @@ script = ExtResource("1_44g5v")
 kind = "hatchback-sports"
 
 [node name="Car_44" type="VehicleBody3D" parent="Vehicles" unique_id=969281901 groups=["vehicles"]]
-transform = Transform3D(0.01320331, 0, -0.9999129, 0, 1, 0, 0.9999129, 0, 0.01320331, -84.479, -6.008399, 18.383)
+transform = Transform3D(-0.01320331, 0, 0.9999129, 0, 1, 0, -0.9999129, 0, -0.01320331, -84.479, -6.008399, 18.383)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1
@@ -546,7 +546,7 @@ script = ExtResource("1_44g5v")
 kind = "suv"
 
 [node name="Car_49" type="VehicleBody3D" parent="Vehicles" unique_id=1199009232 groups=["vehicles"]]
-transform = Transform3D(-0.18178, 0, -0.9833393, 0, 1, 0, 0.9833393, 0, -0.18178, 119.033, 3.388212, 52.151)
+transform = Transform3D(0.18178, 0, 0.9833393, 0, 1, 0, -0.9833393, 0, 0.18178, 119.033, 3.388212, 52.151)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
 freeze_mode = 1

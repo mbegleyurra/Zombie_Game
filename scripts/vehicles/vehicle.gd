@@ -23,37 +23,39 @@ const CAR_H := {
 ## grip (lateral acceleration the speed-sensitive steering aims for, m/s^2; lower = tall vehicles that would tip),
 ## brake (multiplier on the parking brake; driving brakes are a deceleration, so mass-independent).
 ## Unknown kinds fall back to DEFAULT_SPEC with the old height-based mass.
-const DEFAULT_SPEC := {"speed": 48.0, "accel": 1.9, "steer": 0.5, "grip": 9.0, "brake": 1.0}
+const DEFAULT_SPEC := {"speed": 36.0, "accel": 1.425, "steer": 0.58, "grip": 13.5, "brake": 1.0}
 const SPECS := {
-	"sedan": {"mass": 1250.0, "speed": 48.0, "accel": 1.9, "steer": 0.5, "grip": 9.5, "brake": 1.0},
-	"taxi": {"mass": 1250.0, "speed": 48.0, "accel": 1.9, "steer": 0.5, "grip": 9.5, "brake": 1.0},
-	"sedan-sports": {"mass": 1200.0, "speed": 60.0, "accel": 2.6, "steer": 0.5, "grip": 11.0, "brake": 1.1},
-	"hatchback-sports": {"mass": 1150.0, "speed": 56.0, "accel": 2.5, "steer": 0.52, "grip": 11.0, "brake": 1.1},
-	"race": {"mass": 1000.0, "speed": 66.0, "accel": 3.0, "steer": 0.5, "grip": 12.0, "brake": 1.2},
-	"race-future": {"mass": 1000.0, "speed": 70.0, "accel": 3.1, "steer": 0.5, "grip": 12.0, "brake": 1.2},
-	"police": {"mass": 1450.0, "speed": 58.0, "accel": 2.5, "steer": 0.5, "grip": 10.5, "brake": 1.2},
-	"suv": {"mass": 1800.0, "speed": 45.0, "accel": 1.85, "steer": 0.48, "grip": 8.5, "brake": 1.3},
-	"suv-luxury": {"mass": 1900.0, "speed": 49.0, "accel": 2.0, "steer": 0.48, "grip": 8.5, "brake": 1.4},
-	"van": {"mass": 2100.0, "speed": 40.0, "accel": 1.55, "steer": 0.45, "grip": 7.5, "brake": 1.5},
-	"ambulance": {"mass": 2800.0, "speed": 44.0, "accel": 1.75, "steer": 0.45, "grip": 7.5, "brake": 1.9},
-	"delivery": {"mass": 3200.0, "speed": 37.0, "accel": 1.45, "steer": 0.42, "grip": 7.0, "brake": 2.1},
-	"delivery-flat": {"mass": 3000.0, "speed": 37.0, "accel": 1.45, "steer": 0.42, "grip": 7.0, "brake": 2.0},
-	"truck": {"mass": 3500.0, "speed": 38.0, "accel": 1.42, "steer": 0.42, "grip": 7.0, "brake": 2.3},
-	"truck-flat": {"mass": 3300.0, "speed": 38.0, "accel": 1.42, "steer": 0.42, "grip": 7.0, "brake": 2.2},
-	"garbage-truck": {"mass": 6000.0, "speed": 29.0, "accel": 1.2, "steer": 0.4, "grip": 6.0, "brake": 3.5},
-	"firetruck": {"mass": 6500.0, "speed": 35.0, "accel": 1.3, "steer": 0.4, "grip": 6.0, "brake": 3.8},
-	"tractor": {"mass": 2600.0, "speed": 18.0, "accel": 1.8, "steer": 0.6, "grip": 6.5, "brake": 1.8},
-	"tractor-police": {"mass": 2600.0, "speed": 21.0, "accel": 1.8, "steer": 0.6, "grip": 6.5, "brake": 1.8},
-	"tractor-shovel": {"mass": 3000.0, "speed": 16.0, "accel": 1.8, "steer": 0.6, "grip": 6.0, "brake": 2.0},
+	"sedan": {"mass": 1250.0, "speed": 36.0, "accel": 1.425, "steer": 0.58, "grip": 14.25, "brake": 1.0},
+	"taxi": {"mass": 1250.0, "speed": 36.0, "accel": 1.425, "steer": 0.58, "grip": 14.25, "brake": 1.0},
+	"sedan-sports": {"mass": 1200.0, "speed": 45.0, "accel": 1.95, "steer": 0.58, "grip": 16.5, "brake": 1.1},
+	"hatchback-sports": {"mass": 1150.0, "speed": 42.0, "accel": 1.875, "steer": 0.6, "grip": 16.5, "brake": 1.1},
+	"race": {"mass": 1000.0, "speed": 49.5, "accel": 2.25, "steer": 0.58, "grip": 18.0, "brake": 1.2},
+	"race-future": {"mass": 1000.0, "speed": 52.5, "accel": 2.325, "steer": 0.58, "grip": 18.0, "brake": 1.2},
+	"police": {"mass": 1450.0, "speed": 43.5, "accel": 1.875, "steer": 0.58, "grip": 15.75, "brake": 1.2},
+	"suv": {"mass": 1800.0, "speed": 33.8, "accel": 1.388, "steer": 0.56, "grip": 12.75, "brake": 1.3},
+	"suv-luxury": {"mass": 1900.0, "speed": 36.8, "accel": 1.5, "steer": 0.56, "grip": 12.75, "brake": 1.4},
+	"van": {"mass": 2100.0, "speed": 30.0, "accel": 1.163, "steer": 0.55, "grip": 11.25, "brake": 1.5},
+	"ambulance": {"mass": 2800.0, "speed": 33.0, "accel": 1.312, "steer": 0.55, "grip": 11.25, "brake": 1.9},
+	"delivery": {"mass": 3200.0, "speed": 27.8, "accel": 1.087, "steer": 0.55, "grip": 10.5, "brake": 2.1},
+	"delivery-flat": {"mass": 3000.0, "speed": 27.8, "accel": 1.087, "steer": 0.55, "grip": 10.5, "brake": 2.0},
+	"truck": {"mass": 3500.0, "speed": 28.5, "accel": 1.065, "steer": 0.55, "grip": 10.5, "brake": 2.3},
+	"truck-flat": {"mass": 3300.0, "speed": 28.5, "accel": 1.065, "steer": 0.55, "grip": 10.5, "brake": 2.2},
+	"garbage-truck": {"mass": 6000.0, "speed": 21.8, "accel": 0.9, "steer": 0.52, "grip": 9.0, "brake": 3.5},
+	"firetruck": {"mass": 6500.0, "speed": 26.2, "accel": 0.975, "steer": 0.52, "grip": 9.0, "brake": 3.8},
+	"tractor": {"mass": 2600.0, "speed": 13.5, "accel": 1.35, "steer": 0.65, "grip": 9.75, "brake": 1.8},
+	"tractor-police": {"mass": 2600.0, "speed": 15.8, "accel": 1.35, "steer": 0.65, "grip": 9.75, "brake": 1.8},
+	"tractor-shovel": {"mass": 3000.0, "speed": 12.0, "accel": 1.35, "steer": 0.65, "grip": 9.0, "brake": 2.0},
 }
 
 const FORWARD := Vector3(0.0, 0.0, -1.0)   ## local travel direction; the glb front (+Z) is turned to match
-const MAX_SPEED := 48.0
-const MAX_REVERSE := 12.0        ## m/s (43 km/h)
-const MAX_STEER := 0.5
-const ENGINE_PER_MASS := 1.9     ## engine force per traction wheel = this * mass (4 traction wheels)
+const MAX_SPEED := 36.0
+const MAX_REVERSE := 9.0         ## m/s (32 km/h)
+const MAX_STEER := 0.58
+const ENGINE_PER_MASS := 1.425    ## engine force per traction wheel = this * mass (4 traction wheels)
 ## VehicleBody3D's `brake` is the max friction impulse per wheel per physics step (N*s), so a deceleration needs
 ## brake = decel * mass / (wheels * ticks). Driving brakes are given as decelerations (m/s^2) to stay mass-independent.
+## Wheels go lock to lock fast: full lock (~0.6 rad) in ~0.17 s, and straighten as fast when A/D is released.
+const STEER_RATE := 3.5          ## rad/s
 const BRAKE_DECEL := 11.5        ## service brake (S while rolling forward, W while rolling back)
 const HANDBRAKE_DECEL := 12.0
 const COAST_DECEL := 0.6         ## engine braking with no throttle
@@ -84,7 +86,13 @@ var _wheels: Array = []   # {"vw": VehicleWheel3D or null while frozen, "mesh": 
 var _sync: MultiplayerSynchronizer
 var _cam: Camera3D
 var _hud: CanvasLayer
-var _hud_label: Label
+var _hud_label: Label          ## speed readout (number) inside the speedometer
+var _speedo: Control           ## bottom-right dial, drawn in _draw_speedo
+var _hint_panel: PanelContainer
+var _hint_label: Label
+var _hint_t: float = 0.0       ## seconds the control hints have been up (they fade after HINT_SHOW_S)
+var _cockpit: Node3D           ## local driver only: dashboard + steering wheel (cockpit view)
+var _wheel_rim: Node3D
 var _last_toggle: int = -100000
 var _flip_t: float = 0.0
 var _prev_pos := Vector3.ZERO
@@ -92,21 +100,32 @@ var _seat := Vector3(-0.35, 0.6, 0.0)
 var _wheelbase: float = 2.6
 
 ## ---- local free look while driving (camera only, never replicated)
-## Mouse moves the view relative to the car (yaw +-LOOK_YAW_MAX, pitch clamped); steering stays on A/D. After the
-## mouse rests for LOOK_IDLE_S (LOOK_IDLE_PARKED_S while nearly stopped) the view eases back to straight ahead;
-## C or the middle mouse button recentres at once. V switches chase / cockpit view (remembered between cars).
+## Mouse moves the view relative to the car (yaw +-LOOK_YAW_MAX, pitch clamped); steering stays on A/D. The view stays
+## where you put it (hold a look out of the side window as long as you like); C or the middle mouse button eases it
+## back to straight ahead in ~0.3 s. Optional (auto_recenter, off by default): a gentle return after LOOK_IDLE_S of
+## no mouse movement while driving faster than LOOK_AUTO_MIN_SPEED. V switches chase / cockpit (remembered).
 const LOOK_YAW_MAX := deg_to_rad(150.0)
 const LOOK_PITCH_MIN := deg_to_rad(-60.0)
 const LOOK_PITCH_MAX := deg_to_rad(55.0)
-const LOOK_IDLE_S := 1.5
-const LOOK_IDLE_PARKED_S := 4.0
-const LOOK_RETURN_RATE := 3.0     ## exponential ease-back rate (1/s)
+const LOOK_IDLE_S := 8.0
+const LOOK_AUTO_MIN_SPEED := 40.0 / 3.6   ## m/s
+const LOOK_RETURN_RATE := 1.2     ## gentle exponential ease-back rate of the optional auto recentre (1/s)
 const LOOK_SNAP_RATE := 12.0      ## after C / middle mouse
+## Setting (default off): auto-recentre the free look after a long idle at speed. Static, shared by every car.
+static var auto_recenter := false
+## Driving HUD: control hints fade out after this long (F1 brings them back).
+const HINT_SHOW_S := 6.0
+const HINT_FADE_S := 1.0
 const CHASE_PITCH := deg_to_rad(-12.0)
 ## Render layer the car's own model moves to while its driver uses the cockpit view: the Kenney bodies are solid shells
 ## (no interior, windows opaque), so the driver's camera skips this layer and sees out freely. Other cameras keep
 ## every layer, so everyone else still sees the car, and its shadow stays visible to the driver.
 const OWN_BODY_LAYER := 1 << 19
+## Cockpit view keeps the car's own model visible, drawn single-sided for the local driver: the Kenney materials are
+## double-sided, so from the seat the inside of the shell would block the view; with back faces culled the cabin
+## shell disappears (its faces point away from the eye) and only surfaces facing the driver stay, i.e. the hood
+## (and the rear deck when looking back). Everyone else keeps the normal double-sided look.
+const COCKPIT_SHOW_BODY := true
 static var prefer_first_person := false
 var look_yaw: float = 0.0     ## + = left of the car's nose
 var look_pitch: float = 0.0   ## + = up
@@ -263,8 +282,9 @@ func _set_physics_wheels(on: bool) -> void:
 			vw.suspension_max_force = mass * 12.0
 			vw.damping_compression = 0.9
 			vw.damping_relaxation = 1.1
-			# rear grips a little more than the front: mild understeer instead of snap oversteer at speed
-			vw.wheel_friction_slip = 2.4 if bool(w["front"]) else 2.7
+			# rear grips a little more than the front: mild understeer instead of snap oversteer at speed (front raised with
+			# the sharper steering so the nose follows the wheels)
+			vw.wheel_friction_slip = 2.8 if bool(w["front"]) else 3.0
 			vw.wheel_roll_influence = 0.02
 			vw.use_as_steering = bool(w["front"])
 			vw.use_as_traction = true
@@ -496,15 +516,9 @@ func _start_driver_view() -> void:
 	add_child(_cam)
 	_update_camera(0.0)
 	_cam.current = true
-	_hud = CanvasLayer.new()
-	_hud.name = "VehicleHUD"
-	_hud_label = Label.new()
-	_hud_label.position = Vector2(24, 24)
-	_hud_label.add_theme_font_size_override("font_size", 22)
-	_hud_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_hud_label.add_theme_constant_override("outline_size", 6)
-	_hud.add_child(_hud_label)
+	_build_driver_hud()
 	add_child(_hud)
+	_build_cockpit()
 
 
 func _stop_driver_view(p: Node3D) -> void:
@@ -512,16 +526,220 @@ func _stop_driver_view(p: Node3D) -> void:
 		_cam.queue_free()
 		_cam = null
 	_set_own_body_hidden(false)
+	_set_body_single_sided(false)
 	if _hud != null:
 		_hud.queue_free()
 		_hud = null
 		_hud_label = null
+		_speedo = null
+		_hint_panel = null
+		_hint_label = null
+	if _cockpit != null:
+		_cockpit.queue_free()
+		_cockpit = null
+		_wheel_rim = null
 	# Hand the view back: set_third_person re-asserts whichever of the two player cameras was in use.
 	if p.has_method("set_third_person"):
 		p.call("set_third_person", bool(p.get("third_person")))
 	var pc = p.get("camera")
 	if pc is Camera3D and not bool(p.get("third_person")):
 		(pc as Camera3D).current = true
+
+
+# ---- driving HUD (local driver only). The Hud autoload keeps the vitals top-left and hides its on-foot panels
+# (ammo bottom-right, key hints top-right, build strip bottom-centre) while seated; the player hides the gun
+# crosshair. So the speedometer takes the bottom-right corner and the control hints the top-right slot.
+
+func _build_driver_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.name = "VehicleHUD"
+	_hud.layer = 11   # above the Hud autoload (10); the two never overlap on screen
+	var root := Control.new()
+	root.name = "Root"
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hud.add_child(root)
+	# speedometer: dial + needle (drawn) and a big km/h number, bottom-right
+	_speedo = Control.new()
+	_speedo.name = "Speedometer"
+	_speedo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speedo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_speedo.offset_left = -SPEEDO_SIZE - 24.0
+	_speedo.offset_top = -SPEEDO_SIZE - 20.0
+	_speedo.offset_right = -24.0
+	_speedo.offset_bottom = -20.0
+	_speedo.draw.connect(_draw_speedo)
+	root.add_child(_speedo)
+	_hud_label = Label.new()
+	_hud_label.name = "Speed"
+	_hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hud_label.add_theme_font_size_override("font_size", 44)
+	_hud_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hud_label.add_theme_constant_override("outline_size", 6)
+	_hud_label.position = Vector2(0.0, SPEEDO_SIZE * 0.52)
+	_hud_label.size = Vector2(SPEEDO_SIZE, 50.0)
+	_speedo.add_child(_hud_label)
+	var unit := Label.new()
+	unit.name = "Unit"
+	unit.text = "km/h"
+	unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	unit.add_theme_font_size_override("font_size", 18)
+	unit.add_theme_color_override("font_outline_color", Color.BLACK)
+	unit.add_theme_constant_override("outline_size", 4)
+	unit.position = Vector2(0.0, SPEEDO_SIZE * 0.52 + 50.0)
+	unit.size = Vector2(SPEEDO_SIZE, 24.0)
+	_speedo.add_child(unit)
+	# control hints, top-right (the on-foot hint slot, hidden while seated); fade after a few seconds
+	_hint_panel = PanelContainer.new()
+	_hint_panel.name = "Hints"
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_hint_panel.offset_left = -16.0
+	_hint_panel.offset_right = -16.0
+	_hint_panel.offset_top = 46.0
+	_hint_panel.offset_bottom = 46.0
+	_hint_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.6)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	_hint_panel.add_theme_stylebox_override("panel", sb)
+	_hint_label = Label.new()
+	_hint_label.add_theme_font_size_override("font_size", 20)
+	_hint_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hint_label.add_theme_constant_override("outline_size", 4)
+	_hint_panel.add_child(_hint_label)
+	root.add_child(_hint_panel)
+	show_hints()
+
+
+## Control hints back on screen for HINT_SHOW_S (on entering, and on F1 via the Hud autoload).
+func show_hints() -> void:
+	_hint_t = 0.0
+	if _hint_panel != null:
+		_hint_panel.visible = true
+		_hint_panel.modulate.a = 1.0
+
+
+func _update_driver_hud(delta: float) -> void:
+	if _hud_label != null:
+		_hud_label.text = str(int(round(absf(forward_speed()) * 3.6)))
+	if _speedo != null:
+		_speedo.queue_redraw()
+	if _hint_panel != null and _hint_panel.visible:
+		_hint_label.text = "%s\nW/S  Drive / brake      A/D  Steer\nSpace  Handbrake      E  Get out\nMouse  Look around    C  Recentre view\nV  %s view      F1  Show these keys" \
+			% [kind.replace("-", " ").to_upper(), "Chase" if first_person else "Cockpit"]
+		_hint_t += delta
+		var a := clampf(1.0 - (_hint_t - HINT_SHOW_S) / HINT_FADE_S, 0.0, 1.0)
+		_hint_panel.modulate.a = a
+		if a <= 0.0:
+			_hint_panel.visible = false
+
+
+const SPEEDO_SIZE := 200.0
+const SPEEDO_A0 := deg_to_rad(135.0)    ## dial start angle (screen angles, clockwise from +x): lower left
+const SPEEDO_SWEEP := deg_to_rad(270.0)
+
+## Dial scale: a round number a bit above this kind's top speed (km/h).
+func speedo_max_kmh() -> float:
+	return ceilf(float(spec.get("speed", MAX_SPEED)) * 3.6 / 20.0 + 0.5) * 20.0
+
+
+func _draw_speedo() -> void:
+	var c := Vector2(SPEEDO_SIZE, SPEEDO_SIZE) * 0.5
+	var r := SPEEDO_SIZE * 0.5 - 6.0
+	_speedo.draw_circle(c, r + 4.0, Color(0, 0, 0, 0.55))
+	_speedo.draw_arc(c, r, SPEEDO_A0, SPEEDO_A0 + SPEEDO_SWEEP, 48, Color(1, 1, 1, 0.35), 3.0, true)
+	var vmax := speedo_max_kmh()
+	var kmh := absf(forward_speed()) * 3.6
+	var f := clampf(kmh / vmax, 0.0, 1.0)
+	if f > 0.002:
+		_speedo.draw_arc(c, r - 2.0, SPEEDO_A0, SPEEDO_A0 + SPEEDO_SWEEP * f, 48, Color(1.0, 0.75, 0.25, 0.9), 6.0, true)
+	var step := 20.0 if vmax <= 200.0 else 40.0
+	var font := ThemeDB.fallback_font
+	var v := 0.0
+	while v <= vmax + 0.1:
+		var a := SPEEDO_A0 + SPEEDO_SWEEP * v / vmax
+		var dir := Vector2(cos(a), sin(a))
+		_speedo.draw_line(c + dir * (r - 12.0), c + dir * (r - 2.0), Color(1, 1, 1, 0.8), 2.0, true)
+		if int(v) % int(step * 2.0) == 0:
+			var s := str(int(v))
+			var p := c + dir * (r - 28.0) - Vector2(font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5, -5.0)
+			_speedo.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+		v += step
+	var na := SPEEDO_A0 + SPEEDO_SWEEP * f
+	var nd := Vector2(cos(na), sin(na))
+	_speedo.draw_line(c - nd * 10.0, c + nd * (r - 16.0), Color(1.0, 0.3, 0.2), 4.0, true)
+	_speedo.draw_circle(c, 7.0, Color(0.15, 0.15, 0.15))
+
+
+# ---- cockpit (local driver only, cosmetic): a dashboard strip and a steering wheel in front of the driver's eye, so
+# the cockpit view is not a bare camera. The car's own shell stays visible from inside: its faces point outward and
+# are back-face culled from the seat, except the hood, which the eye looks down onto.
+
+func _cockpit_eye() -> Vector3:
+	return _seat + Vector3(0.0, clampf(size.y * 0.72 - _seat.y, 0.45, 1.9), size.z * 0.02)
+
+
+func _build_cockpit() -> void:
+	_cockpit = Node3D.new()
+	_cockpit.name = "Cockpit"
+	add_child(_cockpit)
+	var eye := _cockpit_eye()
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.16, 0.16, 0.18)
+	dark.roughness = 0.85
+	# dashboard: a thin shelf across the cabin just below the hood line (its top reads as the dash, not a wall)
+	var dash := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(size.x * 0.8, 0.07, 0.36)
+	bm.material = dark
+	dash.mesh = bm
+	dash.position = Vector3(0.0, eye.y - 0.34, eye.z - 0.74)
+	dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cockpit.add_child(dash)
+	# door sills both sides at window height, so a look out of the side window has a frame below it
+	for sx in [-1.0, 1.0]:
+		var sill := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(0.08, 0.06, 1.3)
+		sm.material = dark
+		sill.mesh = sm
+		sill.position = Vector3(float(sx) * size.x * 0.44, eye.y - 0.3, eye.z - 0.1)
+		sill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_cockpit.add_child(sill)
+	# steering wheel: tilted toward the driver, rim turns with the steering
+	var col := Node3D.new()
+	col.position = Vector3(eye.x, eye.y - 0.36, eye.z - 0.5)
+	col.rotation.x = deg_to_rad(-25.0)   # wheel axis points up-back at the driver
+	_cockpit.add_child(col)
+	_wheel_rim = Node3D.new()
+	col.add_child(_wheel_rim)
+	var rim := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.16
+	tm.outer_radius = 0.19
+	tm.rings = 24
+	tm.ring_segments = 8
+	tm.material = dark
+	rim.mesh = tm
+	rim.rotation.x = deg_to_rad(90.0)   # torus lies in XZ: stand it up facing the driver
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wheel_rim.add_child(rim)
+	for ang in [0.0, 2.0 * PI / 3.0, 4.0 * PI / 3.0]:   # three spokes
+		var sp := MeshInstance3D.new()
+		var sbm := BoxMesh.new()
+		sbm.size = Vector3(0.16, 0.025, 0.02)
+		sbm.material = dark
+		sp.mesh = sbm
+		sp.position = Vector3(cos(ang + PI * 0.5), sin(ang + PI * 0.5), 0.0) * 0.08
+		sp.rotation.z = ang + PI * 0.5
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_wheel_rim.add_child(sp)
+	_cockpit.visible = first_person
 
 
 func _focus() -> Vector3:
@@ -547,7 +765,6 @@ func add_look(yaw: float, pitch: float) -> void:
 ## Ease the view back to straight ahead now (C / middle mouse).
 func recenter_look() -> void:
 	_look_snap = true
-	_look_idle = LOOK_IDLE_PARKED_S
 
 
 ## Chase <-> cockpit (Player forwards its toggle_camera action, V, here while seated).
@@ -574,6 +791,29 @@ func _set_own_body_hidden(on: bool) -> void:
 		stack.append_array(n.get_children())
 
 
+func _set_body_single_sided(on: bool) -> void:
+	if _model == null or bool(_model.get_meta("single_sided", false)) == on:
+		return
+	_model.set_meta("single_sided", on)
+	var cache := {}
+	var stack: Array = [_model]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if not on:
+				mi.material_override = null
+			elif mi.mesh != null and mi.mesh.get_surface_count() > 0:
+				var src := mi.get_active_material(0)
+				if src is BaseMaterial3D:
+					if not cache.has(src):
+						var m := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+						m.cull_mode = BaseMaterial3D.CULL_BACK
+						cache[src] = m
+					mi.material_override = cache[src]
+		stack.append_array(n.get_children())
+
+
 static func _ensure_look_actions() -> void:
 	if InputMap.has_action("vehicle_look_reset"):
 		return
@@ -591,8 +831,8 @@ func _update_look(delta: float) -> void:
 			and Input.is_action_just_pressed("vehicle_look_reset"):
 		recenter_look()
 	_look_idle += delta
-	var wait := LOOK_IDLE_S if absf(forward_speed()) > 3.0 else LOOK_IDLE_PARKED_S
-	if _look_snap or _look_idle >= wait:
+	var auto := auto_recenter and _look_idle >= LOOK_IDLE_S and absf(forward_speed()) > LOOK_AUTO_MIN_SPEED
+	if _look_snap or auto:
 		var k := 1.0 - exp(-(LOOK_SNAP_RATE if _look_snap else LOOK_RETURN_RATE) * delta)
 		look_yaw = lerpf(look_yaw, 0.0, k)
 		look_pitch = lerpf(look_pitch, 0.0, k)
@@ -614,11 +854,14 @@ func _update_camera(delta: float) -> void:
 	_cam_yaw = lerp_angle(_cam_yaw, _heading(), k)
 	var fov := 75.0 + 12.0 * clampf(spd / maxf(top, 1.0), 0.0, 1.0)   # a little wider at speed: sense of speed
 	_cam.fov = fov if delta <= 0.0 else lerpf(_cam.fov, fov, 1.0 - exp(-3.0 * delta))
-	_set_own_body_hidden(first_person)
-	_cam.cull_mask = (0xFFFFF & ~OWN_BODY_LAYER) if first_person else 0xFFFFF
+	var hide_body := first_person and not COCKPIT_SHOW_BODY
+	_set_own_body_hidden(hide_body)
+	_set_body_single_sided(first_person and COCKPIT_SHOW_BODY)
+	_cam.cull_mask = (0xFFFFF & ~OWN_BODY_LAYER) if hide_body else 0xFFFFF
+	if _cockpit != null:
+		_cockpit.visible = first_person
 	if first_person:
-		var eye := _seat + Vector3(0.0, clampf(size.y * 0.72 - _seat.y, 0.45, 1.9), size.z * 0.02)
-		_cam.global_position = to_global(eye)
+		_cam.global_position = to_global(_cockpit_eye())
 		var b := global_transform.basis.orthonormalized() * Basis(Vector3.UP, look_yaw) * Basis(Vector3.RIGHT, look_pitch)
 		_cam.global_basis = b
 		_cam.near = 0.05
@@ -626,7 +869,9 @@ func _update_camera(delta: float) -> void:
 	_cam.near = 0.05
 	var focus := _focus()
 	var dist := size.z * 0.5 + 4.5 + 1.5 * clampf(spd / 40.0, 0.0, 1.0)
-	var pitch := clampf(CHASE_PITCH - look_pitch, deg_to_rad(-75.0), deg_to_rad(30.0))   # mouse up = look up = camera lower
+	# the camera sits at focus + dir (behind/above the car) and looks back at it: a positive X rotation of dir lowers
+	# the camera, so look up (+look_pitch) -> camera lower -> view tilts up, the same way as on foot
+	var pitch := clampf(CHASE_PITCH + look_pitch, deg_to_rad(-75.0), deg_to_rad(30.0))
 	var dir := Basis(Vector3.UP, _cam_yaw + look_yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(0.0, 0.0, 1.0)
 	var want := focus + dir * dist + Vector3.UP * 0.6
 	# keep the camera out of walls/terrain between it and the car
@@ -646,10 +891,11 @@ func _process(delta: float) -> void:
 	if _cam != null:
 		_update_look(delta)
 		_update_camera(delta)
-	if _hud_label != null:
-		var kmh := linear_velocity.length() * 3.6
-		_hud_label.text = "%s  %d km/h\nW/S throttle   A/D steer   Space handbrake   E exit\nMouse look   C recentre   V %s view" \
-			% [kind.replace("-", " "), int(kmh), "chase" if first_person else "cockpit"]
+	if _hud != null:
+		_update_driver_hud(delta)
+	if _wheel_rim != null:
+		# the cockpit wheel turns with the front wheels (about 8x the road-wheel angle, like a real steering ratio)
+		_wheel_rim.rotation.z = steering * 8.0
 	_spin_wheels(delta)
 
 
@@ -670,8 +916,14 @@ func _spin_wheels(delta: float) -> void:
 			rpm = 0.0
 		var spin: float = float(w["spin"]) + rpm * TAU / 60.0 * delta
 		w["spin"] = spin
-		var steer: float = -steering if bool(w["front"]) else 0.0
-		(mesh as Node3D).basis = Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -spin)
+		# VehicleWheel3D turns by +steering about the body's up axis (+ = toward the car's left); the model sits under
+		# the body rotated PI about that same axis, which leaves a rotation about up unchanged, so the mesh takes the
+		# same +steering (it used -steering: A showed the wheels pointing right while the car turned left).
+		# Steer and spin act in the wheel's parent frame on top of the glb's own wheel orientation (rest basis).
+		var steer: float = steering if bool(w["front"]) else 0.0
+		if not w.has("rest"):
+			w["rest"] = (mesh as Node3D).basis
+		(mesh as Node3D).basis = Basis(Vector3.UP, steer) * Basis(Vector3.RIGHT, -spin) * (w["rest"] as Basis)
 
 
 # ================================================================== driving
@@ -697,8 +949,10 @@ func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		return
 	if driver_id == 0:
+		# nobody at the wheel: handbrake on, so a car left rolling (driver jumped out at speed) pulls up instead of
+		# coasting on for a block; at rest the same brake holds it
 		engine_force = 0.0
-		brake = PARK_BRAKE * float(spec.get("brake", 1.0))
+		brake = maxf(PARK_BRAKE * float(spec.get("brake", 1.0)), _brake_for(HANDBRAKE_DECEL))
 		steering = move_toward(steering, 0.0, delta * 2.0)
 		_check_flip(delta)
 		return
@@ -772,7 +1026,7 @@ func _drive(delta: float) -> void:
 		eng = 0.0
 	engine_force = -eng   # VehicleBody3D pushes toward +Z for positive force; this car drives toward -Z
 	brake = br
-	steering = move_toward(steering, steer_in * max_steer_at(fwd), delta * 2.5)
+	steering = move_toward(steering, steer_in * max_steer_at(fwd), delta * STEER_RATE)
 	_stability(fwd)
 
 

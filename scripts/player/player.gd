@@ -244,13 +244,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Mouse look (relative pixels). Seated in a vehicle, the motion turns the car's free-look camera instead of the
 ## (hidden) body, so the car's heading is untouched and steering stays on A/D.
+## One mouse-look mapping for on foot and in vehicles: relative pixels -> (yaw, pitch) in radians, +yaw = turn left,
+## +pitch = look up. Mouse right turns right, mouse up looks up (not inverted).
+func look_delta(rel: Vector2, scale: float = 1.0) -> Vector2:
+	var s := mouse_sensitivity * scale
+	return Vector2(-rel.x * s, -rel.y * s)
+
+
 func _look_motion(rel: Vector2) -> void:
 	if vehicle != null and vehicle.has_method("add_look"):
-		vehicle.call("add_look", -rel.x * mouse_sensitivity, -rel.y * mouse_sensitivity)
+		var dv := look_delta(rel)
+		vehicle.call("add_look", dv.x, dv.y)
 		return
-	var s := mouse_sensitivity * (0.6 if weapons.aiming else 1.0)
-	rotate_y(-rel.x * s)
-	look_pitch = clampf(look_pitch - rad_to_deg(rel.y * s), -89.0, 89.0)
+	var d := look_delta(rel, 0.6 if weapons.aiming else 1.0)
+	rotate_y(d.x)
+	look_pitch = clampf(look_pitch + rad_to_deg(d.y), -89.0, 89.0)
 	head.rotation_degrees.x = look_pitch
 
 
@@ -708,7 +716,7 @@ func _hover_target() -> Object:
 
 
 func _update_hover() -> void:
-	_hovered = _hover_target() if not is_dead else null
+	_hovered = _hover_target() if not is_dead and vehicle == null else null   # seated: no on-foot prompts
 	if _lbl_prompt:
 		var text := ""
 		if _hovered != null:
@@ -1018,7 +1026,7 @@ func _make_label(text: String, preset: int, font_size: int) -> Label:
 func _refresh_hud() -> void:
 	if _crosshair == null:
 		return
-	_crosshair.visible = not is_dead
+	_crosshair.visible = not is_dead and vehicle == null   # no gun crosshair while seated in a vehicle
 	_crosshair.set("aiming", weapons.aiming)
 
 

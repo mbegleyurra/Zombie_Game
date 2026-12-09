@@ -7131,19 +7131,19 @@ transform = Transform3D(0.09465446, 0, -0.9955102, 0, 1, 0, 0.9955102, 0, 0.0946
 metadata/kind = "hatchback-sports"
 
 [node name="Car_10" type="Marker3D" parent="VehicleSpawns" unique_id=845132004 groups=["vehicle_spawn"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 38.5, 2.41, -79.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37, 2.41, -82.6)
 metadata/kind = "police"
 
 [node name="Car_11" type="Marker3D" parent="VehicleSpawns" unique_id=1163427954 groups=["vehicle_spawn"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 41.5, 2.41, -79.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37, 2.41, -77.6)
 metadata/kind = "police"
 
 [node name="Car_12" type="Marker3D" parent="VehicleSpawns" unique_id=1548865992 groups=["vehicle_spawn"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 50.5, 2.41, -79.2)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 55, 2.41, -80.1)
 metadata/kind = "sedan"
 
 [node name="Car_13" type="Marker3D" parent="VehicleSpawns" unique_id=727114078 groups=["vehicle_spawn"]]
-transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 53.5, 2.41, -79.2)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 55, 2.41, -75.1)
 metadata/kind = "police"
 
 [node name="Car_14" type="Marker3D" parent="VehicleSpawns" unique_id=892499197 groups=["vehicle_spawn"]]
@@ -7151,7 +7151,7 @@ transform = Transform3D(0.02919958, 0, -0.9995736, 0, 1, 0, 0.9995736, 0, 0.0291
 metadata/kind = "sedan"
 
 [node name="Car_15" type="Marker3D" parent="VehicleSpawns" unique_id=1110787179 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.9950042, 0, -0.09983347, 0, 1, 0, 0.09983347, 0, -0.9950042, 80, 2.35, -68.2)
+transform = Transform3D(0.9950042, 0, 0.09983347, 0, 1, 0, -0.09983347, 0, 0.9950042, 80, 2.35, -68.2)
 metadata/kind = "sedan"
 
 [node name="Car_16" type="Marker3D" parent="VehicleSpawns" unique_id=1530664401 groups=["vehicle_spawn"]]
@@ -7163,27 +7163,27 @@ transform = Transform3D(-0.07073717, 0, -0.997495, 0, 1, 0, 0.997495, 0, -0.0707
 metadata/kind = "suv"
 
 [node name="Car_18" type="Marker3D" parent="VehicleSpawns" unique_id=1015298262 groups=["vehicle_spawn"]]
-transform = Transform3D(0.9899925, 0, -0.14112, 0, 1, 0, 0.14112, 0, 0.9899925, 100, 2.35, -111.5)
+transform = Transform3D(-0.9899925, 0, 0.14112, 0, 1, 0, -0.14112, 0, -0.9899925, 100, 2.35, -111.5)
 metadata/kind = "suv"
 
 [node name="Car_19" type="Marker3D" parent="VehicleSpawns" unique_id=1266878528 groups=["vehicle_spawn"]]
-transform = Transform3D(0.9991351, 0, -0.04158076, 0, 1, 0, 0.04158076, 0, 0.9991351, 37, 2.35, -24.3)
+transform = Transform3D(-0.9991351, 0, 0.04158076, 0, 1, 0, -0.04158076, 0, -0.9991351, 37, 2.35, -24.3)
 metadata/kind = "suv"
 
 [node name="Car_20" type="Marker3D" parent="VehicleSpawns" unique_id=426959655 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.07073717, 0, -0.997495, 0, 1, 0, 0.997495, 0, -0.07073717, 25, 2.35, -60)
+transform = Transform3D(0.07073717, 0, 0.997495, 0, 1, 0, -0.997495, 0, 0.07073717, 25, 2.35, -60)
 metadata/kind = "van"
 
 [node name="Car_21" type="Marker3D" parent="VehicleSpawns" unique_id=1853215665 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.9800666, 0, -0.1986693, 0, 1, 0, 0.1986693, 0, -0.9800666, 60, 2.35, -155.5)
+transform = Transform3D(0.9800666, 0, 0.1986693, 0, 1, 0, -0.1986693, 0, 0.9800666, 60, 2.35, -155.5)
 metadata/kind = "van"
 
 [node name="Car_22" type="Marker3D" parent="VehicleSpawns" unique_id=2004648459 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.921061, 0, -0.3894184, 0, 1, 0, 0.3894184, 0, -0.921061, 148, 2.35, -105)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 155.8, 2.35, -98)
 metadata/kind = "sedan"
 
 [node name="Car_23" type="Marker3D" parent="VehicleSpawns" unique_id=8106653 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.1375623, 0, 0.9904931, 0, 1, 0, -0.9904931, 0, -0.1375623, 100.1031, -0.8668, 92.20235)
+transform = Transform3D(0.1375623, 0, -0.9904931, 0, 1, 0, 0.9904931, 0, 0.1375623, 100.1031, -0.8668, 92.20235)
 metadata/kind = "suv"
 
 [node name="Car_24" type="Marker3D" parent="VehicleSpawns" unique_id=505358142 groups=["vehicle_spawn"]]
@@ -7191,7 +7191,7 @@ transform = Transform3D(-0.3155155, 0, 0.9489204, 0, 1, 0, -0.9489204, 0, -0.315
 metadata/kind = "tractor"
 
 [node name="Car_25" type="Marker3D" parent="VehicleSpawns" unique_id=1763186600 groups=["vehicle_spawn"]]
-transform = Transform3D(0.9794661, 0, 0.2016086, 0, 1, 0, -0.2016086, 0, 0.9794661, 127.5611, -6.0531, 145.3278)
+transform = Transform3D(-0.9794661, 0, -0.2016086, 0, 1, 0, 0.2016086, 0, -0.9794661, 127.5611, -6.0531, 145.3278)
 metadata/kind = "suv"
 
 [node name="Car_26" type="Marker3D" parent="VehicleSpawns" unique_id=1880180242 groups=["vehicle_spawn"]]
@@ -7199,7 +7199,7 @@ transform = Transform3D(0.8897496, 0, 0.456449, 0, 1, 0, -0.456449, 0, 0.8897496
 metadata/kind = "tractor"
 
 [node name="Car_27" type="Marker3D" parent="VehicleSpawns" unique_id=118912644 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.1435028, 0, -0.9896499, 0, 1, 0, 0.9896499, 0, -0.1435028, -13.30126, -5.800529, -86.40168)
+transform = Transform3D(0.1435028, 0, 0.9896499, 0, 1, 0, -0.9896499, 0, 0.1435028, -13.30126, -5.800529, -86.40168)
 metadata/kind = "suv"
 
 [node name="Car_28" type="Marker3D" parent="VehicleSpawns" unique_id=396978965 groups=["vehicle_spawn"]]
@@ -7207,7 +7207,7 @@ transform = Transform3D(0.4706258, 0, -0.8823329, 0, 1, 0, 0.8823329, 0, 0.47062
 metadata/kind = "tractor"
 
 [node name="Car_29" type="Marker3D" parent="VehicleSpawns" unique_id=1622039427 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.9940654, 0, -0.1087842, 0, 1, 0, 0.1087842, 0, -0.9940654, -47.77983, -0.9001001, -135.126)
+transform = Transform3D(0.9940654, 0, 0.1087842, 0, 1, 0, -0.1087842, 0, 0.9940654, -47.77983, -0.9001001, -135.126)
 metadata/kind = "suv"
 
 [node name="Car_30" type="Marker3D" parent="VehicleSpawns" unique_id=6935142 groups=["vehicle_spawn"]]
@@ -7215,7 +7215,7 @@ transform = Transform3D(-0.9629664, 0, 0.2696215, 0, 1, 0, -0.2696215, 0, -0.962
 metadata/kind = "tractor"
 
 [node name="Car_31" type="Marker3D" parent="VehicleSpawns" unique_id=2003755760 groups=["vehicle_spawn"]]
-transform = Transform3D(0.1908226, 0, -0.9816245, 0, 1, 0, 0.9816245, 0, 0.1908226, -113.3339, -3.9688, -32.44805)
+transform = Transform3D(-0.1908226, 0, 0.9816245, 0, 1, 0, -0.9816245, 0, -0.1908226, -113.3339, -3.9688, -32.44805)
 metadata/kind = "suv"
 
 [node name="Car_32" type="Marker3D" parent="VehicleSpawns" unique_id=1852289866 groups=["vehicle_spawn"]]
@@ -7223,7 +7223,7 @@ transform = Transform3D(0.3447759, 0, -0.938685, 0, 1, 0, 0.938685, 0, 0.3447759
 metadata/kind = "tractor"
 
 [node name="Car_33" type="Marker3D" parent="VehicleSpawns" unique_id=425755612 groups=["vehicle_spawn"]]
-transform = Transform3D(0.9821926, 0, -0.1878766, 0, 1, 0, 0.1878766, 0, 0.9821926, -32.43834, -2.0287, 153.3274)
+transform = Transform3D(-0.9821926, 0, 0.1878766, 0, 1, 0, -0.1878766, 0, -0.9821926, -32.43834, -2.0287, 153.3274)
 metadata/kind = "suv"
 
 [node name="Car_34" type="Marker3D" parent="VehicleSpawns" unique_id=117708415 groups=["vehicle_spawn"]]
@@ -7239,11 +7239,11 @@ transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 162.8535
 metadata/kind = "suv"
 
 [node name="Car_37" type="Marker3D" parent="VehicleSpawns" unique_id=504186821 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.2955202, 0, 0.9553365, 0, 1, 0, -0.9553365, 0, -0.2955202, 165, 2.125764, -160)
+transform = Transform3D(0.2955202, 0, -0.9553365, 0, 1, 0, 0.9553365, 0, 0.2955202, 165, 2.125764, -160)
 metadata/kind = "van"
 
 [node name="Car_38" type="Marker3D" parent="VehicleSpawns" unique_id=246569556 groups=["vehicle_spawn"]]
-transform = Transform3D(0.000203685, 0, -1, 0, 1, 0, 1, 0, 0.000203685, 99, 2.35, -75.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 93.5, 2.35, -69)
 metadata/kind = "ambulance"
 
 [node name="Car_39" type="Marker3D" parent="VehicleSpawns" unique_id=2041932482 groups=["vehicle_spawn"]]
@@ -7267,7 +7267,7 @@ transform = Transform3D(0.1179286, 0, 0.9930221, 0, 1, 0, -0.9930221, 0, 0.11792
 metadata/kind = "hatchback-sports"
 
 [node name="Car_44" type="Marker3D" parent="VehicleSpawns" unique_id=1212514488 groups=["vehicle_spawn"]]
-transform = Transform3D(0.01320331, 0, -0.9999129, 0, 1, 0, 0.9999129, 0, 0.01320331, -84.479, -6.008399, 18.383)
+transform = Transform3D(-0.01320331, 0, 0.9999129, 0, 1, 0, -0.9999129, 0, -0.01320331, -84.479, -6.008399, 18.383)
 metadata/kind = "police"
 
 [node name="Car_45" type="Marker3D" parent="VehicleSpawns" unique_id=1061335086 groups=["vehicle_spawn"]]
@@ -7287,7 +7287,7 @@ transform = Transform3D(0.9993306, 0, 0.03658447, 0, 1, 0, -0.03658447, 0, 0.999
 metadata/kind = "suv"
 
 [node name="Car_49" type="Marker3D" parent="VehicleSpawns" unique_id=922024965 groups=["vehicle_spawn"]]
-transform = Transform3D(-0.18178, 0, -0.9833393, 0, 1, 0, 0.9833393, 0, -0.18178, 119.033, 3.388212, 52.151)
+transform = Transform3D(0.18178, 0, 0.9833393, 0, 1, 0, -0.9833393, 0, 0.18178, 119.033, 3.388212, 52.151)
 metadata/kind = "van"
 
 [node name="Car_50" type="Marker3D" parent="VehicleSpawns" unique_id=1446213088 groups=["vehicle_spawn"]]
