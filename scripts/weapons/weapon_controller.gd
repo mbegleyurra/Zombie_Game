@@ -23,7 +23,8 @@ const PLAYER_MASK := 2
 const ZOMBIE_MASK := 4
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
-const PERMANENT_RECOIL := 0.4   ## share of each kick that does not recover
+const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not recover (per gun: WeaponData.recoil_permanent)
+const CHEEK_WELD := 0.1         ## ADS: eye this far in front of a shouldered gun's butt plate (ads_eye_relief 0 = auto)
 const FLASH_TIME := 0.05         ## seconds the muzzle flash shows
 const ShotFx := preload("res://scripts/weapons/shot_fx.gd")
 
@@ -101,6 +102,8 @@ func give_weapon(id: String, loaded: bool = true) -> int:
 		return existing
 	var wd := WeaponDB.get_weapon(id)
 	var s := {"id": id, "mag": wd.mag_size - 1 if loaded else 0, "chambered": loaded}
+	if wd.revolver:
+		s = {"id": id, "mag": wd.mag_size if loaded else 0, "chambered": false}   # all six in the cylinder, no "+1"
 	slots.append(s)
 	var idx := slots.size() - 1
 	if current_slot < 0:
@@ -300,6 +303,19 @@ func _handle_actions(wd: WeaponData) -> void:
 
 func _try_fire(wd: WeaponData) -> void:
 	var s: Dictionary = slots[current_slot]
+	if wd.revolver:
+		# double action: every pull turns the cylinder and fires the next round; an empty cylinder clicks / reloads
+		s["chambered"] = false
+		if int(s["mag"]) <= 0:
+			if not start_reload():
+				dry_fire.emit()
+				_cooldown = 0.25
+			return
+		s["mag"] = int(s["mag"]) - 1
+		_cooldown = wd.seconds_between_shots()
+		_fire_shot(wd)
+		ammo_changed.emit()
+		return
 	if not bool(s["chambered"]):
 		if int(s["mag"]) > 0:
 			if wd.per_round_reload:
@@ -371,8 +387,9 @@ func _fire_shot(wd: WeaponData) -> void:
 		kick *= 0.8
 	if player.crouching:
 		kick *= 0.85
-	player.apply_look_delta(kick.x * PERMANENT_RECOIL, kick.y * PERMANENT_RECOIL)
-	_recoil_target += kick * (1.0 - PERMANENT_RECOIL)
+	var perm := wd.recoil_permanent
+	player.apply_look_delta(kick.x * perm, kick.y * perm)
+	_recoil_target += kick * (1.0 - perm)
 	_shot_index += 1
 	_shot_idle = 0.0
 	# viewmodel slams back and pitches up with every shot (scaled by the weapon's recoil_scale)
@@ -555,7 +572,9 @@ func _advance_reload(wd: WeaponData) -> void:
 	var room := wd.mag_size - int(s["mag"])
 	var removed := player.remove_item(wd.caliber, room)
 	s["mag"] = int(s["mag"]) + removed
-	if not bool(s["chambered"]) and int(s["mag"]) > 0:
+	if wd.revolver:
+		s["chambered"] = false   # the cylinder holds every round; nothing extra is chambered
+	elif not bool(s["chambered"]) and int(s["mag"]) > 0:
 		_chamber(s)
 	_finish_reload()
 
@@ -594,7 +613,8 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	var ads_time := wd.ads_time if wd != null else 0.15
 	_ads = move_toward(_ads, 1.0 if aiming else 0.0, delta / maxf(ads_time, 0.01))
 	var ease_ads := _ads * _ads * (3.0 - 2.0 * _ads)
-	var ads_pos := Vector3(0.0, -(wd.sight_height if wd != null else 0.07), -0.4)
+	var ads := ads_pose(wd)
+	var ads_pos: Vector3 = ads["pos"]
 	var pos := HIP_POS.lerp(ads_pos, ease_ads)
 	var sway_mult := wd.sway if wd != null else 1.0
 	# mouse-driven sway: the gun lags behind view movement
@@ -609,10 +629,11 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 		_bob_t += delta * (6.0 + 8.0 * spd)
 	pos.y += sin(_bob_t * 2.0) * 0.006 * spd * (1.0 - 0.85 * ease_ads)
 	pos.x += cos(_bob_t) * 0.008 * spd * (1.0 - 0.85 * ease_ads)
-	pos.y += sin(_time * 1.3) * 0.0012 * sway_mult
+	pos.y += sin(_time * 1.3) * 0.0012 * sway_mult * (1.0 - 0.6 * ease_ads)
 	pos.z += _kickback
-	# the barrel points straight down the view axis at the hip too; only kick and sway tilt it
-	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6, _sway.x * 0.6, _sway.x * 1.2)
+	# the barrel points straight down the view axis at the hip too; only kick and sway tilt it. In ADS the gun also takes
+	# the small pitch that makes its sight line (not its bore) parallel to the view axis.
+	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6 + float(ads["pitch"]) * ease_ads, _sway.x * 0.6, _sway.x * 1.2)
 	# lower the gun while reloading or switching
 	var lower := 0.0
 	if state == State.RELOADING and _reload_total > 0.0:
@@ -629,12 +650,46 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	if player.is_sprinting and not aiming:
 		pos += Vector3(-0.05, -0.04, 0.0)
 		rot.y += 0.5
+	if _hands != null and is_instance_valid(_hands):
+		_hands.set_view_clamp(1.0 - ease_ads)
 	_vm.position = _vm.position.lerp(pos, clampf(delta * 18.0, 0.0, 1.0))
 	_vm.rotation = _vm.rotation.lerp(rot, clampf(delta * 14.0, 0.0, 1.0))
 	if camera != null:
 		var base_fov := player.base_fov
 		var tgt := lerpf(base_fov, wd.ads_fov if wd != null else base_fov, ease_ads)
 		camera.fov = tgt
+
+
+## Viewmodel transform at full aim-down-sights for the gun in hand: {"pos": Vector3, "pitch": float (rad)}.
+## The gun's sight line (GunMesh meta "sight": rear notch / optic eyepiece -> front post tip / objective, gun-local) is
+## put ON the camera's view axis: pitched parallel to it, the front sight tip on the screen centre (where every round
+## goes, see _fire_shot), the rear sight WeaponData.ads_eye_relief metres in front of the eye. Guns without sight data
+## (procedural fallback) use the old sight_height offset.
+func ads_pose(wd: WeaponData) -> Dictionary:
+	var sight: Dictionary = _gun.get_meta("sight", {}) if _gun != null and is_instance_valid(_gun) else {}
+	if wd == null or sight.is_empty():
+		return {"pos": Vector3(0.0, -(wd.sight_height if wd != null else 0.07), -0.4), "pitch": 0.0}
+	var rear: Vector3 = sight["rear"]
+	var front: Vector3 = sight["front"]
+	var d := front - rear
+	var pitch := atan(d.y / d.z) if absf(d.z) > 0.001 else 0.0
+	var b := Basis(Vector3.RIGHT, pitch)
+	var f := b * front
+	var r := b * rear
+	var z := -wd.ads_eye_relief - r.z
+	if wd.ads_eye_relief <= 0.0:
+		# shouldered long gun: the cheek sits on the stock, the eye CHEEK_WELD in front of the butt plate
+		var prof: Dictionary = _gun.get_meta("vm_profile", {})
+		if prof.has("extent"):
+			z = -((prof["extent"]["hi"] as Vector3).z - CHEEK_WELD)
+	return {"pos": Vector3(-f.x, -f.y, z), "pitch": pitch}
+
+
+## Screen-space check helper for tests: world position of the front sight tip (or the optic reticle centre).
+func front_sight_global() -> Vector3:
+	if _gun == null or not _gun.has_meta("sight"):
+		return Vector3.INF
+	return _gun.global_transform * ((_gun.get_meta("sight") as Dictionary)["front"] as Vector3)
 
 
 func _build_viewmodel() -> void:

@@ -7,8 +7,8 @@ const KayKitRes = preload("res://scripts/world/kaykit_resources.gd")
 
 const ITEMS := {
 	"weapon_pistol": {
-		"name": "9mm Pistol", "type": "weapon", "weapon_id": "pistol", "stack": 1, "weight": 1.0,
-		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Semi-auto sidearm.",
+		"name": ".357 Revolver", "type": "weapon", "weapon_id": "pistol", "stack": 1, "weight": 1.1,
+		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Six-shot .357 Magnum revolver.",
 	},
 	"weapon_ak": {
 		"name": "AK Rifle", "type": "weapon", "weapon_id": "ak", "stack": 1, "weight": 3.5,
@@ -31,8 +31,8 @@ const ITEMS := {
 		"color": Color(0.15, 0.16, 0.17), "shape": "gun", "desc": "Heavy-hitting 5.56 assault rifle, 20 round magazine.",
 	},
 	"ammo_9mm": {
-		"name": "9mm Rounds", "type": "ammo", "caliber": "9mm", "stack": 120, "weight": 0.012,
-		"color": Color(0.86, 0.68, 0.25), "shape": "box", "desc": "Pistol and SMG cartridges.",
+		"name": ".357 Magnum Rounds", "type": "ammo", "caliber": "9mm", "stack": 120, "weight": 0.016,
+		"color": Color(0.86, 0.68, 0.25), "shape": "box", "desc": "Revolver cartridges (item key kept as ammo_9mm).",
 	},
 	"ammo_556": {
 		"name": "5.56x45mm Rounds", "type": "ammo", "caliber": "5.56", "stack": 120, "weight": 0.012,

@@ -55,33 +55,38 @@ static func _ensure() -> void:
 
 
 static func _pistol() -> WeaponData:
-	# 9x19mm, Glock-style: 15 round mag, ~370 m/s, semi-auto.
+	# .357 Magnum double-action revolver (the model is a revolver: pistol_001 + its swing-out drum). Six rounds in the
+	# cylinder and nothing else: no "+1" chamber (WeaponData.revolver). ~440 m/s from a 4" barrel, double-action pull,
+	# speedloader reload (the same time whether 1 or 6 were fired: the cylinder is always dumped).
+	# The weapon id stays "pistol" and the ammo item key stays "9mm" (saves, baked loot markers and recipes use them);
+	# the item is named ".357 Magnum Rounds" for the player.
 	var w := WeaponData.new()
 	w.id = "pistol"
-	w.display_name = "9mm Pistol"
+	w.display_name = ".357 Revolver"
 	w.caliber = "9mm"
 	w.model = "pistol"
-	w.damage = 27.0
+	w.revolver = true
+	w.damage = 44.0
 	w.headshot_mult = 3.0
-	w.penetration = 0.5
+	w.penetration = 0.6
 	w.max_penetrations = 1
-	w.falloff_start = 20.0
-	w.falloff_end = 90.0
-	w.min_damage_frac = 0.45
-	w.muzzle_velocity = 370.0
-	w.mag_size = 15
-	w.fire_rate_rpm = 380.0
+	w.falloff_start = 25.0
+	w.falloff_end = 100.0
+	w.min_damage_frac = 0.5
+	w.muzzle_velocity = 440.0
+	w.mag_size = 6
+	w.fire_rate_rpm = 170.0   # heavy double-action trigger
 	w.automatic = false
-	w.reload_tactical = 1.6
-	w.reload_empty = 2.1
-	w.spread_deg = 1.1
+	w.reload_tactical = 2.8
+	w.reload_empty = 2.8
+	w.spread_deg = 1.0
 	w.move_spread_deg = 2.2
-	w.recoil_pitch = 1.3
-	w.recoil_yaw = 0.5
-	w.recoil_scale = 0.5   # halved: pistol kick was too strong
-	# snappy muzzle flip that stacks a little, with slight alternating yaw
+	w.recoil_pitch = 2.6
+	w.recoil_yaw = 0.6
+	w.recoil_scale = 0.5   # halved like every gun
+	# a magnum's big muzzle flip, settling a little over the cylinder
 	w.recoil_pattern = PackedVector2Array([
-		Vector2(0.0, 1.7), Vector2(0.25, 1.5), Vector2(-0.3, 1.4), Vector2(0.2, 1.3),
+		Vector2(0.0, 2.6), Vector2(0.3, 2.4), Vector2(-0.3, 2.3),
 	])
 	w.zero_range = 25.0
 	w.recoil_recovery = 9.0
@@ -89,6 +94,7 @@ static func _pistol() -> WeaponData:
 	w.ads_fov = 62.0
 	w.ads_time = 0.12
 	w.sight_height = 0.07
+	w.ads_eye_relief = 0.42   # two-handed, arms extended: rear sight well out in front of the eye
 	w.noise_radius = 45.0
 	w.weight = 0.9
 	return w
@@ -130,6 +136,7 @@ static func _ak() -> WeaponData:
 	w.ads_fov = 56.0
 	w.ads_time = 0.2
 	w.sight_height = 0.085
+	w.ads_eye_relief = 0.0   # shouldered: eye at the cheek weld
 	w.noise_radius = 90.0
 	w.weight = 3.6
 	return w
@@ -170,6 +177,7 @@ static func _m4() -> WeaponData:
 	w.ads_fov = 54.0
 	w.ads_time = 0.17
 	w.sight_height = 0.09
+	w.ads_eye_relief = 0.0   # shouldered: eye at the cheek weld
 	w.noise_radius = 85.0
 	w.weight = 3.2
 	return w
@@ -205,14 +213,17 @@ static func _shotgun() -> WeaponData:
 	w.move_spread_deg = 1.5
 	w.recoil_pitch = 6.0
 	w.recoil_yaw = 1.2
+	w.recoil_scale = 0.5   # halved like the other guns: 4 quick shots used to leave the view 20-26 deg up
+	w.recoil_permanent = 0.12   # a big shove that the shooter brings back down before the next pump
 	# one heavy kick per pump cycle, drifting right
 	w.recoil_pattern = PackedVector2Array([Vector2(0.45, 6.2)])
 	w.zero_range = 30.0
-	w.recoil_recovery = 8.0
+	w.recoil_recovery = 14.0
 	w.sway = 1.1
 	w.ads_fov = 64.0
 	w.ads_time = 0.2
 	w.sight_height = 0.075
+	w.ads_eye_relief = 0.0   # shouldered: eye at the cheek weld
 	w.noise_radius = 100.0
 	w.weight = 3.4
 	return w
@@ -246,12 +257,15 @@ static func _hunting() -> WeaponData:
 	w.recoil_yaw = 0.5
 	# bolt gun: one big, slow kick with a rolling yaw
 	w.recoil_pattern = PackedVector2Array([Vector2(-0.3, 3.6)])
+	w.recoil_scale = 0.5   # halved like the other guns (was ~10 deg of climb after 4 shots)
+	w.recoil_permanent = 0.12   # sharp kick that settles back onto the target during the bolt cycle
 	w.zero_range = 150.0
-	w.recoil_recovery = 5.0
+	w.recoil_recovery = 9.0
 	w.sway = 1.5
 	w.ads_fov = 22.0
 	w.ads_time = 0.28
 	w.sight_height = 0.115
+	w.ads_eye_relief = 0.0   # cheek weld puts the scope eyepiece ~16 cm from the eye: its rim frames the view
 	w.noise_radius = 130.0
 	w.weight = 4.0
 	return w
@@ -296,6 +310,7 @@ static func _ar() -> WeaponData:
 	w.ads_fov = 50.0
 	w.ads_time = 0.19
 	w.sight_height = 0.1
+	w.ads_eye_relief = 0.0   # shouldered: eye at the cheek weld behind the compact optic
 	w.noise_radius = 95.0
 	w.weight = 3.8
 	return w

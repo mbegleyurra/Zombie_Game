@@ -1,16 +1,20 @@
 extends Control
-## Dynamic crosshair at the exact screen centre. The gap between the four ticks (a ring for multi-pellet
-## guns) is the weapon's live spread cone converted to pixels with the viewing camera's FOV, so every
-## shot lands inside it: WeaponController picks each pellet's direction inside that same cone around the
-## camera's centre ray (see WeaponController._fire_shot). Hip fire, moving, crouching, jumping and the ADS
-## FOV change all show up because both read WeaponController.current_spread_deg() and the live camera.
-## While aiming down sights only a faint centre dot (and a shotgun's pellet ring) remains.
+## Dynamic RED CROSS crosshair at the exact screen centre: a red '+' with a small gap in the middle and a thin dark
+## outline so it reads on sky, grass and walls. The gap between the four arms (plus a thin ring for multi-pellet guns)
+## is the weapon's live spread cone converted to pixels with the viewing camera's FOV, so every shot lands inside it:
+## WeaponController picks each pellet's direction inside that same cone around the camera's centre ray (see
+## WeaponController._fire_shot). Hip fire, moving, crouching, jumping and the ADS FOV change all show up because both
+## read WeaponController.current_spread_deg() and the live camera. With no spread the round goes to the centre of the
+## gap. While aiming down sights a small, thin red cross stays on the screen centre: it sits on the front sight tip
+## (or the scope reticle), which WeaponController.ads_pose puts on the same centre ray.
 
-const COLOR := Color(1.0, 1.0, 1.0, 0.9)
-const OUTLINE := Color(0.0, 0.0, 0.0, 0.6)
-const TICK_LEN := 9.0
+const COLOR := Color(1.0, 0.12, 0.08, 0.95)
+const OUTLINE := Color(0.0, 0.0, 0.0, 0.7)
+const ARM_LEN := 9.0
 const THICK := 2.0
-const MIN_GAP := 3.0   ## ticks never close up completely so a zero-spread crosshair stays readable
+const MIN_GAP := 3.0   ## arms never close up completely: the centre gap stays visible at zero spread
+const ADS_ARM := 5.0
+const ADS_GAP := 2.0
 
 var weapons: WeaponController
 var aiming: bool = false
@@ -43,29 +47,31 @@ func spread_radius_px() -> float:
 	return cone_to_pixels(weapons.current_spread_deg(), get_viewport().get_camera_3d(), size)
 
 
-func _draw() -> void:
-	var c := size * 0.5
-	var wd: WeaponData = weapons.weapon_data() if weapons != null else null
-	var r := spread_radius_px()
-	var pellets := wd != null and wd.pellets > 1
-	if wd == null:
-		draw_circle(c, 2.0, OUTLINE)
-		draw_circle(c, 1.2, COLOR)
-		return
-	if aiming:
-		draw_circle(c, 1.5, Color(1, 1, 1, 0.5))
-		if pellets and r > 4.0:
-			draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.35), 1.0, true)
-		return
-	draw_circle(c, 2.0, OUTLINE)
-	draw_circle(c, 1.2, COLOR)
-	if pellets:
-		draw_arc(c, maxf(r, MIN_GAP), 0.0, TAU, 64, OUTLINE, THICK + 2.0, true)
-		draw_arc(c, maxf(r, MIN_GAP), 0.0, TAU, 64, COLOR, THICK, true)
-		return
-	var gap := maxf(r, MIN_GAP)
+## Red '+' centred on c: four arms from `gap` to `gap + arm` px, each with a 1 px dark outline all round.
+func _cross(c: Vector2, gap: float, arm: float, thick: float, col: Color) -> void:
 	for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		var a: Vector2 = c + dir * gap
-		var b: Vector2 = c + dir * (gap + TICK_LEN)
-		draw_line(a - dir, b + dir, OUTLINE, THICK + 2.0)
-		draw_line(a, b, COLOR, THICK)
+		var b: Vector2 = c + dir * (gap + arm)
+		draw_line(a - dir, b + dir, OUTLINE, thick + 2.0)
+	for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(c + dir * gap, c + dir * (gap + arm), col, thick)
+
+
+func _draw() -> void:
+	var c := size * 0.5   # exactly the centre ray of the camera (between the two middle pixels at even sizes)
+	var wd: WeaponData = weapons.weapon_data() if weapons != null else null
+	if wd == null:
+		_cross(c, 2.0, 4.0, 1.0, Color(COLOR, 0.6))
+		return
+	var r := spread_radius_px()
+	var pellets := wd.pellets > 1
+	if aiming:
+		_cross(c, ADS_GAP, ADS_ARM, 1.0, COLOR)
+		if pellets and r > 4.0:
+			draw_arc(c, r, 0.0, TAU, 48, Color(COLOR, 0.4), 1.0, true)
+		return
+	var gap := maxf(r, MIN_GAP)
+	_cross(c, gap, ARM_LEN, THICK, COLOR)
+	if pellets:
+		draw_arc(c, gap, 0.0, TAU, 64, OUTLINE, 3.0, true)
+		draw_arc(c, gap, 0.0, TAU, 64, Color(COLOR, 0.8), 1.0, true)

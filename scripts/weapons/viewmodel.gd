@@ -41,36 +41,39 @@ signal reload_finished
 
 const SCRIPT_PATH := "res://scripts/weapons/viewmodel.gd"
 const SKIN := Color(0.86, 0.66, 0.52)
-const SKIN_TIP := Color(0.78, 0.58, 0.45)   ## knuckles and fingertips, a shade darker so the hand reads as a hand
-const SLEEVE := Color(0.2, 0.26, 0.2)
-const SLEEVE_CUFF := Color(0.3, 0.36, 0.28)
+const SKIN_TIP := Color(0.8, 0.6, 0.47)    ## knuckles and fingertips, a shade darker so the hand reads as a hand
+const SKIN_BACK := Color(0.82, 0.62, 0.49) ## back of the hand
+const SLEEVE := Color(0.26, 0.29, 0.22)      ## worn olive field jacket
+const SLEEVE_CUFF := Color(0.2, 0.22, 0.17)
 const MAG_COLOR := Color(0.1, 0.1, 0.11)
 const SHELL_COLOR := Color(0.72, 0.1, 0.08)
 const CLIP_COLOR := Color(0.7, 0.55, 0.2)
-const ANCHOR_R := Vector3(0.55, -0.5, 0.4)     ## gun-local shoulder points the forearms stretch to (right one angles out so it clears the stock)
-const ANCHOR_L := Vector3(-0.42, -0.4, 0.5)
+const ANCHOR_R := Vector3(0.3, -0.42, 0.3)     ## gun-local elbow points the forearms run to: low and out, so each forearm leaves the frame
+const ANCHOR_L := Vector3(-0.3, -0.45, 0.12)   ## through the bottom edge at a steep angle instead of lying across the lower corner
 const GRIP_MIN_Y := -0.1   ## lowest gun-local y a trigger-hand palm may sit at (keeps it on screen)
 const HOLD_BELOW := 0.045    ## rifle palms sit at most this far above the bottom of the gun's bounds
 const CHARGE_SIDE := 0.07    ## rifle charging hand sits this far left of the gun's centre line
 const BOLT_SIDE := 0.11      ## bolt-gun clip loading point sits this far left of the gun's centre line
 const VIEW_MARGIN := 0.62    ## a palm may reach this share of the way from view centre to the bottom edge (leaves room for the forearm to show)
-const ARM_W_R := 0.034       ## right forearm: it runs nearer the camera, so it is thinner to read the same width as the left
-const ARM_W := 0.045         ## forearm thickness; the first-person camera sees them at 0.4-0.8 m, so they are life-size
+const ARM_W_R := 0.06        ## forearm diameter at the cuff (wrist is thinner, elbow thicker); life-size
+const ARM_W := 0.06
 const HAND_SCALE := 0.8      ## palm is 0.088 * this wide, small enough that the gun stays readable between the hands
 const MIN_SEP := 0.15        ## the two palms never get closer than this (metres); a scaled palm is about 7 cm wide
 const MIN_SEP_PX := 126.0    ## the palms stay at least this far apart on screen (px at 720p; the tests demand 100)
 const PISTOL_GRIP_X := 0.04   ## gun-local x of the pistol trigger-hand palm (grip half-width plus half a rolled palm)
 const PISTOL_ROLL := -70.0    ## degrees the pistol trigger hand rolls so the palm meets the grip from the side
+const RIFLE_ROLL := -72.0     ## same for a rifle's pistol grip / stock wrist
+const RIFLE_GRIP_X := 0.026   ## gun-local x of a rifle trigger palm: right face of the grip plus half a rolled palm
 const WRIST_LEN := 0.11
 const MIN_DURATION := 0.05
 const GUN_GRIP_Z := -0.03    ## gun-local z of the trigger-hand grip (same as GunMesh.GRIP_Z)
 ## sniper_rifle_001 (the pack's bolt gun), gun-local, measured from the mesh (vertices with x > 0.02 are the bolt handle: x 0.021 to 0.048, y -0.021 to 0.012, z -0.261 to -0.229)
 const BOLT_KNOB := Vector3(0.046, -0.005, -0.245)   ## centre of the bolt knob at rest
 const BOLT_LOAD := Vector3(-0.07, 0.03, -0.21)      ## support palm while it pushes the clip into the receiver (fingers reach the loading opening at z -0.27)
-const ARM_REF_DEPTH := 0.4   ## camera distance (m) at which an arm has its true width; farther hands get a wider arm
 const REST_ROLL_L := 70.0    ## degrees the support hand rolls at rest: palm flat on the left face of the handguard (or pistol grip), fingers curled under and round to the right
 const WRAP_GAP := 0.016      ## support palm centre sits this far left of the handguard's left face at rest (half a rolled palm's thickness)
 const BORE_REACH := 0.04     ## a forend section reaches at least this far below the bore (GunMesh.MUZZLE_Y); a thinner one is bare barrel / scope
+const FOREND_DEPTH := 0.075  ## deepest a forend / magazine-well wrap is measured below the bore
 const SECTION_HALF := 0.025  ## half the thickness (z) of the mesh slice _section_at measures
 const FOREND_INSET := 0.01   ## when the rest grip is pulled back onto the forend, the palm centre sits this far inside its front end
 const CUP_DROP := 0.01       ## pistol support palm sits this far below the trigger palm, cupping the grip under it (kept out of the view clamp)
@@ -181,6 +184,7 @@ var _prop_vis: bool = false
 var _prop_pos: Vector3 = Vector3.ZERO
 var _roll_l: float = 0.0   ## degrees the support hand rolls about the gun's axis
 var _yaw_l: float = 0.0    ## degrees the support hand turns about the gun's up axis
+var _view_clamp: float = 1.0   ## see set_view_clamp
 
 
 # ------------------------------------------------------------------ public API
@@ -259,6 +263,19 @@ func set_hands_visible(v: bool) -> void:
 	visible = v
 
 
+## How much the keep-on-screen limits apply (1 at the hip, 0 at full aim-down-sights). The limits pull a palm that the
+## hip view would cut off up into the frame; aimed in, the same palm would then float in front of the eye and hide the
+## sights, so WeaponController fades them out with the ADS blend (the trigger hand drops below the frame, as it does
+## when a real rifle is shouldered).
+func set_view_clamp(w: float) -> void:
+	w = clampf(w, 0.0, 1.0)
+	if absf(w - _view_clamp) < 0.02 and not ((w == 0.0 or w == 1.0) and w != _view_clamp):
+		return
+	_view_clamp = w
+	if not _playing and _gun != null and is_instance_valid(_gun):
+		_apply()
+
+
 ## Steps the animation. _process calls this; tests call it directly for deterministic time.
 func advance(delta: float) -> void:
 	if not _playing:
@@ -286,8 +303,9 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 	_r_rest = _p["grip_r"]
 	_hand_r = _build_hand(1.0)
 	_hand_l = _build_hand(-1.0)
-	if _style == "pistol":
-		_hand_r.rotation_degrees.z = PISTOL_ROLL
+	# the trigger hand meets the grip from its right side and its fingers wrap round the front of the grip (pistol grip
+	# or stock wrist alike), instead of a flat palm sitting on top of it with the fingers curling into the air
+	_hand_r.rotation_degrees.z = PISTOL_ROLL if _style == "pistol" else RIFLE_ROLL
 	add_child(_hand_r)
 	add_child(_hand_l)
 	_arm_r = _build_arm("Arm_R", ARM_W_R)
@@ -374,10 +392,14 @@ func _profile_for(wd: WeaponData, gun: Node3D) -> Dictionary:
 	# the receiver, so the hands (drawn over the gun) would hide it. Pistols keep their hand-tuned grip height.
 	if not pistol and p.has("extent"):
 		var low_y: float = (p["extent"]["lo"] as Vector3).y
-		gr.y = minf(gr.y, low_y + HOLD_BELOW)
+		# (a magazine hanging below the grip makes the bounds' bottom the magazine floor plate, not the grip's: the palm
+		# never drops below GRIP_MIN_Y for it)
+		gr.y = minf(gr.y, maxf(low_y + HOLD_BELOW, GRIP_MIN_Y))
 		var gl2: Vector3 = p["grip_l"]
 		gl2.y = minf(gl2.y, low_y + HOLD_BELOW + 0.015)
 		p["grip_l"] = gl2
+	if not pistol:
+		gr.x = maxf(gr.x, RIFLE_GRIP_X)
 	p["grip_r"] = gr
 	_dflt(p, "grab_off", Vector3(0.0, -0.02, 0.0) if pistol else Vector3(0.0, -0.09, 0.0))
 	_dflt(p, "slide_pos", Vector3(0.0, 0.052, -0.03))
@@ -440,9 +462,14 @@ func _profile_for(wd: WeaponData, gun: Node3D) -> Dictionary:
 		# wrapped round it: palm flat on the handguard's left face (rolled REST_ROLL_L), fingers curled under it, set
 		# from the model's own cross-section at the rest z (pump forend included)
 		var sec := _section_at(gun, gl3.z)
+		for dz in [0.02, -0.02, 0.04, -0.04]:
+			if sec.is_empty():   # a long flat face has no vertices in the thin slice: measure just beside it
+				sec = _section_at(gun, gl3.z + float(dz))
 		if not sec.is_empty():
 			gl3.x = float(sec["left"]) - WRAP_GAP
-			gl3.y = lerpf(float(sec["lo"]), float(sec["hi"]), 0.4)
+			# a magazine hanging into the slice (support hand at the magazine well) must not drag the hand down
+			# below the receiver: the wrap height is measured from at most FOREND_DEPTH under the bore
+			gl3.y = lerpf(maxf(float(sec["lo"]), GunMesh.MUZZLE_Y - FOREND_DEPTH), float(sec["hi"]), 0.4)
 		p["grip_l"] = gl3
 	if pistol:
 		if gun.has_meta("vm_profile") and not p.has("revolver"):
@@ -473,7 +500,7 @@ static func _dflt(p: Dictionary, k: String, v: Variant) -> void:
 func _section_at(gun: Node3D, z: float) -> Dictionary:
 	var vs := PackedVector3Array()
 	for c in gun.get_children():
-		if c != self:
+		if c != self and c.name != "Optic" and c.name != "Reticle":   # a scope on top is not part of the forend
 			GunMesh._collect_verts(c, Transform3D.IDENTITY, vs)
 	var lo := INF
 	var hi := -INF
@@ -662,32 +689,85 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_deg: Ve
 	return mi
 
 
-## side +1 = right hand, -1 = left. Origin sits at the palm. Life-size (about 9 cm across) so it reads
-## at arm's length; fingers curl down and forward round the grip, the thumb lies along the side.
+## side +1 = right hand, -1 = left. Origin sits at the palm centre, fingers point -Z and curl down (-Y) round the
+## grip / handguard. Built like a hand, not a block: a rounded palm (squashed sphere), four fingers of three tapering
+## smooth capsule segments each, chained on joint nodes so they curl round what they hold, a two-segment thumb along
+## the side, and knuckle bumps. Life-size (palm about 8.5 cm across) times HAND_SCALE.
 func _build_hand(side: float) -> Node3D:
 	var h := Node3D.new()
 	h.name = "Hand_R" if side > 0.0 else "Hand_L"
 	h.scale = Vector3.ONE * HAND_SCALE
-	_box(h, Vector3(0.088, 0.042, 0.095), Vector3.ZERO, SKIN, Vector3.ZERO, 3).name = "Palm"
-	# four separate fingers (index to little) that curl down and forward, each with a darker tip
-	var lengths := [0.056, 0.062, 0.058, 0.048]
+	var palm := _ellipsoid(h, Vector3(0.086, 0.034, 0.096), Vector3.ZERO, SKIN, 3)
+	palm.name = "Palm"
+	# back of the hand: a flatter, slightly darker pad so the top reads as the back of a hand under the light
+	_ellipsoid(h, Vector3(0.08, 0.018, 0.084), Vector3(0.0, 0.012, 0.004), SKIN_BACK, 3).name = "HandBack"
+	# fingers: index (thumb side) to little. The trigger hand wraps a pistol grip tighter than the support hand
+	var lengths := [[0.042, 0.026, 0.02], [0.046, 0.029, 0.021], [0.043, 0.027, 0.02], [0.034, 0.021, 0.017]]
+	var curls := [38.0, 52.0, 44.0] if side > 0.0 else [30.0, 46.0, 38.0]
 	for i in range(4):
-		var fx := (float(i) - 1.5) * 0.021
-		var fl: float = lengths[i]
-		_box(h, Vector3(0.019, 0.03, fl), Vector3(fx, -0.034, -0.032 - fl * 0.5), SKIN, Vector3(12.0, 0.0, 0.0), 3).name = "Finger%d" % i
-		_box(h, Vector3(0.018, 0.022, 0.028), Vector3(fx, -0.058, -0.034 - fl - 0.008), SKIN_TIP, Vector3(35.0, 0.0, 0.0), 4).name = "FingerTip%d" % i
-	_box(h, Vector3(0.024, 0.026, 0.075), Vector3(-side * 0.05, 0.004, -0.03), SKIN, Vector3(0.0, -side * 12.0, 0.0), 4).name = "Thumb"
-	_box(h, Vector3(0.084, 0.02, 0.022), Vector3(0.0, 0.026, -0.046), SKIN_TIP, Vector3.ZERO, 4).name = "Knuckles"
+		var fx := (float(i) - 1.5) * 0.0205 * side   # index finger on the thumb side (thumb at x = -side * 0.04)
+		var r0 := 0.0098 - float(i == 3) * 0.0012
+		var seg: Array = lengths[i]
+		var joint := Node3D.new()
+		joint.name = "Finger%d" % i
+		joint.position = Vector3(fx, -0.004, -0.043 + absf(float(i) - 1.2) * 0.003)
+		joint.rotation_degrees.x = -curls[0] * 0.6
+		h.add_child(joint)
+		_ellipsoid(h, Vector3(0.019, 0.015, 0.02), joint.position + Vector3(0.0, 0.008, 0.004), SKIN_TIP, 3).name = "Knuckle%d" % i
+		var parent := joint
+		for k in range(3):
+			var ln: float = seg[k]
+			var r := r0 * (1.0 - 0.13 * float(k))
+			var cap := _capsule_z(parent, r, ln + r * 2.0, Vector3(0.0, 0.0, -ln * 0.5), SKIN if k < 2 else SKIN_TIP, 3)
+			cap.name = "Seg%d" % k
+			if k < 2:
+				var nxt := Node3D.new()
+				nxt.name = "Joint%d" % (k + 1)
+				nxt.position = Vector3(0.0, 0.0, -ln)
+				nxt.rotation_degrees.x = -curls[k + 1]
+				parent.add_child(nxt)
+				parent = nxt
+	# thumb: from the heel of the palm on the inner side, two segments angled forward and in, lying along the gun
+	var tj := Node3D.new()
+	tj.name = "Thumb"
+	tj.position = Vector3(-side * 0.04, -0.006, 0.018)
+	tj.rotation_degrees = Vector3(-8.0, -side * 28.0, side * 30.0)
+	h.add_child(tj)
+	_capsule_z(tj, 0.0125, 0.05, Vector3(0.0, 0.0, -0.02), SKIN, 3).name = "ThumbBase"
+	var tj2 := Node3D.new()
+	tj2.name = "ThumbJoint"
+	tj2.position = Vector3(0.0, 0.0, -0.042)
+	tj2.rotation_degrees = Vector3(-14.0, side * 10.0, 0.0)
+	tj.add_child(tj2)
+	_capsule_z(tj2, 0.0105, 0.04, Vector3(0.0, 0.0, -0.016), SKIN_TIP, 3).name = "ThumbTip"
 	return h
 
 
-## Forearm: a skin wrist, a darker sleeve cuff, and a sleeve that stretches to the shoulder anchor (+Z of the node).
+## Forearm: a skin wrist, a sleeve cuff and a sleeve that runs to the elbow anchor (+Z of the node). All three are smooth
+## tapered cylinders (thin at the wrist, thicker toward the elbow) instead of flat-shaded boxes.
 func _build_arm(arm_name: String, w: float) -> Node3D:
 	var a := Node3D.new()
 	a.name = arm_name
-	_box(a, Vector3(w + 0.01, w + 0.01, WRIST_LEN), Vector3(0.0, 0.0, WRIST_LEN * 0.5), SKIN, Vector3.ZERO, 2).name = "Wrist"
-	_box(a, Vector3(w + 0.012, w + 0.012, 0.03), Vector3(0.0, 0.0, WRIST_LEN + 0.015), SLEEVE_CUFF, Vector3.ZERO, 2).name = "Cuff"
-	_box(a, Vector3(w, w, 1.0), Vector3.ZERO, SLEEVE, Vector3.ZERO, 1).name = "Sleeve"
+	var wrist := MeshInstance3D.new()
+	wrist.name = "Wrist"
+	wrist.mesh = _z_cylinder(w * 0.5, w * 0.58, WRIST_LEN)
+	wrist.material_override = _mat(SKIN, 2)
+	wrist.position = Vector3(0.0, 0.0, WRIST_LEN * 0.5)
+	wrist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(wrist)
+	var cuff := MeshInstance3D.new()
+	cuff.name = "Cuff"
+	cuff.mesh = _z_cylinder(w * 0.68, w * 0.72, 0.03)
+	cuff.material_override = _cloth(SLEEVE_CUFF)
+	cuff.position = Vector3(0.0, 0.0, WRIST_LEN + 0.015)
+	cuff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(cuff)
+	var sleeve := MeshInstance3D.new()
+	sleeve.name = "Sleeve"
+	sleeve.mesh = _z_cylinder(w * 0.62, w * 0.8, 1.0)   # unit length: _place_arm stretches it to the elbow
+	sleeve.material_override = _cloth(SLEEVE)
+	sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(sleeve)
 	return a
 
 
@@ -697,17 +777,8 @@ func _place_arm(arm: Node3D, sleeve: MeshInstance3D, hand: Vector3, anchor: Vect
 	if dist < 0.01:
 		return
 	var dir := d / dist
-	# a far hand (support hand at rest, out on the handguard) would draw a thinner arm than a near one in a reload:
-	# widen the arm with distance from the camera so its thickness on screen stays the same
-	var widen := 1.0
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam != null:
-		var depth := -(cam.global_transform.affine_inverse() * (global_transform * hand)).z
-		widen = clampf(depth / ARM_REF_DEPTH, 1.0, 1.8)
-	arm.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP) * Basis.from_scale(Vector3(widen, widen, 1.0)), hand)
-	# a far hand shows mostly sleeve; stretch the bare wrist with the same distance factor so the forearm reads as
-	# skin (as it does in a reload, when the hand is near the camera), capped so the sleeve never vanishes
-	var wlen := minf(WRIST_LEN * widen * 1.6, dist * 0.7)
+	arm.transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), hand)
+	var wlen := minf(WRIST_LEN, dist * 0.5)
 	var wrist := arm.get_node("Wrist") as Node3D
 	var cuff := arm.get_node("Cuff") as Node3D
 	wrist.scale = Vector3(1.0, 1.0, wlen / WRIST_LEN)
@@ -716,6 +787,92 @@ func _place_arm(arm: Node3D, sleeve: MeshInstance3D, hand: Vector3, anchor: Vect
 	var slen := maxf(dist - wlen, 0.02)
 	sleeve.scale = Vector3(1.0, 1.0, slen)
 	sleeve.position = Vector3(0.0, 0.0, wlen + slen * 0.5)
+
+
+static var _shape_cache: Dictionary = {}
+
+
+## Smooth squashed sphere of the given full size, as a mesh instance under `parent`.
+func _ellipsoid(parent: Node3D, size: Vector3, pos: Vector3, color: Color, prio: int) -> MeshInstance3D:
+	var key := "ell"
+	if not _shape_cache.has(key):
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 14
+		sm.rings = 8
+		_shape_cache[key] = sm
+	var mi := MeshInstance3D.new()
+	mi.mesh = _shape_cache[key]
+	mi.scale = size
+	mi.position = pos
+	mi.material_override = _mat(color, prio)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## Smooth capsule lying along Z (radius r, total length ln), centred at pos, under `parent`.
+func _capsule_z(parent: Node3D, r: float, ln: float, pos: Vector3, color: Color, prio: int) -> MeshInstance3D:
+	var key := "cap_%.4f_%.4f" % [r, ln]
+	if not _shape_cache.has(key):
+		var cm := CapsuleMesh.new()
+		cm.radius = r
+		cm.height = maxf(ln, r * 2.0 + 0.001)
+		cm.radial_segments = 10
+		cm.rings = 3
+		_shape_cache[key] = cm
+	var mi := MeshInstance3D.new()
+	mi.mesh = _shape_cache[key]
+	mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	mi.position = pos
+	mi.material_override = _mat(color, prio)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## Smooth tapered cylinder along Z, centred on the origin: radius r0 at -Z (wrist end), r1 at +Z, `ln` long.
+static func _z_cylinder(r0: float, r1: float, ln: float) -> Mesh:
+	var key := "zc_%.4f_%.4f_%.4f" % [r0, r1, ln]
+	if _shape_cache.has(key):
+		return _shape_cache[key]
+	var cm := CylinderMesh.new()
+	cm.top_radius = r0       # CylinderMesh top = +Y, turned onto -Z below
+	cm.bottom_radius = r1
+	cm.height = ln
+	cm.radial_segments = 14
+	cm.rings = 1
+	var arr := cm.get_mesh_arrays()
+	var b := Basis(Vector3.RIGHT, -PI * 0.5)   # +Y -> -Z
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		v[i] = b * v[i]
+		n[i] = b * n[i]
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TANGENT] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_shape_cache[key] = m
+	return m
+
+
+## Matte fabric for the jacket sleeve: no specular sheen, slight back-light so it does not go flat black in shade.
+static func _cloth(color: Color) -> StandardMaterial3D:
+	var key := "cloth_" + color.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 1.0
+	m.metallic_specular = 0.1
+	m.backlight_enabled = true
+	m.backlight = Color(0.12, 0.12, 0.1)
+	m.render_priority = 1
+	_mats[key] = m
+	return m
 
 
 # ------------------------------------------------------------------ playback
@@ -798,7 +955,7 @@ func _clamp_to_view(local_pos: Vector3) -> Vector3:
 	var y_min := -depth * tan(deg_to_rad(cam.fov) * 0.5) * VIEW_MARGIN
 	if c.y >= y_min:
 		return local_pos
-	c.y = y_min
+	c.y = lerpf(c.y, y_min, _view_clamp)
 	return gx.affine_inverse() * (cx * c)
 
 
@@ -822,7 +979,9 @@ func _separate_px(l: Vector3, r: Vector3) -> Vector3:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam == null or get_viewport().get_visible_rect().size.y <= 0.0:
 		return l
-	var need := MIN_SEP_PX * get_viewport().get_visible_rect().size.y / 720.0
+	var need := MIN_SEP_PX * get_viewport().get_visible_rect().size.y / 720.0 * _view_clamp
+	if need <= 0.0:
+		return l
 	var gx := global_transform
 	var cx := cam.global_transform
 	var pr := cam.unproject_position(gx * r)

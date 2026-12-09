@@ -173,7 +173,7 @@ func _run() -> void:
 		w._try_fire(wd)
 		await process_frame
 	var s: Dictionary = w.slots[w.current_slot]
-	check(int(s["mag"]) >= wd.mag_size and bool(s["chambered"]), "infinite ammo keeps the %s magazine full after 8 shots (%d/%d)" % [wd.id, int(s["mag"]), wd.mag_size])
+	check(int(s["mag"]) >= wd.mag_size and (bool(s["chambered"]) or wd.revolver), "infinite ammo keeps the %s magazine full after 8 shots (%d/%d)" % [wd.id, int(s["mag"]), wd.mag_size])
 	check(not w.start_reload(), "infinite ammo: no reload needed")
 	dev.set_infinite_ammo(false)
 	w._try_fire(wd)

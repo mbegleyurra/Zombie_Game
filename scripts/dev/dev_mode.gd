@@ -310,7 +310,7 @@ func _refill_ammo() -> void:
 		var wd: WeaponData = WeaponDB.get_weapon(str(s["id"]))
 		if wd != null:
 			s["mag"] = wd.mag_size
-			s["chambered"] = true
+			s["chambered"] = not wd.revolver   # a revolver's six are all in the cylinder
 	if int(w.state) == int(WeaponController.State.RELOADING):
 		w.cancel_reload()
 

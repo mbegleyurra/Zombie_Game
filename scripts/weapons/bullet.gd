@@ -30,6 +30,7 @@ static var tracers_enabled: bool = true   ## tests / settings may switch the vis
 static var _impact_mats: Dictionary = {}
 static var log_impacts: bool = false     ## tests: record every impact point in impact_log
 static var impact_log: PackedVector3Array = PackedVector3Array()
+const ImpactFx := preload("res://scripts/weapons/impact_fx.gd")
 
 var damaging: bool = false
 var wd: WeaponData                  ## damage, falloff, penetration source; null for visual-only copies
@@ -158,8 +159,9 @@ func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 		var hit_pos: Vector3 = res["position"]
 		_travelled += from.distance_to(hit_pos)
 		var col: Object = res["collider"]
+		var hit_n: Vector3 = res.get("normal", Vector3.ZERO)
 		if col != null and col.has_method("request_damage"):
-			_impact(self, hit_pos, BLOOD)
+			_impact(self, hit_pos, BLOOD, hit_n, false)
 			if damaging:
 				_t = ta
 				_hit_body(col, hit_pos)
@@ -172,7 +174,7 @@ func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 			_damage *= wd.penetration
 			from = hit_pos
 			continue
-		_impact(self, hit_pos, DUST)
+		_impact(self, hit_pos, DUST, hit_n, true)
 		_end_at(p0, p1, ta, tb, hit_pos)
 		return true
 	_travelled += from.distance_to(p1)
@@ -281,27 +283,11 @@ func _draw_ribbon(tail: Vector3, head: Vector3) -> void:
 	_streak.visible = true
 
 
-## Small blood or dust puff where a bullet struck; static so visual-only copies can use it too.
-static func _impact(ctx: Node, pos: Vector3, color: Color) -> void:
+## Impact marks where a bullet struck (static so visual-only copies use it too): a bullet hole on world surfaces plus a
+## puff and a dark core dot that keep a readable size on screen for a few seconds (scripts/weapons/impact_fx.gd).
+static func _impact(ctx: Node, pos: Vector3, color: Color, normal: Vector3 = Vector3.ZERO, world_surface: bool = false) -> void:
 	if log_impacts:
 		impact_log.append(pos)
-	var tree := ctx.get_tree()
-	var scene: Node = tree.current_scene if tree.current_scene != null else tree.root
-	var key := color.to_html()
-	var mat: StandardMaterial3D = _impact_mats.get(key)
-	if mat == null:
-		mat = StandardMaterial3D.new()
-		mat.albedo_color = color
-		_impact_mats[key] = mat
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.05
-	sm.height = 0.1
-	sm.radial_segments = 6
-	sm.rings = 3
-	mi.mesh = sm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scene.add_child(mi)
-	mi.global_position = pos
-	tree.create_timer(0.5).timeout.connect(mi.queue_free)
+	if DisplayServer.get_name() == "headless":
+		return
+	ImpactFx.spawn(ctx, pos, normal, color, world_surface)

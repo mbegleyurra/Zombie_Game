@@ -35,9 +35,10 @@ const CROUCH_HEIGHT := 1.1
 const EYE_STAND := 1.62
 const EYE_CROUCH := 1.0
 const BASE_FOV := 75.0
-const TP_DISTANCE := 2.8      ## third-person boom length (m); the spring arm shortens it on collision
-const TP_SHOULDER := 0.45     ## camera sits this far to the right of the head
-const TP_HEIGHT := 0.2        ## and this far above it
+const TP_DISTANCE := 2.6      ## third-person boom length (m); the spring arm shortens it on collision
+const TP_SHOULDER := 0.95     ## camera sits this far to the right of the head: over the right shoulder, so the body
+                              ## stands left of the crosshair and the area under it (and the tracer) stays clear
+const TP_HEIGHT := 0.55       ## and this far above it: looks over the (big) head and shoulder down onto the gun
 const TP_MARGIN := 0.12
 const LEAN_OFFSET := 0.35     ## head slides this far sideways (m) at full lean
 const LEAN_ROLL_DEG := 14.0   ## and rolls this much

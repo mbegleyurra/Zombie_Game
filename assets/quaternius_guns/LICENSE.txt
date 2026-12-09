@@ -1,0 +1,7 @@
+Ultimate Gun Pack by Quaternius (July 2019)
+License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
+Source: https://quaternius.com/packs/ultimategun.html
+        https://opengameart.org/content/low-poly-guns-pack (ultimate_gun_pack_by_quaternius.zip)
+Files used here (FBX, unmodified): AssaultRifle2_1 (Assault Rifle), AssaultRifle2_2 (M4),
+AssaultRifle2_4 (Marauder AR Mk2), AssaultRifle_5 (Scrapper AR Mk1), AssaultRifle_4 (Reaper AR Mk3).
+Materials are re-tinted at runtime (scripts/weapons/gun_mesh.gd QMAT_TINT).

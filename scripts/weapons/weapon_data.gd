@@ -31,12 +31,13 @@ const RECOIL_GAIN := 1.5   ## global feel multiplier on every kick; tune a weapo
                                             ## arc to the exact point under the crosshair, so drop never shifts impacts
 
 # --- handling ---
-@export var mag_size: int = 15            ## rounds in the magazine (not counting chambered)
+@export var mag_size: int = 15            ## rounds in the magazine (not counting chambered); a revolver's cylinder count
 @export var fire_rate_rpm: float = 400.0
 @export var automatic: bool = false
 @export var reload_tactical: float = 1.8  ## round still chambered: fast mag swap
 @export var reload_empty: float = 2.5     ## bolt/slide locked back: mag swap + rack
 @export var per_round_reload: bool = false ## tube fed (shotgun): one shell at a time
+@export var revolver: bool = false        ## cylinder gun: mag_size is the whole load (no extra chambered round, never "+1")
 @export var round_time: float = 0.55      ## seconds per shell when per_round_reload
 @export var chamber_time: float = 0.5     ## time to rack a round after a tube reload
 
@@ -50,10 +51,13 @@ const RECOIL_GAIN := 1.5   ## global feel multiplier on every kick; tune a weapo
 ## Per-shot kick in a burst: Vector2(yaw_deg, pitch_deg). Last entry repeats.
 @export var recoil_pattern: PackedVector2Array = PackedVector2Array()
 @export var recoil_recovery: float = 6.0  ## degrees/second the muzzle settles back
+@export var recoil_permanent: float = 0.2 ## share of each kick that stays (the rest springs back at recoil_recovery): the shooter
+                                          ## brings the sights back onto the target, so the crosshair returns to the hole
 @export var sway: float = 1.0             ## viewmodel sway multiplier
 @export var ads_fov: float = 55.0
 @export var ads_time: float = 0.15
-@export var sight_height: float = 0.065   ## viewmodel offset so the sights line up when aiming
+@export var sight_height: float = 0.065   ## ADS fallback for guns without GunMesh sight data (procedural models)
+@export var ads_eye_relief: float = 0.3   ## ADS: metres from the eye to the rear sight (optic eyepiece); see WeaponController.ads_pose
 
 # --- misc ---
 @export var noise_radius: float = 60.0    ## metres zombies can hear a shot
