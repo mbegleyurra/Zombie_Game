@@ -6,7 +6,7 @@ const ArmorSystem = preload("res://scripts/items/armor_system.gd")
 const COL_OK := Color(0.62, 0.7, 0.78)
 const COL_LOW := Color(0.95, 0.6, 0.2)
 const COL_BROKEN := Color(0.75, 0.2, 0.18)
-const FONT := 16
+const FONT := 20
 
 var player: Node = null   ## tests may set this; otherwise Net.get_local_player()
 var _rows: Dictionary = {}   ## slot -> {row, bar, val}
