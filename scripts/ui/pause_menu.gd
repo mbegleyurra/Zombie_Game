@@ -31,7 +31,7 @@ const CONTROL_ROWS := [
 	["Fire", "Left mouse button"],
 	["Aim", "Right mouse button"],
 	["Reload", "R"],
-	["Weapon slots", "1 - 9  /  mouse wheel"],
+	["Weapon slots", "1 - 4  /  mouse wheel"],
 	["Interact / loot", "E"],
 	["Medkit / Food / Water", "H  /  J  /  K"],
 	["Build mode", "B  (1-5/wheel select, LMB place, X/RMB remove, F door)"],

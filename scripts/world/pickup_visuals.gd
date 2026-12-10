@@ -12,7 +12,7 @@ const ModelUtil = preload("res://scripts/world/model_util.gd")
 
 const RES := "res://assets/kaykit/resources/KayKit_ResourceBits_1.0_FREE/Assets/gltf/"
 const DUN := "res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/"
-const ITH := "res://assets/ithappy_weapons/Meshes/Assets/"
+const KUP := "res://assets/kuptchi_weapons/pickups/"
 const CAR := "res://assets/kenney/cars/"
 const FOOD := "res://assets/kenney/food/"
 const SURV := "res://assets/kenney/survival/"
@@ -22,11 +22,12 @@ const MINI := "res://assets/kenney/mini/"
 const MAX_SPAN := 0.55
 
 const VISUALS := {
-	# Ammo: a distinct shape per calibre, tinted with the calibre colour. Magazines come from the ITHappy pack
-	# (pistol drum, rifle magazine); the pack has no shells or crates, so the rest are Kenney survival-kit boxes.
-	"ammo_9mm": {"models": [[ITH + "pistol_drum_001.glb", 0.2]], "tint": Color(0.95, 0.75, 0.2), "accent": Color(0.95, 0.75, 0.2)},
-	"ammo_556": {"models": [[ITH + "rifle_magazine_001.glb", 0.26]], "tint": Color(0.5, 0.75, 0.3), "accent": Color(0.5, 0.8, 0.3)},
-	"ammo_12ga": {"models": [[SURV + "bottle.glb", 0.2]], "tint": Color(0.9, 0.2, 0.15), "accent": Color(0.95, 0.2, 0.15)},
+	# Ammo: the Kuptchi pack's own magazines and rounds, matching the 4 guns (tools/kuptchi/make_ammo_pickups.gd builds
+	# them from the pack's AdditionalMeshes / Projectiles): 9mm = an M1911 or Micro Uzi magazine with loose rounds,
+	# 5.56 = an M4 magazine, 12 gauge = a cluster of buckshot shells. Shown at a readable size, not to scale.
+	"ammo_9mm": {"models": [[KUP + "ammo_9mm_pistol.scn", 0.2], [KUP + "ammo_9mm_smg.scn", 0.24]], "accent": Color(0.95, 0.75, 0.2)},
+	"ammo_556": {"models": [[KUP + "ammo_556.scn", 0.26]], "accent": Color(0.5, 0.8, 0.3)},
+	"ammo_12ga": {"models": [[KUP + "ammo_12ga.scn", 0.14]], "accent": Color(0.95, 0.2, 0.15)},
 	# Medkit: a red first-aid case with a white heart (Kenney mini kit), not an open cardboard box.
 	"medkit": {"models": [[MINI + "aid-defibrillator-red.glb", 0.26]], "accent": Color(0.95, 0.95, 0.95)},
 	"food": {"models": [[FOOD + "can.glb", 0.17], [FOOD + "can-small.glb", 0.1]], "accent": Color(0.85, 0.55, 0.15)},

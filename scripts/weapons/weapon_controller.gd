@@ -218,7 +218,7 @@ func status() -> Dictionary:
 	return {
 		"weapon": wd.id, "name": wd.display_name, "mag": int(s["mag"]),
 		"chambered": bool(s["chambered"]), "reserve": player.count_item(wd.caliber),
-		"state": int(state), "auto": wd.automatic,
+		"state": int(state), "auto": wd.automatic, "tube": wd.per_round_reload,
 	}
 
 
@@ -616,6 +616,7 @@ func _advance_reload(wd: WeaponData) -> void:
 		var got := player.remove_item(wd.caliber, 1)
 		if got > 0:
 			s["mag"] = int(s["mag"]) + 1
+			_sfx("shell", 0.0, false)   # the shell clicks into the tube
 		ammo_changed.emit()
 		if got == 0 or int(s["mag"]) >= wd.mag_size or player.count_item(wd.caliber) <= 0:
 			# last shell in: rack the pump if nothing is chambered, otherwise just bring the hand back

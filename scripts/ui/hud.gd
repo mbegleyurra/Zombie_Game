@@ -93,10 +93,10 @@ func set_weapon(w: Dictionary) -> void:
 	_weapon_label.text = "WEAPON  %s" % str(w.get("name", "?"))
 	_ammo_label.text = "AMMO  %d%s / %d" % [mag, chamber, reserve]
 	if mag == 0 and chamber == "" and reserve > 0:
-		_ammo_hint.text = "R - Reload  (magazine empty)"
+		_ammo_hint.text = "R - Reload  (tube empty)" if bool(w.get("tube", false)) else "R - Reload  (magazine empty)"
 		_ammo_hint.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 	elif mag == 0 and chamber == "":
-		_ammo_hint.text = "Out of ammo - find more"
+		_ammo_hint.text = "Out of shells - find more" if bool(w.get("tube", false)) else "Out of ammo - find more"
 		_ammo_hint.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 	else:
 		_ammo_hint.text = "LMB - Shoot     R - Reload"
@@ -294,7 +294,7 @@ func _on_build_rejected(reason: String) -> void:
 
 
 ## Always-visible controls strip (toggle: F1; H is already the medkit key). Matches Player.register_inputs.
-const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-9 Weapons\nE Interact   H Medkit   J Food   K Water\nB Build   Esc Menu / Controls   F1 Hide hints"
+const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-4 Weapons\nE Interact   H Medkit   J Food   K Water\nB Build   Esc Menu / Controls   F1 Hide hints"
 const FONT_BODY := 20
 const FONT_BIG := 30
 

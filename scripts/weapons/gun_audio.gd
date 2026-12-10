@@ -14,13 +14,13 @@ const DIR := "res://assets/audio/guns/"
 const POLYPHONY := 8
 const MAX_DISTANCE_3D := 220.0
 
-## weapon id -> sound files (without .wav) and timing. "reload_delay" lines the recording's clicks up with the
+## weapon id -> sound files (without .wav) and timing. "shell" = one shell pushed into the tube (quiet click). "reload_delay" lines the recording's clicks up with the
 ## hands' magazine swap; "pump_delay" puts the pump on the Remington's Fire clip pump stroke (0.47 s of 0.96 s).
 const SFX := {
 	"pistol": {"fire": ["pistol_fire_01", "pistol_fire_02"], "reload": "pistol_reload", "reload_delay": 0.0, "db": 0.0},
 	"smg": {"fire": ["smg_fire_01"], "reload": "smg_reload", "reload_delay": 0.0, "db": 0.0},
 	"m4": {"fire": ["rifle_fire_01", "rifle_fire_02", "rifle_fire_03"], "reload": "rifle_reload", "reload_delay": 0.45, "db": 0.0},
-	"shotgun": {"fire": ["shotgun_fire_01", "shotgun_fire_02"], "pump": "shotgun_pump", "pump_delay": 0.45, "db": 0.0},
+	"shotgun": {"fire": ["shotgun_fire_01", "shotgun_fire_02"], "pump": "shotgun_pump", "pump_delay": 0.45, "shell": "shotgun_shell", "db": 0.0},
 }
 const DRY := "dry_click"
 
@@ -81,7 +81,7 @@ static func player(host: Node, id: String, kind: String, positional: bool) -> No
 	if p.get("stream") != st:
 		p.set("stream", st)
 	var db := float((SFX.get(id, {}) as Dictionary).get("db", 0.0))
-	p.set("volume_db", db + (-4.0 if kind == "dry" else 0.0))
+	p.set("volume_db", db + (-4.0 if kind == "dry" else (-3.0 if kind == "shell" else 0.0)))
 	return p
 
 

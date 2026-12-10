@@ -4,7 +4,8 @@
 Each output is mono 44.1 kHz 16-bit WAV, starts at the transient (no lead-in silence, so the shot is heard on the
 frame the gun fires), is cut to a length that suits rapid fire and fades out at the end. Source files are listed
 per output; nothing is synthesised. Run from the project root:
-    python3 tools/audio/make_gun_sfx.py /path/to/military_sfx_pack_v0.2/curated
+    python3 tools/audio/make_gun_sfx.py /path/to/military_sfx_pack_v0.2/curated [name ...]
+(names: only re-cut those outputs)
 """
 import os
 import subprocess
@@ -34,6 +35,8 @@ CUTS = {
     "shotgun_fire_01": ("shotguns/sg/sg_single_near_01.wav", None, 0.45, 0.15, -1.0),
     "shotgun_fire_02": ("shotguns/sg/sg_single_near_04.wav", None, 1.2, 0.5, -1.0),
     "shotgun_pump": ("shotguns/sg/sg_bolt_near_02.wav", None, 0.4, 0.05, -3.0),
+    # one shell pushed into the Remington's tube: a short, quiet metal click from the bolt-handling recording
+    "shotgun_shell": ("shotguns/sg/sg_bolt_near_01.wav", 1.06, 0.18, 0.08, -12.0),
     # dry fire: the first (release) click of the pistol reload recording
     "dry_click": ("pistols/pi_hand/pi_hand_reload_near_04.wav", None, 0.12, 0.04, -6.0),
 }
@@ -55,7 +58,10 @@ def onset(x):
 def main():
     src = sys.argv[1]
     os.makedirs(OUT, exist_ok=True)
+    only = set(sys.argv[2:])
     for name, (f, start, length, fade, peak_db) in CUTS.items():
+        if only and name not in only:
+            continue
         x = load(os.path.join(src, f))
         s = onset(x) if start is None else int(start * SR)
         y = x[s:s + int(length * SR)].copy()
