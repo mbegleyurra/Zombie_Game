@@ -120,6 +120,13 @@ kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2
   manifest also carries `room_audit`. Probe one room: `tools/worldgen2/probe_room.gd -- kind sx sz "x,z;x,z" [seed]`.
 - Renders in the world: `tests/r_world2_interiors.gd` (xvfb) — each landmark room from its main door, from above
   the furniture, and an orthographic plan view.
+- Containers test: `tests/t_world2_furniture_loot.gd` (model under Body, no stand-in, collision, prompt, interact ray,
+  search darkens + drops contents).
+- Draw calls: `scripts/world2/vis_ranges.gd` culls whole rooms (furniture + the pickups lying in them) while the
+  camera is in the same building on another storey, or beyond `room_range_inside` (10 m, same building) /
+  `room_range_outside` (24 m); small pieces standing on furniture and shelf books end at `clutter_range` (9 m).
+  r_world2_perf (llvmpipe) before -> after the real interiors: downtown 1654 -> 1630, street_cross 1625 -> 1836,
+  suburb 975 -> 920, inside_apartment 1960 -> 2045 draw calls (without the room culling: 2067 / 3135 / 2432 / 5889).
 
 ## Verify
 
