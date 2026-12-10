@@ -60,6 +60,33 @@ const TURN3D85 := {
 	"truck-flat": [6.85, 2.57, 5.55],
 	"van": [5.29, 2.42, 5.28],
 }
+## Turning on agent/carfix (commit 6593a2c, before the owner's "turn about 25% more"), same method and layout.
+const TURN_CARFIX := {
+	"ambulance": [4.37, 1.62, 3.45],
+	"delivery": [4.34, 1.68, 3.43],
+	"delivery-flat": [5.32, 1.72, 3.50],
+	"firetruck": [5.74, 2.00, 4.22],
+	"garbage-truck": [5.70, 1.97, -1.00],
+	"hatchback-sports": [3.29, 1.15, 2.42],
+	"police": [3.25, 1.20, 2.58],
+	"race": [4.49, 1.13, 2.40],
+	"race-future": [3.96, 1.10, 2.48],
+	"sedan": [2.59, 1.28, 2.73],
+	"sedan-sports": [2.85, 1.13, 2.42],
+	"suv": [3.19, 1.42, 2.93],
+	"suv-luxury": [3.67, 1.45, 3.12],
+	"taxi": [2.55, 1.27, 2.72],
+	"tractor": [2.53, 1.80, -1.00],
+	"tractor-police": [2.39, 1.83, -1.00],
+	"tractor-shovel": [3.22, 2.18, -1.00],
+	"truck": [5.83, 1.75, 3.72],
+	"truck-flat": [5.21, 1.75, 3.72],
+	"van": [4.31, 1.63, 3.53],
+}
+## Turning must now be about 25% sharper than TURN_CARFIX: radius at 15 km/h at most TURN_R_FRAC of it, 90 deg turns at
+## 40 / 90 km/h at most TURN_T_FRAC of the time (steer-in time is part of it, so ~0.8-0.85 is the expected range).
+const TURN_R_FRAC := 0.9
+const TURN_T_FRAC := 0.9
 const SLOWER := 0.75   ## top speeds are 25% lower than V3D85
 
 var fails := 0
@@ -183,6 +210,15 @@ func _run() -> void:
 				var was := float(ref[k[1]])
 				if now > 0.0 and was > 0.0:
 					check(now < was * 0.85, "%s turns 90 deg faster at %s km/h (%.2f s, was %.2f)" % [kind, str(k[0]).trim_prefix("t90_"), now, was])
+		if TURN_CARFIX.has(kind):
+			var cf: Array = TURN_CARFIX[kind]
+			check(float(m.get("r15", 99.0)) <= float(cf[0]) * TURN_R_FRAC, "%s turns ~25%% tighter than carfix at 15 km/h (radius %.2f m, was %.2f)" % [kind, float(m.get("r15", 99.0)), float(cf[0])])
+			for k in [["t90_40", 1], ["t90_90", 2]]:
+				var now2 := float(m.get(k[0], -1.0))
+				var was2 := float(cf[k[1]])
+				if now2 > 0.0 and was2 > 0.0:
+					check(now2 <= was2 * TURN_T_FRAC, "%s turns 90 deg ~25%% faster than carfix at %s km/h (%.2f s, was %.2f)" % [kind, str(k[0]).trim_prefix("t90_"), now2, was2])
+		if TURN3D85.has(kind):
 			for k in ["40", "90"]:
 				if m.has("up" + k):
 					check(float(m["up" + k]) > 0.8 and float(m["slip" + k]) < 20.0, "%s full-lock turn at %s km/h stays upright, no spin-out (up.y %.2f, slip %.0f deg)" % [kind, k, float(m["up" + k]), float(m["slip" + k])])

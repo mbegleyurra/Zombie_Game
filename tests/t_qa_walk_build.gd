@@ -4,6 +4,8 @@ extends SceneTree
 ## The Player ignores input unless the mouse is CAPTURED and headless Godot ignores that write, so run under a display:
 ##   xvfb-run -a godot --rendering-driver opengl3 --path . --script res://tests/t_qa_walk_build.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 const Extras := preload("res://scripts/building/building_extras.gd")
 const Recipes := preload("res://scripts/world/recipes.gd")
 
@@ -72,6 +74,7 @@ func _run() -> void:
 	player.name = "1"
 	player.position = Vector3(-3.5, 0.1, 1)
 	root.add_child(player)
+	LegacyKit.apply(player)
 	await _frames(5)
 	check(net.host(17951, 4251) == OK, "Net.host ok")
 	net.players[1] = player

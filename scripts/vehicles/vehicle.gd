@@ -10,6 +10,12 @@ extends VehicleBody3D
 ## The driver's Player is hidden, parked on the seat each physics frame and told `vehicle = self` so it stops walking.
 
 const ModelUtil = preload("res://scripts/world/model_util.gd")
+const Siren = preload("res://scripts/vehicles/siren.gd")
+## Emergency vehicles (Siren.TONES: police, tractor-police, ambulance, firetruck) get a flashing light bar and a siren,
+## toggled by the driver with Q (action vehicle_siren). The on/off state is server-authoritative and replicated to every
+## peer (_rpc_set_siren, late joiners included); while it is on the server pings zombies every SIREN_NOISE_EVERY s.
+const SIREN_NOISE_RADIUS := 60.0
+const SIREN_NOISE_EVERY := 1.0
 ## Kenney Car Kit folder and per-kind fitted height (also read by the bake-only tools/worldgen/kenney_dressing.gd).
 const CARS := "res://assets/kenney/cars/"
 const CAR_H := {
@@ -51,11 +57,15 @@ const FORWARD := Vector3(0.0, 0.0, -1.0)   ## local travel direction; the glb fr
 const MAX_SPEED := 36.0
 const MAX_REVERSE := 9.0         ## m/s (32 km/h)
 const MAX_STEER := 0.58
+## Owner: "make the cars turn about 25%" (on top of the carfix tuning): every kind's steer lock and speed-sensitive
+## steering grip target are multiplied by this in _build (SPECS keep the pre-change numbers), and the wheels turn
+## this much faster so full lock still takes ~0.17 s. Top speeds unchanged. Numbers: tests/VEHICLE_TUNING.md.
+const TURN_GAIN := 1.25
 const ENGINE_PER_MASS := 1.425    ## engine force per traction wheel = this * mass (4 traction wheels)
 ## VehicleBody3D's `brake` is the max friction impulse per wheel per physics step (N*s), so a deceleration needs
 ## brake = decel * mass / (wheels * ticks). Driving brakes are given as decelerations (m/s^2) to stay mass-independent.
-## Wheels go lock to lock fast: full lock (~0.6 rad) in ~0.17 s, and straighten as fast when A/D is released.
-const STEER_RATE := 3.5          ## rad/s
+## Wheels go lock to lock fast: full lock (~0.72 rad with TURN_GAIN) in ~0.17 s, and straighten as fast when A/D is released.
+const STEER_RATE := 3.5 * TURN_GAIN   ## rad/s
 const BRAKE_DECEL := 11.5        ## service brake (S while rolling forward, W while rolling back)
 const HANDBRAKE_DECEL := 12.0
 const COAST_DECEL := 0.6         ## engine braking with no throttle
@@ -134,6 +144,9 @@ var _look_idle: float = 0.0
 var _look_snap: bool = false
 var _cam_yaw: float = 0.0     ## smoothed car heading the chase camera orbits around
 var _model: Node3D
+var siren: Node3D = null        ## scripts/vehicles/siren.gd, emergency kinds only
+var siren_on: bool = false      ## replicated through _rpc_set_siren
+var _siren_noise_t: float = 0.0
 
 
 func setup(p_kind: String) -> void:
@@ -152,7 +165,10 @@ func _ready() -> void:
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	var net := get_node_or_null("/root/Net")
 	if net != null and net.has_signal("peer_scene_ready"):
-		net.peer_scene_ready.connect(func(_id: int) -> void: _refresh_visibility())
+		net.peer_scene_ready.connect(func(id: int) -> void:
+			_refresh_visibility()
+			if siren_on and _online() and multiplayer.is_server() and id != 1:
+				_rpc_set_siren.rpc_id(id, true))
 
 
 # ================================================================== build
@@ -170,6 +186,8 @@ func _build() -> void:
 	_model = m
 	spec = DEFAULT_SPEC.duplicate()
 	spec.merge(SPECS.get(kind, {}) as Dictionary, true)
+	spec["steer"] = float(spec["steer"]) * TURN_GAIN
+	spec["grip"] = float(spec["grip"]) * TURN_GAIN
 	mass = float(spec.get("mass", 700.0 + 350.0 * h))
 	# REPLACE: the project default damping (0.1) was ADDED on top before, a velocity-proportional drag that capped the
 	# top speed and blunted acceleration; drag is now modelled in _drive (quadratic aero + rolling resistance)
@@ -192,6 +210,10 @@ func _build() -> void:
 	add_child(cs)
 	_seat = Vector3(-size.x * 0.2, 0.6, -size.z * 0.05)
 	_build_wheels(m)
+	if Siren.has_siren(kind) and is_inside_tree():
+		siren = Siren.new()
+		add_child(siren)
+		siren.build(kind, self, m, CARS + kind + ".glb")
 
 
 func _find_wheels(n: Node, xf: Transform3D, out: Array) -> void:
@@ -434,6 +456,71 @@ func _apply_driver(pid: int) -> void:
 		handbrake_in = 0.0
 
 
+# ================================================================== siren (emergency kinds)
+
+## Driver: flips the siren (Q). Goes through the server like entering / leaving.
+func toggle_siren() -> void:
+	request_siren(not siren_on)
+
+
+func request_siren(on: bool) -> void:
+	if siren == null:
+		return
+	if not _online() or multiplayer.is_server():
+		_server_siren(on, multiplayer.get_unique_id())
+	else:
+		_rpc_siren_request.rpc_id(1, on)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_siren_request(on: bool) -> void:
+	if multiplayer.is_server():
+		_server_siren(on, multiplayer.get_remote_sender_id())
+
+
+## Server: only the car's driver may switch its siren (callers pass the RPC sender, never a client-supplied id).
+func _server_siren(on: bool, pid: int) -> void:
+	if siren == null or pid != driver_id:
+		return
+	set_siren(on)
+
+
+## Server / offline API: sets the siren on every peer, no driver check (tests, scripted events).
+func set_siren(on: bool) -> void:
+	if siren == null:
+		return
+	if _online():
+		_rpc_set_siren.rpc(on)
+	else:
+		_apply_siren(on)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_set_siren(on: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != 1:
+		return   # only the host may switch sirens
+	_apply_siren(on)
+
+
+## Runs on every peer.
+func _apply_siren(on: bool) -> void:
+	siren_on = on
+	_siren_noise_t = 0.0
+	if siren != null:
+		siren.call("set_on", on)
+
+
+## Server: while the siren is on, every zombie within SIREN_NOISE_RADIUS hears it (Zombie.hear_noise).
+func _siren_noise(delta: float) -> void:
+	if not siren_on or (_online() and not multiplayer.is_server()):
+		return
+	_siren_noise_t -= delta
+	if _siren_noise_t <= 0.0:
+		_siren_noise_t = SIREN_NOISE_EVERY
+		get_tree().call_group("zombies", "hear_noise", global_position, SIREN_NOISE_RADIUS)
+
+
 func _is_local_driver() -> bool:
 	return driver_id != 0 and driver_id == multiplayer.get_unique_id()
 
@@ -630,8 +717,9 @@ func _update_driver_hud(delta: float) -> void:
 	if _speedo != null:
 		_speedo.queue_redraw()
 	if _hint_panel != null and _hint_panel.visible:
-		_hint_label.text = "%s\nW/S  Drive / brake      A/D  Steer\nSpace  Handbrake      E  Get out\nMouse  Look around    C  Recentre view\nV  %s view      F1  Show these keys" \
-			% [kind.replace("-", " ").to_upper(), "Chase" if first_person else "Cockpit"]
+		_hint_label.text = "%s\nW/S  Drive / brake      A/D  Steer\nSpace  Handbrake      E  Get out\nMouse  Look around    C  Recentre view\nV  %s view      F1  Show these keys%s" \
+			% [kind.replace("-", " ").to_upper(), "Chase" if first_person else "Cockpit",
+				("\nQ  Siren %s" % ("off" if siren_on else "on")) if siren != null else ""]
 		_hint_t += delta
 		var a := clampf(1.0 - (_hint_t - HINT_SHOW_S) / HINT_FADE_S, 0.0, 1.0)
 		_hint_panel.modulate.a = a
@@ -649,6 +737,8 @@ func speedo_max_kmh() -> float:
 
 
 func _draw_speedo() -> void:
+	if _speedo == null:
+		return   # HUD torn down (driver got out) after a redraw was queued
 	var c := Vector2(SPEEDO_SIZE, SPEEDO_SIZE) * 0.5
 	var r := SPEEDO_SIZE * 0.5 - 6.0
 	_speedo.draw_circle(c, r + 4.0, Color(0, 0, 0, 0.55))
@@ -815,6 +905,7 @@ func _set_body_single_sided(on: bool) -> void:
 
 
 static func _ensure_look_actions() -> void:
+	_ensure_siren_action()
 	if InputMap.has_action("vehicle_look_reset"):
 		return
 	InputMap.add_action("vehicle_look_reset")
@@ -824,6 +915,15 @@ static func _ensure_look_actions() -> void:
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_MIDDLE
 	InputMap.action_add_event("vehicle_look_reset", mb)
+
+
+static func _ensure_siren_action() -> void:
+	if InputMap.has_action("vehicle_siren"):
+		return
+	InputMap.add_action("vehicle_siren")
+	var q := InputEventKey.new()
+	q.physical_keycode = KEY_Q   # Q is lean left on foot; leaning is off while seated
+	InputMap.action_add_event("vehicle_siren", q)
 
 
 func _update_look(delta: float) -> void:
@@ -888,6 +988,10 @@ func _update_camera(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_siren_noise(delta)
+	if siren != null and _is_local_driver() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+			and InputMap.has_action("vehicle_siren") and Input.is_action_just_pressed("vehicle_siren"):
+		toggle_siren()
 	if _cam != null:
 		_update_look(delta)
 		_update_camera(delta)

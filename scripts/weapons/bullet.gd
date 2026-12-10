@@ -174,7 +174,7 @@ func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 			_damage *= wd.penetration
 			from = hit_pos
 			continue
-		_impact(self, hit_pos, DUST, hit_n, true)
+		_impact(self, hit_pos, DUST, hit_n, true, col)
 		_end_at(p0, p1, ta, tb, hit_pos)
 		return true
 	_travelled += from.distance_to(p1)
@@ -283,11 +283,11 @@ func _draw_ribbon(tail: Vector3, head: Vector3) -> void:
 	_streak.visible = true
 
 
-## Impact marks where a bullet struck (static so visual-only copies use it too): a bullet hole on world surfaces plus a
-## puff and a dark core dot that keep a readable size on screen for a few seconds (scripts/weapons/impact_fx.gd).
-static func _impact(ctx: Node, pos: Vector3, color: Color, normal: Vector3 = Vector3.ZERO, world_surface: bool = false) -> void:
+## Impact effects where a bullet struck (static so visual-only copies use it too): a small world-sized bullet hole, dust
+## puff, chips and sparks on world surfaces, a blood mist on bodies; no screen-space hit marker (scripts/weapons/impact_fx.gd).
+static func _impact(ctx: Node, pos: Vector3, color: Color, normal: Vector3 = Vector3.ZERO, world_surface: bool = false, attach: Object = null) -> void:
 	if log_impacts:
 		impact_log.append(pos)
 	if DisplayServer.get_name() == "headless":
 		return
-	ImpactFx.spawn(ctx, pos, normal, color, world_surface)
+	ImpactFx.spawn(ctx, pos, normal, color, world_surface, attach)

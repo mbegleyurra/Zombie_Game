@@ -294,7 +294,7 @@ func _on_build_rejected(reason: String) -> void:
 
 
 ## Always-visible controls strip (toggle: F1; H is already the medkit key). Matches Player.register_inputs.
-const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-5 Weapons\nE Interact   H Medkit   J Food   K Water\nB Build   Esc Menu / Controls   F1 Hide hints"
+const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-9 Weapons\nE Interact   H Medkit   J Food   K Water\nB Build   Esc Menu / Controls   F1 Hide hints"
 const FONT_BODY := 20
 const FONT_BIG := 30
 

@@ -21,6 +21,7 @@ const HIP_POS := Vector3(0.13, -0.11, -0.4)
 const WORLD_MASK := 1
 const PLAYER_MASK := 2
 const ZOMBIE_MASK := 4
+const MAX_SLOT_KEYS := 9   ## number keys 1..9 select slots 1..9 (players spawn with all 9 guns)
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
 const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not recover (per gun: WeaponData.recoil_permanent)
@@ -109,6 +110,21 @@ func give_weapon(id: String, loaded: bool = true) -> int:
 	if current_slot < 0:
 		equip(idx)
 	return idx
+
+
+## Fills every carried gun's magazine (spawn kit / respawn); the reserve is not touched.
+func refill_all_mags() -> void:
+	for s in slots:
+		var wd := WeaponDB.get_weapon(str(s["id"]))
+		if wd == null:
+			continue
+		if wd.revolver:
+			s["mag"] = wd.mag_size
+			s["chambered"] = false
+		else:
+			s["mag"] = wd.mag_size - 1
+			s["chambered"] = true
+	ammo_changed.emit()
 
 
 ## Picks up a found weapon: adds it (loaded) and switches to it when it is new.
@@ -233,7 +249,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			equip_next(1)
 	if _build_mode_active():
 		return   # number keys select building pieces in build mode
-	for i in range(5):
+	for i in range(MAX_SLOT_KEYS):
 		if event.is_action_pressed("slot_%d" % (i + 1)):
 			equip(i)
 

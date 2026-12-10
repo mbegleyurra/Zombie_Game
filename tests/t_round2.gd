@@ -3,6 +3,8 @@ extends SceneTree
 ## build-mode gate, zombie vs player-built piece, spawner safety.
 ## Run: godot --headless --path . --script res://tests/t_round2.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 var fails := 0
 var building: Node
 var player
@@ -54,6 +56,7 @@ func _run() -> void:
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
 	await _frames(30)
+	LegacyKit.apply(player)
 	w = player.weapons
 
 	# (4) ammo id aliases

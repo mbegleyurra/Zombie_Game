@@ -140,7 +140,7 @@ static func register_inputs() -> void:
 	_key("lean_right", [KEY_G])   # E is interact, so lean right is G
 	_mouse("fire", MOUSE_BUTTON_LEFT)
 	_mouse("aim", MOUSE_BUTTON_RIGHT)
-	for i in range(5):
+	for i in range(WeaponController.MAX_SLOT_KEYS):   # 1..9: every gun in the spawn kit has a number key
 		_key("slot_%d" % (i + 1), [KEY_1 + i])
 
 
@@ -192,11 +192,7 @@ func _ready() -> void:
 		weapons.weapon_changed.connect(func(id: String) -> void: equipped_id = id)
 		weapons.hit_confirmed.connect(_on_hit_confirmed)
 		if start_with_loadout:
-			give_weapon("pistol")
-			add_item("9mm", WeaponDB.START_RESERVE_9MM)
-			add_item("medkit", 1)
-			add_item("food", 1)
-			add_item("water", 1)
+			give_start_loadout(true)
 		_refresh_hud()
 
 
@@ -506,6 +502,8 @@ func respawn(pos: Vector3) -> void:
 	head.position.y = EYE_STAND
 	if _lbl_dead:
 		_lbl_dead.visible = false
+	if start_with_loadout and is_multiplayer_authority():
+		give_start_loadout(false)
 	respawned.emit()
 	_refresh_hud()
 
@@ -663,6 +661,33 @@ func notice_msg(text: String) -> void:
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		if gen == _toast_gen and is_instance_valid(_toast):
 			_toast.visible = false)
+
+
+## Starting kit (owner: "spawn the player in with every gun"): the large backpack worn (so the whole arsenal fits the
+## grid), every weapon in WeaponDB with a full magazine, WeaponDB.START_RESERVE rounds of every calibre and a medkit,
+## food and water. first = true on the first spawn; on respawn (first = false) missing guns come back, every magazine is
+## refilled and each reserve is topped up to at least the starting amount (inventory is otherwise kept on death).
+## Runs on the owning peer, like every other inventory change (the inventory belongs to the multiplayer authority).
+func give_start_loadout(first: bool) -> void:
+	if backpack_id == "":
+		backpack_id = WeaponDB.START_BACKPACK
+		inv_cols = InventoryGrid.DEFAULT_COLS + ItemDB.backpack_cols(backpack_id)
+	for id in WeaponDB.ids():
+		if not weapons.has_weapon(id) and InventoryGrid.can_add(self, id, 1):
+			weapons.give_weapon(id)
+	weapons.refill_all_mags()
+	for cal in WeaponDB.START_RESERVE:
+		var want := int(WeaponDB.START_RESERVE[cal])
+		var have := int(inventory.get(cal, 0))
+		if have < want and InventoryGrid.can_add(self, cal, want - have):
+			inventory[cal] = want
+	if first:
+		for it in ["medkit", "food", "water"]:
+			add_item(it, 1)
+	if weapons.current_slot < 0 and not weapons.slots.is_empty():
+		weapons.equip(0)
+	inventory_changed.emit()
+	weapons.ammo_changed.emit()
 
 
 ## Gives a weapon and equips it when it is new (no duplicates). Returns the slot or -1.

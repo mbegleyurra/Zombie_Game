@@ -3,6 +3,8 @@ extends SceneTree
 ## end-to-end host crafting of every recipe, and the crafting overlay.
 ## Run: godot --headless --path . --script res://tests/t_crafting.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 const Recipes = preload("res://scripts/world/recipes.gd")
 const IDB = preload("res://scripts/world/item_db.gd")
 const CraftingUI = preload("res://scripts/ui/crafting_ui.gd")
@@ -107,6 +109,7 @@ func _test_end_to_end() -> void:
 	player.name = "1"
 	player.position = Vector3(0, 0.1, 0)
 	root.add_child(player)
+	LegacyKit.apply(player)
 	await _frames(5)
 	check(net.host(17932, 4243) == OK, "Net.host ok")
 	net.players[1] = player

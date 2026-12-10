@@ -3,6 +3,8 @@ extends SceneTree
 ## splitting, rotation, deconstruct (yields, atomic, Building stock feed, owner-only) and the grid drawing.
 ## Run: godot --headless --path . --script res://tests/t_inventory_grid.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const InvGrid := preload("res://scripts/player/inventory_grid.gd")
 const LootItem := preload("res://scripts/world/loot_item.gd")
@@ -56,6 +58,7 @@ func _run() -> void:
 	player.name = "1"
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
+	LegacyKit.apply(player)
 	await _frames(5)
 	player.notice.connect(func(t: String) -> void: notices.append(t))
 
@@ -164,6 +167,7 @@ func _run() -> void:
 	var p2 = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	p2.name = "1"
 	root.add_child(p2)
+	LegacyKit.apply(p2)
 	await _frames(3)
 	p2.inventory.clear()
 	p2.inv_cols = 4
@@ -184,6 +188,7 @@ func _run() -> void:
 	var p3 = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
 	p3.name = "1"
 	root.add_child(p3)
+	LegacyKit.apply(p3)
 	await _frames(3)
 	p3.add_item("ak")
 	p3.set_multiplayer_authority(777)

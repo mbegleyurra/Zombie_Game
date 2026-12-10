@@ -138,9 +138,9 @@ func _run() -> void:
 	check(_has_key("interact", KEY_E) and "loot=E" in rt, "help: Interact = E matches InputMap")
 	check(_has_key("use_medkit", KEY_H) and _has_key("use_food", KEY_J) and _has_key("use_water", KEY_K) and "H  /  J  /  K" in rt, "help: Medkit/Food/Water = H/J/K matches InputMap")
 	var slots_ok := true
-	for i in 5:
+	for i in 9:
 		slots_ok = slots_ok and _has_key("slot_%d" % (i + 1), KEY_1 + i)
-	check(slots_ok and "1 - 5" in rt, "help: weapon slots 1-5 match InputMap")
+	check(slots_ok and "1 - 9" in rt, "help: weapon slots 1-9 match InputMap (players spawn with 9 guns)")
 	check("Show / hide controls strip=F1" in rt, "help: lists F1 for the controls strip (H stays medkit)")
 
 	# ---- real session
@@ -194,7 +194,7 @@ func _run() -> void:
 	# ---- controls strip: visible by default, F1 toggles, text matches bindings
 	check(hud._hint_panel.visible and hud._hint_label.visible, "controls strip visible by default")
 	var ht: String = hud._hint_label.text
-	for want in ["LMB Shoot", "R Reload", "E Interact", "H Medkit", "J Food", "K Water", "B Build", "F1 Hide hints", "Shift Sprint", "Space Jump", "1-5 Weapons"]:
+	for want in ["LMB Shoot", "R Reload", "E Interact", "H Medkit", "J Food", "K Water", "B Build", "F1 Hide hints", "Shift Sprint", "Space Jump", "1-9 Weapons"]:
 		check(want in ht, "strip says '%s'" % want)
 	var f1 := InputEventKey.new()
 	f1.keycode = KEY_F1

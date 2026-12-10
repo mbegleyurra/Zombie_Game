@@ -4,6 +4,8 @@ extends SceneTree
 ## operated from the inventory overlay.
 ## Run: xvfb-run -a godot --headless --path . --script res://tests/t_backpacks.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const InvGrid := preload("res://scripts/player/inventory_grid.gd")
 const Recipes := preload("res://scripts/world/recipes.gd")
@@ -38,6 +40,7 @@ func _spawn(peer: String, pos: Vector3) -> Player:
 	p.name = peer
 	p.position = pos
 	root.add_child(p)
+	LegacyKit.apply(p)
 	return p
 
 

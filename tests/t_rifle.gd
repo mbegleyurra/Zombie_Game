@@ -3,6 +3,8 @@ extends SceneTree
 ## multiplayer-facing state (equipped_id drives the remote avatar gun). Run:
 ##   godot --headless --path . --script res://tests/t_rifle.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 const ItemDB = preload("res://scripts/world/item_db.gd")
 
 var fails := 0
@@ -100,6 +102,7 @@ func _run() -> void:
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
 	await _frames(10)
+	LegacyKit.apply(player)
 	var w = player.weapons
 	check(not w.has_weapon("ar"), "player starts without the rifle")
 	var got: bool = ItemDB.give_to(player, "weapon_ar", 1)

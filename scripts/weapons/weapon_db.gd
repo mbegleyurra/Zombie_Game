@@ -9,6 +9,12 @@ static var _cache: Dictionary = {}
 const DUP_PICKUP_MAGS := 2
 ## Rounds in the reserve the player starts with for the starting pistol (was 45).
 const START_RESERVE_9MM := 90
+## Starting reserve of every calibre (players spawn with every gun): about three magazines each, one grid stack each.
+const START_RESERVE := {
+	"9mm": START_RESERVE_9MM, "762": 80, "556": 120, "12ga": 24, "545": 72, "68": 90, "300": 120,
+}
+## Worn from the first spawn so the whole arsenal fits the grid (16 x 6 cells).
+const START_BACKPACK := "backpack_large"
 
 
 ## Rounds granted for picking up a gun that is already owned.

@@ -3,6 +3,8 @@ extends SceneTree
 ## Also: picking up a gun already owned does not duplicate or switch; ammo pickup does not switch weapons.
 ## Run: godot --headless --path . --script res://tests/t_r4_rat_equip.gd
 
+const LegacyKit := preload("res://tests/legacy_kit.gd")   # players spawn with every gun; these checks use the small kit
+
 var fails := 0
 
 
@@ -37,6 +39,8 @@ func _run() -> void:
 		await physics_frame
 	var p = net.players.get(1)
 	check(p != null, "player spawned")
+	if p != null:
+		LegacyKit.apply(p)
 	if p == null:
 		print("RESULT  failures=%d" % fails)
 		quit(1)
