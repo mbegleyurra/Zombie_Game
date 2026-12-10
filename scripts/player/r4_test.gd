@@ -173,6 +173,8 @@ func _run() -> void:
 	var bz = kinds[2]
 	bz.request_damage(20.0, false, 1)
 	await _frames(3)
+	await process_frame   # the flinch is visual (_process): after a heavy spawn frame several physics ticks can run first
+	await process_frame
 	check(bz.health < bz.max_health and bz._flinch > 0.0 and bz.state_id != Zombie.State.DEAD, "damage plays a flinch without killing (flinch %.2f)" % bz._flinch)
 	var wz = kinds[0]
 	wz.request_damage(500.0, true, 1)

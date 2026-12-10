@@ -260,7 +260,8 @@ func _run() -> void:
 	var zt := _spawn()
 	await _frames(3)
 	for _p in range(8):
-		zt._take_damage(13.0, false, 1, zt.global_position + Vector3(randf_range(-0.08, 0.08), 0.85 + randf_range(-0.08, 0.08), -0.25), Vector3(0, 0, 1))
+		# chest = 62 % of the body height (the Polyy models are 1.6-1.95 m: a fixed height can land on the hips)
+		zt._take_damage(13.0, false, 1, zt.global_position + Vector3(randf_range(-0.08, 0.08), zt._height * 0.62 + randf_range(-0.06, 0.06), -0.25), Vector3(0, 0, 1))
 	await _frames(1)
 	check(zt.state_id == Zombie.State.DEAD and (zt.severed & Zombie.PART_TORSO) != 0, "point-blank buckshot to the chest blows the body apart at the waist")
 	check(is_instance_valid(zt.last_gib), "upper body flies off as a gib")

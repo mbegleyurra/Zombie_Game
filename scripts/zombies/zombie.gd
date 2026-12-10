@@ -67,8 +67,15 @@ const ATTACK_HIT_T := 0.85   ## seconds into "Zombie Attack" where the swipe is 
 ## Fallback ground speed of a walk clip at 1x, in body heights per second (measured per model at
 ## first use; these are only used if the measurement fails).
 const CLIP_SPEED_FALLBACK := {CLIP_SHAMBLE: 0.15, CLIP_REACH: 0.2, CLIP_DRAG: 0.2}
-const ANIM_CAP_WALKER := 2.6  ## max playback rate of a walk clip (the pack's walks are slow shuffles)
-const ANIM_CAP_RUNNER := 3.4
+## Stride matching (feet must not skate): the pack's walks are slow shuffles (Reach plants its feet at ~0.38 m/s at 1x),
+## so a walk clip is both sped up (up to ANIM_CAP_*) and its leg swing widened (hip / knee rotation about the clip's
+## own mean pose, up to STRIDE_MAX = a longer step). Playback goes up first to STRIDE_PREF, then stride, then the rest
+## of the playback. Measured with tests/a_zombie_slide.gd (stance-foot slip per kind).
+const ANIM_CAP_WALKER := 4.0  ## max playback rate of a walk clip
+const ANIM_CAP_RUNNER := 5.2
+const STRIDE_MAX := 1.6       ## widest leg swing (x the clip's)
+const STRIDE_PREF := 1.8      ## playback rate reached before the stride starts widening
+const STRIDE_BONES: Array[String] = ["LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 const REACH_NEAR := 6.0       ## runners switch from a sped-up shamble to the reach this close to a player
 const PROC_BLEND := 0.25      ## seconds to blend from the last clip pose into a procedural pose (fall, crawl, death)
 
@@ -132,9 +139,9 @@ const GAIT_SQUIRM := 3   ## no legs, no arms: wriggles in place
 
 @export var max_health: float = 100.0
 @export var walk_speed: float = 1.1
-@export var investigate_speed: float = 2.3
-@export var chase_speed: float = 3.4
-@export var runner_speed: float = 5.4
+@export var investigate_speed: float = 2.0
+@export var chase_speed: float = 2.4   ## walkers: a determined shuffle; the pack's clips can't sell more without skating
+@export var runner_speed: float = 4.8
 @export var sight_range: float = 28.0
 @export var sight_fov_deg: float = 110.0
 @export var attack_range: float = 1.55
@@ -1776,7 +1783,7 @@ func _process(delta: float) -> void:
 		_flinch = FLINCH_TIME
 		_flinch_side = 1.0 if (variant_seed + int(_prev_health)) % 2 == 0 else -1.0
 	_prev_health = health
-	_flinch = maxf(0.0, _flinch - delta)
+	_flinch = maxf(0.0, _flinch - minf(delta, 1.0 / 30.0))   # a hitch frame must not swallow the whole hit reaction
 	var dead := state_id == State.DEAD
 	if dead and (severed & PART_HEAD) != 0 and _headless_t < 0.7:
 		_headless_t += delta   # a headless body staggers a moment before it drops
@@ -1960,21 +1967,44 @@ func _measure_clips() -> Dictionary:
 	var rf := _rig.b("RightFoot")
 	if lf < 0 or rf < 0:
 		return out
+	var sb: Array[int] = []
+	for n in STRIDE_BONES:
+		sb.append(_rig.b(n))
 	for clip in [CLIP_SHAMBLE, CLIP_REACH, CLIP_DRAG]:
 		if not _anim_player.has_animation(clip):
 			continue
 		var anim := _anim_player.get_animation(clip)
 		_anim_player.play(clip)
-		var lo := INF
-		var hi := -INF
-		for i in range(17):
-			_anim_player.seek(anim.length * i / 16.0, true)
-			for b in [lf, rf]:
-				var z := (_rig.Ci * _skel.get_bone_global_pose(b).origin).z
-				lo = minf(lo, z)
-				hi = maxf(hi, z)
-		if hi > lo and anim.length > 0.0:
-			out[clip] = 2.0 * (hi - lo) / anim.length
+		# ground speed = how fast the planted (lower) foot travels backwards under the body, averaged over the loop
+		var travel := 0.0
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		var sums: Array[Vector4] = []
+		sums.resize(sb.size())
+		const N := 48
+		for i in range(N + 1):
+			_anim_player.seek(anim.length * (i % N) / float(N), true)   # frame N is frame 0 of the next loop
+			var pl := _rig.Ci * _skel.get_bone_global_pose(lf).origin
+			var pr := _rig.Ci * _skel.get_bone_global_pose(rf).origin
+			if i > 0:
+				travel += (pl.z - prev_l.z) if prev_l.y < prev_r.y else (pr.z - prev_r.z)
+			prev_l = pl
+			prev_r = pr
+			if i < N and i % 3 == 0:
+				for k in sb.size():
+					if sb[k] >= 0:
+						var q := _skel.get_bone_pose_rotation(sb[k])
+						if sums[k].dot(Vector4(q.x, q.y, q.z, q.w)) < 0.0:
+							q = -q
+						sums[k] += Vector4(q.x, q.y, q.z, q.w)
+		if anim.length > 0.0 and absf(travel) > 0.001:
+			out[clip] = absf(travel) / anim.length
+		var means := {}
+		for k in sb.size():
+			if sb[k] >= 0 and sums[k].length() > 0.0:
+				var m := sums[k].normalized()
+				means[sb[k]] = Quaternion(m.x, m.y, m.z, m.w)
+		out["mean:" + clip] = means
 	_anim_player.stop()
 	_skel.reset_bone_poses()
 	return out
@@ -1984,7 +2014,7 @@ func _measure_clips() -> Dictionary:
 func _clip_speed(clip: String) -> float:
 	var info: Dictionary = _model_info.get(_model_path, {})
 	var sp: Dictionary = info.get("speeds", {})
-	if sp.has(clip) and _rig != null:
+	if sp.has(clip) and not (sp[clip] is Dictionary) and _rig != null:
 		return float(sp[clip]) * _rig.unit
 	return float(CLIP_SPEED_FALLBACK.get(clip, 0.2)) * _height
 
@@ -2014,6 +2044,8 @@ func _rebuild_model() -> void:
 	_mesh_inst = null
 	_clip = ""
 	_proc_t = -1.0
+	_lock_bones = []
+	_stance = -1
 	for s in _stumps:
 		if is_instance_valid(s):
 			s.queue_free()
@@ -2116,8 +2148,8 @@ func _apply_kind() -> void:
 		KIND_BLOATER:
 			max_health = 260.0
 			walk_speed = 0.6
-			investigate_speed = 1.6
-			chase_speed = 2.3
+			investigate_speed = 1.4
+			chase_speed = 1.8
 			attack_damage = 22.0
 			attack_interval = 1.6
 			wind_up_time = 0.8
@@ -2127,7 +2159,7 @@ func _apply_kind() -> void:
 			max_health = 220.0
 			walk_speed = 0.7
 			investigate_speed = 1.8
-			chase_speed = 2.9
+			chase_speed = 2.2   # heavy and short-strided: faster would skate
 			attack_damage = 28.0
 			attack_interval = 1.5
 			wind_up_time = 0.7
@@ -2175,18 +2207,131 @@ func _animate(delta: float) -> void:
 		var chasing := state_id == State.CHASE or state_id == State.ATTACK
 		if _gait == GAIT_HOP:
 			want = CLIP_DRAG
-		elif chasing and (kind != KIND_RUNNER or _player_near(REACH_NEAR)):
-			want = CLIP_REACH
+		elif chasing:
+			want = CLIP_REACH   # the reach has the longest stride of the upright walks (runners too: arms out, lunging)
 		else:
 			want = CLIP_SHAMBLE
 		var cap := ANIM_CAP_RUNNER if kind == KIND_RUNNER else ANIM_CAP_WALKER
-		spd = clampf(_anim_speed / maxf(_clip_speed(want), 0.05), 0.6, cap)
+		var need := _anim_speed / maxf(_clip_speed(want), 0.05)   # playback x stride that plants the feet
+		spd = clampf(need, 0.6, minf(STRIDE_PREF, cap))
+		_stride = clampf(need / spd, 1.0, STRIDE_MAX)
+		spd = clampf(need / _stride, 0.6, cap)
+	else:
+		_stride = 1.0
 	if want != _clip or not _anim_player.is_playing():
 		if _anim_player.has_animation(want):
 			_anim_player.play(want, 0.25)
 		_clip = want
 	_anim_player.speed_scale = spd
 	_anim_player.advance(delta)
+	_stride_cur = move_toward(_stride_cur, _stride, delta * 2.0)
+	if _stride_cur > 1.01:
+		_widen_stride(_stride_cur)
+	_foot_lock(delta)
+
+
+var _stride: float = 1.0
+var _stride_cur: float = 1.0
+var _lock_bones: Array = []              ## [[upleg, leg, foot] left, right] (empty = no legs to lock)
+var _lock_pos: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]   ## world anchor of each foot
+var _lock_w: Array[float] = [0.0, 0.0]   ## IK weight per foot (1 while it carries the weight, fades out on lift-off)
+var _stance: int = -1
+
+const LOCK_MAX := 0.2           ## x body height: farthest a planted foot may trail its clip pose before it is dragged along
+const LOCK_FADE := 9.0          ## 1/s: how fast a lifted foot returns to the clip pose
+
+
+## Foot planting: the foot that carries the weight (the lower one in the clip pose) is pinned where it touched down
+## and the leg is bent to reach it (two-bone IK on thigh + shin, foot keeps its clip orientation); a lifted foot
+## eases back into the clip. Removes the residual skate the playback / stride matching leaves.
+func _foot_lock(delta: float) -> void:
+	if _lock_bones.is_empty():
+		for side in ["Left", "Right"]:
+			var ids := [_rig.b(side + "UpLeg"), _rig.b(side + "Leg"), _rig.b(side + "Foot")]
+			if ids.has(-1):
+				_lock_bones = [[]]
+				return
+			_lock_bones.append(ids)
+	if _lock_bones.size() < 2 or _skel == null:
+		return
+	var sx := _skel.global_transform
+	var clip_pos: Array[Vector3] = []
+	for i in 2:
+		clip_pos.append(sx * _skel.get_bone_global_pose(_lock_bones[i][2]).origin)
+	var lower := 0 if clip_pos[0].y < clip_pos[1].y else 1
+	if _stance < 0 or (lower != _stance and clip_pos[lower].y < clip_pos[_stance].y - 0.004):
+		_stance = lower
+		_lock_pos[lower] = clip_pos[lower]
+	var reach := LOCK_MAX * _height
+	for i in 2:
+		if (severed & (PART_LEG_L if i == 0 else PART_LEG_R)) != 0:
+			continue
+		if i == _stance:
+			_lock_w[i] = 1.0
+			var off := Vector2(_lock_pos[i].x - clip_pos[i].x, _lock_pos[i].z - clip_pos[i].z)
+			if off.length() > reach:   # trailing too far: drag the anchor along (this is real slip)
+				var o2 := off.normalized() * reach
+				_lock_pos[i] = Vector3(clip_pos[i].x + o2.x, _lock_pos[i].y, clip_pos[i].z + o2.y)
+		else:
+			_lock_w[i] = maxf(0.0, _lock_w[i] - delta * LOCK_FADE)
+		if _lock_w[i] <= 0.0:
+			continue
+		var tgt := Vector3(_lock_pos[i].x, clip_pos[i].y, _lock_pos[i].z)
+		_leg_ik(_lock_bones[i], sx.affine_inverse() * clip_pos[i].lerp(tgt, _lock_w[i]))
+
+
+## Two-bone IK in skeleton space: bends thigh + shin so the foot joint lands on `t`, knee kept in its clip plane.
+func _leg_ik(ids: Array, t: Vector3) -> void:
+	var up: int = ids[0]
+	var leg: int = ids[1]
+	var foot: int = ids[2]
+	var foot_basis := _skel.get_bone_global_pose(foot).basis
+	var ga := _skel.get_bone_global_pose(up)
+	var a_p := ga.origin
+	var b_p := _skel.get_bone_global_pose(leg).origin
+	var c_p := _skel.get_bone_global_pose(foot).origin
+	var la := a_p.distance_to(b_p)
+	var lb := b_p.distance_to(c_p)
+	var to_t := t - a_p
+	var dl := to_t.length()
+	if la < 1e-5 or lb < 1e-5 or dl < 1e-5:
+		return
+	var dir := to_t / dl
+	var d := clampf(dl, absf(la - lb) + 1e-4, la + lb - 1e-4)
+	var knee := (b_p - a_p) - dir * (b_p - a_p).dot(dir)
+	if knee.length_squared() < 1e-10:
+		knee = (c_p - a_p).cross(Vector3.RIGHT)
+	knee = knee.normalized()
+	var cos_a := clampf((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+	var new_b := a_p + dir * la * cos_a + knee * la * sqrt(1.0 - cos_a * cos_a)
+	var q1 := Quaternion((b_p - a_p).normalized(), (new_b - a_p).normalized())
+	_set_global_rot(up, Basis(q1) * ga.basis)
+	var gb := _skel.get_bone_global_pose(leg)
+	var c2 := _skel.get_bone_global_pose(foot).origin
+	var q2 := Quaternion((c2 - gb.origin).normalized(), (t - gb.origin).normalized())
+	_set_global_rot(leg, Basis(q2) * gb.basis)
+	_set_global_rot(foot, foot_basis)
+
+
+func _set_global_rot(bone: int, g: Basis) -> void:
+	var par := _skel.get_bone_parent(bone)
+	var pb := _skel.get_bone_global_pose(par).basis if par >= 0 else Basis.IDENTITY
+	_skel.set_bone_pose_rotation(bone, (pb.orthonormalized().inverse() * g.orthonormalized()).get_rotation_quaternion())
+
+
+## Widens the walk: each leg bone's rotation away from the clip's mean pose is scaled by k (longer steps, same rhythm).
+func _widen_stride(k: float) -> void:
+	var info: Dictionary = _model_info.get(_model_path, {})
+	var means: Dictionary = (info.get("speeds", {}) as Dictionary).get("mean:" + _clip, {})
+	for b in means:
+		var mean: Quaternion = means[b]
+		var rel := (mean.inverse() * _skel.get_bone_pose_rotation(b).normalized()).normalized()
+		if rel.w < 0.0:
+			rel = -rel   # shortest way round
+		var ang := rel.get_angle()
+		var axis := Vector3(rel.x, rel.y, rel.z)
+		if ang > 1e-3 and ang < PI and axis.length_squared() > 1e-10:
+			_skel.set_bone_pose_rotation(b, mean * Quaternion(axis.normalized(), ang * k))
 
 
 func _player_near(dist: float) -> bool:
@@ -2362,6 +2507,8 @@ func _pose_rig(delta: float) -> void:
 	# lying flat or dying: procedural pose on the same skeleton, blended in from the last clip pose
 	if _proc_t < 0.0:
 		_proc_t = 0.0
+		_stance = -1
+		_lock_w = [0.0, 0.0]
 		_pose_snap.clear()
 		for i in range(_skel.get_bone_count()):
 			_pose_snap.append(_skel.get_bone_pose_rotation(i))

@@ -234,7 +234,7 @@ func _run() -> void:
 	var saw_chase := false
 	var saw_attack := false
 	var hp1: float = player.health
-	for _i in range(60 * 20):   # 0.55 s wind-up before each swing; was 14 s with the old 0.4 s
+	for _i in range(60 * 30):   # walks 35 m to the noise at investigate speed (2.0 m/s, slowed for stride matching), then 0.55 s wind-ups
 		await physics_frame
 		if z.state_id == Zombie.State.CHASE:
 			saw_chase = true

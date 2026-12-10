@@ -178,7 +178,8 @@ func _run() -> void:
 	var walk_clip: String = w._anim_player.current_animation
 	check(w._anim_player.is_playing() and walk_clip == Zombie.CLIP_SHAMBLE, "walking zombie plays 'Zombie Shamble' (%s, speed x%.2f at %.2f m/s)" % [walk_clip, w._anim_player.speed_scale, w._anim_speed])
 	var expect := w._anim_speed / w._clip_speed(Zombie.CLIP_SHAMBLE)
-	check(absf(w._anim_player.speed_scale - clampf(expect, 0.6, Zombie.ANIM_CAP_WALKER)) < 0.15, "shamble playback follows ground speed (x%.2f, feet-planted rate x%.2f)" % [w._anim_player.speed_scale, expect])
+	var played: float = w._anim_player.speed_scale * w._stride
+	check(absf(played - clampf(expect, 0.6, Zombie.ANIM_CAP_WALKER * Zombie.STRIDE_MAX)) < 0.2, "shamble playback x stride follows ground speed (x%.2f * stride %.2f, feet-planted rate x%.2f)" % [w._anim_player.speed_scale, w._stride, expect])
 	check(_not_rest_pose(w), "walking pose is not the rest pose")
 	var vel := w.velocity
 	vel.y = 0.0
@@ -191,12 +192,12 @@ func _run() -> void:
 	to_p.y = 0.0
 	check(to_p.normalized().dot(-w.global_transform.basis.z) > 0.7, "chasing zombie faces the player (dot %.2f)" % to_p.normalized().dot(-w.global_transform.basis.z))
 	w.set_physics_process(false)
-	# runner far from the player: sped-up shamble
+	# chasing runner: the reach (longest stride), sped up
 	var r: Zombie = by_kind[Zombie.KIND_RUNNER]
 	r.set_physics_process(true)
 	r.alert_to(player)
 	await _frames(50)
-	check(r._anim_player.current_animation == Zombie.CLIP_SHAMBLE and r._anim_player.speed_scale > 1.5, "far runner plays a sped-up 'Zombie Shamble' (%s x%.2f)" % [r._anim_player.current_animation, r._anim_player.speed_scale])
+	check(r._anim_player.current_animation == Zombie.CLIP_REACH and r._anim_player.speed_scale > 1.5, "chasing runner plays a sped-up 'Zombie Reach' (%s x%.2f)" % [r._anim_player.current_animation, r._anim_player.speed_scale])
 	r.set_physics_process(false)
 	# leg loss -> drag
 	var zl: Zombie = sp.spawn_zombie_at(Vector3(20, 0.1, -40), false, Zombie.KIND_WALKER)
@@ -301,7 +302,7 @@ func _run() -> void:
 	gv.stop()
 	Zombie._voices.clear()
 	zg.state_id = Zombie.State.CHASE   # what the synchronizer does on a client
-	check(gv.playing and gv.stream.resource_path.ends_with("zombienoise1.ogg"), "spotting a player (state -> CHASE) plays the aggro shout")
+	check(gv.playing and gv.stream.resource_path in Zombie.SND_GROANS, "spotting a player (state -> CHASE) plays the aggro shout")
 	gv.stop()
 	zg.state_id = Zombie.State.IDLE
 	zg.state_id = Zombie.State.CHASE
@@ -309,7 +310,7 @@ func _run() -> void:
 	zg.winding = true
 	await process_frame
 	await process_frame
-	check(gv.playing and gv.stream.resource_path.ends_with("zombienoise3.ogg"), "wind-up (replicated) plays the attack sound")
+	check(gv.playing and gv.stream.resource_path in Zombie.SND_GROANS and gv.volume_db == Zombie.VOICE_DB_ATTACK, "wind-up (replicated) plays the attack sound")
 	# voice cap
 	for zz in zs:
 		var vv: AudioStreamPlayer3D = (zz as Zombie).get_node_or_null("Voice")

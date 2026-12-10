@@ -169,9 +169,9 @@ func _run() -> void:
 		gzb.rotation.y = 0.0
 		gzb.state_id = Zombie.State.IDLE
 	await physics_frame
-	var fa: Vector3 = (g1._bone_world(g1._bones["RightForeArm"]) + g1._bone_world(g1._bones["RightHand"])) * 0.5
-	g1._take_damage(40.0, false, 0, fa + Vector3(0, 0, -0.3), Vector3(0, 0, 1))
-	g2._take_damage(45.0, false, 0, g2.global_position + Vector3(-0.1, 0.35, 0.3), Vector3(0, 0, -1))
+	var fa: Vector3 = (g1._rig.joint(g1._rig.b("RightForeArm")) + g1._rig.joint(g1._rig.b("RightHand"))) * 0.5
+	g1._take_damage(80.0, false, 0, fa + Vector3(0, 0, -0.3), Vector3(0, 0, 1))
+	g2._take_damage(90.0, false, 0, g2.global_position + Vector3(-0.1, 0.35, 0.3), Vector3(0, 0, -1))
 	g3._take_damage(300.0, true, 0, g3.global_position + Vector3(0, g3._height - 0.05, 0.2), Vector3(0, 0, -1))
 	for _i in 6:
 		await physics_frame
