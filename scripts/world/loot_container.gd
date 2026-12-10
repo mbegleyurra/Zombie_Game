@@ -54,6 +54,8 @@ const KINDS := {
 @export var table: String = "wild"
 @export var is_open: bool = false
 @export var contents: Array = []   # [{"id": String, "count": int}]
+## Prompt name override (e.g. "Wardrobe", "Gun Rack" for a furniture piece baked as a container); "" = the kind's label.
+@export var label: String = ""
 
 ## True while `contents` is the default roll (not authored or baked); the bake replaces a default roll with the
 ## authored row for this loot id.
@@ -123,8 +125,8 @@ func roll_default_contents() -> void:
 
 
 func get_prompt() -> String:
-	var label: String = str((KINDS[kind] as Dictionary)["label"])
-	return ("%s (empty)" % label) if is_open else ("Search %s" % label)
+	var lab: String = label if label != "" else str((KINDS.get(kind, KINDS["crate"]) as Dictionary)["label"])
+	return ("%s (empty)" % lab) if is_open else ("Search %s" % lab)
 
 
 func interact(by = null) -> bool:

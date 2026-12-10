@@ -262,17 +262,111 @@ func furnish_room(holder: Node3D, building: Node3D, kind: String, room: AABB, do
 	else:
 		res = Fallback.furnish(holder, kind, room, doors, sd)
 	stats["rooms_furnished"] = int(stats.get("rooms_furnished", 0)) + 1
+	# share box shapes of equal size across the whole bake (one sub-resource per size in buildings.tscn)
+	for cs in holder.find_children("*", "CollisionShape3D", true, false):
+		var shp := (cs as CollisionShape3D).shape
+		if shp is BoxShape3D:
+			(cs as CollisionShape3D).shape = box_shape((shp as BoxShape3D).size)
+	var pieces := 0
+	for ch in holder.get_children():
+		if ch.has_meta("piece") or ch.has_meta("size"):
+			pieces += 1
+	room_audit.append({"building": str(building.name), "room": str(holder.name), "kind": kind,
+		"size": Vector2(room.size.x, room.size.z), "doors": doors.size(), "pieces": pieces})
 	var xf: Transform3D = building.transform * holder.transform
 	var yaw0: float = building.rotation.y
 	var r := RandomNumberGenerator.new()
 	r.seed = sd
 	for c in res.get("loot_containers", []):
 		var p: Vector3 = xf * (c["pos"] as Vector3)
-		add_container(p, yaw0 + float(c.get("yaw", 0.0)), str(c.get("kind", "crate")), table, str(building.name))
+		var ctable := container_table(str(c.get("table", "")), table)
+		var furn: Node3D = null
+		if c.get("node") is Node3D:
+			furn = c["node"]
+		elif str(c.get("node", "")) != "":
+			furn = holder.get_node_or_null(NodePath(str(c["node"]))) as Node3D
+		var cnode: StaticBody3D = null
+		if furn != null:
+			cnode = adopt_furniture(furn, str(c.get("kind", "crate")))
+		add_container(p, yaw0 + float(c.get("yaw", 0.0)), str(c.get("kind", "crate")), ctable, str(building.name), cnode)
 	for it in res.get("loot_items", []):
 		var p2: Vector3 = xf * (it["pos"] as Vector3)
-		var pick := item_for(str(it.get("category", "generic")), table, r)
+		var pick: Dictionary
+		var iid := str(it.get("item", ""))
+		if iid != "" and ItemDB.has_item(iid):
+			pick = {"id": iid, "count": count_for(iid, str(it.get("table", "")), r)}
+		else:
+			pick = item_for(str(it.get("category", "generic")), table, r)
 		add_item(p2, str(pick["id"]), int(pick["count"]))
+
+
+var room_audit: Array = []   # [{building, room, kind, size, doors, pieces}]
+
+
+## Container contents table: the library's per-piece table (fridge -> food, med cabinet -> hospital, gun rack ->
+## police); generic "wild" cupboards take the building's world2 table (residential, office, ...) instead.
+func container_table(lib_table: String, building_table: String) -> String:
+	if lib_table == "" or (lib_table == "wild" and TABLES.has(building_table)):
+		return building_table
+	return lib_table
+
+
+## Stack size for a concrete item rolled from `table` (the table entry's count range; 1 when not listed).
+func count_for(id: String, table: String, r: RandomNumberGenerator) -> int:
+	var tables: Dictionary = ItemDB._tables()
+	for tn in [table, "wild"]:
+		var t: Dictionary = tables.get(tn, {})
+		for e in (t.get("entries", []) as Array):
+			if str(e[0]) == id:
+				return r.randi_range(int(e[2]), int(e[3]))
+	return 1
+
+
+## Turns a furniture wrapper placed by the interiors library (fridge, wardrobe, gun rack...) into the loot container
+## itself: a loot_container.gd StaticBody3D takes the wrapper's place (same name, transform, metas), the wrapper's
+## model + clutter move under its "Body" (the visual loot_container darkens when searched) and the wrapper's fitted
+## box shape becomes the container's collision, so the player's interact ray hits the container. No stand-in model.
+func adopt_furniture(w: Node3D, kind: String) -> StaticBody3D:
+	var parent: Node = w.get_parent()
+	var c: StaticBody3D = LootContainer.new()
+	c.transform = w.transform
+	for m in w.get_meta_list():
+		c.set_meta(m, w.get_meta(m))
+	c.set_meta("furniture", true)
+	c.set("kind", kind if LootContainer.KINDS.has(kind) else "crate")
+	var vis := Node3D.new()
+	vis.name = "Body"
+	c.add_child(vis)
+	var old_body: Node = w.get_node_or_null("Body")
+	for ch in w.get_children():
+		if ch == old_body:
+			continue
+		w.remove_child(ch)
+		vis.add_child(ch)
+	if old_body != null:
+		var sh: Node = old_body.get_node_or_null("Shape")
+		if sh != null:
+			old_body.remove_child(sh)
+			c.add_child(sh)
+	if c.get_node_or_null("Shape") == null:
+		var sz: Vector3 = w.get_meta("size", Vector3(0.8, 1.0, 0.6))
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		var bs := BoxShape3D.new()
+		bs.size = sz
+		cs.shape = bs
+		cs.position = Vector3(0, sz.y * 0.5, 0)
+		c.add_child(cs)
+	var nm := w.name
+	var idx := w.get_index()
+	parent.remove_child(w)
+	w.free()
+	c.name = nm
+	parent.add_child(c)
+	parent.move_child(c, idx)
+	c.set("label", str(nm).rstrip("0123456789").trim_suffix("_").capitalize())
+	stats["furniture_containers"] = int(stats.get("furniture_containers", 0)) + 1
+	return c
 
 
 func roll(table: String, r: RandomNumberGenerator, rolls: int = -1) -> Array:
@@ -318,10 +412,12 @@ func item_for(category: String, table: String, r: RandomNumberGenerator) -> Dict
 	return got[0] if not got.is_empty() else {"id": "scrap", "count": 1}
 
 
-func add_container(pos: Vector3, yaw: float, kind: String, table: String, loc: String) -> void:
+## `node` = an existing container node (furniture adopted by adopt_furniture) that the bake fills in instead of
+## creating a stand-in container in markers.tscn.
+func add_container(pos: Vector3, yaw: float, kind: String, table: String, loc: String, node: Node = null) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%.2f|%.2f|%.2f|%s" % [pos.x, pos.y, pos.z, kind])
-	containers.append({"pos": pos, "yaw": yaw, "kind": kind, "table": table, "contents": roll(table, r), "loc": loc})
+	containers.append({"pos": pos, "yaw": yaw, "kind": kind, "table": table, "contents": roll(table, r), "loc": loc, "node": node})
 
 
 func add_item(pos: Vector3, id: String, count: int) -> void:

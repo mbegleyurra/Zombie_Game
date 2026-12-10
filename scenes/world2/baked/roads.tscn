@@ -138,962 +138,962 @@
 [ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_086_0135.res" id="136_kkshp"]
 [ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_087_0136.res" id="137_ab52v"]
 
-[node name="Roads" type="Node3D" unique_id=296863626]
+[node name="Roads" type="Node3D" unique_id=1200767289]
 
-[node name="Road_000" type="Node3D" parent="." unique_id=1502622282]
+[node name="Road_000" type="Node3D" parent="." unique_id=310412787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_000" unique_id=1036273779]
+[node name="Surface" type="MeshInstance3D" parent="Road_000" unique_id=1025387348]
 cast_shadow = 0
 mesh = ExtResource("1_iqaex")
 
-[node name="Road_001" type="Node3D" parent="." unique_id=802528881]
+[node name="Road_001" type="Node3D" parent="." unique_id=118101619]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_001" unique_id=109218164]
+[node name="Surface" type="MeshInstance3D" parent="Road_001" unique_id=1391409121]
 cast_shadow = 0
 mesh = ExtResource("2_hl0mx")
 
-[node name="Road_002" type="Node3D" parent="." unique_id=590498439]
+[node name="Road_002" type="Node3D" parent="." unique_id=28048953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_002" unique_id=976189764]
+[node name="Surface" type="MeshInstance3D" parent="Road_002" unique_id=1109104652]
 cast_shadow = 0
 mesh = ExtResource("3_vxjx1")
 
-[node name="Road_003" type="Node3D" parent="." unique_id=955561715]
+[node name="Road_003" type="Node3D" parent="." unique_id=583280600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_003" unique_id=418885195]
+[node name="Surface" type="MeshInstance3D" parent="Road_003" unique_id=532166474]
 cast_shadow = 0
 mesh = ExtResource("4_0ab67")
 
-[node name="Road_004" type="Node3D" parent="." unique_id=2139016951]
+[node name="Road_004" type="Node3D" parent="." unique_id=1153450978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_004" unique_id=921049868]
+[node name="Surface" type="MeshInstance3D" parent="Road_004" unique_id=1912980556]
 cast_shadow = 0
 mesh = ExtResource("5_latk7")
 
-[node name="Road_005" type="Node3D" parent="." unique_id=2039860744]
+[node name="Road_005" type="Node3D" parent="." unique_id=1397582968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_005" unique_id=777403406]
+[node name="Surface" type="MeshInstance3D" parent="Road_005" unique_id=773115759]
 cast_shadow = 0
 mesh = ExtResource("6_lp7yf")
 
-[node name="Road_006" type="Node3D" parent="." unique_id=1670969299]
+[node name="Road_006" type="Node3D" parent="." unique_id=1430410845]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_006" unique_id=574474826]
+[node name="Surface" type="MeshInstance3D" parent="Road_006" unique_id=1288147530]
 cast_shadow = 0
 mesh = ExtResource("7_6mhy5")
 
-[node name="Road_007" type="Node3D" parent="." unique_id=208381307]
+[node name="Road_007" type="Node3D" parent="." unique_id=1590273805]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_007" unique_id=1118357198]
+[node name="Surface" type="MeshInstance3D" parent="Road_007" unique_id=146267151]
 cast_shadow = 0
 mesh = ExtResource("8_uyc82")
 
-[node name="Road_008" type="Node3D" parent="." unique_id=1777240251]
+[node name="Road_008" type="Node3D" parent="." unique_id=1798452405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_008" unique_id=969588704]
+[node name="Surface" type="MeshInstance3D" parent="Road_008" unique_id=983033982]
 cast_shadow = 0
 mesh = ExtResource("9_v81lf")
 
-[node name="Road_009" type="Node3D" parent="." unique_id=968975737]
+[node name="Road_009" type="Node3D" parent="." unique_id=9510885]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_009" unique_id=590284318]
+[node name="Surface" type="MeshInstance3D" parent="Road_009" unique_id=738529108]
 cast_shadow = 0
 mesh = ExtResource("10_ni8w1")
 
-[node name="Road_010" type="Node3D" parent="." unique_id=1480931059]
+[node name="Road_010" type="Node3D" parent="." unique_id=1856100102]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_010" unique_id=130433250]
+[node name="Surface" type="MeshInstance3D" parent="Road_010" unique_id=1104578245]
 cast_shadow = 0
 mesh = ExtResource("11_nmraa")
 
-[node name="Road_011" type="Node3D" parent="." unique_id=2052632511]
+[node name="Road_011" type="Node3D" parent="." unique_id=1751371529]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_011" unique_id=1794453473]
+[node name="Surface" type="MeshInstance3D" parent="Road_011" unique_id=591197168]
 cast_shadow = 0
 mesh = ExtResource("12_t5kbj")
 
-[node name="Road_012" type="Node3D" parent="." unique_id=480470177]
+[node name="Road_012" type="Node3D" parent="." unique_id=1637045197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_012" unique_id=680773094]
+[node name="Surface" type="MeshInstance3D" parent="Road_012" unique_id=1745194184]
 cast_shadow = 0
 mesh = ExtResource("13_iacba")
 
-[node name="Road_013" type="Node3D" parent="." unique_id=1871999985]
+[node name="Road_013" type="Node3D" parent="." unique_id=306520318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_013" unique_id=1746115660]
+[node name="Surface" type="MeshInstance3D" parent="Road_013" unique_id=414723338]
 cast_shadow = 0
 mesh = ExtResource("14_xgkll")
 
-[node name="Road_014" type="Node3D" parent="." unique_id=1837212455]
+[node name="Road_014" type="Node3D" parent="." unique_id=122254355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_014" unique_id=1405574719]
+[node name="Surface" type="MeshInstance3D" parent="Road_014" unique_id=1672896334]
 cast_shadow = 0
 mesh = ExtResource("15_d2hfo")
 
-[node name="Road_015" type="Node3D" parent="." unique_id=1996528607]
+[node name="Road_015" type="Node3D" parent="." unique_id=1616312827]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_015" unique_id=2070067189]
+[node name="Surface" type="MeshInstance3D" parent="Road_015" unique_id=1796853293]
 cast_shadow = 0
 mesh = ExtResource("16_rlwfo")
 
-[node name="Road_016" type="Node3D" parent="." unique_id=1002014033]
+[node name="Road_016" type="Node3D" parent="." unique_id=205934390]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_016" unique_id=1759092026]
+[node name="Surface" type="MeshInstance3D" parent="Road_016" unique_id=1201983668]
 cast_shadow = 0
 mesh = ExtResource("17_6vnsm")
 
-[node name="Road_017" type="Node3D" parent="." unique_id=301310928]
+[node name="Road_017" type="Node3D" parent="." unique_id=345568504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_017" unique_id=559077905]
+[node name="Surface" type="MeshInstance3D" parent="Road_017" unique_id=484363882]
 cast_shadow = 0
 mesh = ExtResource("18_bwxje")
 
-[node name="Road_018" type="Node3D" parent="." unique_id=1992660157]
+[node name="Road_018" type="Node3D" parent="." unique_id=1572326178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_018" unique_id=1324838751]
+[node name="Surface" type="MeshInstance3D" parent="Road_018" unique_id=2119549276]
 cast_shadow = 0
 mesh = ExtResource("19_gb2p4")
 
-[node name="Road_019" type="Node3D" parent="." unique_id=158701704]
+[node name="Road_019" type="Node3D" parent="." unique_id=32058648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_019" unique_id=416005012]
+[node name="Surface" type="MeshInstance3D" parent="Road_019" unique_id=1967890626]
 cast_shadow = 0
 mesh = ExtResource("20_mu5j7")
 
-[node name="Road_020" type="Node3D" parent="." unique_id=1484710959]
+[node name="Road_020" type="Node3D" parent="." unique_id=607846433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_020" unique_id=374374609]
+[node name="Surface" type="MeshInstance3D" parent="Road_020" unique_id=1945300146]
 cast_shadow = 0
 mesh = ExtResource("21_50bu1")
 
-[node name="Road_021" type="Node3D" parent="." unique_id=1175585742]
+[node name="Road_021" type="Node3D" parent="." unique_id=2112007842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_021" unique_id=640315229]
+[node name="Surface" type="MeshInstance3D" parent="Road_021" unique_id=806407793]
 cast_shadow = 0
 mesh = ExtResource("22_551yh")
 
-[node name="Road_022" type="Node3D" parent="." unique_id=2083892027]
+[node name="Road_022" type="Node3D" parent="." unique_id=610078223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_022" unique_id=41404084]
+[node name="Surface" type="MeshInstance3D" parent="Road_022" unique_id=1895227829]
 cast_shadow = 0
 mesh = ExtResource("23_4mlxj")
 
-[node name="Road_023" type="Node3D" parent="." unique_id=1206096180]
+[node name="Road_023" type="Node3D" parent="." unique_id=1687846442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_023" unique_id=789411565]
+[node name="Surface" type="MeshInstance3D" parent="Road_023" unique_id=151390935]
 cast_shadow = 0
 mesh = ExtResource("24_b3oo8")
 
-[node name="Road_024" type="Node3D" parent="." unique_id=1141972118]
+[node name="Road_024" type="Node3D" parent="." unique_id=31095921]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_024" unique_id=1644069001]
+[node name="Surface" type="MeshInstance3D" parent="Road_024" unique_id=718926401]
 cast_shadow = 0
 mesh = ExtResource("25_2slld")
 
-[node name="Road_025" type="Node3D" parent="." unique_id=1211979979]
+[node name="Road_025" type="Node3D" parent="." unique_id=2122719862]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_025" unique_id=1754650397]
+[node name="Surface" type="MeshInstance3D" parent="Road_025" unique_id=2027521344]
 cast_shadow = 0
 mesh = ExtResource("26_xtvai")
 
-[node name="Road_026" type="Node3D" parent="." unique_id=1487533090]
+[node name="Road_026" type="Node3D" parent="." unique_id=559672798]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_026" unique_id=1659936451]
+[node name="Surface" type="MeshInstance3D" parent="Road_026" unique_id=6911774]
 cast_shadow = 0
 mesh = ExtResource("27_5cuh8")
 
-[node name="Road_027" type="Node3D" parent="." unique_id=724996999]
+[node name="Road_027" type="Node3D" parent="." unique_id=970751250]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_027" unique_id=301571180]
+[node name="Surface" type="MeshInstance3D" parent="Road_027" unique_id=1198889235]
 cast_shadow = 0
 mesh = ExtResource("28_d4af2")
 
-[node name="Road_028" type="Node3D" parent="." unique_id=1765181676]
+[node name="Road_028" type="Node3D" parent="." unique_id=1743339523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_028" unique_id=836017197]
+[node name="Surface" type="MeshInstance3D" parent="Road_028" unique_id=1350687223]
 cast_shadow = 0
 mesh = ExtResource("29_j3i06")
 
-[node name="Road_029" type="Node3D" parent="." unique_id=1087901992]
+[node name="Road_029" type="Node3D" parent="." unique_id=985875785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_029" unique_id=659882424]
+[node name="Surface" type="MeshInstance3D" parent="Road_029" unique_id=1885722078]
 cast_shadow = 0
 mesh = ExtResource("30_tbfjl")
 
-[node name="Road_030" type="Node3D" parent="." unique_id=563951584]
+[node name="Road_030" type="Node3D" parent="." unique_id=1406132922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_030" unique_id=63709200]
+[node name="Surface" type="MeshInstance3D" parent="Road_030" unique_id=1264217298]
 cast_shadow = 0
 mesh = ExtResource("31_j2bj4")
 
-[node name="Road_031" type="Node3D" parent="." unique_id=1748372936]
+[node name="Road_031" type="Node3D" parent="." unique_id=472568847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_031" unique_id=724145910]
+[node name="Surface" type="MeshInstance3D" parent="Road_031" unique_id=111720317]
 cast_shadow = 0
 mesh = ExtResource("32_fw5dh")
 
-[node name="Road_032" type="Node3D" parent="." unique_id=1692899147]
+[node name="Road_032" type="Node3D" parent="." unique_id=1362758637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_032" unique_id=837771497]
+[node name="Surface" type="MeshInstance3D" parent="Road_032" unique_id=379268418]
 cast_shadow = 0
 mesh = ExtResource("33_vsckb")
 
-[node name="Road_033" type="Node3D" parent="." unique_id=1885056702]
+[node name="Road_033" type="Node3D" parent="." unique_id=1805015745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_033" unique_id=644046388]
+[node name="Surface" type="MeshInstance3D" parent="Road_033" unique_id=1456664121]
 cast_shadow = 0
 mesh = ExtResource("34_vif7a")
 
-[node name="Road_034" type="Node3D" parent="." unique_id=1671268168]
+[node name="Road_034" type="Node3D" parent="." unique_id=949521402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_034" unique_id=919776100]
+[node name="Surface" type="MeshInstance3D" parent="Road_034" unique_id=457346159]
 cast_shadow = 0
 mesh = ExtResource("35_0fpxn")
 
-[node name="Road_035" type="Node3D" parent="." unique_id=868234353]
+[node name="Road_035" type="Node3D" parent="." unique_id=1786969485]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_035" unique_id=23146158]
+[node name="Surface" type="MeshInstance3D" parent="Road_035" unique_id=2112902510]
 cast_shadow = 0
 mesh = ExtResource("36_88qdk")
 
-[node name="Road_036" type="Node3D" parent="." unique_id=1027880115]
+[node name="Road_036" type="Node3D" parent="." unique_id=1596773936]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_036" unique_id=1348724860]
+[node name="Surface" type="MeshInstance3D" parent="Road_036" unique_id=1157621542]
 cast_shadow = 0
 mesh = ExtResource("37_f41cd")
 
-[node name="Road_037" type="Node3D" parent="." unique_id=485635911]
+[node name="Road_037" type="Node3D" parent="." unique_id=1731159239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_037" unique_id=471643035]
+[node name="Surface" type="MeshInstance3D" parent="Road_037" unique_id=2137429264]
 cast_shadow = 0
 mesh = ExtResource("38_xvcig")
 
-[node name="Road_038" type="Node3D" parent="." unique_id=1929476239]
+[node name="Road_038" type="Node3D" parent="." unique_id=917095010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_038" unique_id=1526190896]
+[node name="Surface" type="MeshInstance3D" parent="Road_038" unique_id=871915863]
 cast_shadow = 0
 mesh = ExtResource("39_xvxlj")
 
-[node name="Road_039" type="Node3D" parent="." unique_id=42945939]
+[node name="Road_039" type="Node3D" parent="." unique_id=901524206]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_039" unique_id=59293487]
+[node name="Surface" type="MeshInstance3D" parent="Road_039" unique_id=2089199231]
 cast_shadow = 0
 mesh = ExtResource("40_tq7gv")
 
-[node name="Junction_000" type="Node3D" parent="." unique_id=923816708]
+[node name="Junction_000" type="Node3D" parent="." unique_id=1610155700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_000" unique_id=914326065]
+[node name="Surface" type="MeshInstance3D" parent="Junction_000" unique_id=152353985]
 cast_shadow = 0
 mesh = ExtResource("41_30mbg")
 
-[node name="Junction_001" type="Node3D" parent="." unique_id=2017652025]
+[node name="Junction_001" type="Node3D" parent="." unique_id=1941968440]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_001" unique_id=1362900056]
+[node name="Surface" type="MeshInstance3D" parent="Junction_001" unique_id=901572533]
 cast_shadow = 0
 mesh = ExtResource("42_y121e")
 
-[node name="Junction_002" type="Node3D" parent="." unique_id=228718150]
+[node name="Junction_002" type="Node3D" parent="." unique_id=408271175]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_002" unique_id=188291629]
+[node name="Surface" type="MeshInstance3D" parent="Junction_002" unique_id=633144341]
 cast_shadow = 0
 mesh = ExtResource("43_3vicn")
 
-[node name="Junction_003" type="Node3D" parent="." unique_id=919573907]
+[node name="Junction_003" type="Node3D" parent="." unique_id=1332917167]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_003" unique_id=1560474001]
+[node name="Surface" type="MeshInstance3D" parent="Junction_003" unique_id=1583714508]
 cast_shadow = 0
 mesh = ExtResource("44_2xw36")
 
-[node name="Junction_004" type="Node3D" parent="." unique_id=1078128563]
+[node name="Junction_004" type="Node3D" parent="." unique_id=295267691]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_004" unique_id=896528245]
+[node name="Surface" type="MeshInstance3D" parent="Junction_004" unique_id=729100640]
 cast_shadow = 0
 mesh = ExtResource("45_857xg")
 
-[node name="Junction_005" type="Node3D" parent="." unique_id=1500467539]
+[node name="Junction_005" type="Node3D" parent="." unique_id=564936855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_005" unique_id=305617125]
+[node name="Surface" type="MeshInstance3D" parent="Junction_005" unique_id=1086753847]
 cast_shadow = 0
 mesh = ExtResource("46_fvh2x")
 
-[node name="Junction_006" type="Node3D" parent="." unique_id=1337294502]
+[node name="Junction_006" type="Node3D" parent="." unique_id=21073924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_006" unique_id=872660421]
+[node name="Surface" type="MeshInstance3D" parent="Junction_006" unique_id=1052325669]
 cast_shadow = 0
 mesh = ExtResource("47_kjm3m")
 
-[node name="Junction_007" type="Node3D" parent="." unique_id=2118699191]
+[node name="Junction_007" type="Node3D" parent="." unique_id=770311174]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_007" unique_id=869709517]
+[node name="Surface" type="MeshInstance3D" parent="Junction_007" unique_id=483410057]
 cast_shadow = 0
 mesh = ExtResource("48_iseeo")
 
-[node name="Junction_008" type="Node3D" parent="." unique_id=792411098]
+[node name="Junction_008" type="Node3D" parent="." unique_id=1397673184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_008" unique_id=412910531]
+[node name="Surface" type="MeshInstance3D" parent="Junction_008" unique_id=456002528]
 cast_shadow = 0
 mesh = ExtResource("49_3qyxw")
 
-[node name="Junction_009" type="Node3D" parent="." unique_id=1585283979]
+[node name="Junction_009" type="Node3D" parent="." unique_id=1238197653]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_009" unique_id=1519100226]
+[node name="Surface" type="MeshInstance3D" parent="Junction_009" unique_id=957338614]
 cast_shadow = 0
 mesh = ExtResource("50_15fkx")
 
-[node name="Junction_010" type="Node3D" parent="." unique_id=223947606]
+[node name="Junction_010" type="Node3D" parent="." unique_id=1679358772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_010" unique_id=736760317]
+[node name="Surface" type="MeshInstance3D" parent="Junction_010" unique_id=1461985916]
 cast_shadow = 0
 mesh = ExtResource("51_vwp7v")
 
-[node name="Junction_011" type="Node3D" parent="." unique_id=156700282]
+[node name="Junction_011" type="Node3D" parent="." unique_id=1932283153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_011" unique_id=1679187644]
+[node name="Surface" type="MeshInstance3D" parent="Junction_011" unique_id=885502198]
 cast_shadow = 0
 mesh = ExtResource("52_x3goc")
 
-[node name="Junction_012" type="Node3D" parent="." unique_id=1305513399]
+[node name="Junction_012" type="Node3D" parent="." unique_id=1452671110]
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_012" unique_id=1198013405]
+[node name="Surface" type="MeshInstance3D" parent="Junction_012" unique_id=236555904]
 cast_shadow = 0
 mesh = ExtResource("53_5ub5e")
 
-[node name="Junction_013" type="Node3D" parent="." unique_id=586121398]
+[node name="Junction_013" type="Node3D" parent="." unique_id=2120260031]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_013" unique_id=439767399]
+[node name="Surface" type="MeshInstance3D" parent="Junction_013" unique_id=1567619441]
 cast_shadow = 0
 mesh = ExtResource("54_ljgqn")
 
-[node name="Junction_014" type="Node3D" parent="." unique_id=1289715485]
+[node name="Junction_014" type="Node3D" parent="." unique_id=1863919556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_014" unique_id=1880389644]
+[node name="Surface" type="MeshInstance3D" parent="Junction_014" unique_id=1746208104]
 cast_shadow = 0
 mesh = ExtResource("55_hefmx")
 
-[node name="Junction_015" type="Node3D" parent="." unique_id=43835964]
+[node name="Junction_015" type="Node3D" parent="." unique_id=1104616432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_015" unique_id=666843143]
+[node name="Surface" type="MeshInstance3D" parent="Junction_015" unique_id=1264646583]
 cast_shadow = 0
 mesh = ExtResource("56_ln7iu")
 
-[node name="Junction_016" type="Node3D" parent="." unique_id=1089278107]
+[node name="Junction_016" type="Node3D" parent="." unique_id=2136747820]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_016" unique_id=138481090]
+[node name="Surface" type="MeshInstance3D" parent="Junction_016" unique_id=628504709]
 cast_shadow = 0
 mesh = ExtResource("57_bposs")
 
-[node name="Junction_017" type="Node3D" parent="." unique_id=778796644]
+[node name="Junction_017" type="Node3D" parent="." unique_id=1181397768]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_017" unique_id=715731519]
+[node name="Surface" type="MeshInstance3D" parent="Junction_017" unique_id=1689649270]
 cast_shadow = 0
 mesh = ExtResource("58_vfifc")
 
-[node name="Junction_018" type="Node3D" parent="." unique_id=503004702]
+[node name="Junction_018" type="Node3D" parent="." unique_id=1482403496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_018" unique_id=1866116663]
+[node name="Surface" type="MeshInstance3D" parent="Junction_018" unique_id=1652847958]
 cast_shadow = 0
 mesh = ExtResource("59_2j7ja")
 
-[node name="Junction_019" type="Node3D" parent="." unique_id=931998841]
+[node name="Junction_019" type="Node3D" parent="." unique_id=1830005184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_019" unique_id=479511283]
+[node name="Surface" type="MeshInstance3D" parent="Junction_019" unique_id=1136571598]
 cast_shadow = 0
 mesh = ExtResource("60_qbl3h")
 
-[node name="Junction_020" type="Node3D" parent="." unique_id=2135497267]
+[node name="Junction_020" type="Node3D" parent="." unique_id=1827838722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_020" unique_id=1925881216]
+[node name="Surface" type="MeshInstance3D" parent="Junction_020" unique_id=689537432]
 cast_shadow = 0
 mesh = ExtResource("61_rgi1j")
 
-[node name="Junction_021" type="Node3D" parent="." unique_id=1548668370]
+[node name="Junction_021" type="Node3D" parent="." unique_id=1420328952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_021" unique_id=998071500]
+[node name="Surface" type="MeshInstance3D" parent="Junction_021" unique_id=1008253563]
 cast_shadow = 0
 mesh = ExtResource("62_ijtty")
 
-[node name="Junction_022" type="Node3D" parent="." unique_id=581365225]
+[node name="Junction_022" type="Node3D" parent="." unique_id=2030828096]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_022" unique_id=1789244114]
+[node name="Surface" type="MeshInstance3D" parent="Junction_022" unique_id=1297576238]
 cast_shadow = 0
 mesh = ExtResource("63_0w1cm")
 
-[node name="Junction_023" type="Node3D" parent="." unique_id=180807533]
+[node name="Junction_023" type="Node3D" parent="." unique_id=333924063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_023" unique_id=2012316139]
+[node name="Surface" type="MeshInstance3D" parent="Junction_023" unique_id=1932207951]
 cast_shadow = 0
 mesh = ExtResource("64_3w71x")
 
-[node name="Junction_024" type="Node3D" parent="." unique_id=1280887273]
+[node name="Junction_024" type="Node3D" parent="." unique_id=1620186209]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_024" unique_id=161969457]
+[node name="Surface" type="MeshInstance3D" parent="Junction_024" unique_id=860855673]
 cast_shadow = 0
 mesh = ExtResource("65_xwvij")
 
-[node name="Road_040" type="Node3D" parent="." unique_id=1327420941]
+[node name="Road_040" type="Node3D" parent="." unique_id=2059392994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_040" unique_id=259041875]
+[node name="Surface" type="MeshInstance3D" parent="Road_040" unique_id=1873658865]
 cast_shadow = 0
 mesh = ExtResource("66_34kbe")
 
-[node name="Road_041" type="Node3D" parent="." unique_id=806980843]
+[node name="Road_041" type="Node3D" parent="." unique_id=1249203069]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_041" unique_id=2051460832]
+[node name="Surface" type="MeshInstance3D" parent="Road_041" unique_id=451550392]
 cast_shadow = 0
 mesh = ExtResource("67_xoego")
 
-[node name="Road_042" type="Node3D" parent="." unique_id=1823933910]
+[node name="Road_042" type="Node3D" parent="." unique_id=47746531]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_042" unique_id=982947047]
+[node name="Surface" type="MeshInstance3D" parent="Road_042" unique_id=1981136206]
 cast_shadow = 0
 mesh = ExtResource("68_ufri0")
 
-[node name="Road_043" type="Node3D" parent="." unique_id=1175577886]
+[node name="Road_043" type="Node3D" parent="." unique_id=44125633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_043" unique_id=1420045942]
+[node name="Surface" type="MeshInstance3D" parent="Road_043" unique_id=624399066]
 cast_shadow = 0
 mesh = ExtResource("69_ow4eh")
 
-[node name="Road_044" type="Node3D" parent="." unique_id=58722711]
+[node name="Road_044" type="Node3D" parent="." unique_id=1150789]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_044" unique_id=103759290]
+[node name="Surface" type="MeshInstance3D" parent="Road_044" unique_id=1200358010]
 cast_shadow = 0
 mesh = ExtResource("70_sjihi")
 
-[node name="Road_045" type="Node3D" parent="." unique_id=443592321]
+[node name="Road_045" type="Node3D" parent="." unique_id=1712964954]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_045" unique_id=1253213137]
+[node name="Surface" type="MeshInstance3D" parent="Road_045" unique_id=1829401362]
 cast_shadow = 0
 mesh = ExtResource("71_vhofg")
 
-[node name="Road_046" type="Node3D" parent="." unique_id=1895609486]
+[node name="Road_046" type="Node3D" parent="." unique_id=1597428692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_046" unique_id=539621181]
+[node name="Surface" type="MeshInstance3D" parent="Road_046" unique_id=1361440802]
 cast_shadow = 0
 mesh = ExtResource("72_illca")
 
-[node name="Road_047" type="Node3D" parent="." unique_id=1625217860]
+[node name="Road_047" type="Node3D" parent="." unique_id=1921668787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_047" unique_id=2129786175]
+[node name="Surface" type="MeshInstance3D" parent="Road_047" unique_id=296475856]
 cast_shadow = 0
 mesh = ExtResource("73_wv71s")
 
-[node name="Road_048" type="Node3D" parent="." unique_id=1492166590]
+[node name="Road_048" type="Node3D" parent="." unique_id=484300497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_048" unique_id=1987219142]
+[node name="Surface" type="MeshInstance3D" parent="Road_048" unique_id=2114173951]
 cast_shadow = 0
 mesh = ExtResource("74_3gwwc")
 
-[node name="Road_049" type="Node3D" parent="." unique_id=404233248]
+[node name="Road_049" type="Node3D" parent="." unique_id=2034329301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_049" unique_id=1367302920]
+[node name="Surface" type="MeshInstance3D" parent="Road_049" unique_id=959440304]
 cast_shadow = 0
 mesh = ExtResource("75_2b0av")
 
-[node name="Road_050" type="Node3D" parent="." unique_id=1997864853]
+[node name="Road_050" type="Node3D" parent="." unique_id=88725699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_050" unique_id=2082043630]
+[node name="Surface" type="MeshInstance3D" parent="Road_050" unique_id=1917413222]
 cast_shadow = 0
 mesh = ExtResource("76_4s0v4")
 
-[node name="Road_051" type="Node3D" parent="." unique_id=715121327]
+[node name="Road_051" type="Node3D" parent="." unique_id=69025433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_051" unique_id=534862938]
+[node name="Surface" type="MeshInstance3D" parent="Road_051" unique_id=1172897603]
 cast_shadow = 0
 mesh = ExtResource("77_outey")
 
-[node name="Road_052" type="Node3D" parent="." unique_id=1989092828]
+[node name="Road_052" type="Node3D" parent="." unique_id=161953625]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_052" unique_id=1488432567]
+[node name="Surface" type="MeshInstance3D" parent="Road_052" unique_id=499110195]
 cast_shadow = 0
 mesh = ExtResource("78_g4fdi")
 
-[node name="Road_053" type="Node3D" parent="." unique_id=1638131852]
+[node name="Road_053" type="Node3D" parent="." unique_id=1049437058]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_053" unique_id=497850203]
+[node name="Surface" type="MeshInstance3D" parent="Road_053" unique_id=1386109171]
 cast_shadow = 0
 mesh = ExtResource("79_13uph")
 
-[node name="Road_054" type="Node3D" parent="." unique_id=627821710]
+[node name="Road_054" type="Node3D" parent="." unique_id=472251690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_054" unique_id=985154241]
+[node name="Surface" type="MeshInstance3D" parent="Road_054" unique_id=379156198]
 cast_shadow = 0
 mesh = ExtResource("80_pyje8")
 
-[node name="Road_055" type="Node3D" parent="." unique_id=617569587]
+[node name="Road_055" type="Node3D" parent="." unique_id=5231847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_055" unique_id=498181949]
+[node name="Surface" type="MeshInstance3D" parent="Road_055" unique_id=570659434]
 cast_shadow = 0
 mesh = ExtResource("81_m1mq0")
 
-[node name="Road_056" type="Node3D" parent="." unique_id=93833572]
+[node name="Road_056" type="Node3D" parent="." unique_id=1797536301]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_056" unique_id=1428067682]
+[node name="Surface" type="MeshInstance3D" parent="Road_056" unique_id=1277217597]
 cast_shadow = 0
 mesh = ExtResource("82_rn38x")
 
-[node name="Road_057" type="Node3D" parent="." unique_id=801839872]
+[node name="Road_057" type="Node3D" parent="." unique_id=1689029430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_057" unique_id=1591969043]
+[node name="Surface" type="MeshInstance3D" parent="Road_057" unique_id=1602336961]
 cast_shadow = 0
 mesh = ExtResource("83_gpwov")
 
-[node name="Road_058" type="Node3D" parent="." unique_id=29486226]
+[node name="Road_058" type="Node3D" parent="." unique_id=1659139191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 153.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_058" unique_id=1384214419]
+[node name="Surface" type="MeshInstance3D" parent="Road_058" unique_id=468207912]
 cast_shadow = 0
 mesh = ExtResource("84_c8g5h")
 
-[node name="Road_059" type="Node3D" parent="." unique_id=1364539749]
+[node name="Road_059" type="Node3D" parent="." unique_id=667306441]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_059" unique_id=102900063]
+[node name="Surface" type="MeshInstance3D" parent="Road_059" unique_id=1031424059]
 cast_shadow = 0
 mesh = ExtResource("85_qfwnm")
 
-[node name="Road_060" type="Node3D" parent="." unique_id=1954084725]
+[node name="Road_060" type="Node3D" parent="." unique_id=1392981822]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.5, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_060" unique_id=1366655824]
+[node name="Surface" type="MeshInstance3D" parent="Road_060" unique_id=258781824]
 cast_shadow = 0
 mesh = ExtResource("86_f5hby")
 
-[node name="Road_061" type="Node3D" parent="." unique_id=1786379687]
+[node name="Road_061" type="Node3D" parent="." unique_id=358524686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -152.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_061" unique_id=962511989]
+[node name="Surface" type="MeshInstance3D" parent="Road_061" unique_id=999734183]
 cast_shadow = 0
 mesh = ExtResource("87_ap68c")
 
-[node name="Road_062" type="Node3D" parent="." unique_id=1689103018]
+[node name="Road_062" type="Node3D" parent="." unique_id=961507361]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_062" unique_id=2067091477]
+[node name="Surface" type="MeshInstance3D" parent="Road_062" unique_id=1757880457]
 cast_shadow = 0
 mesh = ExtResource("88_ci5m6")
 
-[node name="Road_063" type="Node3D" parent="." unique_id=1483716710]
+[node name="Road_063" type="Node3D" parent="." unique_id=1313299843]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_063" unique_id=713099033]
+[node name="Surface" type="MeshInstance3D" parent="Road_063" unique_id=1418861519]
 cast_shadow = 0
 mesh = ExtResource("89_xjh8d")
 
-[node name="Road_064" type="Node3D" parent="." unique_id=2003032258]
+[node name="Road_064" type="Node3D" parent="." unique_id=49852785]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_064" unique_id=291067858]
+[node name="Surface" type="MeshInstance3D" parent="Road_064" unique_id=1875850140]
 cast_shadow = 0
 mesh = ExtResource("90_hboww")
 
-[node name="Road_065" type="Node3D" parent="." unique_id=2134892410]
+[node name="Road_065" type="Node3D" parent="." unique_id=40716878]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_065" unique_id=397424813]
+[node name="Surface" type="MeshInstance3D" parent="Road_065" unique_id=2097445356]
 cast_shadow = 0
 mesh = ExtResource("91_pbvky")
 
-[node name="Road_066" type="Node3D" parent="." unique_id=1950069109]
+[node name="Road_066" type="Node3D" parent="." unique_id=285046065]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_066" unique_id=952594390]
+[node name="Surface" type="MeshInstance3D" parent="Road_066" unique_id=1066399440]
 cast_shadow = 0
 mesh = ExtResource("92_8n4v0")
 
-[node name="Road_067" type="Node3D" parent="." unique_id=1588970784]
+[node name="Road_067" type="Node3D" parent="." unique_id=222188633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_067" unique_id=1913233133]
+[node name="Surface" type="MeshInstance3D" parent="Road_067" unique_id=1714093384]
 cast_shadow = 0
 mesh = ExtResource("93_326hf")
 
-[node name="Road_068" type="Node3D" parent="." unique_id=539385420]
+[node name="Road_068" type="Node3D" parent="." unique_id=1621639645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_068" unique_id=1902078946]
+[node name="Surface" type="MeshInstance3D" parent="Road_068" unique_id=1654484174]
 cast_shadow = 0
 mesh = ExtResource("94_psubv")
 
-[node name="Road_069" type="Node3D" parent="." unique_id=1045595195]
+[node name="Road_069" type="Node3D" parent="." unique_id=548937317]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_069" unique_id=1023407491]
+[node name="Surface" type="MeshInstance3D" parent="Road_069" unique_id=1449828637]
 cast_shadow = 0
 mesh = ExtResource("95_20ssy")
 
-[node name="Road_070" type="Node3D" parent="." unique_id=128984909]
+[node name="Road_070" type="Node3D" parent="." unique_id=598208180]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.5, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_070" unique_id=1885245236]
+[node name="Surface" type="MeshInstance3D" parent="Road_070" unique_id=644131952]
 cast_shadow = 0
 mesh = ExtResource("96_1vpnn")
 
-[node name="Road_071" type="Node3D" parent="." unique_id=1841833818]
+[node name="Road_071" type="Node3D" parent="." unique_id=623850433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 152.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_071" unique_id=318672603]
+[node name="Surface" type="MeshInstance3D" parent="Road_071" unique_id=990087344]
 cast_shadow = 0
 mesh = ExtResource("97_ribjw")
 
-[node name="Junction_025" type="Node3D" parent="." unique_id=1193168864]
+[node name="Junction_025" type="Node3D" parent="." unique_id=237550868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_025" unique_id=574275122]
+[node name="Surface" type="MeshInstance3D" parent="Junction_025" unique_id=206585975]
 cast_shadow = 0
 mesh = ExtResource("98_k6r8q")
 
-[node name="Junction_026" type="Node3D" parent="." unique_id=389216920]
+[node name="Junction_026" type="Node3D" parent="." unique_id=86566380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_026" unique_id=1656535051]
+[node name="Surface" type="MeshInstance3D" parent="Junction_026" unique_id=945350222]
 cast_shadow = 0
 mesh = ExtResource("99_772yq")
 
-[node name="Junction_027" type="Node3D" parent="." unique_id=886341387]
+[node name="Junction_027" type="Node3D" parent="." unique_id=1226232962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_027" unique_id=772674644]
+[node name="Surface" type="MeshInstance3D" parent="Junction_027" unique_id=1912531066]
 cast_shadow = 0
 mesh = ExtResource("100_dds1x")
 
-[node name="Junction_028" type="Node3D" parent="." unique_id=1006251067]
+[node name="Junction_028" type="Node3D" parent="." unique_id=316236042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_028" unique_id=1585481709]
+[node name="Surface" type="MeshInstance3D" parent="Junction_028" unique_id=332492960]
 cast_shadow = 0
 mesh = ExtResource("101_po33x")
 
-[node name="Junction_029" type="Node3D" parent="." unique_id=494875589]
+[node name="Junction_029" type="Node3D" parent="." unique_id=319110872]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_029" unique_id=1358593530]
+[node name="Surface" type="MeshInstance3D" parent="Junction_029" unique_id=808444273]
 cast_shadow = 0
 mesh = ExtResource("102_6svn3")
 
-[node name="Junction_030" type="Node3D" parent="." unique_id=3596903]
+[node name="Junction_030" type="Node3D" parent="." unique_id=258698733]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_030" unique_id=564563230]
+[node name="Surface" type="MeshInstance3D" parent="Junction_030" unique_id=1593298955]
 cast_shadow = 0
 mesh = ExtResource("103_25sax")
 
-[node name="Junction_031" type="Node3D" parent="." unique_id=65533786]
+[node name="Junction_031" type="Node3D" parent="." unique_id=882088213]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_031" unique_id=1957712875]
+[node name="Surface" type="MeshInstance3D" parent="Junction_031" unique_id=1651807436]
 cast_shadow = 0
 mesh = ExtResource("104_g124p")
 
-[node name="Junction_032" type="Node3D" parent="." unique_id=296985274]
+[node name="Junction_032" type="Node3D" parent="." unique_id=540155766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_032" unique_id=721503863]
+[node name="Surface" type="MeshInstance3D" parent="Junction_032" unique_id=15169610]
 cast_shadow = 0
 mesh = ExtResource("105_ghqdl")
 
-[node name="Junction_033" type="Node3D" parent="." unique_id=1328033225]
+[node name="Junction_033" type="Node3D" parent="." unique_id=875797066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_033" unique_id=29564100]
+[node name="Surface" type="MeshInstance3D" parent="Junction_033" unique_id=642649199]
 cast_shadow = 0
 mesh = ExtResource("106_qq8bs")
 
-[node name="Junction_034" type="Node3D" parent="." unique_id=1581162588]
+[node name="Junction_034" type="Node3D" parent="." unique_id=358284684]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_034" unique_id=423989649]
+[node name="Surface" type="MeshInstance3D" parent="Junction_034" unique_id=1979478993]
 cast_shadow = 0
 mesh = ExtResource("107_2bi57")
 
-[node name="Junction_035" type="Node3D" parent="." unique_id=1869922209]
+[node name="Junction_035" type="Node3D" parent="." unique_id=161758482]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_035" unique_id=1407121970]
+[node name="Surface" type="MeshInstance3D" parent="Junction_035" unique_id=896372870]
 cast_shadow = 0
 mesh = ExtResource("108_8smh4")
 
-[node name="Junction_036" type="Node3D" parent="." unique_id=1650524763]
+[node name="Junction_036" type="Node3D" parent="." unique_id=1443631143]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_036" unique_id=1838537966]
+[node name="Surface" type="MeshInstance3D" parent="Junction_036" unique_id=92740633]
 cast_shadow = 0
 mesh = ExtResource("109_eugb0")
 
-[node name="Road_072" type="Node3D" parent="." unique_id=463634746]
+[node name="Road_072" type="Node3D" parent="." unique_id=2002477479]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.5, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_072" unique_id=1683631246]
+[node name="Surface" type="MeshInstance3D" parent="Road_072" unique_id=700593685]
 cast_shadow = 0
 mesh = ExtResource("110_e0u5i")
 
-[node name="Road_073" type="Node3D" parent="." unique_id=2119328710]
+[node name="Road_073" type="Node3D" parent="." unique_id=842618321]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -152.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_073" unique_id=1115202316]
+[node name="Surface" type="MeshInstance3D" parent="Road_073" unique_id=2084567002]
 cast_shadow = 0
 mesh = ExtResource("111_tkmsr")
 
-[node name="Road_074" type="Node3D" parent="." unique_id=182581625]
+[node name="Road_074" type="Node3D" parent="." unique_id=1298722024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_074" unique_id=2110219030]
+[node name="Surface" type="MeshInstance3D" parent="Road_074" unique_id=1612156697]
 cast_shadow = 0
 mesh = ExtResource("112_x4rf4")
 
-[node name="Road_075" type="Node3D" parent="." unique_id=1794624978]
+[node name="Road_075" type="Node3D" parent="." unique_id=1882035694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_075" unique_id=1588620683]
+[node name="Surface" type="MeshInstance3D" parent="Road_075" unique_id=812350751]
 cast_shadow = 0
 mesh = ExtResource("113_6in6i")
 
-[node name="Road_076" type="Node3D" parent="." unique_id=1846973421]
+[node name="Road_076" type="Node3D" parent="." unique_id=925245918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_076" unique_id=1751222940]
+[node name="Surface" type="MeshInstance3D" parent="Road_076" unique_id=197868038]
 cast_shadow = 0
 mesh = ExtResource("114_mx7d2")
 
-[node name="Road_077" type="Node3D" parent="." unique_id=1909734354]
+[node name="Road_077" type="Node3D" parent="." unique_id=603656958]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_077" unique_id=221554118]
+[node name="Surface" type="MeshInstance3D" parent="Road_077" unique_id=521808328]
 cast_shadow = 0
 mesh = ExtResource("115_8vnpm")
 
-[node name="Road_078" type="Node3D" parent="." unique_id=1783669739]
+[node name="Road_078" type="Node3D" parent="." unique_id=1304436908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_078" unique_id=319800457]
+[node name="Surface" type="MeshInstance3D" parent="Road_078" unique_id=121191005]
 cast_shadow = 0
 mesh = ExtResource("116_oofop")
 
-[node name="Road_079" type="Node3D" parent="." unique_id=1195553442]
+[node name="Road_079" type="Node3D" parent="." unique_id=81688824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_079" unique_id=1693526390]
+[node name="Surface" type="MeshInstance3D" parent="Road_079" unique_id=1277360518]
 cast_shadow = 0
 mesh = ExtResource("117_advde")
 
-[node name="Road_080" type="Node3D" parent="." unique_id=1332159600]
+[node name="Road_080" type="Node3D" parent="." unique_id=1064902908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_080" unique_id=1486354932]
+[node name="Surface" type="MeshInstance3D" parent="Road_080" unique_id=1720589796]
 cast_shadow = 0
 mesh = ExtResource("118_uodyn")
 
-[node name="Road_081" type="Node3D" parent="." unique_id=1625898779]
+[node name="Road_081" type="Node3D" parent="." unique_id=1187793002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_081" unique_id=1945587936]
+[node name="Surface" type="MeshInstance3D" parent="Road_081" unique_id=965762726]
 cast_shadow = 0
 mesh = ExtResource("119_cefs2")
 
-[node name="Road_082" type="Node3D" parent="." unique_id=1969605631]
+[node name="Road_082" type="Node3D" parent="." unique_id=969682740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.5, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_082" unique_id=1621474720]
+[node name="Surface" type="MeshInstance3D" parent="Road_082" unique_id=1809069978]
 cast_shadow = 0
 mesh = ExtResource("120_yakb4")
 
-[node name="Road_083" type="Node3D" parent="." unique_id=404189337]
+[node name="Road_083" type="Node3D" parent="." unique_id=77889524]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 152.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_083" unique_id=1799208623]
+[node name="Surface" type="MeshInstance3D" parent="Road_083" unique_id=1168776852]
 cast_shadow = 0
 mesh = ExtResource("121_wf5g2")
 
-[node name="Junction_037" type="Node3D" parent="." unique_id=1371665386]
+[node name="Junction_037" type="Node3D" parent="." unique_id=1930143153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_037" unique_id=1547295816]
+[node name="Surface" type="MeshInstance3D" parent="Junction_037" unique_id=305143507]
 cast_shadow = 0
 mesh = ExtResource("122_ufaae")
 
-[node name="Junction_038" type="Node3D" parent="." unique_id=767893038]
+[node name="Junction_038" type="Node3D" parent="." unique_id=1719469015]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_038" unique_id=1506026662]
+[node name="Surface" type="MeshInstance3D" parent="Junction_038" unique_id=1282130563]
 cast_shadow = 0
 mesh = ExtResource("123_7ct3m")
 
-[node name="Junction_039" type="Node3D" parent="." unique_id=1508774064]
+[node name="Junction_039" type="Node3D" parent="." unique_id=1058302644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_039" unique_id=1784026543]
+[node name="Surface" type="MeshInstance3D" parent="Junction_039" unique_id=925486213]
 cast_shadow = 0
 mesh = ExtResource("124_u1cal")
 
-[node name="Junction_040" type="Node3D" parent="." unique_id=1287721188]
+[node name="Junction_040" type="Node3D" parent="." unique_id=1879870375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_040" unique_id=1596308117]
+[node name="Surface" type="MeshInstance3D" parent="Junction_040" unique_id=705629132]
 cast_shadow = 0
 mesh = ExtResource("125_dtqn7")
 
-[node name="Junction_041" type="Node3D" parent="." unique_id=1443173236]
+[node name="Junction_041" type="Node3D" parent="." unique_id=2065125811]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_041" unique_id=1141390759]
+[node name="Surface" type="MeshInstance3D" parent="Junction_041" unique_id=936436502]
 cast_shadow = 0
 mesh = ExtResource("126_8283q")
 
-[node name="Junction_042" type="Node3D" parent="." unique_id=430468929]
+[node name="Junction_042" type="Node3D" parent="." unique_id=494735099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_042" unique_id=272641221]
+[node name="Surface" type="MeshInstance3D" parent="Junction_042" unique_id=1236905852]
 cast_shadow = 0
 mesh = ExtResource("127_e05qc")
 
-[node name="Junction_043" type="Node3D" parent="." unique_id=1498963212]
+[node name="Junction_043" type="Node3D" parent="." unique_id=558758669]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_043" unique_id=2061962181]
+[node name="Surface" type="MeshInstance3D" parent="Junction_043" unique_id=286534646]
 cast_shadow = 0
 mesh = ExtResource("128_7uwr3")
 
-[node name="Junction_044" type="Node3D" parent="." unique_id=490247065]
+[node name="Junction_044" type="Node3D" parent="." unique_id=69013252]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_044" unique_id=768152025]
+[node name="Surface" type="MeshInstance3D" parent="Junction_044" unique_id=542814702]
 cast_shadow = 0
 mesh = ExtResource("129_lf6f1")
 
-[node name="Junction_045" type="Node3D" parent="." unique_id=416402915]
+[node name="Junction_045" type="Node3D" parent="." unique_id=1111042770]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_045" unique_id=1240328667]
+[node name="Surface" type="MeshInstance3D" parent="Junction_045" unique_id=1583865711]
 cast_shadow = 0
 mesh = ExtResource("130_5aesh")
 
-[node name="Junction_046" type="Node3D" parent="." unique_id=2091942809]
+[node name="Junction_046" type="Node3D" parent="." unique_id=163035116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_046" unique_id=792787592]
+[node name="Surface" type="MeshInstance3D" parent="Junction_046" unique_id=1088254186]
 cast_shadow = 0
 mesh = ExtResource("131_wc20x")
 
-[node name="Junction_047" type="Node3D" parent="." unique_id=1517670874]
+[node name="Junction_047" type="Node3D" parent="." unique_id=1591137729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_047" unique_id=1024746526]
+[node name="Surface" type="MeshInstance3D" parent="Junction_047" unique_id=1626870322]
 cast_shadow = 0
 mesh = ExtResource("132_viryk")
 
-[node name="Junction_048" type="Node3D" parent="." unique_id=1155761523]
+[node name="Junction_048" type="Node3D" parent="." unique_id=35227590]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 185)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_048" unique_id=1191201460]
+[node name="Surface" type="MeshInstance3D" parent="Junction_048" unique_id=31373968]
 cast_shadow = 0
 mesh = ExtResource("133_hac4y")
 
-[node name="Road_084" type="Node3D" parent="." unique_id=363929640]
+[node name="Road_084" type="Node3D" parent="." unique_id=295293747]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -254)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_084" unique_id=440535332]
+[node name="Surface" type="MeshInstance3D" parent="Road_084" unique_id=216211672]
 cast_shadow = 0
 mesh = ExtResource("134_xsvir")
 
-[node name="Road_085" type="Node3D" parent="." unique_id=847607466]
+[node name="Road_085" type="Node3D" parent="." unique_id=787572540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -254, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_085" unique_id=866956974]
+[node name="Surface" type="MeshInstance3D" parent="Road_085" unique_id=1137229248]
 cast_shadow = 0
 mesh = ExtResource("135_025ex")
 
-[node name="Road_086" type="Node3D" parent="." unique_id=1897822837]
+[node name="Road_086" type="Node3D" parent="." unique_id=466401071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 254)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_086" unique_id=840586592]
+[node name="Surface" type="MeshInstance3D" parent="Road_086" unique_id=1357441564]
 cast_shadow = 0
 mesh = ExtResource("136_kkshp")
 
-[node name="Road_087" type="Node3D" parent="." unique_id=2114971904]
+[node name="Road_087" type="Node3D" parent="." unique_id=1891441550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 254, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_087" unique_id=805309163]
+[node name="Surface" type="MeshInstance3D" parent="Road_087" unique_id=197550295]
 cast_shadow = 0
 mesh = ExtResource("137_ab52v")

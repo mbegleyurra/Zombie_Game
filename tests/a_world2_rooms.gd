@@ -1,0 +1,119 @@
+extends SceneTree
+## Furnished-room audit over the BAKED Dead Acres 2 world (scenes/world2/baked/buildings.tscn):
+##   godot --headless --path . --script res://tests/a_world2_rooms.gd [-- /abs/report.md]
+## For every room holder (Building/Furniture/F<floor>_<room>) counts the furniture pieces (direct children: wrappers
+## and furniture loot containers) and checks each kind has its essential pieces (a bathroom has a toilet, a kitchen a
+## fridge + stove/sink, a bedroom a bed ...). Prints per-kind stats, every room with <= 1 piece, and rooms missing an
+## essential. Exit code 1 when any room is empty or misses an essential.
+
+const ESSENTIAL := {
+	"apartment_bathroom": [["Toilet"]],
+	"apartment_kitchen": [["Fridge"], ["Stove", "KitchenSink"]],
+	"house_kitchen": [["Fridge"], ["Stove", "KitchenSink"]],
+	"farmhouse_kitchen": [["Fridge"], ["Stove", "KitchenSink"]],
+	"apartment_bedroom": [["Bed", "BunkBed"]],
+	"house_bedroom": [["Bed", "BunkBed"]],
+	"farmhouse_bedroom": [["Bed", "BunkBed"]],
+	"apartment_living": [["Sofa", "Armchair"]],
+	"house_living": [["Sofa", "Armchair"]],
+	"farmhouse_living": [["Sofa", "Armchair"]],
+	"hotel_room": [["Bed"]],
+	"hospital_ward": [["HospitalBed"]],
+	"hospital_er": [["HospitalBed"]],
+	"police_cells": [["CellBars"]],
+	"police_armory": [["GunRack", "GunCabinet"]],
+	"church_nave": [["Pew"], ["Altar"]],
+	"diner": [["BoothBench", "BarStool"]],
+	"grocery": [["ShelfUnit"], ["Checkout"]],
+	"gas_shop": [["ShelfUnit", "WallShelf"], ["Checkout"]],
+	"office": [["Desk"]],
+	"police_office": [["Desk"]],
+	"warehouse_floor": [["PalletRack", "Pallet"]],
+	"barn": [["HayBale"]],
+	"fire_station_bay": [["FireTruck"]],
+}
+
+## per room-holder name (detached garages park a car)
+const ESSENTIAL_ROOM := {"F0_garage": [["Car"]]}
+
+var report: PackedStringArray = []
+
+
+func out(s: String) -> void:
+	print(s)
+	report.append(s)
+
+
+func _initialize() -> void:
+	var root: Node = (load("res://scenes/world2/baked/buildings.tscn") as PackedScene).instantiate()
+	var per_kind := {}
+	var thin: Array = []
+	var missing: Array = []
+	var sparse: Array = []
+	var total := 0
+	for b in root.find_children("*", "Node3D", true, false):
+		if not b.has_meta("rooms"):
+			continue
+		var furn: Node = b.get_node_or_null("Furniture")
+		var kinds := {}
+		for r in b.get_meta("rooms"):
+			kinds[("F%d_" % int(r["f"])) + str(r["name"]).replace(" ", "_")] = r
+		if furn == null:
+			continue
+		for h in furn.get_children():
+			var r: Dictionary = kinds.get(str(h.name), {})
+			var kind: String = str(r.get("kind", "?"))
+			var labels := {}
+			var n := 0
+			for w in h.get_children():
+				n += 1
+				labels[str(w.name).rstrip("0123456789").trim_suffix("_")] = true
+			total += 1
+			var d: Dictionary = per_kind.get(kind, {"rooms": 0, "pieces": 0, "min": 9999, "max": 0, "le1": 0})
+			d["rooms"] += 1
+			d["pieces"] += n
+			d["min"] = mini(int(d["min"]), n)
+			d["max"] = maxi(int(d["max"]), n)
+			var aabb: AABB = r.get("aabb", AABB())
+			var tag := "%s/%s (%s %.1fx%.1f m, %d doors)" % [b.name, h.name, kind, aabb.size.x, aabb.size.z, (r.get("doors", []) as Array).size()]
+			if n >= 2 and n <= 3:
+				sparse.append("%s: %d pieces %s" % [tag, n, str(labels.keys())])
+			if n <= 1:
+				d["le1"] += 1
+				thin.append("%s: %d piece(s) %s" % [tag, n, str(labels.keys())])
+			per_kind[kind] = d
+			for need in ESSENTIAL.get(kind, []) + ESSENTIAL_ROOM.get(str(h.name), []):
+				var ok := false
+				for lab in need:
+					if labels.has(lab):
+						ok = true
+				if not ok:
+					missing.append("%s lacks %s (has %s)" % [tag, "/".join(need), ", ".join(labels.keys())])
+	out("# World2 furnished-room audit")
+	out("")
+	out("rooms furnished: %d" % total)
+	out("")
+	out("| kind | rooms | avg pieces | min | max | rooms with <=1 piece |")
+	out("|---|---|---|---|---|---|")
+	var ks: Array = per_kind.keys()
+	ks.sort()
+	for k in ks:
+		var d: Dictionary = per_kind[k]
+		out("| %s | %d | %.1f | %d | %d | %d |" % [k, d["rooms"], float(d["pieces"]) / float(d["rooms"]), d["min"], d["max"], d["le1"]])
+	out("")
+	out("rooms with 0 or 1 piece: %d" % thin.size())
+	for t in thin:
+		out("- " + t)
+	out("sparse rooms (2-3 pieces, informational): %d" % sparse.size())
+	for t in sparse:
+		out("- " + t)
+	out("rooms missing an essential piece: %d" % missing.size())
+	for m in missing:
+		out("- " + m)
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		var f := FileAccess.open(args[0], FileAccess.WRITE)
+		f.store_string("\n".join(report) + "\n")
+		f.close()
+	root.free()
+	quit(1 if thin.size() > 0 or missing.size() > 0 else 0)

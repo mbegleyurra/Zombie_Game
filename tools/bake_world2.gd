@@ -59,6 +59,8 @@ func _run() -> void:
 	_manifest(Time.get_ticks_msec() - t0)
 	for n in SCENES:
 		(ctx.roots[n] as Node).free()
+	if ctx.interiors != null:
+		ctx.interiors.call("clear_cache")
 	print("[Bake2] done in %d ms" % (Time.get_ticks_msec() - t0))
 	quit(0)
 
@@ -156,13 +158,23 @@ func _markers() -> void:
 	var cg := _group(mk, "LootContainers")
 	for c in ctx.containers:
 		lid += 1
-		var node: StaticBody3D = LootContainer.new()
-		node.contents = (c["contents"] as Array).duplicate(true)
-		node.setup(lid, str(c["kind"]), ctx.classic_table(str(c["table"])), 0)
-		node.transform = Transform3D(Basis(Vector3.UP, float(c["yaw"])), c["pos"])
+		var node: StaticBody3D = c.get("node") as StaticBody3D
+		if node != null:
+			# furniture piece adopted as the container (lives in buildings.tscn under Furniture/<room>): its own model
+			# is the visual, so no setup() / stand-in model
+			node.loot_id = lid
+			node.kind = str(c["kind"]) if LootContainer.KINDS.has(str(c["kind"])) else "crate"
+			node.table = ctx.classic_table(str(c["table"]))
+			node.contents = (c["contents"] as Array).duplicate(true)
+			counts["furniture_containers"] = int(counts.get("furniture_containers", 0)) + 1
+		else:
+			node = LootContainer.new()
+			node.contents = (c["contents"] as Array).duplicate(true)
+			node.setup(lid, str(c["kind"]), ctx.classic_table(str(c["table"])), 0)
+			node.transform = Transform3D(Basis(Vector3.UP, float(c["yaw"])), c["pos"])
+			cg.add_child(node)
 		node.set_meta("location", str(c["loc"]))
 		node.set_meta("w2_table", str(c["table"]))
-		cg.add_child(node)
 	var ig := _group(mk, "GroundLoot")
 	for it in ctx.items:
 		lid += 1
@@ -273,6 +285,23 @@ func _manifest(ms: int) -> void:
 	for l in ctx.locations:
 		types[l["type"]] = int(types.get(l["type"], 0)) + 1
 	m["location_types"] = types
+	# furnished-room audit: pieces per room (0 / 1 piece rooms listed by kind)
+	var per_kind := {}
+	var thin: Array = []
+	for ra in ctx.room_audit:
+		var k: String = str(ra["kind"])
+		var d: Dictionary = per_kind.get(k, {"rooms": 0, "zero": 0, "one": 0, "min": 999, "pieces": 0})
+		d["rooms"] += 1
+		d["pieces"] += int(ra["pieces"])
+		d["min"] = mini(int(d["min"]), int(ra["pieces"]))
+		if int(ra["pieces"]) == 0:
+			d["zero"] += 1
+		elif int(ra["pieces"]) == 1:
+			d["one"] += 1
+		per_kind[k] = d
+		if int(ra["pieces"]) <= 1:
+			thin.append("%s/%s %s %.1fx%.1f doors %d: %d" % [ra["building"], ra["room"], k, (ra["size"] as Vector2).x, (ra["size"] as Vector2).y, ra["doors"], ra["pieces"]])
+	m["room_audit"] = {"rooms": ctx.room_audit.size(), "per_kind": per_kind, "thin_rooms": thin}
 	var f := FileAccess.open(RES + "bake_manifest.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(m, "\t", true))
 	f.close()

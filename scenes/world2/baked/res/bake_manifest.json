@@ -1,6 +1,6 @@
 {
-	"bake_ms": 8154,
-	"interiors_library": false,
+	"bake_ms": 15369,
+	"interiors_library": true,
 	"location_types": {
 		"apartments": 2,
 		"church": 1,
@@ -18,33 +18,265 @@
 	},
 	"locations": 19,
 	"nodes": {
-		"Buildings": 14589,
-		"Markers": 5713,
+		"Buildings": 61024,
+		"Markers": 1742,
 		"Props": 2289,
 		"Roads": 275,
 		"Terrain": 301,
 		"Vegetation": 2030,
 		"Vehicles": 63,
-		"ground_loot": 316,
+		"furniture_containers": 1152,
+		"ground_loot": 1347,
 		"height_max": 2.34145606011152,
 		"height_min": -1.09908761978149,
-		"loot_containers": 456
+		"loot_containers": 1152
 	},
 	"player_spawns": 8,
+	"room_audit": {
+		"per_kind": {
+			"apartment_bathroom": {
+				"min": 4,
+				"one": 0,
+				"pieces": 488,
+				"rooms": 105,
+				"zero": 0
+			},
+			"apartment_bedroom": {
+				"min": 4,
+				"one": 0,
+				"pieces": 544,
+				"rooms": 64,
+				"zero": 0
+			},
+			"apartment_kitchen": {
+				"min": 5,
+				"one": 0,
+				"pieces": 288,
+				"rooms": 34,
+				"zero": 0
+			},
+			"apartment_living": {
+				"min": 6,
+				"one": 0,
+				"pieces": 240,
+				"rooms": 32,
+				"zero": 0
+			},
+			"barn": {
+				"min": 36,
+				"one": 0,
+				"pieces": 144,
+				"rooms": 4,
+				"zero": 0
+			},
+			"church_nave": {
+				"min": 42,
+				"one": 0,
+				"pieces": 42,
+				"rooms": 1,
+				"zero": 0
+			},
+			"diner": {
+				"min": 25,
+				"one": 0,
+				"pieces": 74,
+				"rooms": 2,
+				"zero": 0
+			},
+			"farmhouse_bedroom": {
+				"min": 12,
+				"one": 0,
+				"pieces": 96,
+				"rooms": 8,
+				"zero": 0
+			},
+			"farmhouse_kitchen": {
+				"min": 19,
+				"one": 0,
+				"pieces": 76,
+				"rooms": 4,
+				"zero": 0
+			},
+			"farmhouse_living": {
+				"min": 12,
+				"one": 0,
+				"pieces": 48,
+				"rooms": 4,
+				"zero": 0
+			},
+			"fire_station_bay": {
+				"min": 19,
+				"one": 0,
+				"pieces": 19,
+				"rooms": 1,
+				"zero": 0
+			},
+			"garage": {
+				"min": 2,
+				"one": 0,
+				"pieces": 644,
+				"rooms": 86,
+				"zero": 0
+			},
+			"gas_shop": {
+				"min": 13,
+				"one": 0,
+				"pieces": 13,
+				"rooms": 1,
+				"zero": 0
+			},
+			"grocery": {
+				"min": 60,
+				"one": 0,
+				"pieces": 60,
+				"rooms": 1,
+				"zero": 0
+			},
+			"hospital_er": {
+				"min": 22,
+				"one": 0,
+				"pieces": 22,
+				"rooms": 1,
+				"zero": 0
+			},
+			"hospital_pharmacy": {
+				"min": 7,
+				"one": 0,
+				"pieces": 30,
+				"rooms": 3,
+				"zero": 0
+			},
+			"hospital_reception": {
+				"min": 17,
+				"one": 0,
+				"pieces": 37,
+				"rooms": 2,
+				"zero": 0
+			},
+			"hospital_ward": {
+				"min": 23,
+				"one": 0,
+				"pieces": 289,
+				"rooms": 11,
+				"zero": 0
+			},
+			"hotel_corridor": {
+				"min": 3,
+				"one": 0,
+				"pieces": 30,
+				"rooms": 4,
+				"zero": 0
+			},
+			"hotel_lobby": {
+				"min": 23,
+				"one": 0,
+				"pieces": 23,
+				"rooms": 1,
+				"zero": 0
+			},
+			"hotel_room": {
+				"min": 15,
+				"one": 0,
+				"pieces": 462,
+				"rooms": 26,
+				"zero": 0
+			},
+			"house_bedroom": {
+				"min": 9,
+				"one": 0,
+				"pieces": 1311,
+				"rooms": 129,
+				"zero": 0
+			},
+			"house_kitchen": {
+				"min": 11,
+				"one": 0,
+				"pieces": 963,
+				"rooms": 65,
+				"zero": 0
+			},
+			"house_living": {
+				"min": 9,
+				"one": 0,
+				"pieces": 667,
+				"rooms": 64,
+				"zero": 0
+			},
+			"office": {
+				"min": 16,
+				"one": 0,
+				"pieces": 515,
+				"rooms": 19,
+				"zero": 0
+			},
+			"police_armory": {
+				"min": 15,
+				"one": 0,
+				"pieces": 15,
+				"rooms": 1,
+				"zero": 0
+			},
+			"police_cells": {
+				"min": 23,
+				"one": 0,
+				"pieces": 23,
+				"rooms": 1,
+				"zero": 0
+			},
+			"police_lobby": {
+				"min": 13,
+				"one": 0,
+				"pieces": 13,
+				"rooms": 1,
+				"zero": 0
+			},
+			"police_office": {
+				"min": 37,
+				"one": 0,
+				"pieces": 119,
+				"rooms": 3,
+				"zero": 0
+			},
+			"store_generic": {
+				"min": 3,
+				"one": 0,
+				"pieces": 39,
+				"rooms": 5,
+				"zero": 0
+			},
+			"warehouse_floor": {
+				"min": 11,
+				"one": 0,
+				"pieces": 41,
+				"rooms": 3,
+				"zero": 0
+			},
+			"warehouse_office": {
+				"min": 20,
+				"one": 0,
+				"pieces": 20,
+				"rooms": 1,
+				"zero": 0
+			}
+		},
+		"rooms": 687,
+		"thin_rooms": []
+	},
 	"stats": {
 		"buildings": 150,
 		"closed_buildings": 9,
-		"col_shapes": 5148,
+		"col_shapes": 5332,
 		"fields": 26,
+		"furniture_containers": 1152,
 		"houses": 64,
 		"junctions": 49,
 		"models": 749,
 		"road_pieces": 88,
-		"rooms_furnished": 655,
+		"rooms_furnished": 687,
 		"street_lights": 152,
 		"traffic_lights": 36,
 		"trees": 387,
-		"tris": 449184
+		"tris": 446848
 	},
 	"vehicle_kinds": {
 		"ambulance": 2,

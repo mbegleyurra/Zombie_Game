@@ -150,14 +150,22 @@ static func _prepare(B: Dictionary) -> void:
 		var inward := _side_normal(str(e["side"])) * -0.6
 		var r := _room_at(B, f, Vector2(pos.x + inward.x, pos.z + inward.z))
 		if not r.is_empty():
-			_add_door(B, r, pos)
+			_add_door(B, r, pos, true)
 
 
-static func _add_door(B: Dictionary, r: Dictionary, pos: Vector3) -> void:
+## Exterior doors go first (in spec order), then room-to-room doors: the interiors library treats doors[0] as the
+## room's main entrance and lays the room out from it (church altar opposite the main doors, not the vestry door).
+static func _add_door(B: Dictionary, r: Dictionary, pos: Vector3, exterior: bool = false) -> void:
 	var rd: Dictionary = B["room_doors"]
 	if not rd.has(int(r["i"])):
 		rd[int(r["i"])] = []
-	(rd[int(r["i"])] as Array).append(pos)
+	if exterior:
+		var ec: Dictionary = B.get_or_add("ext_door_count", {})
+		var k: int = int(ec.get(int(r["i"]), 0))
+		(rd[int(r["i"])] as Array).insert(k, pos)
+		ec[int(r["i"])] = k + 1
+	else:
+		(rd[int(r["i"])] as Array).append(pos)
 
 
 static func _shared(a: Dictionary, b: Dictionary) -> Dictionary:

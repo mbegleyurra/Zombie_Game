@@ -242,10 +242,30 @@ func _run() -> void:
 	var floating: Array = []
 	var clipping: Array = []
 	var checked := 0
+	# Interior furniture from the interiors library (meta "piece") follows its own contract (tests/t_interiors2.gd):
+	# only the piece wrappers are props (not their ModelRoot / shelf clutter), pieces standing ON another piece or
+	# mounted on a wall (catalog "y": wall cabinets, mirrors, crosses) are off the floor by design, and a chair TUCKED
+	# under its table/desk overlaps it deliberately. Everything else gets the same floating / clipping checks.
+	var InteriorsLib = load("res://tools/worldgen2/interiors.gd")
+	var lib_cat: Dictionary = InteriorsLib.CAT
+	var lib_skipped := 0
 	for n in nodes:
 		if not (n is Node3D) or not n.has_meta("size") or n is VehicleBody3D:
 			continue
-		var nb: Node = n.get_node_or_null("Body")
+		var lib_piece: bool = n.has_meta("piece")
+		var nested := false
+		var up: Node = n.get_parent()
+		for _k in 3:
+			if up == null:
+				break
+			if up.has_meta("piece"):
+				nested = true
+			up = up.get_parent()
+		if nested:
+			lib_skipped += 1
+			continue
+		var off_floor: bool = lib_piece and (n.has_meta("on") or (lib_cat.get(str(n.get_meta("piece")), {}) as Dictionary).has("y"))
+		var nb: Node = n if n is CollisionObject3D else n.get_node_or_null("Body")
 		var sz: Vector3 = n.get_meta("size")
 		var gp: Vector3 = (n as Node3D).global_position
 		checked += 1
@@ -253,8 +273,28 @@ func _run() -> void:
 		if nb is CollisionObject3D:
 			excl.append((nb as CollisionObject3D).get_rid())
 		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, -3.0, 0), 1, excl))
-		if down.is_empty() or gp.y - (down["position"] as Vector3).y > 0.25:
+		if not off_floor and (down.is_empty() or gp.y - (down["position"] as Vector3).y > 0.25):
+			# a pickup the interiors library put ON a piece (rack shelf, counter): the ray starts inside that piece's box
+			var rq := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, -0.3, 0), 1, excl)
+			rq.hit_from_inside = true
+			var on_piece := space.intersect_ray(rq)
+			if not on_piece.is_empty():
+				var pc: Node = on_piece["collider"]
+				if pc.has_meta("piece") or (pc.get_parent() != null and pc.get_parent().has_meta("piece")):
+					down = {"position": gp}
+		if not off_floor and (down.is_empty() or gp.y - (down["position"] as Vector3).y > 0.25):
 			floating.append("%s(%s)" % [world.get_path_to(n), "none" if down.is_empty() else "%.2f" % (gp.y - (down["position"] as Vector3).y)])
+		if lib_piece:
+			# deliberate overlaps: the piece this one is tucked under / stands on, and pieces tucked under / standing on it
+			for o in n.get_parent().get_children():
+				if o == n:
+					continue
+				var pair: bool = str(n.get_meta("tucked", "")) == str(o.name) or str(n.get_meta("on", "")) == str(o.name) \
+					or str(o.get_meta("tucked", "")) == str(n.name) or str(o.get_meta("on", "")) == str(n.name)
+				if pair:
+					var ob: Node = o if o is CollisionObject3D else o.get_node_or_null("Body")
+					if ob is CollisionObject3D:
+						excl.append((ob as CollisionObject3D).get_rid())
 		var bshape: CollisionShape3D = nb.get_node_or_null("Shape") as CollisionShape3D if nb != null else null
 		if bshape != null and bshape.shape is BoxShape3D and sz.x > 0.3 and sz.z > 0.3:
 			var bs: Vector3 = (bshape.shape as BoxShape3D).size
@@ -273,7 +313,7 @@ func _run() -> void:
 					continue
 				clipping.append("%s<->%s" % [world.get_path_to(n), world.get_path_to(col)])
 				break
-	print("INFO  props checked: ", checked)
+	print("INFO  props checked: %d (+%d interior clutter nested in furniture)" % [checked, lib_skipped])
 	check(floating.size() <= 2, "no floating props (%d) %s" % [floating.size(), str(floating.slice(0, 12))])
 	check(clipping.size() <= 2, "no prop clips into walls / other props (%d) %s" % [clipping.size(), str(clipping.slice(0, 12))])
 

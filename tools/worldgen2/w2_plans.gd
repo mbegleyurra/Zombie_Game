@@ -54,13 +54,17 @@ static func _room(f: int, name: String, x0: float, z0: float, x1: float, z1: flo
 
 
 ## One apartment between x0..x1, from the corridor edge zc to the facade edge zf (either direction).
-## Kitchen + bathroom along the corridor, living room on the facade, bedroom the full depth at the far end.
+## Kitchen + bathroom + small bedroom along the corridor, living room on the facade, main bedroom the full depth at
+## the far end.
 static func _unit(rooms: Array, conns: Array, f: int, tag: String, x0: float, x1: float, zc: float, zf: float, corridor: String, mirror: bool) -> void:
 	var s: float = signf(zf - zc)
 	var depth: float = absf(zf - zc)
-	var dc: float = minf(3.0, depth * 0.5)
-	var k := 3.2
-	var bw := 2.2
+	# kitchen 4.4 m wide and >= 3.1 m deep where the unit allows (a 3.2 x 3 m kitchen with doors on both long walls
+	# only fits a bin once the interiors library keeps the walkway + appliance clearances); bathroom 2.4 m wide
+	var dc: float = minf(3.3, depth * 0.5)
+	var k := 4.4
+	var bw := 2.6
+	var dir: float = 1.0 if not mirror else -1.0
 	var zmid: float = zc + s * dc
 	var xa: float
 	var xb: float
@@ -73,17 +77,25 @@ static func _unit(rooms: Array, conns: Array, f: int, tag: String, x0: float, x1
 		xa = x1
 		xb = x1 - k
 		xc = x1 - k - bw
+	# second (small) bedroom along the corridor next to the bathroom: without it the main bedroom came out 6.5-8 m
+	# wide and looked empty; the living room runs along the facade in front of kitchen, bathroom and bedroom 2
+	var xd: float = xc + dir * 3.5
 	var kit_r := _rect(xa, zc, xb, zmid)
 	var bath_r := _rect(xb, zc, xc, zmid)
-	var liv_r := _rect(xa, zmid, xc, zf)
-	var bed_r := _rect(xc, zc, x1 if not mirror else x0, zf)
+	var bed2_r := _rect(xc, zc, xd, zmid)
+	var liv_r := _rect(xa, zmid, xd, zf)
+	var bed_r := _rect(xd, zc, x1 if not mirror else x0, zf)
 	rooms.append(_room(f, tag + "_kitchen", kit_r[0], kit_r[1], kit_r[2], kit_r[3], "apartment_kitchen", "tiles_white"))
 	rooms.append(_room(f, tag + "_bath", bath_r[0], bath_r[1], bath_r[2], bath_r[3], "apartment_bathroom", "tiles_blue", {"no_windows": true}))
+	rooms.append(_room(f, tag + "_bed2", bed2_r[0], bed2_r[1], bed2_r[2], bed2_r[3], "apartment_bedroom", "carpet_blue"))
 	rooms.append(_room(f, tag + "_living", liv_r[0], liv_r[1], liv_r[2], liv_r[3], "apartment_living", "wood_floor"))
 	rooms.append(_room(f, tag + "_bed", bed_r[0], bed_r[1], bed_r[2], bed_r[3], "apartment_bedroom", "carpet_beige"))
-	conns.append({"f": f, "a": corridor, "b": tag + "_kitchen", "w": 1.0})
-	conns.append({"f": f, "a": tag + "_kitchen", "b": tag + "_living", "w": 1.2})
-	conns.append({"f": f, "a": tag + "_living", "b": tag + "_bath", "w": 0.9})
+	# kitchen doors at its bathroom-side end (keeps the far end wall + floor free for the kitchen run and a table);
+	# bathroom door in the corner away from the kitchen (leaves the long walls for tub/shower, vanity and toilet)
+	conns.append({"f": f, "a": corridor, "b": tag + "_kitchen", "w": 1.0, "at": xb - dir * 0.75})
+	conns.append({"f": f, "a": tag + "_kitchen", "b": tag + "_living", "w": 1.0, "at": xb - dir * 0.75})
+	conns.append({"f": f, "a": tag + "_living", "b": tag + "_bath", "w": 0.9, "at": xc - dir * 0.7})
+	conns.append({"f": f, "a": tag + "_living", "b": tag + "_bed2", "w": 0.9, "at": xd - dir * 0.7})
 	conns.append({"f": f, "a": tag + "_living", "b": tag + "_bed", "w": 1.0})
 
 
@@ -350,8 +362,8 @@ static func shop(name: String, type: String, pos: Vector2, yaw: float, w: float,
 	var back_kind := "apartment_kitchen" if kind == "diner" else ("hospital_pharmacy" if kind == "hospital_pharmacy" else "store_generic")
 	var rooms := [
 		_room(0, "front", -hw, -hd + 4.0, hw, hd, kind, floor_mat),
-		_room(0, "back", -hw, -hd, hw - 2.4, -hd + 4.0, back_kind, "tiles_white" if kind == "diner" else "concrete_floor"),
-		_room(0, "wc", hw - 2.4, -hd, hw, -hd + 4.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+		_room(0, "back", -hw, -hd, hw - 2.7, -hd + 4.0, back_kind, "tiles_white" if kind == "diner" else "concrete_floor"),
+		_room(0, "wc", hw - 2.7, -hd, hw, -hd + 4.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
 	]
 	var conns := [{"f": 0, "a": "front", "b": "back", "w": 1.0, "at": -hw + 1.6}, {"f": 0, "a": "front", "b": "wc", "w": 0.9}]
 	return {
@@ -516,12 +528,13 @@ static func house(name: String, pos: Vector2, yaw: float, plan: int, ext: String
 		1:
 			w = 11.0
 			d = 10.0
-			rooms = [_room(0, "hall", -1.0, -1.0, 1.0, 5.0, "corridor", "wood_floor"),
-				_room(0, "living", -5.5, 0.5, -1.0, 5.0, "house_living", "wood_floor"),
-				_room(0, "kitchen", 1.0, 0.5, 5.5, 5.0, "house_kitchen", "tiles_white"),
-				_room(0, "bed1", -5.5, -5.0, -1.0, 0.5, "house_bedroom", "carpet_beige"),
-				_room(0, "bath", -1.0, -5.0, 1.0, -1.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
-				_room(0, "bed2", 1.0, -5.0, 5.5, 0.5, "house_bedroom", "carpet_grey")]
+			# hall + bathroom 2.4 m wide (a 2 m bathroom only fits a tub and a toilet, no basin)
+			rooms = [_room(0, "hall", -1.2, -1.0, 1.2, 5.0, "corridor", "wood_floor"),
+				_room(0, "living", -5.5, 0.5, -1.2, 5.0, "house_living", "wood_floor"),
+				_room(0, "kitchen", 1.2, 0.5, 5.5, 5.0, "house_kitchen", "tiles_white"),
+				_room(0, "bed1", -5.5, -5.0, -1.2, 0.5, "house_bedroom", "carpet_beige"),
+				_room(0, "bath", -1.2, -5.0, 1.2, -1.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+				_room(0, "bed2", 1.2, -5.0, 5.5, 0.5, "house_bedroom", "carpet_grey")]
 			conns = [{"a": "hall", "b": "living", "w": 1.0}, {"a": "hall", "b": "kitchen", "w": 1.0},
 				{"a": "hall", "b": "bed1", "w": 0.9, "at": -0.2}, {"a": "hall", "b": "bed2", "w": 0.9, "at": -0.2},
 				{"a": "hall", "b": "bath", "w": 0.9}]
@@ -557,7 +570,7 @@ static func garage(name: String, pos: Vector2, yaw: float, ext: String, roof_mat
 		"ext": ext, "int_wall": "paint_grey", "lining": "paint_grey", "roof": "gable_z", "roof_mat": roof_mat, "pitch": 0.45,
 		"loot_table": "hardware", "interior_range": 60.0,
 		"rooms": [_room(0, "garage", -2.3, -3.5, 2.3, 3.5, "garage", "concrete_floor")], "conns": [],
-		"ext_doors": [{"side": "front", "at": 0.0, "w": 3.0, "h": 2.4, "kind": "bay"}, {"side": "left", "at": -2.0, "w": 0.9}],
+		"ext_doors": [{"side": "front", "at": 0.0, "w": 3.0, "h": 2.4, "kind": "bay"}, {"side": "left", "at": -2.55, "w": 0.9}],   # side door near the back corner leaves room for the parked car
 		"win": {"skip": ["front", "back"], "spacing": 3.0, "w": 0.9, "sill": 1.2, "head": 2.0},
 	}
 

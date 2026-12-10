@@ -2195,7 +2195,8 @@ static func _load_rack(p: Plan, rack: Node3D) -> void:
 					rack.add_child(mm)
 				n += 1
 				ksz.y = top_y - y + stack_h
-				if p.rng.randf() < 0.15:
+				# loose loot only on loads a player can reach (top within ~1.7 m), not on the 4-6 m upper levels
+				if y + ksz.y < 1.7 and p.rng.randf() < 0.3:
 					var ap := rack.position + Vector3(0, 0, 0)
 					var world_off := Plan.rot2(Vector2(lx, 0), rack.rotation.y)
 					p.items.append({"pos": Vector3(rack.position.x + world_off.x, rack.position.y + y + ksz.y + 0.02, rack.position.z + world_off.y),
@@ -2399,6 +2400,10 @@ static func _vehicle(p: Plan, key: String) -> Node3D:
 	order.sort_custom(func(a, b): return p.wall_len(p.doors[a]["side"]) < p.wall_len(p.doors[b]["side"]))
 	for di in order:
 		var d: Dictionary = p.doors[di]
+		# vehicles only drive out through the main door's wall (doors[0] = the bay / garage door); the person doors
+		# into side rooms (office, kitchen) must not get a fire truck parked sideways facing them
+		if d["side"] != p.main_side():
+			continue
 		var n := p.side_normal(d["side"])
 		var depth := p.wall_len("N" if d["side"] == "W" or d["side"] == "E" else "W")
 		if depth < vs.z + 1.6:

@@ -93,6 +93,34 @@ Each building is one node (`<location group>/<Name>`, or `Suburbs/House_N/House_
   hardware, office, fire_station + the classic police / hospital / warehouse / church / farm / barn / gas_station);
   each container's `table` names the closest classic table for editor re-rolls.
 
+## Interiors (Interiors2 library)
+
+Rooms are furnished by `tools/worldgen2/interiors.gd` (`Interiors2.furnish(holder, kind, room, doors, seed)`, 32 room
+kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2/w2_ctx.gd furnish_room()`:
+
+- **Doors**: `doors[0]` is the room's main entrance for the library (church altar opposite it, vehicles park facing
+  it). `w2_building.gd _add_door` therefore puts exterior doors first (spec order), then room-to-room doors.
+- **Containers are the furniture**: every `loot_containers` entry names the piece that IS the container (fridge,
+  wardrobe, gun rack, med cabinet ...). `adopt_furniture()` replaces that wrapper with a `loot_container.gd`
+  StaticBody3D in place (same name/transform/metas, meta `furniture`), moves the model under its `Body` (darkened
+  when searched) and uses the piece's fitted box as its collision; `label` gives the prompt ("Search Wardrobe").
+  These containers live in `buildings.tscn` under `Furniture/F<floor>_<room>` and move with the building; only
+  containers not tied to furniture stay in `markers.tscn/LootContainers`. loot_container.gd's stand-in models
+  (vending machine for fridges/lockers) are not used for them.
+- **Loot**: container contents roll the library's per-piece table (fridge -> food, med cabinet -> hospital, gun
+  rack -> police); generic "wild" cupboards use the building's world2 table. Ground items use the library's concrete
+  `item` id (count from the table's range); `category` is only a fallback.
+- Equal-size box shapes are shared across the bake; `Interiors2.clear_cache()` runs after the bake.
+- Room sizes were adjusted so every room gets sensible contents (library needs walkways + appliance clearances):
+  apartment units = 4.4 m kitchen (doors at its bathroom end), 2.6 m bathroom (door in the far corner), 3.5 m
+  second bedroom along the corridor, living room along the facade, main bedroom at the far end; house plan 1
+  bathroom/hall 2.4 m; shop WCs 2.7 m; detached garage side door near the back corner (room for the car).
+- Audit: `godot --headless --path . --script res://tests/a_world2_rooms.gd [-- report.md]` (pieces per room and
+  kind, rooms with <= 1 piece, missing essentials: toilet, fridge, bed, altar, car in garages ...). The bake
+  manifest also carries `room_audit`. Probe one room: `tools/worldgen2/probe_room.gd -- kind sx sz "x,z;x,z" [seed]`.
+- Renders in the world: `tests/r_world2_interiors.gd` (xvfb) — each landmark room from its main door, from above
+  the furniture, and an orthographic plan view.
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,
