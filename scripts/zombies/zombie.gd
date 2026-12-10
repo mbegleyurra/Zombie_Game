@@ -84,7 +84,13 @@ const VOICE_AGGRO := 1
 const VOICE_ATTACK := 2
 const MAX_VOICES := 6         ## zombie voices playing at once on this peer (a horde must not be deafening)
 const VOICE_RANGE := 30.0     ## AudioStreamPlayer3D max_distance
-const VOICE_DB := -3.0
+## Loudness per line (the oggs are peak-normalised to -3 dBFS). Measured on the Master bus (tests/a_zombie_audio.gd):
+## a groan 5 m away peaks near -18 dBFS, an attack grunt at arm's length near -12 dBFS, gunshots near -2 dBFS.
+const VOICE_DB_GROAN := -9.0
+const VOICE_DB_AGGRO := -8.0
+const VOICE_DB_ATTACK := -13.5
+const VOICE_MAX_DB := 0.0     ## cap after distance attenuation (a zombie in your face is not louder than this)
+const VOICE_UNIT := 4.0       ## AudioStreamPlayer3D unit_size (inverse-distance falloff starts here)
 const GROAN_MIN := 4.0
 const GROAN_MAX := 12.0
 
@@ -2201,10 +2207,10 @@ func _build_voice() -> void:
 	_voice.name = "Voice"
 	_voice.position = Vector3(0.0, _height * 0.9, 0.0)
 	_voice.max_distance = VOICE_RANGE
-	_voice.unit_size = 4.0
+	_voice.unit_size = VOICE_UNIT
 	_voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-	_voice.volume_db = VOICE_DB
-	_voice.max_db = 2.0
+	_voice.volume_db = VOICE_DB_GROAN
+	_voice.max_db = VOICE_MAX_DB
 	_voice.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
 	_voice.finished.connect(_on_voice_finished)
 	add_child(_voice)
@@ -2225,15 +2231,38 @@ static func _stream(path: String) -> AudioStream:
 	return load(path) as AudioStream if ResourceLoader.exists(path) else null   # ResourceLoader caches it
 
 
+var _last_line: int = -1
+
+
+## The recording for a line. Walkers never repeat the same file twice in a row (attack grunts rotate through all three
+## groans, played higher and faster); runners screech (fastzombie1) when they spot you and strike, and moan like the
+## others in between.
 func _stream_for(what: int) -> AudioStream:
-	if kind == KIND_RUNNER:
+	if kind == KIND_RUNNER and what != VOICE_GROAN:
 		return _stream(SND_FAST)
+	var pick := _rng.randi_range(0, SND_GROANS.size() - 1)
+	if pick == _last_line:
+		pick = (pick + 1 + _rng.randi_range(0, SND_GROANS.size() - 2)) % SND_GROANS.size()
+	_last_line = pick
+	return _stream(SND_GROANS[pick])
+
+
+## [volume_db, pitch] for a line: groans low and slow, attack grunts sharper; heavy builds lower, runners higher.
+func _voice_params(what: int) -> Array:
+	var db := VOICE_DB_GROAN
+	var pitch := _rng.randf_range(0.88, 1.08)
 	match what:
 		VOICE_AGGRO:
-			return _stream(SND_GROANS[0])
+			db = VOICE_DB_AGGRO
+			pitch = _rng.randf_range(0.95, 1.12)
 		VOICE_ATTACK:
-			return _stream(SND_GROANS[2])
-	return _stream(SND_GROANS[_rng.randi_range(0, SND_GROANS.size() - 1)])
+			db = VOICE_DB_ATTACK
+			pitch = _rng.randf_range(1.05, 1.3)
+	if _heavy():
+		pitch *= 0.85
+	elif kind == KIND_RUNNER and what == VOICE_GROAN:
+		pitch *= 1.15
+	return [db, pitch]
 
 
 ## Plays a line on this zombie's voice (local peer). Groans are skipped when MAX_VOICES zombies
@@ -2258,7 +2287,9 @@ func play_voice(what: int) -> bool:
 		if prio < 2 or not _steal_voice(cam):
 			return false
 	_voice.stream = stream
-	_voice.pitch_scale = _rng.randf_range(0.9, 1.1)
+	var vp := _voice_params(what)
+	_voice.volume_db = float(vp[0])
+	_voice.pitch_scale = float(vp[1])
 	_voice_prio = prio
 	_voice.set_meta("prio", prio)
 	_voice.play()

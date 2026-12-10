@@ -286,7 +286,7 @@ func _run() -> void:
 		Zombie._voices.clear()
 		var ok := w.play_voice(Zombie.VOICE_GROAN)
 		check(ok and v.playing and v.stream != null, "groan plays (%s, pitch %.2f)" % [v.stream.resource_path if v.stream else "none", v.pitch_scale])
-		check(v.pitch_scale >= 0.9 and v.pitch_scale <= 1.1, "groan pitch randomised within 0.9-1.1")
+		check(v.pitch_scale >= 0.74 and v.pitch_scale <= 1.25, "groan pitch randomised (%.2f)" % v.pitch_scale)
 		check(w._groan_t > 0.0 and w._groan_t <= Zombie.GROAN_MAX, "next idle groan scheduled (%.1f s)" % w._groan_t)
 	var rv: AudioStreamPlayer3D = r.get_node_or_null("Voice")
 	if rv != null:
