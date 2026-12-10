@@ -1,0 +1,479 @@
+extends SceneTree
+## Headless verification of tools/worldgen2/interiors.gd (Interiors2.furnish).
+## godot --headless --path . --script res://tests/t_interiors2.gd
+## For every kind, rooms of small / medium / large size with doors on different walls:
+##  - every piece inside the room (wall margin) and under the ceiling
+##  - no overlapping collision boxes (except declared "tucked" chairs and "on" stacking)
+##  - 1.2 m clear zone in front of each door; walk-grid path (0.7 m body) between all doors
+##  - every loot container's front reachable from a door; kinds/tables/categories valid
+##  - deterministic for a seed; expected furniture per kind; pews face the altar; tucked chairs face their table
+##  - scale sanity (beds human size, chairs fit tables)
+
+const Interiors = preload("res://tools/worldgen2/interiors.gd")
+const ItemDB = preload("res://scripts/world/item_db.gd")
+const LootContainer = preload("res://scripts/world/loot_container.gd")
+
+var fails := 0
+var checks := 0
+var report: Array = []
+
+## kind -> [small, medium, large] sizes (x, height, z)
+const SIZES := {
+	"apartment_bathroom": [Vector3(1.8, 2.6, 2.2), Vector3(2.6, 2.7, 3.0), Vector3(3.4, 2.8, 3.8)],
+	"apartment_bedroom": [Vector3(2.6, 2.6, 3.0), Vector3(3.5, 2.7, 4.0), Vector3(4.5, 2.8, 5.0)],
+	"house_bedroom": [Vector3(2.6, 2.6, 3.0), Vector3(3.6, 2.7, 4.0), Vector3(4.6, 2.8, 5.0)],
+	"farmhouse_bedroom": [Vector3(2.8, 2.6, 3.0), Vector3(3.6, 2.7, 4.0), Vector3(4.6, 2.8, 5.0)],
+	"apartment_kitchen": [Vector3(2.4, 2.6, 3.0), Vector3(3.5, 2.7, 4.0), Vector3(4.5, 2.8, 5.5)],
+	"house_kitchen": [Vector3(2.6, 2.6, 3.0), Vector3(3.8, 2.7, 4.2), Vector3(5.0, 2.8, 5.5)],
+	"farmhouse_kitchen": [Vector3(2.8, 2.6, 3.2), Vector3(4.0, 2.8, 4.5), Vector3(5.0, 3.0, 6.0)],
+	"apartment_living": [Vector3(3.0, 2.6, 3.2), Vector3(4.2, 2.7, 5.0), Vector3(6.0, 2.8, 6.5)],
+	"house_living": [Vector3(3.2, 2.6, 3.4), Vector3(4.5, 2.7, 5.2), Vector3(6.5, 2.8, 7.0)],
+	"farmhouse_living": [Vector3(3.2, 2.6, 3.4), Vector3(4.5, 2.8, 5.2), Vector3(6.5, 3.0, 7.0)],
+	"hotel_room": [Vector3(3.0, 2.6, 3.6), Vector3(4.5, 2.7, 6.0), Vector3(5.0, 2.8, 7.0)],
+	"hotel_corridor": [Vector3(1.6, 2.6, 8.0), Vector3(2.2, 2.7, 16.0), Vector3(2.4, 2.8, 30.0)],
+	"hotel_lobby": [Vector3(5.0, 3.0, 5.0), Vector3(8.0, 3.5, 10.0), Vector3(12.0, 4.0, 14.0)],
+	"police_office": [Vector3(3.0, 2.7, 3.5), Vector3(5.5, 2.8, 7.0), Vector3(8.0, 3.0, 10.0)],
+	"police_cells": [Vector3(4.0, 2.7, 4.5), Vector3(7.5, 2.8, 5.5), Vector3(10.0, 3.0, 6.0)],
+	"police_armory": [Vector3(2.8, 2.6, 3.2), Vector3(4.0, 2.7, 5.0), Vector3(6.0, 2.8, 6.0)],
+	"police_lobby": [Vector3(4.0, 2.8, 4.0), Vector3(6.0, 3.0, 7.0), Vector3(9.0, 3.2, 9.0)],
+	"hospital_ward": [Vector3(4.0, 2.8, 6.0), Vector3(7.0, 3.0, 12.0), Vector3(8.0, 3.2, 20.0)],
+	"hospital_er": [Vector3(4.5, 2.8, 5.0), Vector3(7.0, 3.0, 9.0), Vector3(10.0, 3.2, 12.0)],
+	"hospital_reception": [Vector3(4.0, 2.8, 4.0), Vector3(7.0, 3.0, 8.0), Vector3(10.0, 3.2, 10.0)],
+	"hospital_pharmacy": [Vector3(3.0, 2.7, 4.0), Vector3(5.0, 2.8, 6.0), Vector3(7.0, 3.0, 9.0)],
+	"warehouse_floor": [Vector3(10.0, 5.0, 12.0), Vector3(18.0, 7.0, 26.0), Vector3(28.0, 8.0, 40.0)],
+	"warehouse_office": [Vector3(3.0, 2.7, 3.5), Vector3(4.5, 2.8, 5.0), Vector3(6.0, 3.0, 7.0)],
+	"gas_shop": [Vector3(6.0, 3.0, 6.0), Vector3(9.0, 3.2, 8.0), Vector3(12.0, 3.5, 10.0)],
+	"grocery": [Vector3(10.0, 3.5, 10.0), Vector3(16.0, 4.0, 14.0), Vector3(24.0, 4.5, 20.0)],
+	"store_generic": [Vector3(4.0, 3.0, 5.0), Vector3(7.0, 3.2, 8.0), Vector3(10.0, 3.5, 12.0)],
+	"diner": [Vector3(7.0, 3.0, 6.0), Vector3(10.0, 3.2, 8.0), Vector3(14.0, 3.5, 10.0)],
+	"church_nave": [Vector3(7.0, 5.0, 10.0), Vector3(10.0, 6.0, 16.0), Vector3(14.0, 8.0, 24.0)],
+	"barn": [Vector3(6.0, 4.0, 8.0), Vector3(10.0, 6.0, 14.0), Vector3(14.0, 8.0, 20.0)],
+	"garage": [Vector3(3.5, 2.6, 5.5), Vector3(6.0, 3.0, 6.5), Vector3(8.0, 3.5, 8.0)],
+	"fire_station_bay": [Vector3(6.0, 5.0, 10.0), Vector3(10.0, 6.0, 14.0), Vector3(16.0, 8.0, 16.0)],
+	"office": [Vector3(3.0, 2.7, 3.5), Vector3(6.0, 2.8, 8.0), Vector3(10.0, 3.0, 12.0)],
+	"mystery_room": [Vector3(3.0, 2.6, 3.0), Vector3(5.0, 2.8, 5.0), Vector3(8.0, 3.0, 8.0)],
+}
+
+## Furniture labels each kind must contain (in its medium room with the first door layout).
+const EXPECT := {
+	"apartment_living": ["Sofa"], "house_living": ["Sofa"], "farmhouse_living": ["Sofa"],
+	"apartment_kitchen": ["Fridge", "Stove", "KitchenSink", "Chair"], "house_kitchen": ["Fridge", "Stove", "KitchenSink", "Chair"],
+	"farmhouse_kitchen": ["Fridge", "Stove", "KitchenSink", "Chair"],
+	"apartment_bedroom": ["Bed", "Wardrobe", "Nightstand"], "house_bedroom": ["Bed", "Wardrobe"], "farmhouse_bedroom": ["Bed", "Wardrobe"],
+	"apartment_bathroom": ["Toilet", "BathroomSink"],
+	"hotel_room": ["Bed", "Nightstand", "Desk", "TV", "Toilet", "Shower"], "hotel_corridor": ["Plant"],
+	"hotel_lobby": ["Counter", "Sofa", "Armchair"],
+	"police_office": ["Desk", "OfficeChair", "FilingCabinet"], "police_cells": ["CellBars", "Cot", "Toilet"],
+	"police_armory": ["GunRack", "GunCabinet"], "police_lobby": ["Counter", "Bench"],
+	"hospital_ward": ["HospitalBed", "PrivacyCurtain", "BedsideCabinet", "IVStand"], "hospital_er": ["HospitalBed", "MedicalCabinet", "CrashCart"],
+	"hospital_reception": ["Counter", "Chair"], "hospital_pharmacy": ["WallShelf", "Checkout", "MedicalCabinet"],
+	"warehouse_floor": ["PalletRack"], "warehouse_office": ["Desk", "FilingCabinet"],
+	"gas_shop": ["ShelfUnit", "Checkout", "DrinksCooler"], "grocery": ["ShelfUnit", "Checkout", "DrinksCooler", "ProduceStand"],
+	"store_generic": ["WallShelf", "Checkout"], "diner": ["BoothBench", "DinerTable", "Counter", "BarStool", "Stove"],
+	"church_nave": ["Pew", "Altar", "Cross", "Lectern", "DonationBox"], "barn": ["HayBale", "StallPartition", "Workbench"],
+	"garage": ["Car", "Workbench", "ToolChest"], "fire_station_bay": ["FireTruck", "GearLockers"],
+	"office": ["Desk", "OfficeChair"], "mystery_room": ["Bookcase"],
+}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, msg: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		if fails < 600:
+			print("FAIL: ", msg)
+
+
+func _door_layouts(sz: Vector3) -> Array:
+	# parent-local room at origin offset; doors on the walls
+	return [
+		[Vector3(sz.x * 0.5, 0, sz.z)],                                                   # one door, S wall centre
+		[Vector3(sz.x * 0.3, 0, 0.0), Vector3(sz.x * 0.7, 0, sz.z)],                      # N + S, offset
+		[Vector3(0.0, 0, sz.z * 0.4), Vector3(sz.x, 0, sz.z * 0.65), Vector3(sz.x * 0.5, 0, sz.z)],   # W + E + S
+	]
+
+
+func _run() -> void:
+	var kinds: Array = Interiors.KINDS.duplicate()
+	kinds.append("mystery_room")
+	var valid_kinds: Array = LootContainer.KINDS.keys()
+	var valid_tables: Array = ItemDB.table_names()
+	var types := {}
+	for id in ItemDB.all_ids():
+		types[str(ItemDB.get_item(id).get("type", ""))] = true
+	var offset := Vector3(3.0, 0.5, -2.0)
+	for kind in kinds:
+		var t0 := Time.get_ticks_msec()
+		var sizes: Array = SIZES[kind]
+		var n_pieces: Array = []
+		for si in sizes.size():
+			var sz: Vector3 = sizes[si]
+			var layouts := _door_layouts(sz)
+			for li in layouts.size():
+				var doors: Array = []
+				for d in layouts[li]:
+					doors.append((d as Vector3) + offset)
+				var room := AABB(offset, sz)
+				var root := Node3D.new()
+				get_root().add_child(root)
+				var res: Dictionary = Interiors.furnish(root, kind, room, doors, 1234 + si)
+				var tag := "%s size%d doors%d" % [kind, si, li]
+				var pieces := root.get_children()
+				n_pieces.append(pieces.size())
+				_check_room(tag, kind, root, room, doors, res, valid_kinds, valid_tables, types)
+				if si == 1 and li == 0:
+					var labels := {}
+					for w in pieces:
+						labels[str(w.name).rsplit("_", true, 1)[0]] = true
+					for e in EXPECT.get(kind, []):
+						check(labels.has(e), "%s: expected a %s (has %s)" % [tag, e, str(labels.keys())])
+				if si == 1 and li == 1:
+					# determinism
+					var root2 := Node3D.new()
+					get_root().add_child(root2)
+					var res2: Dictionary = Interiors.furnish(root2, kind, room, doors, 1234 + si)
+					check(_sig(root) == _sig(root2), "%s: deterministic layout" % tag)
+					check(str(res) == str(res2), "%s: deterministic loot" % tag)
+					root2.free()
+					var root3 := Node3D.new()
+					get_root().add_child(root3)
+					Interiors.furnish(root3, kind, room, doors, 999)
+					if kind != "police_cells" and kind != "warehouse_floor":
+						pass
+					root3.free()
+				root.free()
+		var dt := Time.get_ticks_msec() - t0
+		report.append("%-20s pieces per room %s  (%d ms)" % [kind, str(n_pieces), dt])
+	# model front axis: every seat / bed / pew has its backrest or headboard at -Z, so +Z (the direction the
+	# planner turns toward the table, TV, altar...) is the side people sit/lie facing
+	for key in ["pew", "booth", "chair", "chair_cushion", "office_chair", "bench", "bench_cushion", "sofa", "sofa_blue",
+			"armchair", "bed_double", "bed_single", "bed_hospital", "cot", "toilet", "stool"]:
+		var args: Array = [3.0] if key == "pew" else ([1.2] if key == "booth" else [])
+		var m: Node3D = Interiors.make_model(key, args)
+		var off := _top_offset(m)
+		if key == "stool":
+			check(absf(off) < 0.05, "%s is symmetric (top offset %.3f)" % [key, off])
+		else:
+			check(off < -0.02, "%s backrest/headboard at -Z so its front is +Z (top offset %.3f)" % [key, off])
+		m.free()
+	# tiny room never crashes, few pieces
+	for kind in kinds:
+		var root := Node3D.new()
+		get_root().add_child(root)
+		var room := AABB(Vector3.ZERO, Vector3(1.4, 2.4, 1.6))
+		Interiors.furnish(root, kind, room, [Vector3(0.7, 0, 1.6)], 5)
+		check(root.get_child_count() <= 6, "%s tiny room degrades (%d pieces)" % [kind, root.get_child_count()])
+		root.free()
+	# the generated showcase scene keeps the tinted materials (hospital linen etc.) after a save/load round trip
+	if ResourceLoader.exists("res://scenes/world2/interiors_showcase.tscn"):
+		var sc := (load("res://scenes/world2/interiors_showcase.tscn") as PackedScene).instantiate()
+		var bed := sc.find_child("HospitalBed_0", true, false)
+		var tinted := false
+		if bed != null:
+			for mi in bed.find_children("*", "MeshInstance3D", true, false):
+				for i in (mi as MeshInstance3D).get_surface_override_material_count():
+					if (mi as MeshInstance3D).get_surface_override_material(i) != null:
+						tinted = true
+		check(bed != null and tinted, "showcase: hospital bed keeps its linen tint after reload")
+		check(sc.find_child("Room_church_nave", true, false) != null, "showcase: has the church room")
+		sc.free()
+	for r in report:
+		print(r)
+	print("---- t_interiors2: %d checks, %d FAIL" % [checks, fails])
+	Interiors.clear_cache()
+	quit(1 if fails > 0 else 0)
+
+
+## Mean z of the vertices in the top 35 % of a normalised model (negative = mass at the back).
+func _top_offset(m: Node3D) -> float:
+	var pts: Array = []
+	var stack: Array = [[m, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var e: Array = stack.pop_back()
+		var n: Node = e[0]
+		var xf: Transform3D = e[1]
+		if n is Node3D and n != m:
+			xf = xf * (n as Node3D).transform
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var mesh := (n as MeshInstance3D).mesh
+			for si in mesh.get_surface_count():
+				for v in (mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+					pts.append(xf * v)
+		for c in n.get_children():
+			stack.append([c, xf])
+	var top := -1e9
+	var bot := 1e9
+	for q in pts:
+		top = maxf(top, (q as Vector3).y)
+		bot = minf(bot, (q as Vector3).y)
+	var thr := bot + (top - bot) * 0.65
+	var sz := 0.0
+	var n2 := 0
+	for q in pts:
+		if (q as Vector3).y >= thr:
+			sz += (q as Vector3).z
+			n2 += 1
+	return sz / maxf(n2, 1)
+
+
+func _sig(root: Node) -> String:
+	var a: Array = []
+	for w in root.get_children():
+		var n3 := w as Node3D
+		a.append("%s %s %.3f" % [w.name, str(n3.position.snapped(Vector3.ONE * 0.001)), n3.rotation.y])
+	return "\n".join(a)
+
+
+## Box of a wrapper's collision shape in parent space (yaw multiples of 90 deg -> exact), or null.
+func _box(w: Node3D) -> Variant:
+	var body := w.get_node_or_null("Body")
+	if body == null:
+		return null
+	var cs := body.get_node("Shape") as CollisionShape3D
+	var bs := cs.shape as BoxShape3D
+	var xf: Transform3D = w.transform * (body as Node3D).transform * cs.transform
+	return xf * AABB(-bs.size * 0.5, bs.size)
+
+
+func _visual_box(w: Node3D) -> AABB:
+	var acc: Array = [null]
+	Interiors._bounds(w, Transform3D.IDENTITY, acc)
+	if acc[0] == null:
+		return AABB(w.position, Vector3.ZERO)
+	return acc[0] as AABB      # _bounds already applies the wrapper's own transform
+
+
+func _check_room(tag: String, kind: String, root: Node3D, room: AABB, doors: Array, res: Dictionary, valid_kinds: Array,
+		valid_tables: Array, types: Dictionary) -> void:
+	var boxes: Array = []
+	var by_name := {}
+	for w in root.get_children():
+		by_name[str(w.name)] = w
+	for w in root.get_children():
+		var n3 := w as Node3D
+		# inside (visual bounds, small tolerance for model bevels) and under the ceiling
+		var vb := _visual_box(n3)
+		var grown := room.grow(0.02)
+		check(grown.encloses(vb), "%s: %s inside room (%s vs %s)" % [tag, w.name, str(vb), str(room)])
+		var b = _box(n3)
+		if b != null:
+			var bb: AABB = b
+			check(room.grow(0.005).encloses(bb), "%s: %s collision inside room" % [tag, w.name])
+			boxes.append([w, bb])
+		# rotation: furniture stands upright, yaw only
+		check(absf(n3.rotation.x) < 0.001 and absf(n3.rotation.z) < 0.001, "%s: %s upright" % [tag, w.name])
+	# pairwise overlaps
+	for i in boxes.size():
+		for j in range(i + 1, boxes.size()):
+			var a: Node3D = boxes[i][0]
+			var c: Node3D = boxes[j][0]
+			if _related(a, c):
+				continue
+			var ia: AABB = (boxes[i][1] as AABB).grow(-0.01)
+			var ic: AABB = (boxes[j][1] as AABB).grow(-0.01)
+			check(not ia.intersects(ic), "%s: %s overlaps %s" % [tag, a.name, c.name])
+	# door clear zones (1.2 m deep x 1.2 m wide, up to 2 m high)
+	for d in doors:
+		var z := _door_zone(room, d)
+		for e in boxes:
+			var bb: AABB = e[1]
+			if bb.position.y - room.position.y > 2.0:
+				continue
+			var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).grow(-0.01)
+			check(not r.intersects(z), "%s: %s blocks the door at %s" % [tag, (e[0] as Node).name, str(d)])
+	# walk grid
+	var g := _walk_grid(room, boxes, 0.35, 0.2)
+	var inner: Array = []
+	for d in doors:
+		inner.append(_door_inner(room, d))
+	var empty := _walk_grid(room, [], 0.35, 0.2)
+	var seen := _flood(g, room, inner[0], 0.2)
+	var seen_e := _flood(empty, room, inner[0], 0.2)
+	for i in range(1, inner.size()):
+		if not _reach(seen_e, room, inner[i], 0.2):
+			continue
+		check(_reach(seen, room, inner[i], 0.2), "%s: walkway from door 0 to door %d" % [tag, i])
+	# containers
+	for c in res.get("loot_containers", []):
+		check(valid_kinds.has(c["kind"]), "%s: container kind %s valid" % [tag, c["kind"]])
+		check(valid_tables.has(c["table"]), "%s: container table %s valid" % [tag, c["table"]])
+		check(by_name.has(c["node"]), "%s: container node %s exists" % [tag, c["node"]])
+		var pos: Vector3 = c["pos"]
+		check(room.grow(0.01).has_point(pos), "%s: container inside room" % tag)
+		var fwd := Vector3(sin(float(c["yaw"])), 0, cos(float(c["yaw"])))
+		var front: Vector3 = pos + fwd * ((c["size"] as Vector3).z * 0.5 + 0.45)
+		check(_reach(seen, room, front, 0.2, 2), "%s: container %s front reachable" % [tag, c["node"]])
+	for it in res.get("loot_items", []):
+		check(types.has(it["category"]), "%s: item category %s valid" % [tag, it["category"]])
+		check(ItemDB.has_item(it["item"]) and str(ItemDB.get_item(it["item"])["type"]) == it["category"], "%s: item %s matches category" % [tag, it["item"]])
+		check(valid_tables.has(it["table"]), "%s: item table valid" % tag)
+		check(room.grow(0.05).has_point(it["pos"]), "%s: item inside room" % tag)
+	# orientation semantics
+	var altar: Node3D = null
+	for w in root.get_children():
+		if str(w.name).begins_with("Altar"):
+			altar = w
+	for w in root.get_children():
+		var n3 := w as Node3D
+		var fwd := Vector3(sin(n3.rotation.y), 0, cos(n3.rotation.y))
+		if altar != null and str(w.name).begins_with("Pew"):
+			# seat side toward the altar: pew forward is opposite the altar's forward (the altar faces the nave)
+			var afwd := Vector3(sin(altar.rotation.y), 0, cos(altar.rotation.y))
+			var to_alt := altar.position - n3.position
+			to_alt.y = 0
+			check(fwd.dot(-afwd) > 0.99 and fwd.dot(to_alt) > 0.0, "%s: %s faces the altar" % [tag, w.name])
+		if w.has_meta("tucked") and by_name.has(str(w.get_meta("tucked"))):
+			var host: Node3D = by_name[str(w.get_meta("tucked"))]
+			var to_h := host.position - n3.position
+			to_h.y = 0
+			# chairs face their table/desk (for a long table the direction is perpendicular to its long side)
+			check(fwd.dot(to_h.normalized()) > 0.3, "%s: %s faces %s" % [tag, w.name, host.name])
+		# scale sanity
+		var sz: Vector3 = w.get_meta("size", Vector3.ZERO)
+		var label := str(w.name).rsplit("_", true, 1)[0]
+		match label:
+			"Bed", "HospitalBed", "Cot":
+				check(sz.z > 1.9 and sz.z < 2.35 and sz.x > 0.85 and sz.x < 2.0, "%s: %s human-size bed %s" % [tag, w.name, str(sz)])
+			"Chair":
+				check(sz.y > 0.8 and sz.y < 1.1, "%s: chair height %s" % [tag, str(sz)])
+			"DiningTable", "Desk":
+				check(sz.y > 0.65 and sz.y < 0.85, "%s: table height %s" % [tag, str(sz)])
+			"KitchenCounter", "Stove", "KitchenSink":
+				check(sz.y > 0.82 and sz.y < 1.05, "%s: counter height %s" % [tag, str(sz)])
+			"Fridge":
+				check(sz.y > 1.6 and sz.y < 2.1, "%s: fridge height %s" % [tag, str(sz)])
+			"Toilet":
+				check(sz.y > 0.65 and sz.y < 0.95, "%s: toilet height %s" % [tag, str(sz)])
+
+
+func _related(a: Node, b: Node) -> bool:
+	for pair in [[a, b], [b, a]]:
+		var x: Node = pair[0]
+		var y: Node = pair[1]
+		if x.has_meta("tucked") and str(x.get_meta("tucked")) == str(y.name):
+			return true
+		if x.has_meta("on") and str(x.get_meta("on")) == str(y.name):
+			return true
+	return false
+
+
+func _side(room: AABB, d: Vector3) -> String:
+	var dd := {"N": absf(d.z - room.position.z), "S": absf(d.z - room.end.z), "W": absf(d.x - room.position.x), "E": absf(d.x - room.end.x)}
+	var best := "N"
+	for k in dd:
+		if dd[k] < dd[best]:
+			best = k
+	return best
+
+
+func _normal(s: String) -> Vector2:
+	return {"N": Vector2(0, 1), "S": Vector2(0, -1), "W": Vector2(1, 0), "E": Vector2(-1, 0)}[s]
+
+
+func _door_zone(room: AABB, d: Vector3) -> Rect2:
+	var s := _side(room, d)
+	var n := _normal(s)
+	var w := Vector2(clampf(d.x, room.position.x, room.end.x), clampf(d.z, room.position.z, room.end.z))
+	var c := w + n * 0.6
+	var sz := Vector2(absf(n.y), absf(n.x)) * 1.2 + Vector2(absf(n.x), absf(n.y)) * 1.2
+	return Rect2(c - sz * 0.5, sz)
+
+
+func _door_inner(room: AABB, d: Vector3) -> Vector3:
+	var n := _normal(_side(room, d))
+	return Vector3(clampf(d.x, room.position.x, room.end.x) + n.x * 0.5, room.position.y, clampf(d.z, room.position.z, room.end.z) + n.y * 0.5)
+
+
+func _walk_grid(room: AABB, boxes: Array, r: float, cell: float) -> Dictionary:
+	var gw := int(ceil(room.size.x / cell))
+	var gh := int(ceil(room.size.z / cell))
+	var g := PackedByteArray()
+	g.resize(gw * gh)
+	g.fill(0)
+	for j in gh:
+		for i in gw:
+			var cx := room.position.x + (i + 0.5) * cell
+			var cz := room.position.z + (j + 0.5) * cell
+			if cx < room.position.x + r or cx > room.end.x - r or cz < room.position.z + r or cz > room.end.z - r:
+				g[j * gw + i] = 1
+				continue
+			for e in boxes:
+				var bb: AABB = e[1]
+				if bb.position.y - room.position.y > 1.5:
+					continue
+				if cx > bb.position.x - r and cx < bb.end.x + r and cz > bb.position.z - r and cz < bb.end.z + r:
+					g[j * gw + i] = 1
+					break
+	return {"g": g, "w": gw, "h": gh}
+
+
+func _flood(grid: Dictionary, room: AABB, start: Vector3, cell: float) -> Dictionary:
+	var g: PackedByteArray = grid["g"]
+	var gw: int = grid["w"]
+	var gh: int = grid["h"]
+	var seen := PackedByteArray()
+	seen.resize(gw * gh)
+	seen.fill(0)
+	var s := _nearest_free(grid, room, start, cell, 2)
+	if s < 0:
+		return {"seen": seen, "w": gw, "h": gh, "g": g}
+	var q := PackedInt32Array([s])
+	seen[s] = 1
+	var qi := 0
+	while qi < q.size():
+		var idx: int = q[qi]
+		qi += 1
+		var i := idx % gw
+		var j := idx / gw
+		for nb in [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]:
+			if nb[0] < 0 or nb[1] < 0 or nb[0] >= gw or nb[1] >= gh:
+				continue
+			var k: int = nb[1] * gw + nb[0]
+			if seen[k] == 0 and g[k] == 0:
+				seen[k] = 1
+				q.append(k)
+	return {"seen": seen, "w": gw, "h": gh, "g": g}
+
+
+func _nearest_free(grid: Dictionary, room: AABB, p: Vector3, cell: float, rad: int) -> int:
+	var g: PackedByteArray = grid["g"]
+	var gw: int = grid["w"]
+	var gh: int = grid["h"]
+	var ci := int((p.x - room.position.x) / cell)
+	var cj := int((p.z - room.position.z) / cell)
+	var best := -1
+	var bd := 1e9
+	for dj in range(-rad, rad + 1):
+		for di in range(-rad, rad + 1):
+			var i := ci + di
+			var j := cj + dj
+			if i < 0 or j < 0 or i >= gw or j >= gh:
+				continue
+			if g[j * gw + i] != 0:
+				continue
+			var d := float(di * di + dj * dj)
+			if d < bd:
+				bd = d
+				best = j * gw + i
+	return best
+
+
+func _reach(fl: Dictionary, room: AABB, p: Vector3, cell: float, rad: int = 2) -> bool:
+	var seen: PackedByteArray = fl["seen"]
+	var gw: int = fl["w"]
+	var gh: int = fl["h"]
+	var ci := int((p.x - room.position.x) / cell)
+	var cj := int((p.z - room.position.z) / cell)
+	for dj in range(-rad, rad + 1):
+		for di in range(-rad, rad + 1):
+			var i := ci + di
+			var j := cj + dj
+			if i < 0 or j < 0 or i >= gw or j >= gh:
+				continue
+			if seen[j * gw + i] != 0:
+				return true
+	return false
