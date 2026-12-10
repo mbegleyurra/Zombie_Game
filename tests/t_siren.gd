@@ -248,8 +248,13 @@ func _host() -> void:
 		check(car_p.siren_on, "a peer that is not the driver cannot switch the siren off")
 		ok = await _wait_for(func() -> bool: return reports.has("on"), 10.0)
 		check(reports.has("on"), "client sees its siren on (%s)" % str(reports.get("on", "no report")))
+		# Handshake instead of matching clocks: the client runs --fixed-fps (unthrottled), the host may run in real
+		# time, so a fixed client-side wait could end before the host has measured anything. The ambulance siren
+		# (replicated, already proven above) is the host's "done measuring, switch it off now" signal.
+		car_m.set_siren(true)
 		ok = await _wait_for(func() -> bool: return not car_p.siren_on, 10.0)
 		check(ok and not car_p.siren.player.playing, "client switched it off; the host sees it off")
+		car_m.set_siren(false)   # its own pings would count below
 		await create_timer(0.3).timeout
 		var p1 := pings.size()
 		await create_timer(2.0).timeout
@@ -290,7 +295,11 @@ func _client() -> void:
 	car_p.toggle_siren()   # what Q does for the local driver
 	ok = await _wait_for(func() -> bool: return car_p.siren_on, 5.0)
 	net.report("on:siren_on=%s lights=%s" % [car_p.siren_on, car_p.siren.lights[0].visible])
-	await create_timer(5.0).timeout
+	# keep it on until the host has counted its pings and signals with the ambulance siren (see _host)
+	# real-time timeout: this process runs --fixed-fps unthrottled, so game-time timers expire many times too early
+	var deadline := Time.get_ticks_msec() + 60000
+	while not car_m.siren_on and Time.get_ticks_msec() < deadline:
+		await process_frame
 	car_p.toggle_siren()
 	ok = await _wait_for(func() -> bool: return not car_p.siren_on, 5.0)
 	net.report(("off:" if ok else "fail:off ") + "siren_on=%s" % car_p.siren_on)
