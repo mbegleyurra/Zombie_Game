@@ -219,6 +219,8 @@ func _run() -> void:
 	ev.pressed = true
 	Input.parse_input_event(ev)
 	await _frames(2, a)
+	await process_frame
+	await process_frame
 	var ev2 := ev.duplicate() as InputEventKey
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
