@@ -296,6 +296,13 @@ func _manifest(ms: int) -> void:
 			indoor += 1
 	m["vehicles_indoor"] = indoor
 	m["car_rejects"] = ctx.car_rejects
+	m["vehicle_lane_cleared"] = ctx.lane_audit
+	m["window_cleared"] = ctx.window_audit
+	var lib_kinds := {}
+	for v in ctx.vehicles:
+		if v.has("lib_kind"):
+			lib_kinds[v["lib_kind"]] = int(lib_kinds.get(v["lib_kind"], 0)) + 1
+	m["indoor_vehicle_lib_kinds"] = lib_kinds
 	var types := {}
 	for l in ctx.locations:
 		types[l["type"]] = int(types.get(l["type"], 0)) + 1

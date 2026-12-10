@@ -653,7 +653,7 @@ static func garage(name: String, pos: Vector2, yaw: float, ext: String, roof_mat
 		"ext": ext, "int_wall": "paint_grey", "lining": "paint_grey", "roof": "gable_z", "roof_mat": roof_mat, "pitch": 0.45,
 		"loot_table": "hardware", "interior_range": 60.0,
 		"rooms": [_room(0, "garage", -2.3, -3.5, 2.3, 3.5, "garage", "concrete_floor")], "conns": [],
-		"ext_doors": [{"side": "front", "at": 0.0, "w": 3.0, "h": 2.4, "kind": "bay"}, {"side": "left", "at": -2.55, "w": 0.9}],   # side door near the back corner leaves room for the parked car
+		"ext_doors": [{"side": "front", "at": 0.0, "w": 3.6, "h": 2.4, "kind": "bay"}, {"side": "left", "at": -2.55, "w": 0.9}],   # side door near the back corner leaves room for the parked car; 3.6 m door: Interiors2 parks the car up to 0.7 m off-centre (walkway to the side door) and an SUV must still clear the frame
 		"win": {"skip": ["front", "back"], "spacing": 3.0, "w": 0.9, "sill": 1.2, "head": 2.0},
 	}
 

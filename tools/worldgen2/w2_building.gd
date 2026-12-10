@@ -48,6 +48,8 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	var glass = Kit.Acc.new()
 	var cols: Array = []   # [centre, size, basis]
 	var B := {"spec": spec, "shell": shell, "inter": inter, "glass": glass, "cols": cols}
+	B["name_rep"] = int(ctx.name_seen.get(root.name, 0))   # n-th building with this spec name (0 = first)
+	ctx.name_seen[root.name] = int(B["name_rep"]) + 1
 	_prepare(B)
 	for f in int(spec.get("floors", 1)):
 		_floor_slabs(B, f)
@@ -153,6 +155,10 @@ static func _prepare(B: Dictionary) -> void:
 		var r := _room_at(B, f, Vector2(pos.x + inward.x, pos.z + inward.z))
 		if not r.is_empty():
 			_add_door(B, r, pos, true)
+			var ew: Dictionary = B.get_or_add("ext_door_w", {})
+			if not ew.has(int(r["i"])):
+				ew[int(r["i"])] = []
+			(ew[int(r["i"])] as Array).append(float(e.get("w", 1.0)))
 
 
 ## Exterior doors go first (in spec order), then room-to-room doors: the interiors library treats doors[0] as the
@@ -367,6 +373,13 @@ static func _exterior_walls(B: Dictionary, f: int) -> void:
 			var gc: float = line - sgn * T_OUT * 0.6
 			if str(o["kind"]) in ["window", "shop"]:
 				_axis_box(B["glass"], "glass", axis, gc, at, ow, bottom, top, 0.03)
+				# inside face of the opening, 0.8 m deep: wall-mounted furniture may not hang over it (see w2_ctx)
+				var wl := line - sgn * 0.8
+				var wlo := Vector3(at - ow * 0.5, bottom, minf(line, wl)) if along_x else Vector3(minf(line, wl), bottom, at - ow * 0.5)
+				var whi := Vector3(at + ow * 0.5, top, maxf(line, wl)) if along_x else Vector3(maxf(line, wl), top, at + ow * 0.5)
+				if not B.has("win_boxes"):
+					B["win_boxes"] = []
+				(B["win_boxes"] as Array).append(AABB(wlo, whi - wlo))
 				var trim: String = str(spec.get("trim", "trim_white"))
 				_axis_box(B["shell"], trim, axis, gc, at, ow + 0.12, top, top + 0.08, 0.14)
 				_axis_box(B["shell"], trim, axis, gc, at, ow + 0.12, bottom - 0.06, bottom, 0.14)
@@ -953,6 +966,15 @@ static func _furnish(ctx, root: Node3D, B: Dictionary) -> void:
 		holder.name = ("F%d_" % f) + str(r["name"]).replace(" ", "_")
 		furn.add_child(holder)
 		var sd: int = hash("%s|%s|%d" % [spec["name"], r["name"], f])
+		if int(B.get("name_rep", 0)) > 0:
+			# several buildings share this spec name (every detached "Garage"): vary the furnishing per building
+			sd = hash([sd, int(B["name_rep"])])
 		holder.set_meta("ext_doors", int((B.get("ext_door_count", {}) as Dictionary).get(int(r["i"]), 0)))
+		holder.set_meta("ext_door_w", (B.get("ext_door_w", {}) as Dictionary).get(int(r["i"]), []))
+		var wins: Array = []
+		for wb in B.get("win_boxes", []):
+			if (wb as AABB).intersects(aabb.grow(0.05)):
+				wins.append(wb)
+		holder.set_meta("windows", wins)
 		ctx.furnish_room(holder, root, kind, aabb, doors, sd, str(spec.get("loot_table", "wild")))
 	root.set_meta("rooms", rooms_meta)

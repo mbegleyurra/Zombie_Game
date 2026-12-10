@@ -11,7 +11,7 @@ extends Node
 @export var furniture_range: float = 40.0
 ## rooms are drawn only within these distances of the camera (room box, not piece centre): from outside a building
 ## you see furniture through windows, inside it walls hide farther rooms of the same storey
-@export var room_range_outside: float = 24.0
+@export var room_range_outside: float = 18.0
 @export var room_range_inside: float = 10.0
 ## small pieces standing on other furniture (lamps, TVs, microwaves) and shelf clutter (books)
 @export var clutter_range: float = 9.0
@@ -19,14 +19,22 @@ extends Node
 @export var prop_range: float = 160.0
 @export var vegetation_range: float = 280.0
 ## Instanced tree / bush models (their own scenes: the bake cannot store a range on their inner meshes).
-@export var tree_range: float = 200.0
+@export var tree_range: float = 160.0
 @export var bush_range: float = 85.0
+## Interior partition walls of small buildings (houses, garages, sheds: footprint under small_building_area m2) are
+## only seen through windows / doors: drawn within this range (the shell stays).
+@export var small_interior_range: float = 50.0
+@export var small_building_area: float = 260.0
+## Cars parked inside a garage / fire bay / barn (meta "indoor") are drawn only within this range while they still
+## stand in their building; once driven out they get no limit again.
+@export var indoor_car_range: float = 40.0
 @export var room_cull: bool = true
 @export var cull_interval: float = 0.2
 
 var _rooms: Array = []        # [{node, lo: Vector3, hi: Vector3, bld: int}]
 var _blds: Array = []         # [{lo: Vector3, hi: Vector3}] union of a building's rooms
 var _t := 0.0
+var _cars: Array = []         # [{car, lo: Vector2, hi: Vector2, meshes: Array, limited: bool}] indoor parked cars
 
 
 func _ready() -> void:
@@ -62,11 +70,22 @@ func _apply() -> void:
 				n += _limit(piece, clutter_range if small else furniture_range, clutter_range)
 		if room_cull:
 			_collect(f as Node3D)
+	var si := 0
+	for b in world.find_children("*", "Node3D", true, false):
+		if not b.has_meta("footprint"):
+			continue
+		var fp: Vector2 = b.get_meta("footprint")
+		var inter := b.get_node_or_null("Interior") as GeometryInstance3D
+		if inter != null and small_interior_range > 0.0 and fp.x * fp.y < small_building_area and (inter.visibility_range_end <= 0.0 or inter.visibility_range_end > small_interior_range):
+			inter.visibility_range_end = small_interior_range
+			inter.visibility_range_end_margin = small_interior_range * 0.1
+			si += 1
+	_collect_cars(world)
 	var gl: Node = world.get_node_or_null("Markers/GroundLoot")
 	var tied := 0
 	if room_cull and gl != null:
 		tied = _tie_loot(gl)
-	print("[World2] visibility ranges set on %d meshes, %d rooms culled by floor/distance (+%d pickups)" % [n, _rooms.size(), tied])
+	print("[World2] visibility ranges set on %d meshes, %d rooms culled by floor/distance (+%d pickups), %d small-building interiors at %.0f m, %d indoor cars at %.0f m" % [n, _rooms.size(), tied, si, small_interior_range, _cars.size(), indoor_car_range])
 
 
 ## Limits every mesh under `root` to `dist`; meshes nested inside another furniture piece (shelf books, the model
@@ -92,6 +111,40 @@ static func _nested_clutter(g: Node, piece: Node) -> bool:
 			return true
 		p = p.get_parent()
 	return false
+
+
+## Indoor parked cars: remember the building footprint (xz box) each one stands in.
+func _collect_cars(world: Node) -> void:
+	_cars.clear()
+	if indoor_car_range <= 0.0:
+		return
+	for car in world.get_tree().get_nodes_in_group("vehicles"):
+		if not (car is Node3D) or not car.has_meta("indoor") or not world.is_ancestor_of(car):
+			continue
+		var p: Vector3 = (car as Node3D).global_position
+		var meshes: Array = (car as Node).find_children("*", "GeometryInstance3D", true, false)
+		_cars.append({"car": car, "lo": Vector2(p.x, p.z) - Vector2(3.5, 3.5), "hi": Vector2(p.x, p.z) + Vector2(3.5, 3.5),
+			"meshes": meshes, "limited": false})
+	_update_cars()
+
+
+## Limit an indoor car's meshes while it is still parked in its building (within 3.5 m of where it was baked).
+func _update_cars() -> void:
+	for e in _cars:
+		var car: Node3D = e["car"]
+		if not is_instance_valid(car):
+			continue
+		var p := car.global_position
+		var lo: Vector2 = e["lo"]
+		var hi: Vector2 = e["hi"]
+		var parked: bool = p.x >= lo.x and p.x <= hi.x and p.z >= lo.y and p.z <= hi.y
+		if parked == bool(e["limited"]):
+			continue
+		e["limited"] = parked
+		for g in e["meshes"]:
+			if is_instance_valid(g):
+				(g as GeometryInstance3D).visibility_range_end = indoor_car_range if parked else 0.0
+				(g as GeometryInstance3D).visibility_range_end_margin = indoor_car_range * 0.1 if parked else 0.0
 
 
 func _collect(furn: Node3D) -> void:
@@ -145,12 +198,13 @@ func _tie_loot(gl: Node) -> int:
 
 
 func _process(delta: float) -> void:
-	if _rooms.is_empty():
+	if _rooms.is_empty() and _cars.is_empty():
 		return
 	_t -= delta
 	if _t > 0.0:
 		return
 	_t = cull_interval
+	_update_cars()
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

@@ -583,8 +583,9 @@ func _check_rules(tag: String, kind: String, root: Node3D, room: AABB, doors: Ar
 		check(not Interiors.VEHICLE_KINDS.has(pk), "%s: vehicle %s instanced as a prop" % [tag, w.name])
 		if w.get_meta("door_relaxed", false):
 			relaxed_pieces += 1
-			check(BEDROOMS.has(kind) and (pk.begins_with("bed") or pk.begins_with("nightstand") or pk.begins_with("lamp")),
-				"%s: only a tiny bedroom's bed group may relax the corridors (%s)" % [tag, w.name])
+			check((BEDROOMS.has(kind) and (pk.begins_with("bed") or pk.begins_with("nightstand") or pk.begins_with("lamp")))
+				or (kind == "apartment_bathroom" and pk == "toilet"),
+				"%s: only a tiny bedroom's bed group or a small bathroom's toilet may relax the corridors (%s)" % [tag, w.name])
 	# entry corridors
 	for i in doors.size():
 		var cr := _corridor(room, doors[i], i)

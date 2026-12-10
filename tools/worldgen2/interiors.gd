@@ -1868,9 +1868,22 @@ static func _bathroom(p: Plan) -> void:
 		if v != null:
 			_wall_mount(p, v, "mirror")
 			break
+	var wc: Node3D = null
 	for s in walls:
-		if p.put("toilet", s, "any") != null:
+		wc = p.put("toilet", s, "any")
+		if wc != null:
 			break
+	# the toilet is essential: in a small bathroom whose entry corridor eats the free wall, relax the corridors (the
+	# 1.2 m door zone stays), like the bed of a tiny bedroom
+	for all in [false, true]:
+		if wc != null:
+			break
+		var removed := p.relax_corridors(all)
+		for s in walls:
+			wc = p.put("toilet", s, "any")
+			if wc != null:
+				break
+		p.restore_corridors(removed)
 	if p.room.size.x * p.room.size.z > 6.0:
 		for s in walls:
 			if p.put("washer", s, "end") != null:

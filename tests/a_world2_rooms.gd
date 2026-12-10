@@ -31,6 +31,18 @@ const ESSENTIAL := {
 	"warehouse_floor": [["PalletRack", "Pallet"]],
 	"barn": [["HayBale"]],
 	"fire_station_bay": [["FireTruck", "DrivableVehicle"]],
+	# Interiors2 dedicated kinds (each must get its own furnishing, not a generic / borrowed one)
+	"public_wc": [["Toilet"], ["BathroomSink"]],
+	"church_vestry": [["VestmentRack", "RobeCupboard"]],
+	"hardware_store": [["ToolWall", "LumberRack"], ["Checkout"]],
+	"police_briefing": [["Podium", "Whiteboard"], ["Chair"]],
+	"fire_bunks": [["BunkBed", "Bed"], ["GearLockers", "Footlocker"]],
+	"townhall_chamber": [["CouncilTable"]],
+	"townhall_records": [["ArchiveShelf", "FilingCabinet"]],
+	"townhall_reception": [["Counter"]],
+	"commercial_kitchen": [["Range"], ["ReachInFridge", "ReachInFreezer"], ["PrepTable"]],
+	"laundry": [["WashingMachine"], ["Dryer"]],
+	"staff_room": [["CoffeeMachine", "Kettle"], ["Fridge"]],
 }
 
 ## per room-holder name (detached garages park a car)

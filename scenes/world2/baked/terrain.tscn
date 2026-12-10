@@ -202,905 +202,905 @@
 [ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1221.res" id="200_3yv6n"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_9.res" id="201_6r80c"]
 
-[node name="Terrain" type="Node3D" unique_id=964714868]
+[node name="Terrain" type="Node3D" unique_id=1193522973]
 script = ExtResource("1_4j523")
 
-[node name="Chunk_0_0" type="MeshInstance3D" parent="." unique_id=1517595289]
+[node name="Chunk_0_0" type="MeshInstance3D" parent="." unique_id=1340280602]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -288)
 mesh = ExtResource("2_koe6n")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_0" unique_id=484579976]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_0" unique_id=882034102]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_0/Collision" unique_id=80003901]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_0/Collision" unique_id=1547226044]
 shape = ExtResource("3_ehf5s")
 
-[node name="Chunk_1_0" type="MeshInstance3D" parent="." unique_id=2033002941]
+[node name="Chunk_1_0" type="MeshInstance3D" parent="." unique_id=1490405150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -288)
 mesh = ExtResource("4_fhfi3")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_0" unique_id=372091323]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_0" unique_id=510313850]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_0/Collision" unique_id=422417828]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_0/Collision" unique_id=429786441]
 shape = ExtResource("5_yy56e")
 
-[node name="Chunk_2_0" type="MeshInstance3D" parent="." unique_id=1216803431]
+[node name="Chunk_2_0" type="MeshInstance3D" parent="." unique_id=729638358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -288)
 mesh = ExtResource("6_mrwn3")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_0" unique_id=1328613505]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_0" unique_id=226757137]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_0/Collision" unique_id=980929468]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_0/Collision" unique_id=1648707778]
 shape = ExtResource("7_40t2q")
 
-[node name="Chunk_3_0" type="MeshInstance3D" parent="." unique_id=190030990]
+[node name="Chunk_3_0" type="MeshInstance3D" parent="." unique_id=1834412865]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -288)
 mesh = ExtResource("8_o31rg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_0" unique_id=1784329070]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_0" unique_id=1452529395]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_0/Collision" unique_id=2103912646]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_0/Collision" unique_id=1143066266]
 shape = ExtResource("9_ywap8")
 
-[node name="Chunk_4_0" type="MeshInstance3D" parent="." unique_id=213604852]
+[node name="Chunk_4_0" type="MeshInstance3D" parent="." unique_id=875660372]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -288)
 mesh = ExtResource("10_w4voy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_0" unique_id=1573112809]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_0" unique_id=1539670875]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_0/Collision" unique_id=1056871098]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_0/Collision" unique_id=1346575431]
 shape = ExtResource("11_8275v")
 
-[node name="Chunk_5_0" type="MeshInstance3D" parent="." unique_id=1652434616]
+[node name="Chunk_5_0" type="MeshInstance3D" parent="." unique_id=1276916679]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -288)
 mesh = ExtResource("12_wxjbu")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_0" unique_id=1038433177]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_0" unique_id=1015554900]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_0/Collision" unique_id=1994176445]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_0/Collision" unique_id=185621530]
 shape = ExtResource("13_x1a33")
 
-[node name="Chunk_6_0" type="MeshInstance3D" parent="." unique_id=1498680240]
+[node name="Chunk_6_0" type="MeshInstance3D" parent="." unique_id=1570069688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -288)
 mesh = ExtResource("14_omm7l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_0" unique_id=1602210143]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_0" unique_id=1278037960]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_0/Collision" unique_id=1376201400]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_0/Collision" unique_id=1083951864]
 shape = ExtResource("15_51112")
 
-[node name="Chunk_7_0" type="MeshInstance3D" parent="." unique_id=461252342]
+[node name="Chunk_7_0" type="MeshInstance3D" parent="." unique_id=1358247756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -288)
 mesh = ExtResource("16_jgmbe")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_0" unique_id=1193152556]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_0" unique_id=544861240]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_0/Collision" unique_id=1839841766]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_0/Collision" unique_id=2096941351]
 shape = ExtResource("17_xpvfh")
 
-[node name="Chunk_8_0" type="MeshInstance3D" parent="." unique_id=1923958609]
+[node name="Chunk_8_0" type="MeshInstance3D" parent="." unique_id=819702453]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -288)
 mesh = ExtResource("18_ph3q2")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_0" unique_id=795365014]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_0" unique_id=2068604784]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_0/Collision" unique_id=467988294]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_0/Collision" unique_id=2117139253]
 shape = ExtResource("19_jym8q")
 
-[node name="Chunk_9_0" type="MeshInstance3D" parent="." unique_id=290301749]
+[node name="Chunk_9_0" type="MeshInstance3D" parent="." unique_id=1052401911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -288)
 mesh = ExtResource("20_ivedf")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_0" unique_id=245888648]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_0" unique_id=622477078]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_0/Collision" unique_id=728441841]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_0/Collision" unique_id=110557207]
 shape = ExtResource("21_fp1oi")
 
-[node name="Chunk_0_1" type="MeshInstance3D" parent="." unique_id=790891539]
+[node name="Chunk_0_1" type="MeshInstance3D" parent="." unique_id=59254842]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -224)
 mesh = ExtResource("22_xuaag")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_1" unique_id=2019806691]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_1" unique_id=233405843]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_1/Collision" unique_id=25224030]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_1/Collision" unique_id=1683465591]
 shape = ExtResource("23_jjxsx")
 
-[node name="Chunk_1_1" type="MeshInstance3D" parent="." unique_id=764398233]
+[node name="Chunk_1_1" type="MeshInstance3D" parent="." unique_id=62699509]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -224)
 mesh = ExtResource("24_47h32")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_1" unique_id=541420181]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_1" unique_id=1425201088]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_1/Collision" unique_id=1687239158]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_1/Collision" unique_id=1223620171]
 shape = ExtResource("25_soea2")
 
-[node name="Chunk_2_1" type="MeshInstance3D" parent="." unique_id=454711894]
+[node name="Chunk_2_1" type="MeshInstance3D" parent="." unique_id=2093550315]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -224)
 mesh = ExtResource("26_duyiv")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_1" unique_id=859002895]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_1" unique_id=2102914430]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_1/Collision" unique_id=1483321486]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_1/Collision" unique_id=483184482]
 shape = ExtResource("27_t7yde")
 
-[node name="Chunk_3_1" type="MeshInstance3D" parent="." unique_id=1303977461]
+[node name="Chunk_3_1" type="MeshInstance3D" parent="." unique_id=466513609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -224)
 mesh = ExtResource("28_hqjr6")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_1" unique_id=2811449]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_1" unique_id=376336249]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_1/Collision" unique_id=2082737715]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_1/Collision" unique_id=471296031]
 shape = ExtResource("29_s52nb")
 
-[node name="Chunk_4_1" type="MeshInstance3D" parent="." unique_id=1809589046]
+[node name="Chunk_4_1" type="MeshInstance3D" parent="." unique_id=522081599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -224)
 mesh = ExtResource("30_dgbqn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_1" unique_id=1854021136]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_1" unique_id=945661657]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_1/Collision" unique_id=211890925]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_1/Collision" unique_id=1059073723]
 shape = ExtResource("31_ycail")
 
-[node name="Chunk_5_1" type="MeshInstance3D" parent="." unique_id=432042655]
+[node name="Chunk_5_1" type="MeshInstance3D" parent="." unique_id=1736586362]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -224)
 mesh = ExtResource("32_mtbwj")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_1" unique_id=1913014825]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_1" unique_id=1159850050]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_1/Collision" unique_id=1184239261]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_1/Collision" unique_id=511835894]
 shape = ExtResource("33_ura1x")
 
-[node name="Chunk_6_1" type="MeshInstance3D" parent="." unique_id=1238309551]
+[node name="Chunk_6_1" type="MeshInstance3D" parent="." unique_id=1261053167]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -224)
 mesh = ExtResource("34_bcrvc")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_1" unique_id=656197067]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_1" unique_id=89665817]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_1/Collision" unique_id=1328548521]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_1/Collision" unique_id=47327230]
 shape = ExtResource("35_q8nf2")
 
-[node name="Chunk_7_1" type="MeshInstance3D" parent="." unique_id=1826779239]
+[node name="Chunk_7_1" type="MeshInstance3D" parent="." unique_id=1600937423]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -224)
 mesh = ExtResource("36_6tp0f")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_1" unique_id=495531691]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_1" unique_id=5183842]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_1/Collision" unique_id=1115951356]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_1/Collision" unique_id=445925657]
 shape = ExtResource("37_fqgkx")
 
-[node name="Chunk_8_1" type="MeshInstance3D" parent="." unique_id=483686685]
+[node name="Chunk_8_1" type="MeshInstance3D" parent="." unique_id=1394814906]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -224)
 mesh = ExtResource("38_kfwyg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_1" unique_id=1182612369]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_1" unique_id=908871451]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_1/Collision" unique_id=1757593791]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_1/Collision" unique_id=174085464]
 shape = ExtResource("39_cs1cy")
 
-[node name="Chunk_9_1" type="MeshInstance3D" parent="." unique_id=392710636]
+[node name="Chunk_9_1" type="MeshInstance3D" parent="." unique_id=905686720]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -224)
 mesh = ExtResource("40_2v5ov")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_1" unique_id=1034359947]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_1" unique_id=1443264681]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_1/Collision" unique_id=184333701]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_1/Collision" unique_id=64074371]
 shape = ExtResource("41_b7bbl")
 
-[node name="Chunk_0_2" type="MeshInstance3D" parent="." unique_id=142970433]
+[node name="Chunk_0_2" type="MeshInstance3D" parent="." unique_id=1162404029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -160)
 mesh = ExtResource("42_260co")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_2" unique_id=1401496383]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_2" unique_id=1243802633]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_2/Collision" unique_id=732773583]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_2/Collision" unique_id=1095191364]
 shape = ExtResource("43_ql3ph")
 
-[node name="Chunk_1_2" type="MeshInstance3D" parent="." unique_id=536035447]
+[node name="Chunk_1_2" type="MeshInstance3D" parent="." unique_id=234427629]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -160)
 mesh = ExtResource("44_qll7u")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_2" unique_id=312206742]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_2" unique_id=1170219242]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_2/Collision" unique_id=899044846]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_2/Collision" unique_id=2095415928]
 shape = ExtResource("45_1p832")
 
-[node name="Chunk_2_2" type="MeshInstance3D" parent="." unique_id=1577224909]
+[node name="Chunk_2_2" type="MeshInstance3D" parent="." unique_id=706768636]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -160)
 mesh = ExtResource("46_mhf7c")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_2" unique_id=1523266810]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_2" unique_id=1928146777]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_2/Collision" unique_id=1266301484]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_2/Collision" unique_id=1558686090]
 shape = ExtResource("47_wvrcp")
 
-[node name="Chunk_3_2" type="MeshInstance3D" parent="." unique_id=297966274]
+[node name="Chunk_3_2" type="MeshInstance3D" parent="." unique_id=1738398371]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -160)
 mesh = ExtResource("48_x0q1p")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_2" unique_id=974561635]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_2" unique_id=1720536660]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_2/Collision" unique_id=687070413]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_2/Collision" unique_id=520022114]
 shape = ExtResource("49_26xvl")
 
-[node name="Chunk_4_2" type="MeshInstance3D" parent="." unique_id=1283199459]
+[node name="Chunk_4_2" type="MeshInstance3D" parent="." unique_id=1169239535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -160)
 mesh = ExtResource("50_2g31k")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_2" unique_id=59263639]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_2" unique_id=1095653709]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_2/Collision" unique_id=148485485]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_2/Collision" unique_id=1741306299]
 shape = ExtResource("51_bumgm")
 
-[node name="Chunk_5_2" type="MeshInstance3D" parent="." unique_id=542335456]
+[node name="Chunk_5_2" type="MeshInstance3D" parent="." unique_id=1464290012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -160)
 mesh = ExtResource("52_8bgqb")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_2" unique_id=544787325]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_2" unique_id=935500868]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_2/Collision" unique_id=706081256]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_2/Collision" unique_id=1876347152]
 shape = ExtResource("53_xby5j")
 
-[node name="Chunk_6_2" type="MeshInstance3D" parent="." unique_id=1353478320]
+[node name="Chunk_6_2" type="MeshInstance3D" parent="." unique_id=1324489282]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -160)
 mesh = ExtResource("54_3nx4k")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_2" unique_id=952592135]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_2" unique_id=1334870200]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_2/Collision" unique_id=327378391]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_2/Collision" unique_id=1472100055]
 shape = ExtResource("55_l2abu")
 
-[node name="Chunk_7_2" type="MeshInstance3D" parent="." unique_id=2090706241]
+[node name="Chunk_7_2" type="MeshInstance3D" parent="." unique_id=1009203534]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -160)
 mesh = ExtResource("56_la8wr")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_2" unique_id=1635438021]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_2" unique_id=877405797]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_2/Collision" unique_id=234043238]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_2/Collision" unique_id=282015111]
 shape = ExtResource("57_cmmav")
 
-[node name="Chunk_8_2" type="MeshInstance3D" parent="." unique_id=779082769]
+[node name="Chunk_8_2" type="MeshInstance3D" parent="." unique_id=2119087909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -160)
 mesh = ExtResource("58_m2yq0")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_2" unique_id=1434138813]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_2" unique_id=422138702]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_2/Collision" unique_id=1537628930]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_2/Collision" unique_id=1525809062]
 shape = ExtResource("59_haxh2")
 
-[node name="Chunk_9_2" type="MeshInstance3D" parent="." unique_id=1568604228]
+[node name="Chunk_9_2" type="MeshInstance3D" parent="." unique_id=1454800772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -160)
 mesh = ExtResource("60_ihbge")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_2" unique_id=2069059598]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_2" unique_id=349850113]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_2/Collision" unique_id=1443793880]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_2/Collision" unique_id=1227390631]
 shape = ExtResource("61_trvj7")
 
-[node name="Chunk_0_3" type="MeshInstance3D" parent="." unique_id=1884141903]
+[node name="Chunk_0_3" type="MeshInstance3D" parent="." unique_id=1832319704]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -96)
 mesh = ExtResource("62_sj4c4")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_3" unique_id=1461683325]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_3" unique_id=375301811]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_3/Collision" unique_id=738432634]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_3/Collision" unique_id=1001734021]
 shape = ExtResource("63_fvgqt")
 
-[node name="Chunk_1_3" type="MeshInstance3D" parent="." unique_id=2008561344]
+[node name="Chunk_1_3" type="MeshInstance3D" parent="." unique_id=770064672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -96)
 mesh = ExtResource("64_j5k7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_3" unique_id=790393082]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_3" unique_id=2035301074]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_3/Collision" unique_id=636943060]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_3/Collision" unique_id=118771875]
 shape = ExtResource("65_wwpca")
 
-[node name="Chunk_2_3" type="MeshInstance3D" parent="." unique_id=366844890]
+[node name="Chunk_2_3" type="MeshInstance3D" parent="." unique_id=1192888162]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -96)
 mesh = ExtResource("66_27o4l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_3" unique_id=2144080867]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_3" unique_id=829354847]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_3/Collision" unique_id=1080010516]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_3/Collision" unique_id=416927158]
 shape = ExtResource("67_04x1h")
 
-[node name="Chunk_3_3" type="MeshInstance3D" parent="." unique_id=1885678973]
+[node name="Chunk_3_3" type="MeshInstance3D" parent="." unique_id=1519475983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -96)
 mesh = ExtResource("68_1dc7d")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_3" unique_id=818079509]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_3" unique_id=1062392969]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_3/Collision" unique_id=1030542742]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_3/Collision" unique_id=1367854057]
 shape = ExtResource("69_m41h3")
 
-[node name="Chunk_4_3" type="MeshInstance3D" parent="." unique_id=1608392965]
+[node name="Chunk_4_3" type="MeshInstance3D" parent="." unique_id=1861824795]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -96)
 mesh = ExtResource("70_ul6vw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_3" unique_id=1256499152]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_3" unique_id=2095485809]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_3/Collision" unique_id=62376686]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_3/Collision" unique_id=1058952483]
 shape = ExtResource("71_badfh")
 
-[node name="Chunk_5_3" type="MeshInstance3D" parent="." unique_id=422652799]
+[node name="Chunk_5_3" type="MeshInstance3D" parent="." unique_id=261932802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -96)
 mesh = ExtResource("72_0e25g")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_3" unique_id=1427293623]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_3" unique_id=1469578938]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_3/Collision" unique_id=476858547]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_3/Collision" unique_id=1401690231]
 shape = ExtResource("73_klknj")
 
-[node name="Chunk_6_3" type="MeshInstance3D" parent="." unique_id=1593959890]
+[node name="Chunk_6_3" type="MeshInstance3D" parent="." unique_id=1804641004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -96)
 mesh = ExtResource("74_jv65v")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_3" unique_id=857891629]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_3" unique_id=839910890]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_3/Collision" unique_id=1700429129]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_3/Collision" unique_id=809051340]
 shape = ExtResource("75_83lia")
 
-[node name="Chunk_7_3" type="MeshInstance3D" parent="." unique_id=938693996]
+[node name="Chunk_7_3" type="MeshInstance3D" parent="." unique_id=1798335443]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -96)
 mesh = ExtResource("76_ny3jl")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_3" unique_id=199034359]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_3" unique_id=142792697]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_3/Collision" unique_id=739461481]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_3/Collision" unique_id=440814120]
 shape = ExtResource("77_q538o")
 
-[node name="Chunk_8_3" type="MeshInstance3D" parent="." unique_id=336204023]
+[node name="Chunk_8_3" type="MeshInstance3D" parent="." unique_id=2068462606]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -96)
 mesh = ExtResource("78_2nlxd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_3" unique_id=355826785]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_3" unique_id=1461310167]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_3/Collision" unique_id=1416627734]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_3/Collision" unique_id=1752243295]
 shape = ExtResource("79_ln0kc")
 
-[node name="Chunk_9_3" type="MeshInstance3D" parent="." unique_id=928716311]
+[node name="Chunk_9_3" type="MeshInstance3D" parent="." unique_id=1622163874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -96)
 mesh = ExtResource("80_w1imp")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_3" unique_id=780063414]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_3" unique_id=1367258570]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_3/Collision" unique_id=1224457515]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_3/Collision" unique_id=31556085]
 shape = ExtResource("81_0f3es")
 
-[node name="Chunk_0_4" type="MeshInstance3D" parent="." unique_id=2016051794]
+[node name="Chunk_0_4" type="MeshInstance3D" parent="." unique_id=1024194692]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -32)
 mesh = ExtResource("82_i3xub")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_4" unique_id=923531768]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_4" unique_id=370968859]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_4/Collision" unique_id=260681867]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_4/Collision" unique_id=1799579538]
 shape = ExtResource("83_l6n5g")
 
-[node name="Chunk_1_4" type="MeshInstance3D" parent="." unique_id=156263897]
+[node name="Chunk_1_4" type="MeshInstance3D" parent="." unique_id=526045202]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -32)
 mesh = ExtResource("84_72q70")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_4" unique_id=502650670]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_4" unique_id=38407073]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_4/Collision" unique_id=66869899]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_4/Collision" unique_id=1691708944]
 shape = ExtResource("85_hl50l")
 
-[node name="Chunk_2_4" type="MeshInstance3D" parent="." unique_id=1872588995]
+[node name="Chunk_2_4" type="MeshInstance3D" parent="." unique_id=181492909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -32)
 mesh = ExtResource("86_bcwhq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_4" unique_id=1725804748]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_4" unique_id=343138478]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_4/Collision" unique_id=2028556993]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_4/Collision" unique_id=1755560832]
 shape = ExtResource("87_7ik2n")
 
-[node name="Chunk_3_4" type="MeshInstance3D" parent="." unique_id=464100710]
+[node name="Chunk_3_4" type="MeshInstance3D" parent="." unique_id=138106541]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -32)
 mesh = ExtResource("88_5j4d1")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_4" unique_id=1666251308]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_4" unique_id=1276009894]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_4/Collision" unique_id=469436780]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_4/Collision" unique_id=399553449]
 shape = ExtResource("89_iria4")
 
-[node name="Chunk_4_4" type="MeshInstance3D" parent="." unique_id=962819567]
+[node name="Chunk_4_4" type="MeshInstance3D" parent="." unique_id=1470207070]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -32)
 mesh = ExtResource("90_nk6x1")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_4" unique_id=677424253]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_4" unique_id=275538046]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_4/Collision" unique_id=435697924]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_4/Collision" unique_id=538067473]
 shape = ExtResource("91_uupeb")
 
-[node name="Chunk_5_4" type="MeshInstance3D" parent="." unique_id=1046885366]
+[node name="Chunk_5_4" type="MeshInstance3D" parent="." unique_id=234953656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -32)
 mesh = ExtResource("92_vqwxj")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_4" unique_id=1723996141]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_4" unique_id=590521791]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_4/Collision" unique_id=664406702]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_4/Collision" unique_id=1049072758]
 shape = ExtResource("93_t5v27")
 
-[node name="Chunk_6_4" type="MeshInstance3D" parent="." unique_id=1699854367]
+[node name="Chunk_6_4" type="MeshInstance3D" parent="." unique_id=730882713]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -32)
 mesh = ExtResource("94_qtyvq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_4" unique_id=1784399764]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_4" unique_id=490261203]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_4/Collision" unique_id=1314110309]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_4/Collision" unique_id=709428033]
 shape = ExtResource("95_4x5ml")
 
-[node name="Chunk_7_4" type="MeshInstance3D" parent="." unique_id=1913865037]
+[node name="Chunk_7_4" type="MeshInstance3D" parent="." unique_id=375981307]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -32)
 mesh = ExtResource("96_sxild")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_4" unique_id=522172519]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_4" unique_id=2081654708]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_4/Collision" unique_id=647001837]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_4/Collision" unique_id=1094575446]
 shape = ExtResource("97_5p3wu")
 
-[node name="Chunk_8_4" type="MeshInstance3D" parent="." unique_id=1181486108]
+[node name="Chunk_8_4" type="MeshInstance3D" parent="." unique_id=1154779758]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -32)
 mesh = ExtResource("98_nwd7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_4" unique_id=1885793142]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_4" unique_id=869238578]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_4/Collision" unique_id=1540751762]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_4/Collision" unique_id=1361789769]
 shape = ExtResource("99_5u7x4")
 
-[node name="Chunk_9_4" type="MeshInstance3D" parent="." unique_id=132229962]
+[node name="Chunk_9_4" type="MeshInstance3D" parent="." unique_id=1986192487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -32)
 mesh = ExtResource("100_7by76")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_4" unique_id=880742621]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_4" unique_id=39009264]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_4/Collision" unique_id=1666192045]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_4/Collision" unique_id=765461672]
 shape = ExtResource("101_pnav1")
 
-[node name="Chunk_0_5" type="MeshInstance3D" parent="." unique_id=1409164258]
+[node name="Chunk_0_5" type="MeshInstance3D" parent="." unique_id=771719963]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 32)
 mesh = ExtResource("102_gft3p")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_5" unique_id=726028945]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_5" unique_id=1638641065]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_5/Collision" unique_id=1783386309]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_5/Collision" unique_id=1452964299]
 shape = ExtResource("103_o18f3")
 
-[node name="Chunk_1_5" type="MeshInstance3D" parent="." unique_id=1408708098]
+[node name="Chunk_1_5" type="MeshInstance3D" parent="." unique_id=1353931184]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 32)
 mesh = ExtResource("104_o5ifk")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_5" unique_id=1033962320]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_5" unique_id=1076958248]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_5/Collision" unique_id=340650994]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_5/Collision" unique_id=1254302092]
 shape = ExtResource("105_qkjhv")
 
-[node name="Chunk_2_5" type="MeshInstance3D" parent="." unique_id=451856242]
+[node name="Chunk_2_5" type="MeshInstance3D" parent="." unique_id=687741861]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 32)
 mesh = ExtResource("106_mqu1c")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_5" unique_id=468763566]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_5" unique_id=132552349]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_5/Collision" unique_id=2061923980]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_5/Collision" unique_id=1264888027]
 shape = ExtResource("107_ua8mc")
 
-[node name="Chunk_3_5" type="MeshInstance3D" parent="." unique_id=1535859882]
+[node name="Chunk_3_5" type="MeshInstance3D" parent="." unique_id=1504449997]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 32)
 mesh = ExtResource("108_qbjis")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_5" unique_id=1804170480]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_5" unique_id=1971411259]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_5/Collision" unique_id=1469167172]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_5/Collision" unique_id=158882760]
 shape = ExtResource("109_85ytn")
 
-[node name="Chunk_4_5" type="MeshInstance3D" parent="." unique_id=850243117]
+[node name="Chunk_4_5" type="MeshInstance3D" parent="." unique_id=2038174087]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 32)
 mesh = ExtResource("110_e674a")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_5" unique_id=1134944686]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_5" unique_id=1959997720]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_5/Collision" unique_id=452847392]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_5/Collision" unique_id=801554390]
 shape = ExtResource("111_fsj7e")
 
-[node name="Chunk_5_5" type="MeshInstance3D" parent="." unique_id=1298840824]
+[node name="Chunk_5_5" type="MeshInstance3D" parent="." unique_id=1890035198]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 32)
 mesh = ExtResource("112_2bcnd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_5" unique_id=2087079768]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_5" unique_id=573161677]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_5/Collision" unique_id=1087260719]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_5/Collision" unique_id=120912618]
 shape = ExtResource("113_67agx")
 
-[node name="Chunk_6_5" type="MeshInstance3D" parent="." unique_id=1828446915]
+[node name="Chunk_6_5" type="MeshInstance3D" parent="." unique_id=357961672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 32)
 mesh = ExtResource("114_4mhpk")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_5" unique_id=448368523]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_5" unique_id=638590587]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_5/Collision" unique_id=1652349899]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_5/Collision" unique_id=1538337197]
 shape = ExtResource("115_h7sk1")
 
-[node name="Chunk_7_5" type="MeshInstance3D" parent="." unique_id=1924810219]
+[node name="Chunk_7_5" type="MeshInstance3D" parent="." unique_id=938820630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 32)
 mesh = ExtResource("116_2kvnn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_5" unique_id=909884884]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_5" unique_id=2046333731]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_5/Collision" unique_id=1995551750]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_5/Collision" unique_id=1065390776]
 shape = ExtResource("117_8qi1q")
 
-[node name="Chunk_8_5" type="MeshInstance3D" parent="." unique_id=927334361]
+[node name="Chunk_8_5" type="MeshInstance3D" parent="." unique_id=1412066637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 32)
 mesh = ExtResource("118_5e70y")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_5" unique_id=933436425]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_5" unique_id=1682550725]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_5/Collision" unique_id=793093768]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_5/Collision" unique_id=1186372881]
 shape = ExtResource("119_iq1aw")
 
-[node name="Chunk_9_5" type="MeshInstance3D" parent="." unique_id=884048911]
+[node name="Chunk_9_5" type="MeshInstance3D" parent="." unique_id=1457481812]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 32)
 mesh = ExtResource("120_u4dpx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_5" unique_id=1034599295]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_5" unique_id=1629171374]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_5/Collision" unique_id=701003485]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_5/Collision" unique_id=1460784110]
 shape = ExtResource("121_cpehw")
 
-[node name="Chunk_0_6" type="MeshInstance3D" parent="." unique_id=1884098430]
+[node name="Chunk_0_6" type="MeshInstance3D" parent="." unique_id=257583378]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 96)
 mesh = ExtResource("122_u34os")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_6" unique_id=835888324]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_6" unique_id=823557272]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_6/Collision" unique_id=354738871]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_6/Collision" unique_id=1800538513]
 shape = ExtResource("123_bjp2r")
 
-[node name="Chunk_1_6" type="MeshInstance3D" parent="." unique_id=1462835230]
+[node name="Chunk_1_6" type="MeshInstance3D" parent="." unique_id=1924228690]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 96)
 mesh = ExtResource("124_iilro")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_6" unique_id=1555134204]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_6" unique_id=1558054571]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_6/Collision" unique_id=745397594]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_6/Collision" unique_id=14789418]
 shape = ExtResource("125_dp6is")
 
-[node name="Chunk_2_6" type="MeshInstance3D" parent="." unique_id=2027844904]
+[node name="Chunk_2_6" type="MeshInstance3D" parent="." unique_id=2010790763]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 96)
 mesh = ExtResource("126_1sqco")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_6" unique_id=1287696586]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_6" unique_id=2014680304]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_6/Collision" unique_id=1577887732]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_6/Collision" unique_id=2056615152]
 shape = ExtResource("127_bkcn8")
 
-[node name="Chunk_3_6" type="MeshInstance3D" parent="." unique_id=519837732]
+[node name="Chunk_3_6" type="MeshInstance3D" parent="." unique_id=497089243]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 96)
 mesh = ExtResource("128_02y5j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_6" unique_id=2090278044]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_6" unique_id=691196989]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_6/Collision" unique_id=219685055]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_6/Collision" unique_id=1272494203]
 shape = ExtResource("129_aippv")
 
-[node name="Chunk_4_6" type="MeshInstance3D" parent="." unique_id=1612986778]
+[node name="Chunk_4_6" type="MeshInstance3D" parent="." unique_id=1848955291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 96)
 mesh = ExtResource("130_8ensg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_6" unique_id=1485021721]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_6" unique_id=141137160]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_6/Collision" unique_id=2059568880]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_6/Collision" unique_id=1472947533]
 shape = ExtResource("131_og140")
 
-[node name="Chunk_5_6" type="MeshInstance3D" parent="." unique_id=1277450554]
+[node name="Chunk_5_6" type="MeshInstance3D" parent="." unique_id=1198656591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 96)
 mesh = ExtResource("132_rto7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_6" unique_id=1006016311]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_6" unique_id=1151353313]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_6/Collision" unique_id=1952526078]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_6/Collision" unique_id=680704892]
 shape = ExtResource("133_ayffc")
 
-[node name="Chunk_6_6" type="MeshInstance3D" parent="." unique_id=1874620639]
+[node name="Chunk_6_6" type="MeshInstance3D" parent="." unique_id=858464911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 96)
 mesh = ExtResource("134_jid80")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_6" unique_id=866745072]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_6" unique_id=257127523]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_6/Collision" unique_id=348275634]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_6/Collision" unique_id=1180873663]
 shape = ExtResource("135_5l71n")
 
-[node name="Chunk_7_6" type="MeshInstance3D" parent="." unique_id=137117891]
+[node name="Chunk_7_6" type="MeshInstance3D" parent="." unique_id=313978576]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 96)
 mesh = ExtResource("136_jcuap")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_6" unique_id=1726671111]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_6" unique_id=527090418]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_6/Collision" unique_id=1534570755]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_6/Collision" unique_id=886080711]
 shape = ExtResource("137_xyoid")
 
-[node name="Chunk_8_6" type="MeshInstance3D" parent="." unique_id=862963969]
+[node name="Chunk_8_6" type="MeshInstance3D" parent="." unique_id=1278836275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 96)
 mesh = ExtResource("138_1unwm")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_6" unique_id=1130927500]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_6" unique_id=1962402852]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_6/Collision" unique_id=1914307755]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_6/Collision" unique_id=1733240883]
 shape = ExtResource("139_jx373")
 
-[node name="Chunk_9_6" type="MeshInstance3D" parent="." unique_id=1736861376]
+[node name="Chunk_9_6" type="MeshInstance3D" parent="." unique_id=178016743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 96)
 mesh = ExtResource("140_ty13a")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_6" unique_id=1733832022]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_6" unique_id=1950624960]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_6/Collision" unique_id=1677305646]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_6/Collision" unique_id=777078831]
 shape = ExtResource("141_5dp5q")
 
-[node name="Chunk_0_7" type="MeshInstance3D" parent="." unique_id=127158109]
+[node name="Chunk_0_7" type="MeshInstance3D" parent="." unique_id=584682678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 160)
 mesh = ExtResource("142_0xdve")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_7" unique_id=476282280]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_7" unique_id=1549815108]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_7/Collision" unique_id=1855579154]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_7/Collision" unique_id=1585120157]
 shape = ExtResource("143_qmnwg")
 
-[node name="Chunk_1_7" type="MeshInstance3D" parent="." unique_id=602743238]
+[node name="Chunk_1_7" type="MeshInstance3D" parent="." unique_id=2014328279]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 160)
 mesh = ExtResource("144_oyejn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_7" unique_id=1096096628]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_7" unique_id=1908567312]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_7/Collision" unique_id=904572131]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_7/Collision" unique_id=2100213573]
 shape = ExtResource("145_u7sra")
 
-[node name="Chunk_2_7" type="MeshInstance3D" parent="." unique_id=1331206900]
+[node name="Chunk_2_7" type="MeshInstance3D" parent="." unique_id=1867092815]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 160)
 mesh = ExtResource("146_u05uw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_7" unique_id=1437279248]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_7" unique_id=1818422060]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_7/Collision" unique_id=677744513]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_7/Collision" unique_id=354383420]
 shape = ExtResource("147_vh7pl")
 
-[node name="Chunk_3_7" type="MeshInstance3D" parent="." unique_id=1712240487]
+[node name="Chunk_3_7" type="MeshInstance3D" parent="." unique_id=368627522]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 160)
 mesh = ExtResource("148_4sdkw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_7" unique_id=724903081]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_7" unique_id=1643299808]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_7/Collision" unique_id=1368653459]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_7/Collision" unique_id=545571681]
 shape = ExtResource("149_lrlom")
 
-[node name="Chunk_4_7" type="MeshInstance3D" parent="." unique_id=1532060832]
+[node name="Chunk_4_7" type="MeshInstance3D" parent="." unique_id=81260264]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 160)
 mesh = ExtResource("150_b0atd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_7" unique_id=331203922]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_7" unique_id=2067636912]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_7/Collision" unique_id=997091524]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_7/Collision" unique_id=830951782]
 shape = ExtResource("151_nggxr")
 
-[node name="Chunk_5_7" type="MeshInstance3D" parent="." unique_id=202616927]
+[node name="Chunk_5_7" type="MeshInstance3D" parent="." unique_id=2062490663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 160)
 mesh = ExtResource("152_ow85f")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_7" unique_id=170967187]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_7" unique_id=1297461175]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_7/Collision" unique_id=73293036]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_7/Collision" unique_id=1587175459]
 shape = ExtResource("153_yws8c")
 
-[node name="Chunk_6_7" type="MeshInstance3D" parent="." unique_id=1206725603]
+[node name="Chunk_6_7" type="MeshInstance3D" parent="." unique_id=1147267042]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 160)
 mesh = ExtResource("154_foq3x")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_7" unique_id=591949023]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_7" unique_id=1012451567]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_7/Collision" unique_id=1391213945]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_7/Collision" unique_id=427569126]
 shape = ExtResource("155_fepmc")
 
-[node name="Chunk_7_7" type="MeshInstance3D" parent="." unique_id=705808544]
+[node name="Chunk_7_7" type="MeshInstance3D" parent="." unique_id=479031651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 160)
 mesh = ExtResource("156_5uue5")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_7" unique_id=693586573]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_7" unique_id=1036880158]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_7/Collision" unique_id=61105587]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_7/Collision" unique_id=677077718]
 shape = ExtResource("157_cama3")
 
-[node name="Chunk_8_7" type="MeshInstance3D" parent="." unique_id=1873803628]
+[node name="Chunk_8_7" type="MeshInstance3D" parent="." unique_id=336283092]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 160)
 mesh = ExtResource("158_g41ue")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_7" unique_id=665358248]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_7" unique_id=1609288597]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_7/Collision" unique_id=1826074534]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_7/Collision" unique_id=1257497052]
 shape = ExtResource("159_bknmi")
 
-[node name="Chunk_9_7" type="MeshInstance3D" parent="." unique_id=725379331]
+[node name="Chunk_9_7" type="MeshInstance3D" parent="." unique_id=593679716]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 160)
 mesh = ExtResource("160_kcvrx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_7" unique_id=697959975]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_7" unique_id=383535461]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_7/Collision" unique_id=1801273565]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_7/Collision" unique_id=1522544749]
 shape = ExtResource("161_rkqlk")
 
-[node name="Chunk_0_8" type="MeshInstance3D" parent="." unique_id=1717600405]
+[node name="Chunk_0_8" type="MeshInstance3D" parent="." unique_id=1160490523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 224)
 mesh = ExtResource("162_4tovy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_8" unique_id=163362459]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_8" unique_id=1567667025]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_8/Collision" unique_id=1052594107]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_8/Collision" unique_id=1489725914]
 shape = ExtResource("163_ndfdj")
 
-[node name="Chunk_1_8" type="MeshInstance3D" parent="." unique_id=1427122948]
+[node name="Chunk_1_8" type="MeshInstance3D" parent="." unique_id=677776244]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 224)
 mesh = ExtResource("164_eb1o8")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_8" unique_id=80313351]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_8" unique_id=2081979825]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_8/Collision" unique_id=2023982013]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_8/Collision" unique_id=1928139793]
 shape = ExtResource("165_218ci")
 
-[node name="Chunk_2_8" type="MeshInstance3D" parent="." unique_id=1400878117]
+[node name="Chunk_2_8" type="MeshInstance3D" parent="." unique_id=1086904241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 224)
 mesh = ExtResource("166_fgx4s")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_8" unique_id=142875576]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_8" unique_id=37608113]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_8/Collision" unique_id=701329684]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_8/Collision" unique_id=88382453]
 shape = ExtResource("167_mmvxi")
 
-[node name="Chunk_3_8" type="MeshInstance3D" parent="." unique_id=1789084771]
+[node name="Chunk_3_8" type="MeshInstance3D" parent="." unique_id=1138096053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 224)
 mesh = ExtResource("168_eg5g8")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_8" unique_id=1955250759]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_8" unique_id=208459173]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_8/Collision" unique_id=589059355]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_8/Collision" unique_id=1566992829]
 shape = ExtResource("169_78uqb")
 
-[node name="Chunk_4_8" type="MeshInstance3D" parent="." unique_id=2077904960]
+[node name="Chunk_4_8" type="MeshInstance3D" parent="." unique_id=1161012694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 224)
 mesh = ExtResource("170_7qh3y")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_8" unique_id=486729755]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_8" unique_id=229591999]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_8/Collision" unique_id=1156993845]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_8/Collision" unique_id=432637603]
 shape = ExtResource("171_yl4ux")
 
-[node name="Chunk_5_8" type="MeshInstance3D" parent="." unique_id=204479567]
+[node name="Chunk_5_8" type="MeshInstance3D" parent="." unique_id=1586602150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 224)
 mesh = ExtResource("172_0rlql")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_8" unique_id=521097736]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_8" unique_id=1853099887]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_8/Collision" unique_id=1732674808]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_8/Collision" unique_id=163602827]
 shape = ExtResource("173_cu1ng")
 
-[node name="Chunk_6_8" type="MeshInstance3D" parent="." unique_id=1595596082]
+[node name="Chunk_6_8" type="MeshInstance3D" parent="." unique_id=479589639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 224)
 mesh = ExtResource("174_eqj0l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_8" unique_id=1483323959]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_8" unique_id=455947024]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_8/Collision" unique_id=1899431448]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_8/Collision" unique_id=159220481]
 shape = ExtResource("175_fxfd1")
 
-[node name="Chunk_7_8" type="MeshInstance3D" parent="." unique_id=2067255666]
+[node name="Chunk_7_8" type="MeshInstance3D" parent="." unique_id=1113665694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 224)
 mesh = ExtResource("176_y45p0")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_8" unique_id=913701244]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_8" unique_id=1863188754]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_8/Collision" unique_id=84856955]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_8/Collision" unique_id=481597369]
 shape = ExtResource("177_o7cfi")
 
-[node name="Chunk_8_8" type="MeshInstance3D" parent="." unique_id=1268193300]
+[node name="Chunk_8_8" type="MeshInstance3D" parent="." unique_id=194615283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 224)
 mesh = ExtResource("178_lgqoi")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_8" unique_id=179283397]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_8" unique_id=1064979654]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_8/Collision" unique_id=1243580318]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_8/Collision" unique_id=585820035]
 shape = ExtResource("179_27xc5")
 
-[node name="Chunk_9_8" type="MeshInstance3D" parent="." unique_id=1083739888]
+[node name="Chunk_9_8" type="MeshInstance3D" parent="." unique_id=711150681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 224)
 mesh = ExtResource("180_o36my")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_8" unique_id=626185400]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_8" unique_id=1266092633]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_8/Collision" unique_id=1935475564]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_8/Collision" unique_id=1692126765]
 shape = ExtResource("181_x1hf7")
 
-[node name="Chunk_0_9" type="MeshInstance3D" parent="." unique_id=910973283]
+[node name="Chunk_0_9" type="MeshInstance3D" parent="." unique_id=888015806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 288)
 mesh = ExtResource("182_2iyha")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_9" unique_id=440204938]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_9" unique_id=961802816]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_9/Collision" unique_id=247796599]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_9/Collision" unique_id=66715993]
 shape = ExtResource("183_kdtvr")
 
-[node name="Chunk_1_9" type="MeshInstance3D" parent="." unique_id=958785924]
+[node name="Chunk_1_9" type="MeshInstance3D" parent="." unique_id=746124601]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 288)
 mesh = ExtResource("184_rrod7")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_9" unique_id=861475577]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_9" unique_id=1489174564]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_9/Collision" unique_id=552894362]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_9/Collision" unique_id=1552193088]
 shape = ExtResource("185_yy2d0")
 
-[node name="Chunk_2_9" type="MeshInstance3D" parent="." unique_id=536417495]
+[node name="Chunk_2_9" type="MeshInstance3D" parent="." unique_id=741581511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 288)
 mesh = ExtResource("186_3gbxy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_9" unique_id=1970940940]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_9" unique_id=211532135]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_9/Collision" unique_id=1073275580]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_9/Collision" unique_id=1709849039]
 shape = ExtResource("187_pdbgm")
 
-[node name="Chunk_3_9" type="MeshInstance3D" parent="." unique_id=2087906735]
+[node name="Chunk_3_9" type="MeshInstance3D" parent="." unique_id=1875609632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 288)
 mesh = ExtResource("188_twefe")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_9" unique_id=80047584]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_9" unique_id=204863051]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_9/Collision" unique_id=1181646342]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_9/Collision" unique_id=1703758639]
 shape = ExtResource("189_l4i3r")
 
-[node name="Chunk_4_9" type="MeshInstance3D" parent="." unique_id=1121962909]
+[node name="Chunk_4_9" type="MeshInstance3D" parent="." unique_id=1584700850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 288)
 mesh = ExtResource("190_ldqa6")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_9" unique_id=372293004]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_9" unique_id=849406423]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_9/Collision" unique_id=114157756]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_9/Collision" unique_id=271039917]
 shape = ExtResource("191_1btma")
 
-[node name="Chunk_5_9" type="MeshInstance3D" parent="." unique_id=616947053]
+[node name="Chunk_5_9" type="MeshInstance3D" parent="." unique_id=1029430540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 288)
 mesh = ExtResource("192_g301s")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_9" unique_id=1626488719]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_9" unique_id=1059709892]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_9/Collision" unique_id=211601956]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_9/Collision" unique_id=232228236]
 shape = ExtResource("193_kotq5")
 
-[node name="Chunk_6_9" type="MeshInstance3D" parent="." unique_id=364794172]
+[node name="Chunk_6_9" type="MeshInstance3D" parent="." unique_id=1767665047]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 288)
 mesh = ExtResource("194_s6dcx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_9" unique_id=1745172408]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_9" unique_id=1995316416]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_9/Collision" unique_id=470976328]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_9/Collision" unique_id=314352432]
 shape = ExtResource("195_okjhw")
 
-[node name="Chunk_7_9" type="MeshInstance3D" parent="." unique_id=720688201]
+[node name="Chunk_7_9" type="MeshInstance3D" parent="." unique_id=1718639319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 288)
 mesh = ExtResource("196_knxuq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_9" unique_id=164188835]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_9" unique_id=648251024]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_9/Collision" unique_id=1929875279]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_9/Collision" unique_id=1533912713]
 shape = ExtResource("197_brj6g")
 
-[node name="Chunk_8_9" type="MeshInstance3D" parent="." unique_id=1361033570]
+[node name="Chunk_8_9" type="MeshInstance3D" parent="." unique_id=1071976952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 288)
 mesh = ExtResource("198_homaw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_9" unique_id=1631497792]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_9" unique_id=317333648]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_9/Collision" unique_id=1494877681]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_9/Collision" unique_id=787225328]
 shape = ExtResource("199_m1avu")
 
-[node name="Chunk_9_9" type="MeshInstance3D" parent="." unique_id=1176260644]
+[node name="Chunk_9_9" type="MeshInstance3D" parent="." unique_id=1520947233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 288)
 mesh = ExtResource("200_3yv6n")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_9" unique_id=1421467791]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_9" unique_id=1455351260]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_9/Collision" unique_id=1301020031]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_9/Collision" unique_id=257302327]
 shape = ExtResource("201_6r80c")
