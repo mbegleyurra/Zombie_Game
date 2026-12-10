@@ -46,7 +46,8 @@ const BLEND := 0.15           ## cross-fade between locomotion cycles
 const MIN_DURATION := 0.05
 const MOVE_ON := 0.12         ## speed ratio above which the walk cycle plays
 const FIRE_MAX_SWING := deg_to_rad(6.0)   ## most a fire clip may turn the gun away from its pre-shot pose
-const FIRE_LIFT_KEEP := 0.35  ## share of the fire clip's hand lift / shove that is kept (recoil you can see)
+const FIRE_LIFT_KEEP := 0.35  ## (unused alias kept for tests) share of the hand lift kept
+const FIRE_LIFT_KEEP_EYE := 0.6   ## share of the hand's shove (after turning back about the eye) that is kept
 
 var _gun: Node3D
 var _model: Node3D
@@ -499,10 +500,12 @@ func _update_tame() -> void:
 	var b := Basis.IDENTITY
 	if ang > FIRE_MAX_SWING:
 		b = Basis(_rest_q.slerp(q, FIRE_MAX_SWING / ang) * q.inverse())
-	var piv := m.origin
+	# turned about the eye (this space's origin), so the shoulders stay put at the screen edges; then the gripping hand
+	# is pulled part of the way back towards where it was before the shot
+	var piv := b * m.origin
 	var over := clampf((ang - FIRE_MAX_SWING) / FIRE_MAX_SWING, 0.0, 1.0)
-	var keep := _rest_pos + (piv - _rest_pos) * lerpf(1.0, FIRE_LIFT_KEEP, over)
-	_tame.transform = Transform3D(b, keep - b * piv)
+	var keep := _rest_pos + (piv - _rest_pos) * lerpf(1.0, FIRE_LIFT_KEEP_EYE, over)
+	_tame.transform = Transform3D(b, keep - piv)
 	fire_swing_max = maxf(fire_swing_max, _rest_q.angle_to((b * m.basis).get_rotation_quaternion()))
 
 
