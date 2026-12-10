@@ -44,6 +44,17 @@ const ROOMS := {
 	"office": [Vector3(7.0, 2.8, 8.0), [["S", 0.5]]],
 	"store_generic": [Vector3(7.0, 3.2, 8.0), [["S", 0.5]]],
 	"unknown_kind": [Vector3(5.0, 2.8, 5.0), [["S", 0.5]]],
+	"public_wc": [Vector3(3.6, 2.7, 4.0), [["S", 0.75]]],
+	"church_vestry": [Vector3(4.0, 3.0, 4.5), [["S", 0.3]]],
+	"hardware_store": [Vector3(10.0, 3.5, 12.0), [["S", 0.5]]],
+	"police_briefing": [Vector3(6.0, 2.8, 8.0), [["S", 0.3]]],
+	"fire_bunks": [Vector3(6.0, 2.8, 7.0), [["S", 0.5]]],
+	"townhall_chamber": [Vector3(9.0, 4.0, 12.0), [["S", 0.5]]],
+	"townhall_records": [Vector3(6.0, 2.8, 7.0), [["S", 0.3]]],
+	"townhall_reception": [Vector3(7.0, 3.0, 7.0), [["S", 0.5], ["N", 0.2]]],
+	"commercial_kitchen": [Vector3(5.0, 2.8, 6.0), [["S", 0.3]]],
+	"laundry": [Vector3(4.5, 2.7, 5.0), [["S", 0.3]]],
+	"staff_room": [Vector3(4.5, 2.7, 5.0), [["S", 0.3]]],
 }
 
 var out_dir := "/tmp/interiors2"
@@ -207,7 +218,43 @@ func _run() -> void:
 		lbl.owner = scene_root
 		var t0 := Time.get_ticks_msec()
 		var res: Dictionary = Interiors.furnish(furn, str(kind), AABB(Vector3.ZERO, sz), doors, 7)
-		print("%-20s %3d pieces  %d containers  %d items  %d ms" % [kind, furn.get_child_count(), res["loot_containers"].size(), res["loot_items"].size(), Time.get_ticks_msec() - t0])
+		print("%-20s %3d pieces  %d containers  %d items  %d vehicles  %d ms" % [kind, furn.get_child_count(), res["loot_containers"].size(), res["loot_items"].size(), res.get("vehicles", []).size(), Time.get_ticks_msec() - t0])
+		# vehicles come back as data (the world generator spawns drivable cars there): show the reserved spot as a
+		# translucent box with its kind, nose marked by a small block
+		var vi := 0
+		for v in res.get("vehicles", []):
+			var vs: Vector3 = v["size"]
+			var spot := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = vs
+			spot.mesh = bm
+			var vm := StandardMaterial3D.new()
+			vm.albedo_color = Color(0.2, 0.6, 1.0, 0.35)
+			vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			spot.material_override = vm
+			spot.position = (v["pos"] as Vector3) + Vector3(0, vs.y * 0.5, 0)
+			spot.rotation.y = float(v["yaw"])
+			spot.name = "VehicleSpot_%d" % vi
+			holder.add_child(spot)
+			spot.owner = scene_root
+			var nose := MeshInstance3D.new()
+			var nb := BoxMesh.new()
+			nb.size = Vector3(vs.x * 0.6, 0.3, 0.3)
+			nose.mesh = nb
+			nose.position = Vector3(0, vs.y * 0.5 - 0.15, vs.z * 0.5 - 0.15)
+			nose.name = "Nose"
+			spot.add_child(nose)
+			nose.owner = scene_root
+			var vl := Label3D.new()
+			vl.text = "%s (drivable)" % str(v["kind"])
+			vl.font_size = 64
+			vl.pixel_size = 0.01
+			vl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			vl.position = Vector3(0, vs.y * 0.5 + 0.4, 0)
+			vl.name = "Label"
+			spot.add_child(vl)
+			vl.owner = scene_root
+			vi += 1
 		# mark loot containers / items with small markers so the owner sees them in the editor (meta only, invisible)
 		furn.set_meta("loot", res)
 		var names: Array = []
