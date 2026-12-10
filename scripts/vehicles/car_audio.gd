@@ -350,7 +350,7 @@ func _update_events(has_driver: bool) -> void:
 	var level := snd_slip if snd_speed > SKID_MIN_SPEED else 0.0
 	if snd_brake > HARD_BRAKE and snd_speed > HARD_BRAKE_SPEED:
 		level = maxf(level, 0.7)
-	if level > SKID_THRESHOLD and _now - _last_skid > SKID_COOLDOWN and not skid_player.playing:
+	if level > SKID_THRESHOLD and _now - _last_skid > SKID_COOLDOWN:
 		_last_skid = _now
 		_play(skid_player, SKID_DB + linear_to_db(clampf(level, 0.5, 1.0)))
 		stats["skid"] += 1
