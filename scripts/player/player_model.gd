@@ -66,8 +66,8 @@ const ARM_AIM_DEG := 70.0      ## how far the arms (and the held gun) follow loo
 const SPRINT_CARRY_DEG := -35.0   ## low-ready pitch of the gun while sprinting
 const LEAN_BODY_DEG := 15.0    ## torso roll at full lean (lean = +-1)
 ## Bone units (x 2.32 = metres). The rig has no hand bones: the fist is at the far end of each arm bone, along -X for
-## arm-right and +X for arm-left (measured from the skinned vertices and rendered markers).
-const FIST_REACH := 0.40
+## arm-right and +X for arm-left (measured from the skinned vertices and rendered markers: tests/r_tp_hands.gd).
+const FIST_REACH := 0.26   ## the arm mesh ends at 0.28 (skinned vertices); 0.40 put the grip ~0.3 m past the visible fist
 const GRIP_SIDE := 0.04        ## grip sits this far to the body's right of the shoulder midpoint
 const GRIP_DROP := 0.03        ## and this far below the shoulder line
 const GUN_SCALE := 1.5         ## the gun is scaled up to read against the chunky body
