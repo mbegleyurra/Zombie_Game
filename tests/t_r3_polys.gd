@@ -50,7 +50,7 @@ func _run() -> void:
 	p.name = "1"
 	root.add_child(p)
 	await physics_frame
-	for wid in ["pistol", "ak", "m4", "shotgun", "hunting"]:
+	for wid in ["pistol", "smg", "m4", "shotgun"]:
 		p.weapons.give_weapon(wid)
 		p.weapons.equip(p.weapons._find_slot(wid))
 		await physics_frame

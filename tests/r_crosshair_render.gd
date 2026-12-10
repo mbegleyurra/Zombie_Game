@@ -73,8 +73,8 @@ func _run() -> void:
 	var hud: Node = root.get_node_or_null("Hud")
 	Engine.time_scale = 0.05   # software GL renders slowly: keep the 0.5 s puffs alive across a few frames
 	# [weapon, wall distance, spread override (-1 = weapon's own hip spread), shots]
-	var cases := [["pistol", 4.0, 0.0, 1], ["hunting", 25.0, 0.0, 1], ["ar", 1.0, 0.0, 1],
-		["shotgun", 6.0, -1.0, 1], ["ar", 8.0, 5.0, 6]]
+	var cases := [["pistol", 4.0, 0.0, 1], ["m4", 25.0, 0.0, 1], ["smg", 1.0, 0.0, 1],
+		["shotgun", 6.0, -1.0, 1], ["m4", 8.0, 5.0, 6]]
 	for c in cases:
 		var id: String = c[0]
 		p.give_weapon(id)

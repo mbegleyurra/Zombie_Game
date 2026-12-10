@@ -35,14 +35,14 @@ func _run() -> void:
 	if p == null:
 		quit(1)
 		return
-	for wid in ["pistol", "ak", "m4", "shotgun", "hunting"]:
+	for wid in ["pistol", "smg", "m4", "shotgun"]:
 		var item_id: String = "weapon_" + wid
 		check(ItemDB.has_item(item_id), "item_db has " + item_id)
 		var it = LootItem.create(item_id, 1, 9000)
 		main.add_child(it)
 		check(it.interact(p), "pickup " + item_id)
 		check(p.weapons.weapon_ids().has(wid), "player has " + wid)
-	for pair in [["ammo_9mm", "9mm"], ["ammo_556", "556"], ["ammo_762", "762"], ["ammo_12ga", "12ga"]]:
+	for pair in [["ammo_9mm", "9mm"], ["ammo_556", "556"], ["ammo_12ga", "12ga"]]:
 		var before: int = p.count_item(pair[1])
 		var it2 = LootItem.create(pair[0], 10, 9001)
 		main.add_child(it2)

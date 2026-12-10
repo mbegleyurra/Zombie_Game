@@ -3,7 +3,7 @@ extends SceneTree
 ## Needs a real renderer: xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --script res://tests/r_bullet_render.gd -- /abs/out_dir [weapon ids...]
 
 var out_dir := "/tmp/bullet_render"
-var ids: Array = ["pistol", "ak", "m4", "shotgun", "hunting"]
+var ids: Array = ["pistol", "smg", "m4", "shotgun"]
 
 
 func _initialize() -> void:

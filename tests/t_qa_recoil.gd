@@ -7,8 +7,9 @@ extends SceneTree
 ## (permanent share + recoverable share that springs back at recoil_recovery) must leave the view less than
 ## MAX_CLIMB_4 degrees up a second after the last shot, while each single kick stays a real kick (>= MIN_KICK deg).
 ## Run: godot --headless --path . --script res://tests/t_qa_recoil.gd
-## pistol: the sidearm is now a .357 revolver; its reference is the revolver's own unhalved kick (2.6), not the 9 mm's.
-const OLD := {"pistol": 2.6, "ak": 1.9, "m4": 1.3, "ar": 1.8, "ar_t1": 1.8, "ar_t2": 1.8, "ar_t3": 1.8, "shotgun": 6.2, "hunting": 3.6}
+## (only the guns still in the game: the AK, hunting rifle, AR tiers and the revolver went with the Kuptchi gun swap;
+## the M1911's reference is the original 9 mm kick 1.7)
+const OLD := {"pistol": 1.7, "m4": 1.3, "shotgun": 6.2}
 const MAX_CLIMB_4 := 4.0
 const MIN_KICK := 0.9   ## the 5.56 carbine is the softest at 0.97 deg
 var fails := 0

@@ -68,7 +68,7 @@ func _run() -> void:
 	w._try_fire(wd2)
 	await _frames(10)   # bullets travel: 14 m at 370 m/s is ~3 physics frames
 	var s0: Dictionary = w.status()
-	check(int(s0["mag"]) == 5 and not bool(s0["chambered"]), "revolver after 1 shot: 5 left in the cylinder, no +1")
+	check(int(s0["mag"]) == 7 and bool(s0["chambered"]), "M1911 after 1 shot: 7 in mag + 1 chambered")
 	check(z.health < 100.0, "bullet damaged zombie (hp %.1f)" % z.health)
 	# drop check: 14 m pistol round should still hit near centre
 	print("INFO  zombie hp after hit = ", z.health)
@@ -81,6 +81,10 @@ func _run() -> void:
 	var zb = (load("res://scenes/zombies/zombie.tscn") as PackedScene).instantiate()
 	za.position = Vector3(0, 0.0, -10)
 	zb.position = Vector3(0, 0.0, -13)
+	# fixed looks (Polyy zombies vary 1.60-1.95 m by seed): both the ~1.8 m cop, so an eye-level round
+	# clears neither head and the penetration check does not depend on a random model
+	za.variant_seed = 13
+	zb.variant_seed = 26
 	root.add_child(za)
 	root.add_child(zb)
 	za.set_physics_process(false)
@@ -96,15 +100,15 @@ func _run() -> void:
 	w._recoil_cur = Vector2.ZERO
 	w._cooldown = 0.0
 	w.state = WeaponController.State.READY
-	# the .357 kills a zombie with one headshot; a 27-damage test round keeps the x3 multiplier measurable
+	# a fixed 27-damage test round keeps the x3 headshot multiplier measurable whatever the pistol is tuned to
 	var keep_dmg := wd2.damage
 	wd2.damage = 27.0
 	w._try_fire(wd2)
-	await _frames(2)
+	await _frames(6)   # 13 m at the M1911's 360 m/s is ~2.2 physics frames of flight
 	wd2.damage = keep_dmg
 	check(is_equal_approx(za.health, 100.0 - 27.0 * 3.0 * 1.0), "headshot x3: front zombie hp %.1f (expect 19.0)" % za.health)
 	check(zb.health < 100.0 and zb.health > za.health, "bullet penetrated into 2nd zombie at reduced damage (hp %.1f)" % zb.health)
-	# long range: the hunting rifle (850 m/s) would fall ~0.6 m over 300 m; the controller solves the launch arc
+	# long range: the M4 (880 m/s) would fall ~0.6 m over 300 m; the controller solves the launch arc
 	# to the point under the crosshair, so a round aimed at the head is a headshot and one aimed at the chest
 	# is a body hit (the old fixed 150 m zero put a head-aimed round on the body: crosshair and impact disagreed)
 	# clear the 10/13 m zombies first: bullets fly from the muzzle to the first thing under the crosshair
@@ -115,7 +119,7 @@ func _run() -> void:
 	root.add_child(zc)
 	zc.set_physics_process(false)
 	await _frames(3)
-	var hunt: WeaponData = WeaponDB.get_weapon("hunting")
+	var hunt: WeaponData = WeaponDB.get_weapon("m4")
 	hunt.spread_deg = 0.0
 	hunt.move_spread_deg = 0.0
 	# earlier pistol recoil left the view pitched up: re-level it (recoil is real, 0.5 deg = 2.6 m at 300 m)
@@ -125,19 +129,20 @@ func _run() -> void:
 	player.rotation.y = 0.0
 	w._recoil_target = Vector2.ZERO
 	w._recoil_cur = Vector2.ZERO
-	w.give_weapon("hunting")
-	w.current_slot = w._find_slot("hunting")
+	w.give_weapon("m4")
+	w.current_slot = w._find_slot("m4")
 	w.state = WeaponController.State.READY
 	w._cooldown = 0.0
-	# aim at the chest first: one body hit with 300 m falloff: 95 * lerp(1.0, 0.7, (300-200)/400) = 87.9
+	# aim at the chest first: one body hit with the M4's 300 m falloff (34 * 0.6 = 20.4)
+	var body_dmg: float = hunt.damage * WeaponController._falloff(hunt, 300.0)
 	var chest: Vector3 = zc.global_position + Vector3(0, 1.0, 0)
 	var eye: Vector3 = player.camera.global_position
 	player.look_pitch = rad_to_deg(atan2(chest.y - eye.y, eye.z - chest.z))
 	player.head.rotation_degrees.x = player.look_pitch
 	w._try_fire(hunt)
-	await _frames(40)   # 300 m at 850 m/s is ~0.35 s of flight (~22 physics frames)
-	check(zc.health < 100.0, "hunting rifle hits at 300 m (hp %.1f)" % zc.health)
-	check(absf(zc.health - (100.0 - 95.0 * 0.925)) < 0.5, "300 m chest-aimed shot is a body hit despite 0.6 m of drop (hp %.1f)" % zc.health)
+	await _frames(40)   # 300 m at 880 m/s is ~0.35 s of flight (~21 physics frames)
+	check(zc.health < 100.0, "M4 hits at 300 m (hp %.1f)" % zc.health)
+	check(absf(zc.health - (100.0 - body_dmg)) < 0.5, "300 m chest-aimed shot is a body hit despite 0.6 m of drop (hp %.1f)" % zc.health)
 	# then the head: the crosshair is on it, so is the round
 	zc.health = 100.0
 	var headp: Vector3 = zc.global_position + Vector3(0, zc._head_y() + 0.06, 0)   # just above the head line
@@ -152,7 +157,7 @@ func _run() -> void:
 	w.slots[w.current_slot]["chambered"] = true
 	w._try_fire(hunt)
 	await _frames(40)
-	check(zc.health < 100.0 - 95.0 * 0.925 - 1.0, "300 m head-aimed shot is a headshot: impact matches the crosshair (hp %.1f)" % zc.health)
+	check(zc.health < 100.0 - body_dmg - 1.0, "300 m head-aimed shot is a headshot: impact matches the crosshair (hp %.1f)" % zc.health)
 	zc.free()
 	w.current_slot = w._find_slot("pistol")
 	w.state = WeaponController.State.READY
@@ -166,8 +171,8 @@ func _run() -> void:
 	w._reload_timer = 0.0
 	w._advance_reload(wd2)
 	var s1: Dictionary = w.status()
-	check(int(s1["mag"]) == 6 and not bool(s1["chambered"]), "revolver reload fills the cylinder: 6, never 6 + 1")
-	check(player.count_item("9mm") == reserve_before - (6 - mag_before), "reserve reduced by exactly the rounds loaded (%d -> %d)" % [reserve_before, player.count_item("9mm")])
+	check(int(s1["mag"]) == 9 and bool(s1["chambered"]), "tactical reload gives 9 + 1 chambered")
+	check(player.count_item("9mm") == reserve_before - (9 - mag_before), "reserve reduced by exactly the rounds loaded (%d -> %d)" % [reserve_before, player.count_item("9mm")])
 	# empty the gun
 	var slot: Dictionary = w.slots[w.current_slot]
 	slot["mag"] = 0
@@ -177,10 +182,10 @@ func _run() -> void:
 	w._reload_timer = 0.0
 	w._advance_reload(wd2)
 	var s2: Dictionary = w.status()
-	check(int(s2["mag"]) == 6 and not bool(s2["chambered"]), "empty reload gives 6 in the cylinder (6 total)")
+	check(int(s2["mag"]) == 8 and bool(s2["chambered"]), "empty reload gives 8 + 1 chambered (9 total)")
 
 	# ---- every weapon fires and ammo accounting
-	for id in ["ak", "m4", "shotgun", "hunting"]:
+	for id in ["smg", "m4", "shotgun"]:
 		w.give_weapon(id)
 		var idx: int = w._find_slot(id)
 		w.state = WeaponController.State.READY
@@ -198,6 +203,8 @@ func _run() -> void:
 	w.slots[w.current_slot]["mag"] = 2
 	check(w.start_reload(), "shotgun reload starts")
 	w._reload_timer = 0.0
+	w._advance_reload(sg)   # ReloadStart: hand to the shell pouch
+	check(int(w.slots[w.current_slot]["mag"]) == 2, "shotgun: no shell before the hand reaches the pouch")
 	w._advance_reload(sg)
 	check(int(w.slots[w.current_slot]["mag"]) == 3, "shotgun loads one shell per step")
 	w.cancel_reload()

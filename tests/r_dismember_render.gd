@@ -164,7 +164,7 @@ func _run() -> void:
 	za.queue_free()
 
 	# ---------------- B: decapitation with the hunting rifle
-	await _equip("hunting")
+	await _equip("m4")
 	var zb := _zombie(base + fwd * 5.0)
 	zb.set_physics_process(false)
 	await _frames(20)

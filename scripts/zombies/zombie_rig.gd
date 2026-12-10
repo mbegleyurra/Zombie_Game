@@ -1,7 +1,9 @@
 extends RefCounted
-## Rig wrapper for the Kenney "Animated Characters Survivors" model (CC0, assets/kenney/animated-survivors):
-## one skinned mesh on a humanoid skeleton with upper arm / forearm / hand, thigh / shin / foot, spine,
-## neck and head bones. Used by Zombie for:
+## Rig wrapper for a humanoid skinned model: the Polyy.AI "3D Zombies Pack" zombies (CC0, assets/polyy_zombies,
+## Mixamo skeleton, bones "mixamorig_X") that every Zombie uses, or the Kenney "Animated Characters Survivors" model
+## (the original default). One skinned mesh on a skeleton with upper arm / forearm / hand, thigh / shin / foot, spine,
+## neck and head bones; bones are looked up by their plain humanoid name (b("LeftArm")), Mixamo prefix stripped and
+## Kenney-only names aliased (Chest = Spine1, LeftToes = LeftToeBase, ...). Used by Zombie for:
 ##   * procedural posing in a "character frame" (x = character's left, y = up, z = forward), independent
 ##     of the FBX's Z-up bone axes: aim(bone, dir) points a limb, turn(bone, q) adds a rotation;
 ##   * real dismemberment: sever(root) removes every triangle skinned to that bone's chain from the body
@@ -11,8 +13,17 @@ extends RefCounted
 
 const MODEL := "res://assets/kenney/animated-survivors/Model/characterMedium.fbx"
 const SKIN_DIR := "res://assets/kenney/animated-survivors/Skins/"
+## Humanoid names the zombie code uses -> bone names that stand in for them on other rigs (first that exists).
+const ALIASES := {
+	"Chest": ["Spine1"], "UpperChest": ["Spine2", "Spine1"], "Head_end": ["HeadTop_End"],
+	"LeftToes": ["LeftToeBase", "LeftFoot"], "RightToes": ["RightToeBase", "RightFoot"],
+	"LeftHandIndex3_end": ["LeftHandIndex4", "LeftHandMiddle3", "LeftHandIndex3", "LeftHand"],
+	"RightHandIndex3_end": ["RightHandIndex4", "RightHandMiddle3", "RightHandIndex3", "RightHand"],
+}
 
 var model: Node3D
+var path := MODEL              ## model file this rig was built from (caches are per file)
+var anim: AnimationPlayer      ## the model's own AnimationPlayer when built with keep_anim (Polyy clips)
 var skel: Skeleton3D
 var mi: MeshInstance3D
 var mat: StandardMaterial3D
@@ -29,6 +40,7 @@ var _rest_gq: Array[Quaternion] = []
 var _rest_dir := {}            ## bone -> rest direction (character frame) towards its child
 var _acc := {}                 ## bone -> accumulated character-frame rotation this frame
 var _child := {}               ## bone -> the child bone its direction points at
+var _rest_vec := {}            ## bone -> skeleton-space rest vector along the bone (joint -> child / neck -> head)
 var _tz := Transform3D.IDENTITY   ## skeleton space -> zombie body space (rest)
 # mesh
 var _arrays: Array = []
@@ -48,10 +60,13 @@ func b(name: String) -> int:
 
 ## Instances the model, works out the character frame and fits it to `h` metres, feet at y = 0,
 ## facing -Z (zombie forward), widened by `d`. Returns false when the asset is missing or odd.
-func build(h: float, d: Vector3, skin: String, tint: Color) -> bool:
-	if not ResourceLoader.exists(MODEL):
+## `model_path` picks another humanoid model; keep_anim keeps (and exposes in `anim`) its AnimationPlayer.
+## `skin` = "" keeps the model's own material (a private copy, so a hit flash stays on this zombie).
+func build(h: float, d: Vector3, skin: String, tint: Color, model_path: String = MODEL, keep_anim: bool = false) -> bool:
+	path = model_path
+	if not ResourceLoader.exists(path):
 		return false
-	var ps := load(MODEL) as PackedScene
+	var ps := load(path) as PackedScene
 	if ps == null:
 		return false
 	model = ps.instantiate() as Node3D
@@ -66,13 +81,27 @@ func build(h: float, d: Vector3, skin: String, tint: Color) -> bool:
 	skel = sk[0]
 	mi = ms[0]
 	for ap in model.find_children("*", "AnimationPlayer", true, false):
+		if keep_anim and anim == null:
+			anim = ap as AnimationPlayer
+			continue
 		ap.get_parent().remove_child(ap)
 		ap.free()
 	for i in range(skel.get_bone_count()):
-		_bone[skel.get_bone_name(i)] = i
+		var bn := skel.get_bone_name(i)
+		_bone[bn] = i
+		if bn.begins_with("mixamorig_"):
+			_bone[bn.trim_prefix("mixamorig_")] = i
+		elif bn.begins_with("mixamorig:"):
+			_bone[bn.trim_prefix("mixamorig:")] = i
 		_rest_g.append(skel.get_bone_global_rest(i))
 		_rest_gq.append(skel.get_bone_global_rest(i).basis.orthonormalized().get_rotation_quaternion())
 		_rest_lq.append(skel.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion())
+	for alias in ALIASES:
+		if not _bone.has(alias):
+			for target in ALIASES[alias]:
+				if _bone.has(target):
+					_bone[alias] = _bone[target]
+					break
 	for n in ["Hips", "Head", "LeftArm", "RightArm", "LeftForeArm", "LeftHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToes"]:
 		if b(n) < 0:
 			model.free()
@@ -97,7 +126,7 @@ func build(h: float, d: Vector3, skin: String, tint: Color) -> bool:
 		node = node.get_parent()
 	_mesh_xf = xf
 	_fmt_flags = mi.mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-	if not _arrays_cache.has(MODEL):
+	if not _arrays_cache.has(path):
 		var arr := mi.mesh.surface_get_arrays(0)
 		var lo0 := INF
 		var hi0 := -INF
@@ -105,10 +134,10 @@ func build(h: float, d: Vector3, skin: String, tint: Color) -> bool:
 			var u := (_mesh_xf * v).dot(up)
 			lo0 = minf(lo0, u)
 			hi0 = maxf(hi0, u)
-		_arrays_cache[MODEL] = [arr, lo0, hi0]
-	_arrays = _arrays_cache[MODEL][0]
-	var lo: float = _arrays_cache[MODEL][1]
-	var hi: float = _arrays_cache[MODEL][2]
+		_arrays_cache[path] = [arr, lo0, hi0]
+	_arrays = _arrays_cache[path][0]
+	var lo: float = _arrays_cache[path][1]
+	var hi: float = _arrays_cache[path][2]
 	height = h
 	dims = d
 	unit = h / maxf(hi - lo, 0.0001)
@@ -136,14 +165,23 @@ func build(h: float, d: Vector3, skin: String, tint: Color) -> bool:
 		if b(k) >= 0 and b(pairs[k]) >= 0:
 			_rest_dir[b(k)] = (Ci * (_p(pairs[k]) - _p(k))).normalized()
 			_child[b(k)] = b(pairs[k])
+			_rest_vec[b(k)] = _p(pairs[k]) - _p(k)
+	if not _rest_vec.has(b("Head")) and b("Neck") >= 0:
+		# no head-end bone (Mixamo exports): the head points along neck -> head
+		_rest_vec[b("Head")] = _p("Head") - _p("Neck")
+		_rest_dir[b("Head")] = (Ci * (_p("Head") - _p("Neck"))).normalized()
 	_prepare_mesh()
-	# private, tinted copy of the skin material with the requested zombie texture
-	var src := mi.mesh.surface_get_material(0) as StandardMaterial3D
+	# private copy of the body material (the hit flash must not light up every zombie sharing the import); Kenney
+	# survivors get the requested zombie skin texture, other models keep their own texture
+	var src := mi.get_active_material(0) as StandardMaterial3D
 	mat = src.duplicate() as StandardMaterial3D if src != null else StandardMaterial3D.new()
-	var tex_path := SKIN_DIR + skin + ".png"
-	if ResourceLoader.exists(tex_path):
-		mat.albedo_texture = load(tex_path) as Texture2D
-	mat.albedo_color = tint
+	if skin != "":
+		var tex_path := SKIN_DIR + skin + ".png"
+		if ResourceLoader.exists(tex_path):
+			mat.albedo_texture = load(tex_path) as Texture2D
+		mat.albedo_color = tint
+	else:
+		mat.albedo_color = mat.albedo_color * tint
 	mat.roughness = 0.9
 	mi.material_override = mat
 	return true
@@ -160,9 +198,9 @@ static var _mesh_cache := {}     ## model path -> [vdom, idx, head lo, head hi] 
 ## Dominant bone per vertex, the triangle list and the head sphere (for head hits). The analysis
 ## is the same for every instance of the model, so it runs once and is cached.
 func _prepare_mesh() -> void:
-	if not _mesh_cache.has(MODEL):
-		_mesh_cache[MODEL] = _analyse_mesh()
-	var c: Array = _mesh_cache[MODEL]
+	if not _mesh_cache.has(path):
+		_mesh_cache[path] = _analyse_mesh()
+	var c: Array = _mesh_cache[path]
 	_vdom = c[0]
 	_idx = c[1]
 	_tri_gone.resize(_idx.size() / 3)
@@ -298,10 +336,9 @@ func joint(bone: int) -> Vector3:
 
 ## World direction a bone points (joint towards its child) right now.
 func bone_dir_world(bone: int) -> Vector3:
-	if not _child.has(bone):
+	if not _rest_vec.has(bone):
 		return Vector3.ZERO
-	var c: int = _child[bone]
-	return (rest_to_world(bone).basis * (_rest_g[c].origin - _rest_g[bone].origin)).normalized()
+	return (rest_to_world(bone).basis * (_rest_vec[bone] as Vector3)).normalized()
 
 
 ## Rest-pose height (metres above the feet) of a bone's joint.

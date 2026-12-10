@@ -10,6 +10,7 @@ extends VehicleBody3D
 ## The driver's Player is hidden, parked on the seat each physics frame and told `vehicle = self` so it stops walking.
 
 const ModelUtil = preload("res://scripts/world/model_util.gd")
+const CarAudio = preload("res://scripts/vehicles/car_audio.gd")
 const Siren = preload("res://scripts/vehicles/siren.gd")
 ## Emergency vehicles (Siren.TONES: police, tractor-police, ambulance, firetruck) get a flashing light bar and a siren,
 ## toggled by the driver with Q (action vehicle_siren). The on/off state is server-authoritative and replicated to every
@@ -147,6 +148,7 @@ var _model: Node3D
 var siren: Node3D = null        ## scripts/vehicles/siren.gd, emergency kinds only
 var siren_on: bool = false      ## replicated through _rpc_set_siren
 var _siren_noise_t: float = 0.0
+var audio: Node3D   ## CarAudio child (engine/skid/horn); its snd_* state is replicated with position/rotation
 
 
 func setup(p_kind: String) -> void:
@@ -158,6 +160,9 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
 	_build()
+	audio = CarAudio.new()
+	audio.name = "CarAudio"
+	add_child(audio)
 	_build_sync()
 	_update_sim_mode()
 	_prev_pos = global_position
@@ -326,6 +331,11 @@ func _build_sync() -> void:
 		# ON_CHANGE: ~50 cars are parked most of the time; a still car sends nothing (a late joiner still gets the
 		# current state when the car becomes visible to it)
 		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	# sound state: every peer plays the car sounds from these (see car_audio.gd); a parked car's stay constant
+	for prop in ["snd_rpm", "snd_throttle", "snd_speed", "snd_slip", "snd_brake", "snd_horn_n", "snd_land_n", "snd_land_power"]:
+		var apath := NodePath("CarAudio:" + prop)
+		cfg.add_property(apath)
+		cfg.property_set_replication_mode(apath, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	_sync = MultiplayerSynchronizer.new()
 	_sync.name = "VehicleSync"
 	_sync.replication_config = cfg
@@ -717,7 +727,7 @@ func _update_driver_hud(delta: float) -> void:
 	if _speedo != null:
 		_speedo.queue_redraw()
 	if _hint_panel != null and _hint_panel.visible:
-		_hint_label.text = "%s\nW/S  Drive / brake      A/D  Steer\nSpace  Handbrake      E  Get out\nMouse  Look around    C  Recentre view\nV  %s view      F1  Show these keys%s" \
+		_hint_label.text = "%s\nW/S  Drive / brake      A/D  Steer\nSpace  Handbrake      E  Get out\nMouse  Look around    C  Recentre view\nV  %s view      F1  Show these keys\nL  Horn%s" \
 			% [kind.replace("-", " ").to_upper(), "Chase" if first_person else "Cockpit",
 				("\nQ  Siren %s" % ("off" if siren_on else "on")) if siren != null else ""]
 		_hint_t += delta

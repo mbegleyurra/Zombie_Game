@@ -7,7 +7,7 @@ const IDB = preload("res://scripts/world/item_db.gd")
 const Recipes = preload("res://scripts/world/recipes.gd")
 
 ## Values before the ammo boost.
-const OLD_CRAFT := {"9mm": 30, "556": 30, "762": 20, "12ga": 12, "545": 30, "68": 30, "300": 30}
+const OLD_CRAFT := {"9mm": 30, "556": 30, "12ga": 12}
 const OLD_START_9MM := 45
 
 var fails := 0

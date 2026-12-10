@@ -109,12 +109,12 @@ func _run() -> void:
 
 	# respawn: lost guns come back, mags refilled, reserves topped up; extra loot kept
 	p.remove_item("shotgun", 1)
-	p.remove_item("ar_t2", 1)
+	p.remove_item("smg", 1)
 	for s in w.slots:
 		s["mag"] = 0
 		s["chambered"] = false
 	p.remove_item("556", 1000)
-	p.inventory["762"] = 500
+	p.inventory["9mm"] = 500
 	p.add_item("scrap", 4)
 	p.take_damage(1000.0)
 	await _frames(2)
@@ -122,7 +122,7 @@ func _run() -> void:
 	p.respawn(Vector3(0, 0.2, 0))
 	await _frames(2)
 	_check_kit(p, "respawn")
-	check(p.count_item("762") == 500, "respawn keeps a reserve above the starting amount (762 = %d)" % p.count_item("762"))
+	check(p.count_item("9mm") == 500, "respawn keeps a reserve above the starting amount (9mm = %d)" % p.count_item("9mm"))
 	check(p.count_item("scrap") == 4, "respawn keeps other inventory (scrap = %d)" % p.count_item("scrap"))
 	check(p.count_item("medkit") == 1, "respawn does not hand out another medkit (%d)" % p.count_item("medkit"))
 	p.queue_free()

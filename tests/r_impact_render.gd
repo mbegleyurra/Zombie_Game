@@ -93,7 +93,7 @@ func _run() -> void:
 	for _i in 30:
 		await physics_frame
 	var cases := []
-	for id in ["pistol", "ak", "shotgun"]:
+	for id in ["pistol", "m4", "shotgun"]:
 		for mode in ["hip", "ads", "tp"]:
 			if mode == "tp" and id == "shotgun":
 				continue

@@ -1,5 +1,5 @@
 extends RefCounted
-## Test helper: strips a freshly spawned player back to the pre-polish starting kit (revolver + 90 rounds .357, medkit,
+## Test helper: strips a freshly spawned player back to the pre-polish starting kit (pistol + 90 rounds 9mm, medkit,
 ## food, water, no backpack, 10 x 6 grid). Players now spawn with every gun and the large backpack
 ## (Player.give_start_loadout); tests of pickups, backpacks, crafting and grid packing that were written against the
 ## small kit call LegacyKit.apply(player) right after the player is ready.

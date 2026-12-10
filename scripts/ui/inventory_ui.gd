@@ -446,7 +446,7 @@ func _on_inventory_changed(_a = null) -> void:
 		refresh()
 
 
-## ItemDB id of a weapon id ("ak" -> "weapon_ak").
+## ItemDB id of a weapon id ("m4" -> "weapon_m4").
 static func _weapon_item_id(wid: String) -> String:
 	return "weapon_" + wid
 

@@ -27,6 +27,15 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 
+## Separate shots, never one burst: waits until 120 ms of real time (Zombie.BURST_MS pools hits by tick time) have
+## passed, whatever a long first frame does to a SceneTree timer.
+func _gap() -> void:
+	var t0 := Time.get_ticks_msec()
+	await create_timer(0.12).timeout
+	while Time.get_ticks_msec() - t0 < 120:
+		await process_frame
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -111,13 +120,13 @@ func _run() -> void:
 	# ---- model: humanoid rig with real forearm / shin / neck bones
 	var zm := _spawn()
 	await _frames(4)
-	check(zm._rig != null and zm._skel != null, "zombie uses the survivor rig")
+	check(zm._rig != null and zm._skel != null, "zombie uses the Polyy model on the dismemberment rig")
 	if zm._rig == null:
 		print("RESULT failures=", fails + 1)
 		quit(1)
 		return
 	for bn in ["Head", "Neck", "LeftArm", "LeftForeArm", "LeftHand", "RightUpLeg", "RightLeg", "RightFoot", "Spine"]:
-		check(zm._skel.find_bone(bn) >= 0, "rig has bone %s" % bn)
+		check(zm._rig.b(bn) >= 0, "rig has bone %s" % bn)
 	var tri0: int = zm._rig.triangles_left()
 	info("body triangles %d, head radius %.2f, height %.2f" % [tri0, zm._rig.head_radius, zm._rig.height])
 
@@ -178,7 +187,7 @@ func _run() -> void:
 	while (zp.severed & Zombie.PART_ARM_R) == 0 and shots < 10:
 		_shoot_part(zp, Zombie.PART_ARM_R, 27.0)
 		shots += 1
-		await create_timer(0.12).timeout   # separate shots, not one burst
+		await _gap()   # separate shots, not one burst
 	check(shots >= 3 and (zp.severed & Zombie.PART_ARM_R) != 0, "pistol needs several hits to take an upper arm (%d)" % shots)
 	var zp2 := _spawn()
 	zp2.max_health = 1000.0
@@ -188,18 +197,18 @@ func _run() -> void:
 	while (zp2.severed & Zombie.PART_LEG_L) == 0 and shots < 10:
 		_shoot_part(zp2, Zombie.PART_LEG_L, 27.0)
 		shots += 1
-		await create_timer(0.12).timeout
+		await _gap()
 	check(shots >= 4, "pistol needs 4+ hits for a thigh (%d)" % shots)
-	# assault rifle round (AK 42) takes a forearm in one hit, a thigh in two
+	# heavy rifle-class round (42 damage) takes a forearm in one hit, a thigh in two
 	var zr := _spawn()
 	zr.max_health = 1000.0
 	zr.health = 1000.0
 	await _frames(3)
 	_shoot_part(zr, Zombie.PART_FOREARM_L, 42.0)
-	check((zr.severed & Zombie.PART_FOREARM_L) != 0, "one 7.62 hit takes a forearm")
-	await create_timer(0.12).timeout
+	check((zr.severed & Zombie.PART_FOREARM_L) != 0, "one 42-damage rifle hit takes a forearm")
+	await _gap()
 	_shoot_part(zr, Zombie.PART_LEG_R, 42.0)
-	check((zr.severed & Zombie.PART_LEG_R) == 0, "one 7.62 hit does not take a thigh")
+	check((zr.severed & Zombie.PART_LEG_R) == 0, "one 42-damage rifle hit does not take a thigh")
 	# shotgun at 5 m aimed at an arm: off in one shot (real pellet spread through the physics)
 	seed(20261208)   # fixed pellet patterns: the test is deterministic, the spread is the real cone
 	var arm_off := 0

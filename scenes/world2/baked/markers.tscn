@@ -2337,7 +2337,7 @@ loot_id = 1168
 [node name="Loot_1169" type="StaticBody3D" parent="GroundLoot" unique_id=141009552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.315, 0.1, -104.365)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 5
 loot_id = 1169
 
@@ -2412,7 +2412,7 @@ loot_id = 1180
 [node name="Loot_1181" type="StaticBody3D" parent="GroundLoot" unique_id=664959160]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.57249, 0.8688151, -93.9761)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_hunting"
+item_id = "weapon_shotgun"
 loot_id = 1181
 
 [node name="Loot_1182" type="StaticBody3D" parent="GroundLoot" unique_id=195375624]
@@ -2579,7 +2579,7 @@ loot_id = 1206
 [node name="Loot_1207" type="StaticBody3D" parent="GroundLoot" unique_id=831250092]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.434032, 3.8264, -96.82135)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 1207
 
 [node name="Loot_1208" type="StaticBody3D" parent="GroundLoot" unique_id=2003073395]
@@ -3107,7 +3107,7 @@ loot_id = 1287
 [node name="Loot_1288" type="StaticBody3D" parent="GroundLoot" unique_id=1404688668]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.592737, 3.9264002, -106.05556)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 3
 loot_id = 1288
 
@@ -3188,7 +3188,7 @@ loot_id = 1300
 [node name="Loot_1301" type="StaticBody3D" parent="GroundLoot" unique_id=1677429504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.3292, 4.168815, -102.44393)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 4
 loot_id = 1301
 
@@ -3331,7 +3331,7 @@ loot_id = 1322
 [node name="Loot_1323" type="StaticBody3D" parent="GroundLoot" unique_id=705505965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.130096, 7.468815, -97.3222)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 5
 loot_id = 1323
 
@@ -3429,7 +3429,7 @@ loot_id = 1337
 [node name="Loot_1338" type="StaticBody3D" parent="GroundLoot" unique_id=1278546435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.748024, 7.2264, -106.08228)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 4
 loot_id = 1338
 
@@ -3563,7 +3563,7 @@ loot_id = 1358
 [node name="Loot_1359" type="StaticBody3D" parent="GroundLoot" unique_id=456911499]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.19591, 7.468815, -93.16229)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 5
 loot_id = 1359
 
@@ -3918,7 +3918,7 @@ loot_id = 1412
 [node name="Loot_1413" type="StaticBody3D" parent="GroundLoot" unique_id=91291761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.135002, 0.1, -21.615)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 7
 loot_id = 1413
 
@@ -3937,14 +3937,14 @@ loot_id = 1415
 [node name="Loot_1416" type="StaticBody3D" parent="GroundLoot" unique_id=218930929]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.988655, 0.8688151, -33.76076)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_68"
+item_id = "ammo_556"
 count = 7
 loot_id = 1416
 
 [node name="Loot_1417" type="StaticBody3D" parent="GroundLoot" unique_id=1159903413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85.43924, 0.8688151, -36.98866)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 6
 loot_id = 1417
 
@@ -3958,7 +3958,7 @@ loot_id = 1418
 [node name="Loot_1419" type="StaticBody3D" parent="GroundLoot" unique_id=245461063]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.11134, 0.8688151, -38.43924)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 5
 loot_id = 1419
 
@@ -3993,14 +3993,14 @@ loot_id = 1423
 [node name="Loot_1424" type="StaticBody3D" parent="GroundLoot" unique_id=1985238703]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 77.90999, 0.8688151, -41.68982)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_68"
+item_id = "ammo_556"
 count = 7
 loot_id = 1424
 
 [node name="Loot_1425" type="StaticBody3D" parent="GroundLoot" unique_id=1926494085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.81134, 0.8688151, -48.23924)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 9
 loot_id = 1425
 
@@ -4035,7 +4035,7 @@ loot_id = 1429
 [node name="Loot_1430" type="StaticBody3D" parent="GroundLoot" unique_id=2013381334]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.219, 0.52, -47.490765)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_68"
+item_id = "ammo_556"
 count = 6
 loot_id = 1430
 
@@ -4125,7 +4125,7 @@ loot_id = 1443
 [node name="Loot_1444" type="StaticBody3D" parent="GroundLoot" unique_id=2102621377]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -98.685, 0.1, 23.865002)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 5
 loot_id = 1444
 
@@ -4200,7 +4200,7 @@ loot_id = 1455
 [node name="Loot_1456" type="StaticBody3D" parent="GroundLoot" unique_id=1360212164]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -99.427505, 0.8688151, 13.476097)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_hunting"
+item_id = "weapon_shotgun"
 loot_id = 1456
 
 [node name="Loot_1457" type="StaticBody3D" parent="GroundLoot" unique_id=1375423600]
@@ -4367,7 +4367,7 @@ loot_id = 1481
 [node name="Loot_1482" type="StaticBody3D" parent="GroundLoot" unique_id=1998529473]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97.56596, 3.8264, 16.321352)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 1482
 
 [node name="Loot_1483" type="StaticBody3D" parent="GroundLoot" unique_id=574499965]
@@ -4749,7 +4749,7 @@ loot_id = 1540
 [node name="Loot_1541" type="StaticBody3D" parent="GroundLoot" unique_id=559791405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.059887, 1.108, 16.093952)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 4
 loot_id = 1541
 
@@ -5414,7 +5414,7 @@ loot_id = 1642
 [node name="Loot_1643" type="StaticBody3D" parent="GroundLoot" unique_id=1648227465]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.56076, 4.268815, 80.31134)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 3
 loot_id = 1643
 
@@ -5445,7 +5445,7 @@ loot_id = 1647
 [node name="Loot_1648" type="StaticBody3D" parent="GroundLoot" unique_id=2066153938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.760761, 4.268815, 73.61134)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 5
 loot_id = 1648
 
@@ -5685,7 +5685,7 @@ loot_id = 1685
 [node name="Loot_1686" type="StaticBody3D" parent="GroundLoot" unique_id=1347824589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96.33325, 0.8688151, -168.21043)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 1686
 
 [node name="Loot_1687" type="StaticBody3D" parent="GroundLoot" unique_id=627210401]
@@ -5848,7 +5848,7 @@ loot_id = 1710
 [node name="Loot_1711" type="StaticBody3D" parent="GroundLoot" unique_id=1155407247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -99.26403, 0.8688151, 171.35277)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 5
 loot_id = 1711
 
@@ -6158,7 +6158,7 @@ loot_id = 1757
 [node name="Loot_1758" type="StaticBody3D" parent="GroundLoot" unique_id=1697629806]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 168.40306, 0.8688151, -96.815674)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 6
 loot_id = 1758
 
@@ -6223,7 +6223,7 @@ loot_id = 1767
 [node name="Loot_1768" type="StaticBody3D" parent="GroundLoot" unique_id=1442385116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84.75982, 0.56002, -137.93611)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 4
 loot_id = 1768
 
@@ -6429,7 +6429,7 @@ loot_id = 1799
 [node name="Loot_1800" type="StaticBody3D" parent="GroundLoot" unique_id=1831584522]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86.59435, 0.6264, 143.87646)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 6
 loot_id = 1800
 
@@ -6456,7 +6456,7 @@ loot_id = 1803
 [node name="Loot_1804" type="StaticBody3D" parent="GroundLoot" unique_id=12959085]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80.64757, 0.56002, 170.15149)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 6
 loot_id = 1804
 
@@ -6623,7 +6623,7 @@ loot_id = 1829
 [node name="Loot_1830" type="StaticBody3D" parent="GroundLoot" unique_id=1475105978]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -168.42216, 0.8688151, -83.51691)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 5
 loot_id = 1830
 
@@ -6674,7 +6674,7 @@ loot_id = 1837
 [node name="Loot_1838" type="StaticBody3D" parent="GroundLoot" unique_id=1049527297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -167.691, 0.8688151, -77.366684)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 6
 loot_id = 1838
 
@@ -7563,7 +7563,7 @@ loot_id = 1975
 [node name="Loot_1976" type="StaticBody3D" parent="GroundLoot" unique_id=1598084890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.654744, 0.8688151, -168.41245)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 5
 loot_id = 1976
 
@@ -7721,7 +7721,7 @@ loot_id = 1999
 [node name="Loot_2000" type="StaticBody3D" parent="GroundLoot" unique_id=239747506]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.259853, 0.56002, 169.97894)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 7
 loot_id = 2000
 
@@ -7960,7 +7960,7 @@ loot_id = 2036
 [node name="Loot_2037" type="StaticBody3D" parent="GroundLoot" unique_id=529260475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137.71739, 0.56002, -24.354998)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 6
 loot_id = 2037
 
@@ -8038,7 +8038,7 @@ loot_id = 2048
 [node name="Loot_2049" type="StaticBody3D" parent="GroundLoot" unique_id=1529678822]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.02702, 0.8688151, -9.428503)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 8
 loot_id = 2049
 
@@ -8620,7 +8620,7 @@ loot_id = 2138
 [node name="Loot_2139" type="StaticBody3D" parent="GroundLoot" unique_id=54189233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 141.66075, 0.8688151, 9.765408)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 5
 loot_id = 2139
 
@@ -8738,7 +8738,7 @@ loot_id = 2156
 [node name="Loot_2157" type="StaticBody3D" parent="GroundLoot" unique_id=673832137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.341652, 0.56002, -137.77014)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 2157
 
 [node name="Loot_2158" type="StaticBody3D" parent="GroundLoot" unique_id=1878784572]
@@ -8771,7 +8771,7 @@ loot_id = 2161
 [node name="Loot_2162" type="StaticBody3D" parent="GroundLoot" unique_id=1341209066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.511658, 0.6264, -141.57787)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_hunting"
+item_id = "weapon_shotgun"
 loot_id = 2162
 
 [node name="Loot_2163" type="StaticBody3D" parent="GroundLoot" unique_id=1410301617]
@@ -8978,7 +8978,7 @@ loot_id = 2193
 [node name="Loot_2194" type="StaticBody3D" parent="GroundLoot" unique_id=1412151001]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.62056, 0.56002, 170.22469)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 4
 loot_id = 2194
 
@@ -8991,7 +8991,7 @@ loot_id = 2195
 [node name="Loot_2196" type="StaticBody3D" parent="GroundLoot" unique_id=1986615040]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.885002, 0.1, 169.435)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 8
 loot_id = 2196
 
@@ -9094,7 +9094,7 @@ loot_id = 2211
 [node name="Loot_2212" type="StaticBody3D" parent="GroundLoot" unique_id=556334536]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -144.03064, 0.6264, 49.701233)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_hunting"
+item_id = "weapon_shotgun"
 loot_id = 2212
 
 [node name="Loot_2213" type="StaticBody3D" parent="GroundLoot" unique_id=1906808585]
@@ -9390,7 +9390,7 @@ loot_id = 2257
 [node name="Loot_2258" type="StaticBody3D" parent="GroundLoot" unique_id=1333479772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.385, 0.1, -136.815)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 6
 loot_id = 2258
 
@@ -9447,7 +9447,7 @@ loot_id = 2266
 [node name="Loot_2267" type="StaticBody3D" parent="GroundLoot" unique_id=1155384579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.51439, 0.56002, -170.4864)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 3
 loot_id = 2267
 
@@ -9492,7 +9492,7 @@ loot_id = 2273
 [node name="Loot_2274" type="StaticBody3D" parent="GroundLoot" unique_id=496141188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.42635, 0.6264, -164.244)
 script = ExtResource("1_1q1nn")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 2274
 
 [node name="Loot_2275" type="StaticBody3D" parent="GroundLoot" unique_id=1665161787]
@@ -9873,7 +9873,7 @@ loot_id = 2333
 [node name="Loot_2334" type="StaticBody3D" parent="GroundLoot" unique_id=2056516895]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143.93842, 0.6264, 70.49741)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 5
 loot_id = 2334
 
@@ -9887,7 +9887,7 @@ loot_id = 2335
 [node name="Loot_2336" type="StaticBody3D" parent="GroundLoot" unique_id=1081343818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 143.97664, 0.6264, 78.20477)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 6
 loot_id = 2336
 
@@ -9907,7 +9907,7 @@ loot_id = 2338
 [node name="Loot_2339" type="StaticBody3D" parent="GroundLoot" unique_id=1284396417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170.47807, 0.56002, 84.92884)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 6
 loot_id = 2339
 
@@ -10029,7 +10029,7 @@ loot_id = 2357
 [node name="Loot_2358" type="StaticBody3D" parent="GroundLoot" unique_id=1391579673]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98.462395, 0.6264, -144.00597)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 5
 loot_id = 2358
 
@@ -10138,7 +10138,7 @@ loot_id = 2374
 [node name="Loot_2375" type="StaticBody3D" parent="GroundLoot" unique_id=1205989468]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101.73607, 0.56002, 137.59491)
 script = ExtResource("1_1q1nn")
-item_id = "ammo_300"
+item_id = "ammo_556"
 count = 5
 loot_id = 2375
 

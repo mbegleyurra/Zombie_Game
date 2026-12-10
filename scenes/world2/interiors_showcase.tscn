@@ -4256,7 +4256,7 @@ metadata/loot = {
 "table": "wild"
 }, {
 "category": "ammo",
-"item": "ammo_762",
+"item": "ammo_556",
 "pos": Vector3(3.380194, 0.7888151, 0.27369452),
 "table": "wild"
 }, {
@@ -7364,7 +7364,7 @@ metadata/loot = {
 "loot_containers": [],
 "loot_items": [{
 "category": "ammo",
-"item": "ammo_300",
+"item": "ammo_556",
 "pos": Vector3(5.6641326, 0.7888151, 5.2317),
 "table": "police"
 }]

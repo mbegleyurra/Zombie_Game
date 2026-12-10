@@ -102,7 +102,7 @@ static func validate(b: Node, kind: String, key: Vector4i) -> String:
 
 # ----------------------------------------------------------------- recipes
 
-## Output item id of a workbench recipe ("weapon_ar_t1", "ammo_9mm").
+## Output item id of a workbench recipe ("weapon_m4", "ammo_9mm").
 static func output_item(r: Dictionary) -> String:
 	var give := String(r.get("give", ""))
 	if String(r.get("kind", "")) == "weapon":

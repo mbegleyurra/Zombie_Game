@@ -79,7 +79,7 @@ func _run() -> void:
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
 	await _frames(5)
-	player.inv_cols = 24   # the sweep below loots EVERY ItemDB item (all weapons are 4x2), far more than the default 10x6 grid
+	player.inv_cols = 24   # the sweep below loots EVERY ItemDB item (guns are up to 4x2), far more than the default 10x6 grid
 	player.inv_rows = 24
 	var ui: Control = InvUI.new()
 	ui.standalone = true
@@ -124,7 +124,7 @@ func _run() -> void:
 	for e in ui._entries:
 		if str(e["key"]).begins_with(InvUI.WEAPON_PREFIX):
 			weapons_in_grid += 1
-	check(weapons_in_grid == player.weapons.weapon_ids().size() and weapons_in_grid >= 6,
+	check(weapons_in_grid == player.weapons.weapon_ids().size() and weapons_in_grid == WeaponDB.GUN_IDS.size(),
 		"every owned weapon is a slot (%d in grid, %d owned)" % [weapons_in_grid, player.weapons.weapon_ids().size()])
 	check(ui._entries.size() > 0 and str(ui._entries[0]["key"]).begins_with(InvUI.WEAPON_PREFIX), "weapons are listed first")
 	var tagged := 0
@@ -140,10 +140,10 @@ func _run() -> void:
 		"stack counts update live on inventory_changed (x%d -> x%d)" % [c0, c0 + 4])
 	player.remove_item("scrap", c0 + 4)
 	check(_find(ui, "scrap") < 0, "slot disappears live when the stack is used up")
-	player.weapons.remove_weapon("hunting")
-	check(_find(ui, InvUI.WEAPON_PREFIX + "hunting") < 0, "weapon slot disappears live when the weapon is removed")
-	_pick_up(player, "weapon_hunting", 1)
-	check(_find(ui, InvUI.WEAPON_PREFIX + "hunting") >= 0, "weapon slot appears live on pickup")
+	player.weapons.remove_weapon("shotgun")
+	check(_find(ui, InvUI.WEAPON_PREFIX + "shotgun") < 0, "weapon slot disappears live when the weapon is removed")
+	_pick_up(player, "weapon_shotgun", 1)
+	check(_find(ui, InvUI.WEAPON_PREFIX + "shotgun") >= 0, "weapon slot appears live on pickup")
 	player.weapons.equip(player.weapons.weapon_ids().find("pistol"))
 	var pi := _find(ui, InvUI.WEAPON_PREFIX + "pistol")
 	check(str(ui._count_labels[pi].text) == "EQUIPPED", "EQUIPPED tag follows weapon_changed live")
@@ -174,8 +174,8 @@ func _run() -> void:
 	var mk: int = player.count_item("medkit")
 	ui.use_slot(mi)
 	check(player.count_item("medkit") == mk - 1 and player.health > 40.0, "clicking Medkit uses one (hp 40 -> %.0f)" % player.health)
-	ui.use_slot(_find(ui, InvUI.WEAPON_PREFIX + "ak"))
-	check(player.weapons.weapon_data().id == "ak", "clicking a weapon slot equips it")
+	ui.use_slot(_find(ui, InvUI.WEAPON_PREFIX + "smg"))
+	check(player.weapons.weapon_data().id == "smg", "clicking a weapon slot equips it")
 	_pick_up(player, "scrap", 1)
 	ui.use_slot(_find(ui, "scrap"))
 	check("display only" in ui.status_label.text, "non-usable item reports display only")

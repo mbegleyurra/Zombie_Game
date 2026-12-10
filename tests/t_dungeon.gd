@@ -132,9 +132,9 @@ func _run() -> void:
 		for it in c.contents:
 			if not IDB.has_item(str(it["id"])):
 				valid_ids = false
-			if str(c.get("dkind")) == "gold_chest" and str(it["id"]) == "weapon_ar":
+			if str(c.get("dkind")) == "gold_chest" and str(it["id"]) == "weapon_m4":
 				prize_ok = true
-	check(prize_ok, "a gold chest holds the rifle (weapon_ar)")
+	check(prize_ok, "a gold chest holds the rifle (weapon_m4)")
 	check(valid_ids, "every item id in dungeon loot exists in ItemDB")
 	var ids_unique := true
 	var idset := {}

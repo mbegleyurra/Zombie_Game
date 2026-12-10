@@ -688,7 +688,7 @@ kind = "locker"
 table = "police"
 contents = [{
 "count": 13,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 29,
 "id": "ammo_9mm"
@@ -716,7 +716,7 @@ contents = [{
 "id": "backpack_medium"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }, {
 "count": 2,
 "id": "food"
@@ -825,7 +825,7 @@ kind = "evidence_locker"
 table = "police"
 contents = [{
 "count": 18,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
 "id": "medkit"
@@ -908,7 +908,7 @@ contents = [{
 "id": "weapon_pistol"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_26" unique_id=412093497]
@@ -1292,7 +1292,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 16,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 4,
 "id": "ammo_12ga"
@@ -1645,7 +1645,7 @@ kind = "cupboard"
 table = "farm"
 contents = [{
 "count": 14,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 2,
 "id": "water"
@@ -2132,7 +2132,7 @@ loot_id = 126
 table = "farm"
 contents = [{
 "count": 14,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_126" unique_id=1400352020]
@@ -2384,7 +2384,7 @@ kind = "fridge"
 table = "farm"
 contents = [{
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }]
 
 [node name="Body" type="Node3D" parent="LootContainers/Container_153" unique_id=1508932598]
@@ -2551,7 +2551,7 @@ contents = [{
 "id": "parts"
 }, {
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 25,
 "id": "ammo_9mm"
@@ -2700,7 +2700,7 @@ contents = [{
 "id": "ammo_12ga"
 }, {
 "count": 16,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 18,
 "id": "coin"
@@ -2812,7 +2812,7 @@ loot_id = 230
 table = "dungeon_chest"
 contents = [{
 "count": 12,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 32,
 "id": "ammo_556"
@@ -3022,13 +3022,13 @@ contents = [{
 "id": "silver_ingot"
 }, {
 "count": 14,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "backpack_medium"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }]
 metadata/room = "barracks"
 
@@ -3072,13 +3072,13 @@ loot_id = 243
 table = "dungeon_gold"
 contents = [{
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }, {
 "count": 120,
 "id": "ammo_556"
 }, {
 "count": 60,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 3,
 "id": "medkit"
@@ -3118,7 +3118,7 @@ contents = [{
 "id": "ammo_556"
 }, {
 "count": 56,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 metadata/room = "vault"
 
@@ -3140,13 +3140,13 @@ loot_id = 245
 table = "dungeon_gold"
 contents = [{
 "count": 75,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }, {
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 1,
 "id": "weapon_shotgun"
@@ -3208,10 +3208,10 @@ contents = [{
 "id": "ammo_556"
 }, {
 "count": 34,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }]
 metadata/room = "vault"
 
@@ -3275,7 +3275,7 @@ transform = Transform3D(-0.9193357, 0, -0.39347398, 0, 1, 0, 0.39347398, 0, -0.9
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "weapon_ar"
+item_id = "weapon_m4"
 loot_id = 13
 
 [node name="Loot_14" type="StaticBody3D" parent="GroundLoot" unique_id=1971801963 groups=["interactable", "loot_item"]]
@@ -3301,7 +3301,7 @@ transform = Transform3D(-0.55153525, 0, 0.83415157, 0, 1, 0, -0.83415157, 0, -0.
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "ammo_545"
+item_id = "ammo_9mm"
 count = 13
 loot_id = 27
 
@@ -3590,7 +3590,7 @@ transform = Transform3D(0.6909456, 0, 0.72290677, 0, 1, 0, -0.72290677, 0, 0.690
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 9
 loot_id = 102
 
@@ -3599,7 +3599,7 @@ transform = Transform3D(0.7666524, 0, -0.64206237, 0, 1, 0, 0.64206237, 0, 0.766
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 13
 loot_id = 103
 
@@ -3640,7 +3640,7 @@ transform = Transform3D(0.61675286, 0, -0.7871568, 0, 1, 0, 0.7871568, 0, 0.6167
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 10
 loot_id = 108
 
@@ -3749,7 +3749,7 @@ transform = Transform3D(-0.21492107, 0, 0.97663146, 0, 1, 0, -0.97663146, 0, -0.
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("22_xiwyu")
-item_id = "ammo_762"
+item_id = "ammo_556"
 count = 9
 loot_id = 133
 

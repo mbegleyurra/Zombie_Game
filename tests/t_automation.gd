@@ -72,8 +72,8 @@ func _run() -> void:
 	var recs: Array = Extras.recipes()
 	check(not recs.is_empty() and recs.all(func(r): return ItemDB.has_item(Extras.output_item(r))), "every assembler recipe yields a real item (%d recipes)" % recs.size())
 	check(Extras.output_item(Recipes.get_recipe("ammo_9mm")) == "ammo_9mm", "ammo recipe output is the canonical ammo item")
-	check(Extras.output_item(Recipes.get_recipe("gun_ar_t1")) == "weapon_ar_t1", "weapon recipe output is the weapon item")
-	check(Extras.craft_time(Recipes.get_recipe("gun_ar_t3")) > Extras.craft_time(Recipes.get_recipe("ammo_9mm")), "bigger recipes take longer")
+	check(Extras.output_item(Recipes.get_recipe("gun_smg")) == "weapon_smg", "weapon recipe output is the weapon item")
+	check(Extras.craft_time(Recipes.get_recipe("gun_m4")) > Extras.craft_time(Recipes.get_recipe("ammo_9mm")), "bigger recipes take longer")
 
 	# ---- assembler alone: no chest
 	var asm_key := Vector4i(1, 0, 3, B.SLOT_BENCH)
@@ -137,11 +137,11 @@ func _run() -> void:
 	base.chests[cid] = {}
 
 	# ---- a weapon recipe
-	base.request_set_recipe(aid, "gun_ar_t1")
+	base.request_set_recipe(aid, "gun_smg")
 	await _frames(3)
 	base.chests[cid] = {"planks": 6, "scrap": 10}
 	await _frames(60)
-	check(base.chest_count(cid, "weapon_ar_t1") == 1 and base.chest_total(cid) == 1, "assembler built a Scrapper AR from planks and scrap")
+	check(base.chest_count(cid, "weapon_smg") == 1 and base.chest_total(cid) == 1, "assembler built a Micro Uzi from planks and scrap")
 	base.chests[cid] = {}
 
 	# ---- recipe-picker UI
@@ -151,13 +151,13 @@ func _run() -> void:
 	root.add_child(ui)
 	await _frames(2)
 	ui.open_for(aid, "assembler")
-	check(ui.visible and ui.recipe_buttons.has("ammo_9mm") and ui.recipe_buttons.has("gun_ar_t1") and ui.recipe_buttons.size() == recs.size(),
+	check(ui.visible and ui.recipe_buttons.has("ammo_9mm") and ui.recipe_buttons.has("gun_smg") and ui.recipe_buttons.size() == recs.size(),
 		"UI lists every recipe (%d buttons)" % ui.recipe_buttons.size())
-	check(ui.recipe_buttons["gun_ar_t1"].disabled and not ui.recipe_buttons["ammo_556"].disabled, "UI marks the current recipe as selected")
+	check(ui.recipe_buttons["gun_smg"].disabled and not ui.recipe_buttons["ammo_556"].disabled, "UI marks the current recipe as selected")
 	ui.recipe_buttons["ammo_556"].pressed.emit()
 	await _frames(3)
 	check(String(base.asms[aid]["recipe"]) == "ammo_556", "picking a recipe in the UI selects it on the host (%s)" % base.asms[aid]["recipe"])
-	check(ui.recipe_buttons["ammo_556"].disabled and not ui.recipe_buttons["gun_ar_t1"].disabled, "UI refreshed after the change")
+	check(ui.recipe_buttons["ammo_556"].disabled and not ui.recipe_buttons["gun_smg"].disabled, "UI refreshed after the change")
 	ui.toggle_button.pressed.emit()
 	await _frames(2)
 	check(not bool(base.asms[aid]["enabled"]), "UI pause button pauses the assembler")
@@ -191,8 +191,8 @@ func _run() -> void:
 	# ---- client sync handlers rebuild the same state (host -> client RPC bodies run locally)
 	var chests_snap: Dictionary = base.chests.duplicate(true)
 	var asms_snap: Dictionary = base.asms.duplicate(true)
-	base._rpc_asm(aid, "ammo_68", true, true, 1.5, 9.0, "Working", 7)
-	check(String(base.asms[aid]["recipe"]) == "ammo_68" and int(base.asms[aid]["produced"]) == 7 and is_equal_approx(float(base.asms[aid]["elapsed"]), 1.5), "client applies an assembler update")
+	base._rpc_asm(aid, "ammo_12ga", true, true, 1.5, 9.0, "Working", 7)
+	check(String(base.asms[aid]["recipe"]) == "ammo_12ga" and int(base.asms[aid]["produced"]) == 7 and is_equal_approx(float(base.asms[aid]["elapsed"]), 1.5), "client applies an assembler update")
 	base._rpc_chest(cid, {"planks": 5})
 	check(base.chest_count(cid, "planks") == 5, "client applies a chest update")
 	base.chests.clear()

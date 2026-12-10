@@ -167,6 +167,13 @@ func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 				_hit_body(col, hit_pos)
 			if col is CollisionObject3D:
 				exclude.append((col as CollisionObject3D).get_rid())
+			# an outstretched arm (limb hitbox) and the body behind it are one zombie: the second wound does not
+			# use up a penetration or the round's energy (the pack's zombies reach forward at head height)
+			var owner_id := _owner_id(col)
+			if damaging and _owners.has(owner_id):
+				from = hit_pos
+				continue
+			_owners.append(owner_id)
 			if not damaging or _pen_left <= 0:
 				_end_at(p0, p1, ta, tb, hit_pos)
 				return true
@@ -179,6 +186,16 @@ func _sweep(p0: Vector3, p1: Vector3, ta: float, tb: float) -> bool:
 		return true
 	_travelled += from.distance_to(p1)
 	return false
+
+
+var _owners: Array[int] = []   ## instance ids of the bodies (zombie = capsule + limb hitboxes) this round went through
+
+
+static func _owner_id(col: Object) -> int:
+	var z = col.get("zombie") if col is StaticBody3D else null
+	if z != null and is_instance_valid(z):
+		return (z as Object).get_instance_id()
+	return col.get_instance_id()
 
 
 ## Damage for one body: falloff by distance flown, headshot multiplier, then the shooter's hit path.

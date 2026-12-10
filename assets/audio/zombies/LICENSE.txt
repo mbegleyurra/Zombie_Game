@@ -1,0 +1,6 @@
+Zombie noises and moans
+by ianzazz - https://opengameart.org/content/zombie-noises-and-moans
+License: CC0 1.0 Universal (public domain dedication). No attribution required.
+
+Files: zombienoise1.ogg, zombienoise2.ogg, zombienoise3.ogg (walker groans),
+       fastzombie1.ogg (runner screech).

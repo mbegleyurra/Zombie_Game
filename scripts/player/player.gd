@@ -7,7 +7,7 @@ extends CharacterBody3D
 ## Public API (used by world / net / building / zombies):
 ##   add_item(id, n) / remove_item(id, n) -> removed / count_item(id) / has_item(id, n)
 ##   use_item(id) -> bool            (medkit, food, water)
-##   give_weapon(id) -> slot         ("pistol","ak","m4","shotgun","hunting")
+##   give_weapon(id) -> slot         ("pistol","smg","m4","shotgun": the four Kuptchi pack guns)
 ##   request_damage(amount, headshot, attacker_peer)   (routes to the owning peer)
 ##   emit_noise(pos, radius)         (zombies hear it; routed to the server)
 ##   respawn(pos) / net_respawn(pos) (rpc, call from server)
@@ -47,15 +47,16 @@ const LEAN_PROBE_RADIUS := 0.2   ## sphere swept from the head toward the lean s
 const HUNGER_RATE := 0.045   ## per second (about 37 minutes from full to empty)
 const THIRST_RATE := 0.07
 
-## Loot/ItemDB ids and weapon_db ids differ ("ammo_9mm" vs "9mm", "hunting_rifle" vs
-## "hunting"). Every inventory call funnels through normalize_id so both forms work.
+## Loot/ItemDB ids and weapon_db ids differ ("ammo_9mm" vs "9mm", "weapon_m4" vs "m4").
+## Every inventory call funnels through normalize_id so both forms work.
 const InventoryGrid := preload("res://scripts/player/inventory_grid.gd")
+const GunAudio := preload("res://scripts/weapons/gun_audio.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const ID_ALIASES := {
-	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_762": "762", "ammo_12ga": "12ga",
-	"5.56": "556", "7.62": "762", "ammo_5.56": "556", "ammo_7.62": "762",
-	"hunting_rifle": "hunting", "hunting rifle": "hunting", "rifle": "hunting",
-	"ak47": "ak", "ak_47": "ak", "m4a1": "m4",
+	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga",
+	"5.56": "556", "ammo_5.56": "556",
+	"rifle": "m4", "m4a1": "m4", "carbine": "m4", "uzi": "smg", "micro_uzi": "smg", "m1911": "pistol",
+	"remington": "shotgun", "remington_870": "shotgun",
 }
 
 @export var start_with_loadout: bool = true
@@ -522,7 +523,7 @@ static func normalize_id(id: String) -> String:
 	return str(ID_ALIASES.get(k, k))
 
 
-## Weapon items ("pistol", "ak", "m4", "shotgun", "hunting") are not stored in
+## Weapon items ("pistol", "smg", "m4", "shotgun") are not stored in
 ## `inventory`; they go to the weapon controller, which equips a newly found gun.
 ## Picking up a gun you already own gives one magazine of its ammo instead.
 ## Returns false (and changes nothing) when the item does not fit the grid inventory.
@@ -777,30 +778,32 @@ func _rpc_noise(pos: Vector3, radius: float) -> void:
 
 
 ## Sends a shot's launch (start point plus each pellet's velocity) so other peers fly identical,
-## visual-only Bullets; damage stays with the shooter's own bullets.
-func broadcast_shot(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float) -> void:
+## visual-only Bullets and hear the gun; damage stays with the shooter's own bullets.
+func broadcast_shot(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float, weapon_id: String = "") -> void:
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
-		rpc("_rpc_shot_fx", origin, velocities, gravity, max_range)
+		rpc("_rpc_shot_fx", origin, velocities, gravity, max_range, weapon_id if weapon_id != "" else equipped_id)
 
 
 ## Remote side of broadcast_shot: spawns the harmless visual copies of the shooter's bullets.
 @rpc("authority", "call_remote", "unreliable")
-func _rpc_shot_fx(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float) -> void:
+func _rpc_shot_fx(origin: Vector3, velocities: PackedVector3Array, gravity: float, max_range: float, weapon_id: String = "") -> void:
 	var vis := shot_visual_origin()
 	for v in velocities:
 		var b := Bullet.launch(self, origin, v, gravity, max_range)
 		b.exclude = [get_rid()]
 		if vis != Vector3.INF:
 			b.set_visual_start(vis)
+	var wid := weapon_id if weapon_id != "" else equipped_id
+	GunAudio.shot(self, wid, true)   # the gunshot, 3D at this player
 	# flash, smoke and brass at the gun this peer actually sees in the shooter's hands
 	var gun := shot_visual_gun()
 	if gun != null and velocities.size() > 0:
 		var dir := velocities[0].normalized()
 		var fx := preload("res://scripts/weapons/shot_fx.gd")
-		fx.world_flash(self, vis, dir, 1.5)
+		var wd := WeaponDB.get_weapon(wid) if WeaponDB.has_weapon(wid) else null
+		fx.world_flash(self, vis, dir, WeaponController.flash_size(wd) * 0.75)
 		fx.muzzle_smoke(self, vis, dir, 2)
-		var wd := WeaponDB.get_weapon(equipped_id) if WeaponDB.has_weapon(equipped_id) else null
-		if wd != null and not bool((gun.get_meta("vm_profile", {}) as Dictionary).get("revolver", false)):
+		if wd != null and not wd.revolver:
 			fx.eject_casing(self, gun, wd.caliber, velocity)
 
 
@@ -822,6 +825,22 @@ func shot_visual_origin() -> Vector3:
 		return Vector3.INF
 	var m := GunMesh.muzzle_of(g)
 	return m.global_position if m != null else Vector3.INF
+
+
+## Reload / pump sounds of this player's gun on the other peers.
+func broadcast_gun_sfx(weapon_id: String, kind: String, seconds: float, empty: bool) -> void:
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0 and is_multiplayer_authority():
+		rpc("_rpc_gun_sfx", weapon_id, kind, seconds, empty)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_gun_sfx(weapon_id: String, kind: String, seconds: float, empty: bool) -> void:
+	if kind == "rack":
+		GunAudio.play(self, weapon_id, "pump", true, seconds * 0.26)
+	elif kind == "shell":
+		GunAudio.play(self, weapon_id, "shell", true)
+	else:
+		GunAudio.reload_sfx(self, weapon_id, true, seconds, empty)
 
 
 func apply_look_delta(yaw_deg: float, pitch_deg: float) -> void:

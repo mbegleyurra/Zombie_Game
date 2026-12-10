@@ -103,7 +103,7 @@ func _run() -> void:
 		await physics_frame
 
 	# pick up each gun from a LootItem, equip with the slot key action, fire
-	var order := ["ak", "m4", "shotgun", "hunting"]
+	var order := ["smg", "m4", "shotgun"]
 	var lid := 9300
 	for wid in order:
 		var it = LootItem.create("weapon_" + wid, 1, lid)

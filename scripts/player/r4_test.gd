@@ -60,13 +60,16 @@ func _run() -> void:
 
 	# ---- (1) loot pickup: equips, never duplicates, returns cleanly
 	check(w.weapon_data().id == "pistol", "start: pistol equipped")
-	var slot: int = w.pickup_weapon("ak")
-	check(slot >= 0 and w.weapon_data().id == "ak", "pickup_weapon(ak) equips the new gun")
+	check(w.weapon_ids() == WeaponDB.GUN_IDS, "spawns carrying every gun")
+	for gid in ["smg", "m4", "shotgun"]:   # drop them so the pickups below are new
+		w.remove_weapon(gid)
+	var slot: int = w.pickup_weapon("smg")
+	check(slot >= 0 and w.weapon_data().id == "smg", "pickup_weapon(smg) equips the new gun")
 	var n_before := w.slots.size()
-	var again: int = w.pickup_weapon("ak")
-	check(again == slot and w.slots.size() == n_before, "second pickup of ak returns the same slot, no duplicate")
+	var again: int = w.pickup_weapon("smg")
+	check(again == slot and w.slots.size() == n_before, "second pickup of smg returns the same slot, no duplicate")
 	w.equip(0)
-	w.pickup_weapon("ak")
+	w.pickup_weapon("smg")
 	check(w.weapon_data().id == "pistol" and w.slots.size() == n_before, "re-pickup of an owned gun does not steal the equip or duplicate")
 	check(w.pickup_weapon("rocket_launcher") == -1 and w.slots.size() == n_before, "unknown id returns -1 and changes nothing")
 	var gslot: int = player.give_weapon("shotgun")
@@ -77,7 +80,7 @@ func _run() -> void:
 
 	# ---- (3) weapon spec sheet, reload times, bullet drop, recoil patterns
 	var all: Dictionary = WeaponDB.inspect_all()
-	check(all.size() >= 5 and all.has("pistol") and all.has("ak") and all.has("m4") and all.has("shotgun") and all.has("hunting"), "inspect_all covers the 5 original guns (and any crafted rifles)")
+	check(all.size() == 4 and all.has("pistol") and all.has("smg") and all.has("m4") and all.has("shotgun"), "inspect_all covers the 4 guns")
 	var reloads: Array = []
 	var patterns: Array = []
 	for id in all.keys():
@@ -91,20 +94,20 @@ func _run() -> void:
 	var uniq_p: Dictionary = {}
 	for p in patterns:
 		uniq_p[p] = true
-	check(uniq_p.size() >= 5, "the original five guns have distinct recoil patterns (rifle tiers may share one)")
+	check(uniq_p.size() >= 4, "the four guns have distinct recoil patterns")
 	var uniq_r: Dictionary = {}
 	for r in reloads:
 		uniq_r[r] = true
 	check(uniq_r.size() >= 4, "reload times differ per gun: %s" % str(reloads))
 	var sg: WeaponData = WeaponDB.get_weapon("shotgun")
-	check(is_equal_approx(sg.reload_time(true, 6), 6.0 * sg.round_time + sg.chamber_time), "shotgun empty reload = 6 shells + rack")
-	w.equip(w._find_slot("ak"))
-	await _frames(40)
+	check(is_equal_approx(sg.reload_time(true, 4), sg.reload_start_time + 4.0 * sg.round_time + sg.chamber_time), "shotgun empty reload = hand to pouch + 4 shells + rack")
+	w.equip(w._find_slot("m4"))
+	await _frames(90)
 	var insp: Dictionary = w.inspect_current()
-	check(insp.get("id", "") == "ak" and float(insp["reload_now"]) == WeaponDB.get_weapon("ak").reload_tactical, "inspect_current(ak): live reload time is the tactical one when a round is chambered")
+	check(insp.get("id", "") == "m4" and float(insp["reload_now"]) == WeaponDB.get_weapon("m4").reload_tactical, "inspect_current(m4): live reload time is the tactical one when a round is chambered")
 
-	# zeroed AK, 100 m shot, no spread: lands on target (drop compensated)
-	var ak: WeaponData = WeaponDB.get_weapon("ak")
+	# zeroed M4, 100 m shot, no spread: lands on target (drop compensated)
+	var ak: WeaponData = WeaponDB.get_weapon("m4")
 	ak.spread_deg = 0.0
 	ak.move_spread_deg = 0.0
 	ak.ads_spread_mult = 0.0
@@ -121,7 +124,7 @@ func _run() -> void:
 		await _frames(1)
 		if zt.health < 100.0:
 			break
-	check(zt.health < 100.0, "zeroed AK hits a zombie at 100 m (hp %.1f)" % zt.health)
+	check(zt.health < 100.0, "zeroed M4 hits a zombie at 100 m (hp %.1f)" % zt.health)
 	zt.queue_free()
 
 	# gun viewmodels: more detail than before
@@ -157,11 +160,11 @@ func _run() -> void:
 	check(plain.kind == Zombie.KIND_WALKER and plain.max_health == 100.0, "legacy spawn_zombie_at(pos) is a 100 hp walker")
 	check(not sp.pick_kind() < 0, "pick_kind returns a valid kind")
 	sp.set_night_factor(1.0)
-	var counts := [0, 0, 0]
+	var counts := [0, 0, 0, 0]   # walker, runner, bloater, brute
 	for _i in range(600):
 		counts[sp.pick_kind()] += 1
 	sp.set_night_factor(0.0)
-	var dcounts := [0, 0, 0]
+	var dcounts := [0, 0, 0, 0]
 	for _i in range(600):
 		dcounts[sp.pick_kind()] += 1
 	check(counts[1] > dcounts[1] and counts[2] > dcounts[2], "night mix has more runners and bloaters (night %s vs day %s)" % [str(counts), str(dcounts)])

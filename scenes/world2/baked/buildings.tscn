@@ -5089,7 +5089,7 @@ loot_id = 4
 kind = "cupboard"
 contents = [{
 "count": 7,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Filing Cabinet"
 metadata/interior_kind = "office"
@@ -5169,7 +5169,7 @@ contents = [{
 "id": "scrap"
 }, {
 "count": 8,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Filing Cabinet"
 metadata/interior_kind = "office"
@@ -15413,7 +15413,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 12,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Bathroom Sink"
 metadata/interior_kind = "apartment_bathroom"
@@ -16966,7 +16966,7 @@ contents = [{
 "id": "parts"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }, {
 "count": 31,
 "id": "ammo_9mm"
@@ -20336,7 +20336,7 @@ contents = [{
 "id": "parts"
 }, {
 "count": 14,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Fridge"
 metadata/interior_kind = "apartment_kitchen"
@@ -25380,7 +25380,7 @@ kind = "shelf"
 table = "gas_station"
 contents = [{
 "count": 13,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 3,
 "id": "food"
@@ -37847,7 +37847,7 @@ contents = [{
 "id": "food"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Drinks Cooler"
 metadata/interior_kind = "grocery"
@@ -38156,7 +38156,7 @@ kind = "shelf"
 table = "gas_station"
 contents = [{
 "count": 13,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
 "id": "parts"
@@ -38576,7 +38576,7 @@ kind = "shelf"
 table = "gas_station"
 contents = [{
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }, {
 "count": 33,
 "id": "ammo_9mm"
@@ -38687,7 +38687,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 13,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Shelf Unit"
 metadata/interior_kind = "grocery"
@@ -39133,7 +39133,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 15,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Shelf Unit"
 metadata/interior_kind = "grocery"
@@ -39594,7 +39594,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 9,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
 "id": "food"
@@ -42706,7 +42706,7 @@ kind = "register"
 table = "hospital"
 contents = [{
 "count": 12,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 2,
 "id": "medkit"
@@ -42747,7 +42747,7 @@ contents = [{
 "id": "ammo_556"
 }, {
 "count": 11,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Medical Cabinet"
 metadata/interior_kind = "hospital_pharmacy"
@@ -42794,7 +42794,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 9,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Medical Cabinet"
 metadata/interior_kind = "hospital_pharmacy"
@@ -43228,7 +43228,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 9,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Checkout"
 metadata/interior_kind = "hospital_pharmacy"
@@ -43430,7 +43430,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }]
 label = "Wall Shelf"
 metadata/interior_kind = "hospital_pharmacy"
@@ -44013,7 +44013,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 8,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Wall Shelf"
 metadata/interior_kind = "store_generic"
@@ -44249,7 +44249,7 @@ contents = [{
 "id": "scrap"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Shelf Unit"
 metadata/interior_kind = "store_generic"
@@ -44345,7 +44345,7 @@ kind = "shelf"
 table = "gas_station"
 contents = [{
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Shelf Unit"
 metadata/interior_kind = "store_generic"
@@ -45713,7 +45713,7 @@ contents = [{
 "id": "weapon_pistol"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }, {
 "count": 1,
 "id": "backpack_large"
@@ -46567,7 +46567,7 @@ contents = [{
 "id": "iron_ingot"
 }, {
 "count": 9,
-"id": "ammo_300"
+"id": "ammo_556"
 }, {
 "count": 17,
 "id": "ammo_556"
@@ -46608,7 +46608,7 @@ kind = "cupboard"
 table = "police"
 contents = [{
 "count": 10,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 25,
 "id": "ammo_9mm"
@@ -46708,7 +46708,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 9,
-"id": "ammo_300"
+"id": "ammo_556"
 }]
 label = "Filing Cabinet"
 metadata/interior_kind = "police_office"
@@ -47986,7 +47986,7 @@ kind = "cupboard"
 table = "police"
 contents = [{
 "count": 10,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 25,
 "id": "ammo_9mm"
@@ -48678,7 +48678,7 @@ loot_id = 279
 table = "police"
 contents = [{
 "count": 29,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
 "id": "iron_ingot"
@@ -48798,10 +48798,10 @@ contents = [{
 "id": "food"
 }, {
 "count": 14,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }]
 label = "Gun Rack"
 metadata/interior_kind = "police_armory"
@@ -48867,13 +48867,13 @@ kind = "weapon_rack"
 table = "police"
 contents = [{
 "count": 9,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 17,
 "id": "ammo_12ga"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }]
 label = "Gun Rack"
 metadata/interior_kind = "police_armory"
@@ -48939,7 +48939,7 @@ kind = "weapon_rack"
 table = "police"
 contents = [{
 "count": 14,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 18,
 "id": "ammo_556"
@@ -55121,7 +55121,7 @@ kind = "med_cabinet"
 table = "hospital"
 contents = [{
 "count": 12,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "scrap"
@@ -55820,7 +55820,7 @@ contents = [{
 "id": "fuel_can"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Fridge"
 metadata/interior_kind = "apartment_kitchen"
@@ -56045,7 +56045,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 9,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Bathroom Sink"
 metadata/interior_kind = "apartment_bathroom"
@@ -61665,7 +61665,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 12,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Fridge"
 metadata/interior_kind = "apartment_kitchen"
@@ -63577,7 +63577,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 9,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "food"
@@ -66046,7 +66046,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }]
 label = "Checkout"
 metadata/interior_kind = "hospital_pharmacy"
@@ -66280,7 +66280,7 @@ contents = [{
 "id": "food"
 }, {
 "count": 7,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Wall Shelf"
 metadata/interior_kind = "hospital_pharmacy"
@@ -67676,7 +67676,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 14,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "scrap"
@@ -67723,7 +67723,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }, {
 "count": 2,
 "id": "water"
@@ -69769,7 +69769,7 @@ kind = "shelf"
 table = "gas_station"
 contents = [{
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }, {
 "count": 18,
 "id": "ammo_9mm"
@@ -75132,7 +75132,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 9,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 2,
 "id": "water"
@@ -92828,7 +92828,7 @@ kind = "med_cabinet"
 table = "hospital"
 contents = [{
 "count": 12,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "medkit"
@@ -94938,7 +94938,7 @@ kind = "toolbox"
 table = "warehouse"
 contents = [{
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 1,
 "id": "wood_logs"
@@ -103177,7 +103177,7 @@ kind = "med_cabinet"
 table = "hospital"
 contents = [{
 "count": 12,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 2,
 "id": "food"
@@ -111985,7 +111985,7 @@ kind = "med_cabinet"
 table = "hospital"
 contents = [{
 "count": 7,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 2,
 "id": "scrap"
@@ -113162,7 +113162,7 @@ contents = [{
 "id": "food"
 }, {
 "count": 10,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Kitchen Cupboard"
 metadata/interior_kind = "house_kitchen"
@@ -120815,7 +120815,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 2,
 "id": "food"
@@ -128729,7 +128729,7 @@ kind = "cupboard"
 table = "gas_station"
 contents = [{
 "count": 13,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 2,
 "id": "food"
@@ -137942,7 +137942,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }]
 label = "Bathroom Sink"
 metadata/interior_kind = "apartment_bathroom"
@@ -144767,7 +144767,7 @@ contents = [{
 "id": "food"
 }, {
 "count": 12,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "medkit"
@@ -147698,7 +147698,7 @@ contents = [{
 "id": "fuel_can"
 }, {
 "count": 14,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Fridge"
 metadata/interior_kind = "house_kitchen"
@@ -152866,7 +152866,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Fridge"
 metadata/interior_kind = "house_kitchen"
@@ -152901,7 +152901,7 @@ contents = [{
 "id": "fuel_can"
 }, {
 "count": 16,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Kitchen Cupboard"
 metadata/interior_kind = "house_kitchen"
@@ -157087,7 +157087,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 6,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 24,
 "id": "ammo_9mm"
@@ -162244,7 +162244,7 @@ contents = [{
 "id": "water"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }]
 label = "Bathroom Sink"
 metadata/interior_kind = "apartment_bathroom"
@@ -163836,7 +163836,7 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "water"
@@ -168525,7 +168525,7 @@ kind = "cupboard"
 table = "gas_station"
 contents = [{
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }, {
 "count": 3,
 "id": "food"
@@ -173651,7 +173651,7 @@ contents = [{
 "id": "fuel_can"
 }, {
 "count": 10,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }]
 label = "Kitchen Cupboard"
 metadata/interior_kind = "house_kitchen"
@@ -177768,7 +177768,7 @@ contents = [{
 "id": "ammo_556"
 }, {
 "count": 1,
-"id": "weapon_ar"
+"id": "weapon_m4"
 }, {
 "count": 2,
 "id": "medkit"
@@ -186609,7 +186609,7 @@ kind = "shelf"
 table = "warehouse"
 contents = [{
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 1,
 "id": "water"
@@ -189648,7 +189648,7 @@ kind = "med_cabinet"
 table = "hospital"
 contents = [{
 "count": 11,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 1,
 "id": "water"
@@ -194258,7 +194258,7 @@ contents = [{
 "id": "parts"
 }, {
 "count": 15,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 1,
 "id": "medkit"
@@ -197669,7 +197669,7 @@ contents = [{
 "id": "ammo_556"
 }, {
 "count": 1,
-"id": "weapon_ak"
+"id": "weapon_smg"
 }]
 label = "Kitchen Cupboard"
 metadata/interior_kind = "house_kitchen"
@@ -203185,7 +203185,7 @@ loot_id = 1125
 table = "barn"
 contents = [{
 "count": 11,
-"id": "ammo_762"
+"id": "ammo_556"
 }, {
 "count": 5,
 "id": "planks"
@@ -204397,7 +204397,7 @@ kind = "cupboard"
 table = "farm"
 contents = [{
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 1,
 "id": "medkit"
@@ -204570,10 +204570,10 @@ contents = [{
 "id": "medkit"
 }, {
 "count": 16,
-"id": "ammo_68"
+"id": "ammo_556"
 }, {
 "count": 12,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Bathroom Sink"
 metadata/interior_kind = "apartment_bathroom"
@@ -204754,7 +204754,7 @@ contents = [{
 "id": "ammo_9mm"
 }, {
 "count": 1,
-"id": "weapon_hunting"
+"id": "weapon_shotgun"
 }, {
 "count": 10,
 "id": "ammo_12ga"
@@ -206936,7 +206936,7 @@ contents = [{
 "id": "planks"
 }, {
 "count": 6,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Dresser"
 metadata/interior_kind = "farmhouse_bedroom"
@@ -207313,7 +207313,7 @@ kind = "cupboard"
 table = "farm"
 contents = [{
 "count": 12,
-"id": "ammo_545"
+"id": "ammo_9mm"
 }, {
 "count": 3,
 "id": "planks"
@@ -209840,7 +209840,7 @@ contents = [{
 "id": "planks"
 }, {
 "count": 6,
-"id": "ammo_762"
+"id": "ammo_556"
 }]
 label = "Dresser"
 metadata/interior_kind = "farmhouse_bedroom"

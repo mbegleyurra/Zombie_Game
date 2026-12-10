@@ -617,9 +617,9 @@ func _room_vault() -> void:
 	_torch(2.5, 9.0, FACE_N, true)
 	_torch(6.5, 9.0, FACE_N, false)
 	_hang("sword_shield_gold.gltf", 4.5, 9.0, FACE_N, 2.4, 0.8, true)
-	# the first gold chest always holds the rifle and a serious haul; the rest roll dungeon_gold
+	# the first gold chest always holds the M4 and a serious haul; the rest roll dungeon_gold
 	var prize: Array = [
-		{"id": "weapon_ar", "count": 1}, {"id": "ammo_556", "count": 120}, {"id": "ammo_762", "count": 60},
+		{"id": "weapon_m4", "count": 1}, {"id": "ammo_556", "count": 180},
 		{"id": "medkit", "count": 3}, {"id": "gold_ingot", "count": 3}, {"id": "coin", "count": 40},
 	]
 	_container("gold_chest", 4.5, 8.7, FACE_N, "dungeon_gold", prize)

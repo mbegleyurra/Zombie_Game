@@ -46,7 +46,7 @@ func _run() -> void:
 	var w: WeaponController = p.weapons
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	p.set_third_person(true)
-	for id in ["pistol", "ak"]:
+	for id in ["pistol", "smg", "m4", "shotgun"]:
 		p.give_weapon(id)
 		w.equip(w._find_slot(id))
 		p.look_pitch = -3.0

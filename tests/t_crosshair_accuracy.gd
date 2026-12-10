@@ -213,8 +213,8 @@ func _run() -> void:
 	var r_ads: float = xh.cone_to_pixels(2.0, cam, scr)
 	check(r_ads > r_hip * 1.4, "ADS zoom (50 deg FOV) draws the same cone bigger in pixels (%.1f vs %.1f px)" % [r_ads, r_hip])
 	cam.free()
-	var ar := WeaponDB.get_weapon("ar")
-	w.equip(w._find_slot("ar"))
+	var ar := WeaponDB.get_weapon("m4")
+	w.equip(w._find_slot("m4"))
 	await _phys(40)
 	var hip_cone: float = w.current_spread_deg()
 	w.aiming = true
@@ -230,7 +230,7 @@ func _run() -> void:
 	player.set_third_person(true)
 	await _phys(6)
 	check(player.third_person, "third person on")
-	await _accuracy_pass(["pistol", "shotgun", "hunting", "ar"], "3P", [3.0, 10.0, 50.0, 150.0], [0.0, 5.0])
+	await _accuracy_pass(["pistol", "shotgun", "m4", "smg"], "3P", [3.0, 10.0, 50.0, 150.0], [0.0, 5.0])
 
 	var keys := worst.keys()
 	keys.sort()

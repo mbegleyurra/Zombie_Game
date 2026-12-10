@@ -13,6 +13,7 @@ extends Node3D
 ## gl_compatibility renderer; the oldest item is recycled when the cap is reached.
 
 const MAX_CASINGS := 28
+const PACK_FLASH := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"
 const MAX_SMOKE := 18
 const CASING_LIFE := 4.0
 const SMOKE_LIFE := 0.9
@@ -107,9 +108,10 @@ static func world_flash(ctx: Node, pos: Vector3, dir: Vector3, size: float = 1.0
 
 ## Builds a muzzle-flash rig (front star billboard + two crossed side flames + light) under `parent`,
 ## pointing down the parent's -Z. Hidden; show_flash() makes it fire. Used by the first-person viewmodel.
-static func build_flash_rig(parent: Node3D, size: float = 1.0) -> Node3D:
+static func build_flash_rig(parent: Node3D, size: float = 1.0, light_energy: float = 1.6) -> Node3D:
 	var rig := Node3D.new()
 	rig.name = "MuzzleFlash"
+	rig.set_meta("light_energy", light_energy)
 	parent.add_child(rig)
 	var star := MeshInstance3D.new()
 	star.name = "Star"
@@ -150,7 +152,7 @@ static func show_flash(rig: Node3D, on: bool) -> void:
 	rig.visible = on
 	var light := rig.get_node_or_null("Light") as OmniLight3D
 	if light != null:
-		light.light_energy = 1.6 if on else 0.0
+		light.light_energy = float(rig.get_meta("light_energy", 1.6)) if on else 0.0
 	if on:
 		rig.rotation = Vector3(0.0, 0.0, randf() * TAU)
 		rig.scale = Vector3(randf_range(0.8, 1.15), randf_range(0.8, 1.15), randf_range(0.75, 1.3))
@@ -176,6 +178,11 @@ static func _fx_mat(tex: Texture2D, billboard: bool) -> StandardMaterial3D:
 static func flash_texture() -> Texture2D:
 	if _flash_tex != null:
 		return _flash_tex
+	# the Kuptchi pack's own muzzle-flash star (white on black, drawn additively and tinted) when it is there
+	if ResourceLoader.exists(PACK_FLASH):
+		_flash_tex = load(PACK_FLASH) as Texture2D
+		if _flash_tex != null:
+			return _flash_tex
 	var n := 64
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in range(n):

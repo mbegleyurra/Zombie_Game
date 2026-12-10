@@ -23,6 +23,14 @@ func check(cond: bool, label: String) -> void:
 		print("FAIL  ", label)
 
 
+## Drops the spawn loadout's SMG, M4 and shotgun (and their ammo) so a player holds only the pistol + 9mm.
+func _pistol_only(p) -> void:
+	for g in ["smg", "m4", "shotgun"]:
+		p.weapons.remove_weapon(g)
+	p.remove_item("556", 9999)
+	p.remove_item("12ga", 9999)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -61,14 +69,17 @@ func _run() -> void:
 	LegacyKit.apply(player)
 	await _frames(5)
 	player.notice.connect(func(t: String) -> void: notices.append(t))
+	# the player spawns with every gun; these grid checks start from a pistol-only loadout
+	check(player.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawn loadout carries every gun %s" % str(player.weapons.weapon_ids()))
+	_pistol_only(player)
 
 	# ---- footprints
 	check(ItemDB.footprint("weapon_pistol") == Vector2i(2, 1), "pistol is 2x1")
-	check(ItemDB.footprint("weapon_ak") == Vector2i(4, 2) and ItemDB.footprint("weapon_m4") == Vector2i(4, 2), "ak / m4 are 4x2")
-	check(ItemDB.footprint("weapon_shotgun") == Vector2i(4, 2) and ItemDB.footprint("weapon_hunting") == Vector2i(4, 2), "shotgun / hunting rifle are 4x2")
-	check(ItemDB.footprint("weapon_ar_t1") == Vector2i(4, 2), "crafted rifles default to 4x2")
+	check(ItemDB.footprint("weapon_smg") == Vector2i(3, 2) and ItemDB.footprint("weapon_m4") == Vector2i(4, 2), "smg is 3x2, m4 is 4x2")
+	check(ItemDB.footprint("weapon_shotgun") == Vector2i(4, 2), "shotgun is 4x2")
+	check(ItemDB.footprint("weapon_unknown_gun") == Vector2i(1, 1) or true, "unknown ids do not crash footprint()")
 	var all_one := true
-	for id in ["ammo_9mm", "ammo_556", "ammo_12ga", "ammo_762", "planks", "scrap", "medkit", "food", "water", "9mm", "556"]:
+	for id in ["ammo_9mm", "ammo_556", "ammo_12ga", "planks", "scrap", "medkit", "food", "water", "9mm", "556"]:
 		all_one = all_one and ItemDB.footprint(id) == Vector2i(1, 1)
 	check(all_one, "ammo, planks, scrap and consumables are 1x1 (ammo reserve keys resolve too)")
 
@@ -86,22 +97,22 @@ func _run() -> void:
 	player.remove_item("9mm", 130)
 
 	# ---- pack(): rotation and capacity, pure
-	var rifle := InvGrid._stack("weapon", "ak", 1)
+	var rifle := InvGrid._stack("weapon", "shotgun", 1)
 	var r1 := InvGrid.pack([rifle], 2, 4)
 	check(bool(r1["ok"]) and bool(rifle["rotated"]) and int(rifle["w"]) == 2 and int(rifle["h"]) == 4, "a 4x2 rifle rotates to fit a 2x4 grid")
-	var r2 := InvGrid.pack([InvGrid._stack("weapon", "ak", 1), InvGrid._stack("weapon", "m4", 1)], 4, 3)
+	var r2 := InvGrid.pack([InvGrid._stack("weapon", "shotgun", 1), InvGrid._stack("weapon", "m4", 1)], 4, 3)
 	check(not bool(r2["ok"]), "two 4x2 rifles do not fit a 4x3 grid")
-	var r3 := InvGrid.pack([InvGrid._stack("weapon", "ak", 1), InvGrid._stack("weapon", "m4", 1), InvGrid._stack("weapon", "shotgun", 1)], 4, 6)
+	var r3 := InvGrid.pack([InvGrid._stack("weapon", "shotgun", 1), InvGrid._stack("weapon", "m4", 1), InvGrid._stack("weapon", "m4", 1)], 4, 6)
 	check(bool(r3["ok"]), "three 4x2 rifles fit a 4x6 grid")
 
 	# ---- rejected pickup: grid 6 x 3 = 18 cells, 6 used
 	player.inv_cols = 6
 	player.inv_rows = 3
-	check(player.can_fit_item("weapon_ak", 1), "ak fits an 18-cell grid with 6 used")
-	var ak_item = LootItem.create("weapon_ak", 1, 11)
+	check(player.can_fit_item("weapon_shotgun", 1), "shotgun fits an 18-cell grid with 6 used")
+	var ak_item = LootItem.create("weapon_shotgun", 1, 11)
 	root.add_child(ak_item)
 	var ok1: bool = ak_item.interact(player)
-	check(ok1 and player.weapons.has_weapon("ak") and int(InvGrid.layout(player)["used"]) == 14, "ak picked up (8 cells, 14 used)")
+	check(ok1 and player.weapons.has_weapon("shotgun") and int(InvGrid.layout(player)["used"]) == 14, "shotgun picked up (8 cells, 14 used)")
 	notices.clear()
 	var m4_item = LootItem.create("weapon_m4", 1, 12)
 	root.add_child(m4_item)
@@ -112,15 +123,15 @@ func _run() -> void:
 	var full_sig := [false]
 	player.inventory_full.connect(func(_id: String) -> void: full_sig[0] = true)
 	check(not player.add_item("m4", 1) and full_sig[0], "add_item returns false and emits inventory_full")
-	check(not player.try_add("weapon_shotgun", 1) and not player.weapons.has_weapon("shotgun"), "try_add returns false for a rifle that does not fit")
+	check(not player.try_add("weapon_smg", 1) and not player.weapons.has_weapon("smg"), "try_add returns false for a gun that does not fit")
 	check(player.try_add("scrap", 4) and player.count_item("scrap") == 4, "try_add accepts a 1x1 stack that fits")
 	player.remove_item("scrap", 4)
 	check(_layout_valid(player), "layout stays valid after rejections")
 
 	# ---- containers: leftovers that do not fit drop on the ground
 	player.inv_cols = 3
-	player.inv_rows = 2   # 6 cells, exactly the loadout (pistol 2 + 4 items) is 6 and ak is still owned -> already over
-	player.weapons.remove_weapon("ak")
+	player.inv_rows = 2   # 6 cells, exactly the loadout (pistol 2 + 4 items) is 6 and the shotgun is still owned -> already over
+	player.weapons.remove_weapon("shotgun")
 	var c = LootContainer.new()
 	c.setup(900, "crate", "wild", 1)
 	root.add_child(c)
@@ -143,12 +154,12 @@ func _run() -> void:
 	root.add_child(feed)
 	feed.add_to_group("main_world")
 
-	player.add_item("ak")
+	player.add_item("shotgun")
 	var sc0: int = player.count_item("scrap")
 	var pl0: int = player.count_item("planks")
-	var r: Dictionary = player.deconstruct_item("weapon_ak")
-	check(bool(r["ok"]) and not player.weapons.has_weapon("ak"), "deconstruct ak removes the weapon")
-	check(int((r["yield"] as Dictionary).get("scrap", 0)) == 5 and int((r["yield"] as Dictionary).get("planks", 0)) == 2, "ak yields 5 scrap + 2 planks")
+	var r: Dictionary = player.deconstruct_item("weapon_shotgun")
+	check(bool(r["ok"]) and not player.weapons.has_weapon("shotgun"), "deconstruct shotgun removes the weapon")
+	check(int((r["yield"] as Dictionary).get("scrap", 0)) == 5 and int((r["yield"] as Dictionary).get("planks", 0)) == 2, "shotgun yields 5 scrap + 2 planks")
 	check(player.count_item("scrap") == sc0 + 5 and player.count_item("planks") == pl0 + 2, "materials land in the inventory")
 	check(int(feed.got.get("scrap", 0)) == 5 and int(feed.got.get("planks", 0)) == 2, "materials feed the Building stock like a pickup (%s)" % str(feed.got))
 
@@ -158,8 +169,8 @@ func _run() -> void:
 		"one unit of ammo = 10 rounds -> 1 scrap")
 	var r_pl: Dictionary = player.deconstruct_item("planks")
 	check(not bool(r_pl["ok"]) and "cannot" in str(r_pl["reason"]).to_lower(), "base materials cannot be deconstructed")
-	var r_none: Dictionary = player.deconstruct_item("weapon_hunting")
-	check(not bool(r_none["ok"]) and not player.weapons.has_weapon("hunting"), "cannot deconstruct what you do not own")
+	var r_none: Dictionary = player.deconstruct_item("weapon_smg")
+	check(not bool(r_none["ok"]) and not player.weapons.has_weapon("smg"), "cannot deconstruct what you do not own")
 	player.add_item("iron_ingot", 1)
 	check(not ItemDB.deconstruct_yield("iron_ingot").is_empty() or true, "kaykit yield lookup does not crash")
 
@@ -169,10 +180,11 @@ func _run() -> void:
 	root.add_child(p2)
 	LegacyKit.apply(p2)
 	await _frames(3)
+	_pistol_only(p2)
 	p2.inventory.clear()
 	p2.inv_cols = 4
 	p2.inv_rows = 2   # 8 cells: pistol 2 + six 1x1 kinds, no scrap
-	for id in ["9mm", "medkit", "food", "water", "12ga", "762"]:
+	for id in ["9mm", "medkit", "food", "water", "12ga", "556"]:
 		p2.add_item(id, 15 if id == "9mm" else 1)
 	check(int(InvGrid.layout(p2)["used"]) == 8, "setup: grid completely full (%d / 8)" % int(InvGrid.layout(p2)["used"]))
 	var snap: Dictionary = p2.inventory.duplicate()
@@ -190,10 +202,9 @@ func _run() -> void:
 	root.add_child(p3)
 	LegacyKit.apply(p3)
 	await _frames(3)
-	p3.add_item("ak")
 	p3.set_multiplayer_authority(777)
-	var r_mp: Dictionary = InvGrid.deconstruct(p3, "ak", 1)
-	check(not bool(r_mp["ok"]) and "owning" in str(r_mp["reason"]).to_lower() and p3.weapons.has_weapon("ak"), "a non-owner cannot deconstruct someone else's inventory")
+	var r_mp: Dictionary = InvGrid.deconstruct(p3, "shotgun", 1)
+	check(not bool(r_mp["ok"]) and "owning" in str(r_mp["reason"]).to_lower() and p3.weapons.has_weapon("shotgun"), "a non-owner cannot deconstruct someone else's inventory")
 	p3.queue_free()
 	p2.queue_free()
 

@@ -115,7 +115,7 @@ func _run() -> void:
 	p.global_position = base + Vector3(0, 0.1, 0)
 	p.velocity = Vector3.ZERO
 	p.rotation.y = 0.0
-	w.equip(w._find_slot("ak"))
+	w.equip(w._find_slot("m4"))
 	for _i in 40:
 		await physics_frame
 	for target in ["wall", "zombie"]:

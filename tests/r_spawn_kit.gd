@@ -68,7 +68,7 @@ func _run() -> void:
 			await process_frame
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var w = p.weapons
-	for k in [[KEY_2, "ak"], [KEY_4, "shotgun"], [KEY_5, "hunting"], [KEY_9, "ar_t3"]]:
+	for k in [[KEY_2, "smg"], [KEY_3, "m4"], [KEY_4, "shotgun"]]:
 		w._unhandled_input(_key(k[0]))
 		for _i in 50:
 			await physics_frame

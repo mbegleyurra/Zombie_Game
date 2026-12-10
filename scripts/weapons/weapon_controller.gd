@@ -4,6 +4,8 @@ extends Node3D
 ## Owns: weapon slots, magazine + chambered round state, reload, ballistics
 ## (launches traveling Bullet projectiles; see bullet.gd), recoil, spread, sway.
 ## Only simulated on the node with multiplayer authority.
+## The local player sees the Kuptchi pack's first-person arms (viewmodel.gd) holding the gun; the arms clips do
+## the hip / ADS / reload / draw posing, this node only adds mouse sway. Gun sounds: gun_audio.gd.
 
 signal ammo_changed
 signal weapon_changed(weapon_id: String)
@@ -25,9 +27,11 @@ const MAX_SLOT_KEYS := 9   ## number keys 1..9 select slots 1..9 (players spawn 
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
 const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not recover (per gun: WeaponData.recoil_permanent)
-const CHEEK_WELD := 0.1         ## ADS: eye this far in front of a shouldered gun's butt plate (ads_eye_relief 0 = auto)
+const HIDE_TIME := 0.22   ## the old gun's Hide clip is squeezed into this before the new one is drawn
 const FLASH_TIME := 0.05         ## seconds the muzzle flash shows
+const FLASH_TEX := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"   ## the pack's muzzle flash star
 const ShotFx := preload("res://scripts/weapons/shot_fx.gd")
+const GunAudio = preload("res://scripts/weapons/gun_audio.gd")
 
 var player: Player
 var camera: Camera3D
@@ -41,7 +45,9 @@ var aiming: bool = false
 var _cooldown: float = 0.0
 var _reload_timer: float = 0.0
 var _reload_total: float = 0.0
-var _reload_phase: int = 0            # 0 loading, 1 chambering (tube guns)
+var _reload_phase: int = 0            # tube guns: -1 hand to the pouch, 0 loading shells, 1 chambering / hand back
+var _switch_total: float = SWITCH_TIME
+var _hide_left: float = 0.0           # > 0 while the old gun is being holstered (its viewmodel is still up)
 var _switch_timer: float = 0.0
 var _shot_index: int = 0
 var _shot_idle: float = 0.0
@@ -174,13 +180,25 @@ func remove_weapon(id: String) -> void:
 func equip(idx: int) -> void:
 	if idx < 0 or idx >= slots.size() or idx == current_slot:
 		return
+	var had_gun := current_slot >= 0 and _hands != null and is_instance_valid(_hands)
+	if state == State.RELOADING and _hands != null:
+		_hands.cancel()
 	current_slot = idx
 	state = State.SWITCHING
-	_switch_timer = SWITCH_TIME
 	_reload_timer = 0.0
 	_shot_index = 0
 	_recoil_target = Vector2.ZERO
-	_build_viewmodel()
+	var wd := weapon_data()
+	_switch_total = maxf(wd.draw_time if (wd != null and _enabled) else SWITCH_TIME, 0.05)
+	if had_gun:
+		# holster the old gun (Hide clip), then build and draw the new one
+		_hide_left = HIDE_TIME
+		_hands.play_hide(HIDE_TIME)
+		_switch_timer = HIDE_TIME + _switch_total
+	else:
+		_hide_left = 0.0
+		_switch_timer = _switch_total
+		_build_viewmodel()
 	weapon_changed.emit(str(slots[idx]["id"]))
 	ammo_changed.emit()
 
@@ -215,14 +233,22 @@ func start_reload() -> bool:
 		return false
 	state = State.RELOADING
 	_reload_phase = 0
+	var empty := not bool(s["chambered"])
+	var missing := mini(wd.mag_size - int(s["mag"]), player.count_item(wd.caliber))
 	if wd.per_round_reload:
-		_reload_total = wd.round_time
+		if wd.reload_start_time > 0.0:
+			_reload_phase = -1
+			_reload_total = wd.reload_start_time
+		else:
+			_reload_total = wd.round_time
 	else:
-		_reload_total = wd.reload_tactical if bool(s["chambered"]) else wd.reload_empty
+		_reload_total = wd.reload_tactical if not empty else wd.reload_empty
 	_reload_timer = _reload_total
 	reload_started.emit(wd.id, _reload_total)
+	var whole := wd.reload_time(empty, missing if wd.per_round_reload else -1)
 	if _hands != null:
-		_hands.play_reload(wd, not bool(s["chambered"]), wd.mag_size - int(s["mag"]))
+		_hands.play_reload(wd, empty, missing)
+	_sfx("reload", whole, empty)
 	return true
 
 
@@ -272,6 +298,10 @@ func _update_timers(delta: float, wd: WeaponData) -> void:
 	_shot_idle += delta
 	if _shot_idle > 0.3:
 		_shot_index = 0
+	if _hide_left > 0.0:
+		_hide_left -= delta
+		if _hide_left <= 0.0:
+			_build_viewmodel()
 	if state == State.SWITCHING:
 		_switch_timer -= delta
 		if _switch_timer <= 0.0:
@@ -308,7 +338,7 @@ func _handle_actions(wd: WeaponData) -> void:
 		return
 	if state == State.RELOADING:
 		# Tube-fed guns can be interrupted by a shot if a round is chambered.
-		if wd.per_round_reload and _reload_phase == 0 and bool(slots[current_slot]["chambered"]):
+		if wd.per_round_reload and _reload_phase <= 0 and bool(slots[current_slot]["chambered"]):
 			cancel_reload()
 		else:
 			return
@@ -343,11 +373,13 @@ func _try_fire(wd: WeaponData) -> void:
 				reload_started.emit(wd.id, _reload_total)
 				if _hands != null:
 					_hands.play_rack(wd)
+				_sfx("rack", wd.chamber_time, true)
 			else:
 				_chamber(s)
 				ammo_changed.emit()
 		elif not start_reload():
 			dry_fire.emit()
+			GunAudio.dry(self, false)
 			_cooldown = 0.25
 		else:
 			pass
@@ -411,9 +443,13 @@ func _fire_shot(wd: WeaponData) -> void:
 	# viewmodel slams back and pitches up with every shot (scaled by the weapon's recoil_scale)
 	_kickback = minf(_kickback + (0.045 + wd.recoil_pitch * 0.006) * wd.recoil_scale, 0.2)
 	_flash()
+	var s: Dictionary = slots[current_slot]
+	if _hands != null:
+		_hands.play_fire(not bool(s["chambered"]) and int(s["mag"]) == 0, wd.seconds_between_shots())
+	GunAudio.shot(self, wd.id, false)
 	_shot_effects(wd, aim_dir)
 	player.emit_noise(player.global_position, wd.noise_radius)
-	player.broadcast_shot(origin, velocities, g, wd.max_range)
+	player.broadcast_shot(origin, velocities, g, wd.max_range, wd.id)
 	shot_fired.emit(wd.id)
 
 
@@ -567,6 +603,12 @@ func apply_bullet_hit(col: Object, damage: float, head: bool, hit_pos: Vector3, 
 func _advance_reload(wd: WeaponData) -> void:
 	var s: Dictionary = slots[current_slot]
 	if wd.per_round_reload:
+		if _reload_phase == -1:
+			# hand reached the pouch: start pushing shells
+			_reload_phase = 0
+			_reload_total = wd.round_time
+			_reload_timer = wd.round_time
+			return
 		if _reload_phase == 1:
 			_chamber(s)
 			_finish_reload()
@@ -575,13 +617,13 @@ func _advance_reload(wd: WeaponData) -> void:
 		if got > 0:
 			s["mag"] = int(s["mag"]) + 1
 		ammo_changed.emit()
-		if got == 0 or int(s["mag"]) >= wd.mag_size:
-			if not bool(s["chambered"]) and int(s["mag"]) > 0:
-				_reload_phase = 1
-				_reload_total = wd.chamber_time
-				_reload_timer = wd.chamber_time
-			else:
-				_finish_reload()
+		if got == 0 or int(s["mag"]) >= wd.mag_size or player.count_item(wd.caliber) <= 0:
+			# last shell in: rack the pump if nothing is chambered, otherwise just bring the hand back
+			_reload_phase = 1
+			_reload_total = wd.chamber_time if not bool(s["chambered"]) else wd.reload_end_time
+			_reload_timer = _reload_total
+			if _reload_total <= 0.0:
+				_advance_reload(wd)
 		else:
 			_reload_timer = wd.round_time
 		return
@@ -629,8 +671,10 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	var ads_time := wd.ads_time if wd != null else 0.15
 	_ads = move_toward(_ads, 1.0 if aiming else 0.0, delta / maxf(ads_time, 0.01))
 	var ease_ads := _ads * _ads * (3.0 - 2.0 * _ads)
-	var ads := ads_pose(wd)
-	var ads_pos: Vector3 = ads["pos"]
+	if _hands != null and is_instance_valid(_hands):
+		_update_arms(delta, wd, ease_ads)
+		return
+	var ads_pos := Vector3(0.0, -(wd.sight_height if wd != null else 0.07), -0.4)
 	var pos := HIP_POS.lerp(ads_pos, ease_ads)
 	var sway_mult := wd.sway if wd != null else 1.0
 	# mouse-driven sway: the gun lags behind view movement
@@ -649,7 +693,7 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	pos.z += _kickback
 	# the barrel points straight down the view axis at the hip too; only kick and sway tilt it. In ADS the gun also takes
 	# the small pitch that makes its sight line (not its bore) parallel to the view axis.
-	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6 + float(ads["pitch"]) * ease_ads, _sway.x * 0.6, _sway.x * 1.2)
+	var rot := Vector3(_kickback * 4.0 + _sway.y * 0.6, _sway.x * 0.6, _sway.x * 1.2)
 	# lower the gun while reloading or switching
 	var lower := 0.0
 	if state == State.RELOADING and _reload_total > 0.0:
@@ -666,8 +710,6 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 	if player.is_sprinting and not aiming:
 		pos += Vector3(-0.05, -0.04, 0.0)
 		rot.y += 0.5
-	if _hands != null and is_instance_valid(_hands):
-		_hands.set_view_clamp(1.0 - ease_ads)
 	_vm.position = _vm.position.lerp(pos, clampf(delta * 18.0, 0.0, 1.0))
 	_vm.rotation = _vm.rotation.lerp(rot, clampf(delta * 14.0, 0.0, 1.0))
 	if camera != null:
@@ -676,36 +718,29 @@ func _update_viewmodel(delta: float, wd: WeaponData) -> void:
 		camera.fov = tgt
 
 
-## Viewmodel transform at full aim-down-sights for the gun in hand: {"pos": Vector3, "pitch": float (rad)}.
-## The gun's sight line (GunMesh meta "sight": rear notch / optic eyepiece -> front post tip / objective, gun-local) is
-## put ON the camera's view axis: pitched parallel to it, the front sight tip on the screen centre (where every round
-## goes, see _fire_shot), the rear sight WeaponData.ads_eye_relief metres in front of the eye. Guns without sight data
-## (procedural fallback) use the old sight_height offset.
-func ads_pose(wd: WeaponData) -> Dictionary:
-	var sight: Dictionary = _gun.get_meta("sight", {}) if _gun != null and is_instance_valid(_gun) else {}
-	if wd == null or sight.is_empty():
-		return {"pos": Vector3(0.0, -(wd.sight_height if wd != null else 0.07), -0.4), "pitch": 0.0}
-	var rear: Vector3 = sight["rear"]
-	var front: Vector3 = sight["front"]
-	var d := front - rear
-	var pitch := atan(d.y / d.z) if absf(d.z) > 0.001 else 0.0
-	var b := Basis(Vector3.RIGHT, pitch)
-	var f := b * front
-	var r := b * rear
-	var z := -wd.ads_eye_relief - r.z
-	if wd.ads_eye_relief <= 0.0:
-		# shouldered long gun: the cheek sits on the stock, the eye CHEEK_WELD in front of the butt plate
-		var prof: Dictionary = _gun.get_meta("vm_profile", {})
-		if prof.has("extent"):
-			z = -((prof["extent"]["hi"] as Vector3).z - CHEEK_WELD)
-	return {"pos": Vector3(-f.x, -f.y, z), "pitch": pitch}
+## Viewmodel with the pack arms: the clips place the gun (hip, ADS, reload, fire); this adds mouse sway, the
+## per-shot kick (WeaponController recoil: the camera climbs, the gun slams back) and the ADS FOV.
+func _update_arms(delta: float, wd: WeaponData, ease_ads: float) -> void:
+	var sway_mult := wd.sway if wd != null else 1.0
+	var target_sway := Vector2(-_mouse_rel.x, _mouse_rel.y) * 0.0005 * sway_mult
+	_mouse_rel = Vector2.ZERO
+	_sway = _sway.lerp(target_sway.limit_length(0.04), clampf(delta * 10.0, 0.0, 1.0))
+	var k := 1.0 - 0.8 * ease_ads
+	_vm.position = Vector3(_sway.x * k, _sway.y * k, _kickback * 0.15)
+	_vm.rotation = Vector3(_sway.y * 0.5 * k, _sway.x * 0.5 * k, _sway.x * k)
+	_hands.set_motion(aiming, _ads, player.speed_ratio() if player.is_on_floor() else 0.0, player.is_sprinting, player.crouching)
+	if camera != null:
+		camera.fov = lerpf(player.base_fov, wd.ads_fov if wd != null else player.base_fov, ease_ads)
 
 
-## Screen-space check helper for tests: world position of the front sight tip (or the optic reticle centre).
+## Screen-space check helper for tests: world position of the front sight tip (GunMesh meta "sight"), or INF.
 func front_sight_global() -> Vector3:
 	if _gun == null or not _gun.has_meta("sight"):
 		return Vector3.INF
-	return _gun.global_transform * ((_gun.get_meta("sight") as Dictionary)["front"] as Vector3)
+	var sight = _gun.get_meta("sight")
+	if sight is Dictionary and (sight as Dictionary).has("front"):
+		return _gun.global_transform * ((sight as Dictionary)["front"] as Vector3)
+	return Vector3.INF
 
 
 func _build_viewmodel() -> void:
@@ -717,19 +752,21 @@ func _build_viewmodel() -> void:
 	_vm.add_child(_gun)
 	_muzzle = GunMesh.muzzle_of(_gun)
 	if _enabled:
-		_hands = load("res://scripts/weapons/viewmodel.gd").attach(_gun, wd)
+		_vm.position = Vector3.ZERO
+		_vm.rotation = Vector3.ZERO
+		_hands = load("res://scripts/weapons/viewmodel.gd").attach(_vm, _gun, wd)
 	if _muzzle != null:
-		var big := 2.0 if wd.model != "pistol" else 1.2
-		if wd.pellets > 1:
-			big = 2.4
-		_flash_rig = ShotFx.build_flash_rig(_muzzle, big)
+		_flash_rig = ShotFx.build_flash_rig(_muzzle, flash_size(wd), flash_light(wd))
 
 
 func _clear_viewmodel() -> void:
+	if _hands != null and is_instance_valid(_hands):
+		_hands.queue_free()
 	if _gun != null and is_instance_valid(_gun):
 		_gun.queue_free()
 	_gun = null
 	_hands = null
+	_hide_left = 0.0
 	_muzzle = null
 	_flash_rig = null
 
@@ -737,6 +774,38 @@ func _clear_viewmodel() -> void:
 func _flash() -> void:
 	_flash_time = FLASH_TIME
 	ShotFx.show_flash(_flash_rig, true)
+
+
+## Muzzle flash size for a gun (ShotFx.build_flash_rig scale): rifles and the shotgun throw a big fireball, the M1911 a
+## short one, and the suppressed Micro Uzi only a small dim flicker at the can (the suppressor eats most of the flash).
+static func flash_size(wd: WeaponData) -> float:
+	if wd == null:
+		return 1.5
+	if wd.id == "smg":
+		return 0.45
+	if wd.pellets > 1:
+		return 2.4
+	return 1.2 if wd.model == "pistol" else 2.0
+
+
+## Light energy of the flash (OmniLight); the suppressed Uzi barely lights the scene.
+static func flash_light(wd: WeaponData) -> float:
+	return 0.35 if wd != null and wd.id == "smg" else 1.6
+
+
+## Reload / rack / shell sounds for the shooter, and the same event to the other peers.
+func _sfx(kind: String, seconds: float, empty: bool) -> void:
+	var wd := weapon_data()
+	if wd == null:
+		return
+	if kind == "rack":
+		GunAudio.play(self, wd.id, "pump", false, maxf(seconds * 0.26, 0.0))
+	elif kind == "shell":
+		GunAudio.play(self, wd.id, "shell", false)
+	else:
+		GunAudio.reload_sfx(self, wd.id, false, seconds, empty)
+	if player != null and player.has_method("broadcast_gun_sfx"):
+		player.broadcast_gun_sfx(wd.id, kind, seconds, empty)
 
 
 func _find_slot(id: String) -> int:

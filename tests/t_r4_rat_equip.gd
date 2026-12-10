@@ -46,8 +46,12 @@ func _run() -> void:
 		quit(1)
 		return
 	check(_cur_id(p) == "pistol", "starts holding the pistol (%s)" % _cur_id(p))
+	check(p.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawns carrying every gun %s" % str(p.weapons.weapon_ids()))
+	# drop the other guns so the pickups below are new to the player
+	for id in ["smg", "m4", "shotgun"]:
+		p.weapons.remove_weapon(id)
 	var n := 6000
-	for id in ["ak", "m4", "shotgun", "hunting"]:
+	for id in ["smg", "m4", "shotgun"]:
 		var it = LootItem.create("weapon_" + id, 1, n)
 		n += 1
 		root.add_child(it)
@@ -57,21 +61,21 @@ func _run() -> void:
 		check(p.weapons.has_weapon(id), "%s is in the inventory" % id)
 		check(_cur_id(p) == id, "N2: %s auto-equipped on pickup, no slot key (current=%s)" % [id, _cur_id(p)])
 	var slots_before: int = p.weapons.slots.size()
-	p.weapons.equip(p.weapons._find_slot("ak"))
+	p.weapons.equip(p.weapons._find_slot("smg"))
 	var dup = LootItem.create("weapon_m4", 1, n)
 	n += 1
 	root.add_child(dup)
 	dup.interact(p)
 	await physics_frame
 	check(p.weapons.slots.size() == slots_before, "second m4 pickup adds no slot (%d -> %d)" % [slots_before, p.weapons.slots.size()])
-	check(_cur_id(p) == "ak", "second pickup of an owned gun does not change the weapon in hand (%s)" % _cur_id(p))
+	check(_cur_id(p) == "smg", "second pickup of an owned gun does not change the weapon in hand (%s)" % _cur_id(p))
 	var am = LootItem.create("ammo_556", 10, n)
 	root.add_child(am)
 	am.interact(p)
 	await physics_frame
-	check(_cur_id(p) == "ak", "ammo pickup does not change the weapon in hand (%s)" % _cur_id(p))
+	check(_cur_id(p) == "smg", "ammo pickup does not change the weapon in hand (%s)" % _cur_id(p))
 	var w = p.weapons
-	var wd: WeaponData = WeaponDB.get_weapon("ak")
+	var wd: WeaponData = WeaponDB.get_weapon("smg")
 	w.state = WeaponController.State.READY
 	w._cooldown = 0.0
 	var s: Dictionary = w.slots[w.current_slot]
@@ -79,6 +83,6 @@ func _run() -> void:
 	w._try_fire(wd)
 	s = w.slots[w.current_slot]
 	var after: int = int(s["mag"]) + (1 if bool(s["chambered"]) else 0)
-	check(after == before - 1, "auto-equipped ak fires one round (%d -> %d)" % [before, after])
+	check(after == before - 1, "auto-equipped smg fires one round (%d -> %d)" % [before, after])
 	print("RESULT  failures=%d" % fails)
 	quit(1 if fails > 0 else 0)
