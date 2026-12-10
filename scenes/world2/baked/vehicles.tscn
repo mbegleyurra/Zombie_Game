@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/vehicles/vehicle.gd" id="1_ibhf2"]
 
-[node name="Vehicles" type="Node3D" unique_id=1468656913]
+[node name="Vehicles" type="Node3D" unique_id=1103361176]
 
-[node name="Vehicles" type="Node3D" parent="." unique_id=1992797781]
+[node name="Vehicles" type="Node3D" parent="." unique_id=560573200]
 
-[node name="Car_0" type="VehicleBody3D" parent="Vehicles" unique_id=897864447 groups=["vehicles"]]
+[node name="Car_0" type="VehicleBody3D" parent="Vehicles" unique_id=1421856114 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -64.75, 0.06, -102.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -16,7 +16,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_1" type="VehicleBody3D" parent="Vehicles" unique_id=549555905 groups=["vehicles"]]
+[node name="Car_1" type="VehicleBody3D" parent="Vehicles" unique_id=660097630 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -44.85, 0.06, -82.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -26,7 +26,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_2" type="VehicleBody3D" parent="Vehicles" unique_id=2117013823 groups=["vehicles"]]
+[node name="Car_2" type="VehicleBody3D" parent="Vehicles" unique_id=1731357015 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -34.05, 0.06, -82.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -37,7 +37,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_3" type="VehicleBody3D" parent="Vehicles" unique_id=894388739 groups=["vehicles"]]
+[node name="Car_3" type="VehicleBody3D" parent="Vehicles" unique_id=606485881 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -17.85, 0.06, -82.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -48,7 +48,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_4" type="VehicleBody3D" parent="Vehicles" unique_id=818751339 groups=["vehicles"]]
+[node name="Car_4" type="VehicleBody3D" parent="Vehicles" unique_id=45883888 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 28.65, 0.06, -81.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -59,7 +59,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "taxi"
 
-[node name="Car_5" type="VehicleBody3D" parent="Vehicles" unique_id=672301769 groups=["vehicles"]]
+[node name="Car_5" type="VehicleBody3D" parent="Vehicles" unique_id=1662359573 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 31.35, 0.06, -81.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -70,7 +70,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv-luxury"
 
-[node name="Car_6" type="VehicleBody3D" parent="Vehicles" unique_id=838128623 groups=["vehicles"]]
+[node name="Car_6" type="VehicleBody3D" parent="Vehicles" unique_id=1031804205 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 39.45, 0.06, -81.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -81,7 +81,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "sedan-sports"
 
-[node name="Car_7" type="VehicleBody3D" parent="Vehicles" unique_id=952615112 groups=["vehicles"]]
+[node name="Car_7" type="VehicleBody3D" parent="Vehicles" unique_id=715966291 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 83, 0.14, -93.66)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -94,7 +94,7 @@ kind = "firetruck"
 metadata/indoor = "FireStation"
 metadata/room = "F0_bay"
 
-[node name="Car_8" type="VehicleBody3D" parent="Vehicles" unique_id=1440347196 groups=["vehicles"]]
+[node name="Car_8" type="VehicleBody3D" parent="Vehicles" unique_id=353136860 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 88.4, 0.14, -93.66)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -107,7 +107,7 @@ kind = "firetruck"
 metadata/indoor = "FireStation"
 metadata/room = "F0_bay"
 
-[node name="Car_9" type="VehicleBody3D" parent="Vehicles" unique_id=972733275 groups=["vehicles"]]
+[node name="Car_9" type="VehicleBody3D" parent="Vehicles" unique_id=1306974830 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 100.9, 0.06, -82)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -118,7 +118,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_10" type="VehicleBody3D" parent="Vehicles" unique_id=1858244762 groups=["vehicles"]]
+[node name="Car_10" type="VehicleBody3D" parent="Vehicles" unique_id=1005879288 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -99.45, 0.06, -24)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -129,7 +129,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_11" type="VehicleBody3D" parent="Vehicles" unique_id=1573342823 groups=["vehicles"]]
+[node name="Car_11" type="VehicleBody3D" parent="Vehicles" unique_id=1315989320 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -80.55, 0.06, -24)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -140,7 +140,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "hatchback-sports"
 
-[node name="Car_12" type="VehicleBody3D" parent="Vehicles" unique_id=1531286276 groups=["vehicles"]]
+[node name="Car_12" type="VehicleBody3D" parent="Vehicles" unique_id=746514364 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -94.05, 0.06, -15.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -151,7 +151,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "delivery"
 
-[node name="Car_13" type="VehicleBody3D" parent="Vehicles" unique_id=1834639156 groups=["vehicles"]]
+[node name="Car_13" type="VehicleBody3D" parent="Vehicles" unique_id=1925833415 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -77.85, 0.06, -15.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -161,7 +161,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_14" type="VehicleBody3D" parent="Vehicles" unique_id=1323948164 groups=["vehicles"]]
+[node name="Car_14" type="VehicleBody3D" parent="Vehicles" unique_id=1742367165 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 30, 0.06, -44)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -172,7 +172,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "delivery-flat"
 
-[node name="Car_15" type="VehicleBody3D" parent="Vehicles" unique_id=246109805 groups=["vehicles"]]
+[node name="Car_15" type="VehicleBody3D" parent="Vehicles" unique_id=507235558 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 77.85, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -183,7 +183,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_16" type="VehicleBody3D" parent="Vehicles" unique_id=915873806 groups=["vehicles"]]
+[node name="Car_16" type="VehicleBody3D" parent="Vehicles" unique_id=1628004682 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 80.55, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -194,7 +194,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_17" type="VehicleBody3D" parent="Vehicles" unique_id=13757345 groups=["vehicles"]]
+[node name="Car_17" type="VehicleBody3D" parent="Vehicles" unique_id=791794277 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 83.25, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -205,7 +205,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_18" type="VehicleBody3D" parent="Vehicles" unique_id=1182448956 groups=["vehicles"]]
+[node name="Car_18" type="VehicleBody3D" parent="Vehicles" unique_id=1330146967 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 85.95, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -216,7 +216,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_19" type="VehicleBody3D" parent="Vehicles" unique_id=1263143301 groups=["vehicles"]]
+[node name="Car_19" type="VehicleBody3D" parent="Vehicles" unique_id=1511759467 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 88.65, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -227,7 +227,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_20" type="VehicleBody3D" parent="Vehicles" unique_id=638271331 groups=["vehicles"]]
+[node name="Car_20" type="VehicleBody3D" parent="Vehicles" unique_id=1330585938 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 94.05, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -238,7 +238,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "police"
 
-[node name="Car_21" type="VehicleBody3D" parent="Vehicles" unique_id=1896886489 groups=["vehicles"]]
+[node name="Car_21" type="VehicleBody3D" parent="Vehicles" unique_id=260470924 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 102.15, 0.06, -26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -249,7 +249,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_22" type="VehicleBody3D" parent="Vehicles" unique_id=1171280378 groups=["vehicles"]]
+[node name="Car_22" type="VehicleBody3D" parent="Vehicles" unique_id=1507276856 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -99.45, 0.06, 45)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -260,7 +260,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_23" type="VehicleBody3D" parent="Vehicles" unique_id=1474644049 groups=["vehicles"]]
+[node name="Car_23" type="VehicleBody3D" parent="Vehicles" unique_id=1945440611 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -85.95, 0.06, 45)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -270,7 +270,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_24" type="VehicleBody3D" parent="Vehicles" unique_id=1869816471 groups=["vehicles"]]
+[node name="Car_24" type="VehicleBody3D" parent="Vehicles" unique_id=1251412501 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -77.85, 0.06, 45)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -281,7 +281,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_25" type="VehicleBody3D" parent="Vehicles" unique_id=1195709935 groups=["vehicles"]]
+[node name="Car_25" type="VehicleBody3D" parent="Vehicles" unique_id=1244560938 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0.06, 26)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -292,7 +292,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "ambulance"
 
-[node name="Car_26" type="VehicleBody3D" parent="Vehicles" unique_id=964349336 groups=["vehicles"]]
+[node name="Car_26" type="VehicleBody3D" parent="Vehicles" unique_id=832444575 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, 0.06, 32.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -303,7 +303,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "ambulance"
 
-[node name="Car_27" type="VehicleBody3D" parent="Vehicles" unique_id=960467000 groups=["vehicles"]]
+[node name="Car_27" type="VehicleBody3D" parent="Vehicles" unique_id=23243908 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -43.8, 0.06, 40.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -313,7 +313,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_28" type="VehicleBody3D" parent="Vehicles" unique_id=1171826849 groups=["vehicles"]]
+[node name="Car_28" type="VehicleBody3D" parent="Vehicles" unique_id=197938750 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -24.9, 0.06, 40.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -324,7 +324,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_29" type="VehicleBody3D" parent="Vehicles" unique_id=1556958131 groups=["vehicles"]]
+[node name="Car_29" type="VehicleBody3D" parent="Vehicles" unique_id=1372021391 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, 31.35, 0.06, 25.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -334,7 +334,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_30" type="VehicleBody3D" parent="Vehicles" unique_id=1029238070 groups=["vehicles"]]
+[node name="Car_30" type="VehicleBody3D" parent="Vehicles" unique_id=1475953173 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, 44.85, 0.06, 25.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -345,7 +345,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_31" type="VehicleBody3D" parent="Vehicles" unique_id=853053443 groups=["vehicles"]]
+[node name="Car_31" type="VehicleBody3D" parent="Vehicles" unique_id=997643314 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, 25.95, 0.06, 25.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -356,7 +356,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "hatchback-sports"
 
-[node name="Car_32" type="VehicleBody3D" parent="Vehicles" unique_id=311727189 groups=["vehicles"]]
+[node name="Car_32" type="VehicleBody3D" parent="Vehicles" unique_id=350792732 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 86, 0.06, 22.3)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -366,7 +366,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_33" type="VehicleBody3D" parent="Vehicles" unique_id=1694091153 groups=["vehicles"]]
+[node name="Car_33" type="VehicleBody3D" parent="Vehicles" unique_id=2023388602 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107, 0.06, 33)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -377,7 +377,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "delivery-flat"
 
-[node name="Car_34" type="VehicleBody3D" parent="Vehicles" unique_id=382263546 groups=["vehicles"]]
+[node name="Car_34" type="VehicleBody3D" parent="Vehicles" unique_id=1307484936 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -88.65, 0.06, 85.899994)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -388,7 +388,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_35" type="VehicleBody3D" parent="Vehicles" unique_id=743967042 groups=["vehicles"]]
+[node name="Car_35" type="VehicleBody3D" parent="Vehicles" unique_id=1253897023 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -75.15, 0.06, 85.899994)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -399,7 +399,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "hatchback-sports"
 
-[node name="Car_36" type="VehicleBody3D" parent="Vehicles" unique_id=1906710251 groups=["vehicles"]]
+[node name="Car_36" type="VehicleBody3D" parent="Vehicles" unique_id=749812827 groups=["vehicles"]]
 transform = Transform3D(1, 0, 1.7484555e-07, 0, 1, 0, -1.7484555e-07, 0, 1, -94.05, 0.06, 85.899994)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -410,7 +410,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_37" type="VehicleBody3D" parent="Vehicles" unique_id=465543340 groups=["vehicles"]]
+[node name="Car_37" type="VehicleBody3D" parent="Vehicles" unique_id=630564279 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -36.75, 0.06, 99.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -420,7 +420,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_38" type="VehicleBody3D" parent="Vehicles" unique_id=1430340037 groups=["vehicles"]]
+[node name="Car_38" type="VehicleBody3D" parent="Vehicles" unique_id=1850593204 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -28.65, 0.06, 99.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -431,7 +431,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv-luxury"
 
-[node name="Car_39" type="VehicleBody3D" parent="Vehicles" unique_id=426452531 groups=["vehicles"]]
+[node name="Car_39" type="VehicleBody3D" parent="Vehicles" unique_id=2081578365 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 80, 0.06, 103)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -442,7 +442,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_40" type="VehicleBody3D" parent="Vehicles" unique_id=259088355 groups=["vehicles"]]
+[node name="Car_40" type="VehicleBody3D" parent="Vehicles" unique_id=1946440188 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 95, 0.06, 104)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -453,7 +453,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "delivery"
 
-[node name="Car_41" type="VehicleBody3D" parent="Vehicles" unique_id=482672957 groups=["vehicles"]]
+[node name="Car_41" type="VehicleBody3D" parent="Vehicles" unique_id=1729056338 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 73, 0.06, 101)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -464,7 +464,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck-flat"
 
-[node name="Car_42" type="VehicleBody3D" parent="Vehicles" unique_id=1599632847 groups=["vehicles"]]
+[node name="Car_42" type="VehicleBody3D" parent="Vehicles" unique_id=1973406718 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -42.6, 0.06, -55.25)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -474,7 +474,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_43" type="VehicleBody3D" parent="Vehicles" unique_id=621733847 groups=["vehicles"]]
+[node name="Car_43" type="VehicleBody3D" parent="Vehicles" unique_id=1501473024 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -22.8, 0.06, -55.25)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -485,7 +485,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_44" type="VehicleBody3D" parent="Vehicles" unique_id=1508718465 groups=["vehicles"]]
+[node name="Car_44" type="VehicleBody3D" parent="Vehicles" unique_id=1944756333 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27.48, 0.06, -4.75)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -496,7 +496,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_45" type="VehicleBody3D" parent="Vehicles" unique_id=1053393217 groups=["vehicles"]]
+[node name="Car_45" type="VehicleBody3D" parent="Vehicles" unique_id=436139027 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -64.75, 0.06, 22.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -507,7 +507,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "hatchback-sports"
 
-[node name="Car_46" type="VehicleBody3D" parent="Vehicles" unique_id=769517918 groups=["vehicles"]]
+[node name="Car_46" type="VehicleBody3D" parent="Vehicles" unique_id=1622447894 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -64.75, 0.06, 40.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -518,7 +518,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "taxi"
 
-[node name="Car_47" type="VehicleBody3D" parent="Vehicles" unique_id=1829250321 groups=["vehicles"]]
+[node name="Car_47" type="VehicleBody3D" parent="Vehicles" unique_id=1553650476 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.06, 21)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -528,7 +528,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_48" type="VehicleBody3D" parent="Vehicles" unique_id=1585932402 groups=["vehicles"]]
+[node name="Car_48" type="VehicleBody3D" parent="Vehicles" unique_id=1855821588 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.06, 39)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -539,7 +539,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_49" type="VehicleBody3D" parent="Vehicles" unique_id=153699347 groups=["vehicles"]]
+[node name="Car_49" type="VehicleBody3D" parent="Vehicles" unique_id=410462313 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -64.75, 0.06, 90)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -550,7 +550,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "sedan-sports"
 
-[node name="Car_50" type="VehicleBody3D" parent="Vehicles" unique_id=326058184 groups=["vehicles"]]
+[node name="Car_50" type="VehicleBody3D" parent="Vehicles" unique_id=1023669873 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -93.799995, 0.14, -138.90556)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -563,7 +563,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_51" type="VehicleBody3D" parent="Vehicles" unique_id=478675310 groups=["vehicles"]]
+[node name="Car_51" type="VehicleBody3D" parent="Vehicles" unique_id=2118153754 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -110.200005, 0.14, -169.63142)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -576,7 +576,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_52" type="VehicleBody3D" parent="Vehicles" unique_id=1980922282 groups=["vehicles"]]
+[node name="Car_52" type="VehicleBody3D" parent="Vehicles" unique_id=279580637 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -110.200005, 0.14, 138.42244)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -589,7 +589,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_53" type="VehicleBody3D" parent="Vehicles" unique_id=1385493032 groups=["vehicles"]]
+[node name="Car_53" type="VehicleBody3D" parent="Vehicles" unique_id=730102015 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -92.4, 0.14, 170.39352)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -602,7 +602,7 @@ kind = "hatchback-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_54" type="VehicleBody3D" parent="Vehicles" unique_id=604772076 groups=["vehicles"]]
+[node name="Car_54" type="VehicleBody3D" parent="Vehicles" unique_id=684870392 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -138.41762, 0.14, -110.200005)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -615,7 +615,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_55" type="VehicleBody3D" parent="Vehicles" unique_id=1780551909 groups=["vehicles"]]
+[node name="Car_55" type="VehicleBody3D" parent="Vehicles" unique_id=1846226006 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -170.23123, 0.14, -110.200005)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -628,7 +628,7 @@ kind = "hatchback-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_56" type="VehicleBody3D" parent="Vehicles" unique_id=1118289467 groups=["vehicles"]]
+[node name="Car_56" type="VehicleBody3D" parent="Vehicles" unique_id=955640777 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 138.51555, 0.14, -111.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -641,7 +641,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_57" type="VehicleBody3D" parent="Vehicles" unique_id=1651064008 groups=["vehicles"]]
+[node name="Car_57" type="VehicleBody3D" parent="Vehicles" unique_id=221761259 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 170.46132, 0.14, -93.799995)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -654,7 +654,7 @@ kind = "hatchback-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_58" type="VehicleBody3D" parent="Vehicles" unique_id=300841451 groups=["vehicles"]]
+[node name="Car_58" type="VehicleBody3D" parent="Vehicles" unique_id=251801424 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -69.799995, 0.14, -138.15903)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -667,7 +667,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_59" type="VehicleBody3D" parent="Vehicles" unique_id=1419013851 groups=["vehicles"]]
+[node name="Car_59" type="VehicleBody3D" parent="Vehicles" unique_id=454227376 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -69.799995, 0.14, -170.73987)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -680,7 +680,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_60" type="VehicleBody3D" parent="Vehicles" unique_id=26580708 groups=["vehicles"]]
+[node name="Car_60" type="VehicleBody3D" parent="Vehicles" unique_id=387905891 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -87.6, 0.14, 137.31262)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -692,7 +692,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_61" type="VehicleBody3D" parent="Vehicles" unique_id=39259726 groups=["vehicles"]]
+[node name="Car_61" type="VehicleBody3D" parent="Vehicles" unique_id=552547159 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -69.799995, 0.14, 170.50829)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -705,7 +705,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_62" type="VehicleBody3D" parent="Vehicles" unique_id=1091519053 groups=["vehicles"]]
+[node name="Car_62" type="VehicleBody3D" parent="Vehicles" unique_id=398983776 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -137.62843, 0.14, -69.799995)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -717,7 +717,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_63" type="VehicleBody3D" parent="Vehicles" unique_id=1731944890 groups=["vehicles"]]
+[node name="Car_63" type="VehicleBody3D" parent="Vehicles" unique_id=1889836822 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -169.72507, 0.14, -87.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -730,7 +730,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_64" type="VehicleBody3D" parent="Vehicles" unique_id=1277748883 groups=["vehicles"]]
+[node name="Car_64" type="VehicleBody3D" parent="Vehicles" unique_id=1094368003 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 137.22054, 0.14, -68.4)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -742,7 +742,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_65" type="VehicleBody3D" parent="Vehicles" unique_id=672932200 groups=["vehicles"]]
+[node name="Car_65" type="VehicleBody3D" parent="Vehicles" unique_id=311124939 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 170.5057, 0.14, -87.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -754,7 +754,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_66" type="VehicleBody3D" parent="Vehicles" unique_id=679786289 groups=["vehicles"]]
+[node name="Car_66" type="VehicleBody3D" parent="Vehicles" unique_id=114033163 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -50.2, 0.14, -137.80798)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -767,7 +767,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_67" type="VehicleBody3D" parent="Vehicles" unique_id=922083949 groups=["vehicles"]]
+[node name="Car_67" type="VehicleBody3D" parent="Vehicles" unique_id=43764080 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -32.399998, 0.14, -169.21132)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -780,7 +780,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_68" type="VehicleBody3D" parent="Vehicles" unique_id=1880161030 groups=["vehicles"]]
+[node name="Car_68" type="VehicleBody3D" parent="Vehicles" unique_id=975055583 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -50.2, 0.14, 137.71463)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -793,7 +793,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_69" type="VehicleBody3D" parent="Vehicles" unique_id=1975781186 groups=["vehicles"]]
+[node name="Car_69" type="VehicleBody3D" parent="Vehicles" unique_id=1473079938 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -32.399998, 0.14, 170.42677)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -805,7 +805,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_70" type="VehicleBody3D" parent="Vehicles" unique_id=966050851 groups=["vehicles"]]
+[node name="Car_70" type="VehicleBody3D" parent="Vehicles" unique_id=470055381 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 137.63577, 0.14, -32.399998)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -818,7 +818,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_71" type="VehicleBody3D" parent="Vehicles" unique_id=1411738463 groups=["vehicles"]]
+[node name="Car_71" type="VehicleBody3D" parent="Vehicles" unique_id=96675035 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 169.19467, 0.14, -32.399998)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -831,7 +831,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_72" type="VehicleBody3D" parent="Vehicles" unique_id=1680160871 groups=["vehicles"]]
+[node name="Car_72" type="VehicleBody3D" parent="Vehicles" unique_id=229021361 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -8.400001, 0.14, -138.23509)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -843,7 +843,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_73" type="VehicleBody3D" parent="Vehicles" unique_id=1725098025 groups=["vehicles"]]
+[node name="Car_73" type="VehicleBody3D" parent="Vehicles" unique_id=1375702958 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -26.199999, 0.14, -169.54959)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -856,7 +856,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_74" type="VehicleBody3D" parent="Vehicles" unique_id=1209504303 groups=["vehicles"]]
+[node name="Car_74" type="VehicleBody3D" parent="Vehicles" unique_id=715279767 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, -26.199999, 0.14, 137.56877)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -869,7 +869,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_75" type="VehicleBody3D" parent="Vehicles" unique_id=622528487 groups=["vehicles"]]
+[node name="Car_75" type="VehicleBody3D" parent="Vehicles" unique_id=1496450989 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -9.8, 0.14, 169.77171)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -882,7 +882,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_76" type="VehicleBody3D" parent="Vehicles" unique_id=1131228223 groups=["vehicles"]]
+[node name="Car_76" type="VehicleBody3D" parent="Vehicles" unique_id=1689007157 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 137.63176, 0.14, -27.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -895,7 +895,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_77" type="VehicleBody3D" parent="Vehicles" unique_id=849446087 groups=["vehicles"]]
+[node name="Car_77" type="VehicleBody3D" parent="Vehicles" unique_id=723951278 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 169.8315, 0.14, -9.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -907,7 +907,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_78" type="VehicleBody3D" parent="Vehicles" unique_id=1843754624 groups=["vehicles"]]
+[node name="Car_78" type="VehicleBody3D" parent="Vehicles" unique_id=1309722418 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 26.199999, 0.14, -138.24008)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -920,7 +920,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_79" type="VehicleBody3D" parent="Vehicles" unique_id=453999888 groups=["vehicles"]]
+[node name="Car_79" type="VehicleBody3D" parent="Vehicles" unique_id=818710304 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 27.6, 0.14, -170.4599)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -933,7 +933,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_80" type="VehicleBody3D" parent="Vehicles" unique_id=2018324200 groups=["vehicles"]]
+[node name="Car_80" type="VehicleBody3D" parent="Vehicles" unique_id=231944144 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 26.199999, 0.14, 138.5747)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -945,7 +945,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_81" type="VehicleBody3D" parent="Vehicles" unique_id=362061345 groups=["vehicles"]]
+[node name="Car_81" type="VehicleBody3D" parent="Vehicles" unique_id=270487610 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 8.400001, 0.14, 170.17708)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -958,7 +958,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_82" type="VehicleBody3D" parent="Vehicles" unique_id=688537129 groups=["vehicles"]]
+[node name="Car_82" type="VehicleBody3D" parent="Vehicles" unique_id=1450662060 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -137.95876, 0.14, 27.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -971,7 +971,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_83" type="VehicleBody3D" parent="Vehicles" unique_id=593347017 groups=["vehicles"]]
+[node name="Car_83" type="VehicleBody3D" parent="Vehicles" unique_id=952511928 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -170.16351, 0.14, 27.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -983,7 +983,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_84" type="VehicleBody3D" parent="Vehicles" unique_id=2081811410 groups=["vehicles"]]
+[node name="Car_84" type="VehicleBody3D" parent="Vehicles" unique_id=983343641 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 32.399998, 0.14, -137.89374)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -996,7 +996,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_85" type="VehicleBody3D" parent="Vehicles" unique_id=1110885335 groups=["vehicles"]]
+[node name="Car_85" type="VehicleBody3D" parent="Vehicles" unique_id=302548370 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 51.600002, 0.14, -169.41275)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1009,7 +1009,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_86" type="VehicleBody3D" parent="Vehicles" unique_id=1902500689 groups=["vehicles"]]
+[node name="Car_86" type="VehicleBody3D" parent="Vehicles" unique_id=793520737 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 51.600002, 0.14, 138.67924)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1022,7 +1022,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_87" type="VehicleBody3D" parent="Vehicles" unique_id=1766092464 groups=["vehicles"]]
+[node name="Car_87" type="VehicleBody3D" parent="Vehicles" unique_id=1161286916 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 33.8, 0.14, 170.821)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1034,7 +1034,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_88" type="VehicleBody3D" parent="Vehicles" unique_id=281909742 groups=["vehicles"]]
+[node name="Car_88" type="VehicleBody3D" parent="Vehicles" unique_id=783547641 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -137.98012, 0.14, 33.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1047,7 +1047,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_89" type="VehicleBody3D" parent="Vehicles" unique_id=356282629 groups=["vehicles"]]
+[node name="Car_89" type="VehicleBody3D" parent="Vehicles" unique_id=681120820 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -169.26312, 0.14, 50.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1060,7 +1060,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_90" type="VehicleBody3D" parent="Vehicles" unique_id=1739325169 groups=["vehicles"]]
+[node name="Car_90" type="VehicleBody3D" parent="Vehicles" unique_id=364265691 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 68.4, 0.14, -138.67079)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1073,7 +1073,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_91" type="VehicleBody3D" parent="Vehicles" unique_id=255099442 groups=["vehicles"]]
+[node name="Car_91" type="VehicleBody3D" parent="Vehicles" unique_id=2035318080 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 87.6, 0.14, -169.87285)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1086,7 +1086,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_92" type="VehicleBody3D" parent="Vehicles" unique_id=877328689 groups=["vehicles"]]
+[node name="Car_92" type="VehicleBody3D" parent="Vehicles" unique_id=833752306 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 86.200005, 0.14, 138.37738)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1098,7 +1098,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_93" type="VehicleBody3D" parent="Vehicles" unique_id=975244100 groups=["vehicles"]]
+[node name="Car_93" type="VehicleBody3D" parent="Vehicles" unique_id=781220219 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 86.200005, 0.14, 170.2749)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1111,7 +1111,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_94" type="VehicleBody3D" parent="Vehicles" unique_id=1878294171 groups=["vehicles"]]
+[node name="Car_94" type="VehicleBody3D" parent="Vehicles" unique_id=1378688230 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -137.47676, 0.14, 86.200005)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1124,7 +1124,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_95" type="VehicleBody3D" parent="Vehicles" unique_id=281110244 groups=["vehicles"]]
+[node name="Car_95" type="VehicleBody3D" parent="Vehicles" unique_id=269576492 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -170.04382, 0.14, 87.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1137,7 +1137,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_96" type="VehicleBody3D" parent="Vehicles" unique_id=859652114 groups=["vehicles"]]
+[node name="Car_96" type="VehicleBody3D" parent="Vehicles" unique_id=953852703 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 137.77042, 0.14, 68.4)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1150,7 +1150,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_97" type="VehicleBody3D" parent="Vehicles" unique_id=1019633160 groups=["vehicles"]]
+[node name="Car_97" type="VehicleBody3D" parent="Vehicles" unique_id=218484590 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 169.89258, 0.14, 68.4)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1163,7 +1163,7 @@ kind = "hatchback-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_98" type="VehicleBody3D" parent="Vehicles" unique_id=412631539 groups=["vehicles"]]
+[node name="Car_98" type="VehicleBody3D" parent="Vehicles" unique_id=132147395 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 92.4, 0.14, -137.65335)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1176,7 +1176,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_99" type="VehicleBody3D" parent="Vehicles" unique_id=2045469778 groups=["vehicles"]]
+[node name="Car_99" type="VehicleBody3D" parent="Vehicles" unique_id=1075769165 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 93.799995, 0.14, -169.87167)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1189,7 +1189,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_100" type="VehicleBody3D" parent="Vehicles" unique_id=547468120 groups=["vehicles"]]
+[node name="Car_100" type="VehicleBody3D" parent="Vehicles" unique_id=842982252 groups=["vehicles"]]
 transform = Transform3D(1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, 1, 111.6, 0.14, 138.29451)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1202,7 +1202,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_101" type="VehicleBody3D" parent="Vehicles" unique_id=753631115 groups=["vehicles"]]
+[node name="Car_101" type="VehicleBody3D" parent="Vehicles" unique_id=854050649 groups=["vehicles"]]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, 93.799995, 0.14, 170.84433)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1214,7 +1214,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_102" type="VehicleBody3D" parent="Vehicles" unique_id=1623470298 groups=["vehicles"]]
+[node name="Car_102" type="VehicleBody3D" parent="Vehicles" unique_id=1237454476 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -138.5132, 0.14, 111.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1227,7 +1227,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_103" type="VehicleBody3D" parent="Vehicles" unique_id=821786198 groups=["vehicles"]]
+[node name="Car_103" type="VehicleBody3D" parent="Vehicles" unique_id=1591469048 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -169.74496, 0.14, 111.6)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1239,7 +1239,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_104" type="VehicleBody3D" parent="Vehicles" unique_id=285818300 groups=["vehicles"]]
+[node name="Car_104" type="VehicleBody3D" parent="Vehicles" unique_id=298002457 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 138.42064, 0.14, 93.799995)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1251,7 +1251,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_105" type="VehicleBody3D" parent="Vehicles" unique_id=423016858 groups=["vehicles"]]
+[node name="Car_105" type="VehicleBody3D" parent="Vehicles" unique_id=558121959 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 170.20186, 0.14, 92.4)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1264,7 +1264,7 @@ kind = "sedan-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_106" type="VehicleBody3D" parent="Vehicles" unique_id=771770643 groups=["vehicles"]]
+[node name="Car_106" type="VehicleBody3D" parent="Vehicles" unique_id=959369446 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -166.97731, 0.14, -51.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1277,7 +1277,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_107" type="VehicleBody3D" parent="Vehicles" unique_id=1882601619 groups=["vehicles"]]
+[node name="Car_107" type="VehicleBody3D" parent="Vehicles" unique_id=525031212 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, -166.97731, 0.14, -21.099998)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1290,7 +1290,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_108" type="VehicleBody3D" parent="Vehicles" unique_id=831976857 groups=["vehicles"]]
+[node name="Car_108" type="VehicleBody3D" parent="Vehicles" unique_id=1391314194 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -141.41788, 0.14, -51.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1302,7 +1302,7 @@ script = ExtResource("1_ibhf2")
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_109" type="VehicleBody3D" parent="Vehicles" unique_id=1411490787 groups=["vehicles"]]
+[node name="Car_109" type="VehicleBody3D" parent="Vehicles" unique_id=196432936 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, -141.02269, 0.14, -34.9)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1315,7 +1315,7 @@ kind = "suv-luxury"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_110" type="VehicleBody3D" parent="Vehicles" unique_id=1744078408 groups=["vehicles"]]
+[node name="Car_110" type="VehicleBody3D" parent="Vehicles" unique_id=1681262176 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 141.02269, 0.14, 40.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1328,7 +1328,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_111" type="VehicleBody3D" parent="Vehicles" unique_id=811039476 groups=["vehicles"]]
+[node name="Car_111" type="VehicleBody3D" parent="Vehicles" unique_id=170257962 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, -1, 0, 1, 0, 1, 0, 7.54979e-08, 141.41788, 0.14, 33.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1341,7 +1341,7 @@ kind = "hatchback-sports"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_112" type="VehicleBody3D" parent="Vehicles" unique_id=1818690517 groups=["vehicles"]]
+[node name="Car_112" type="VehicleBody3D" parent="Vehicles" unique_id=1263045329 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 166.97731, 0.14, 51.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1354,7 +1354,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_113" type="VehicleBody3D" parent="Vehicles" unique_id=602861460 groups=["vehicles"]]
+[node name="Car_113" type="VehicleBody3D" parent="Vehicles" unique_id=1541726189 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 166.97731, 0.14, 33.5)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1367,7 +1367,7 @@ kind = "suv"
 metadata/indoor = "Garage"
 metadata/room = "F0_garage"
 
-[node name="Car_114" type="VehicleBody3D" parent="Vehicles" unique_id=1044386252 groups=["vehicles"]]
+[node name="Car_114" type="VehicleBody3D" parent="Vehicles" unique_id=1966536801 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 165.95, 0.06, -174)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1378,7 +1378,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_115" type="VehicleBody3D" parent="Vehicles" unique_id=2084809799 groups=["vehicles"]]
+[node name="Car_115" type="VehicleBody3D" parent="Vehicles" unique_id=833944658 groups=["vehicles"]]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 171.35, 0.06, -174)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1389,7 +1389,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_116" type="VehicleBody3D" parent="Vehicles" unique_id=334116739 groups=["vehicles"]]
+[node name="Car_116" type="VehicleBody3D" parent="Vehicles" unique_id=2047501830 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 145.65, 0.06, 138.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1400,7 +1400,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_117" type="VehicleBody3D" parent="Vehicles" unique_id=317756096 groups=["vehicles"]]
+[node name="Car_117" type="VehicleBody3D" parent="Vehicles" unique_id=1302060409 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 145.65, 0.06, 148.7)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1410,7 +1410,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_118" type="VehicleBody3D" parent="Vehicles" unique_id=699661398 groups=["vehicles"]]
+[node name="Car_118" type="VehicleBody3D" parent="Vehicles" unique_id=36230783 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 138.45, 0.06, 157.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1421,7 +1421,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_119" type="VehicleBody3D" parent="Vehicles" unique_id=336781012 groups=["vehicles"]]
+[node name="Car_119" type="VehicleBody3D" parent="Vehicles" unique_id=333812637 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 168.55, 0.06, 138.2)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1432,7 +1432,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "suv"
 
-[node name="Car_120" type="VehicleBody3D" parent="Vehicles" unique_id=1762238741 groups=["vehicles"]]
+[node name="Car_120" type="VehicleBody3D" parent="Vehicles" unique_id=873737834 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 168.55, 0.06, 148.7)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1442,7 +1442,7 @@ angular_damp = 0.6
 brake = 25.0
 script = ExtResource("1_ibhf2")
 
-[node name="Car_121" type="VehicleBody3D" parent="Vehicles" unique_id=15658848 groups=["vehicles"]]
+[node name="Car_121" type="VehicleBody3D" parent="Vehicles" unique_id=206278565 groups=["vehicles"]]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 161.35, 0.06, 157.8)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1453,7 +1453,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_122" type="VehicleBody3D" parent="Vehicles" unique_id=1936929371 groups=["vehicles"]]
+[node name="Car_122" type="VehicleBody3D" parent="Vehicles" unique_id=1814954498 groups=["vehicles"]]
 transform = Transform3D(7.54979e-08, 0, 1, 0, 1, 0, -1, 0, 7.54979e-08, 45.534252, 0.14, -233.65)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1466,7 +1466,7 @@ kind = "tractor"
 metadata/indoor = "Barn"
 metadata/room = "F0_barn"
 
-[node name="Car_123" type="VehicleBody3D" parent="Vehicles" unique_id=365381956 groups=["vehicles"]]
+[node name="Car_123" type="VehicleBody3D" parent="Vehicles" unique_id=2093139049 groups=["vehicles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.06, -246)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1477,7 +1477,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_124" type="VehicleBody3D" parent="Vehicles" unique_id=643636487 groups=["vehicles"]]
+[node name="Car_124" type="VehicleBody3D" parent="Vehicles" unique_id=1475527483 groups=["vehicles"]]
 transform = Transform3D(0.13954318, 0, -0.990216, 0, 1, 0, 0.990216, 0, 0.13954318, 252.51843, 0.14, -54.035683)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1490,7 +1490,7 @@ kind = "tractor"
 metadata/indoor = "Barn"
 metadata/room = "F0_barn"
 
-[node name="Car_125" type="VehicleBody3D" parent="Vehicles" unique_id=1174273211 groups=["vehicles"]]
+[node name="Car_125" type="VehicleBody3D" parent="Vehicles" unique_id=165392532 groups=["vehicles"]]
 transform = Transform3D(-0.13954303, 0, 0.990216, 0, 1, 0, -0.990216, 0, -0.13954303, 283.58325, 0.14, -52.657078)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1503,7 +1503,7 @@ kind = "tractor"
 metadata/indoor = "MachineShed"
 metadata/room = "F0_shed"
 
-[node name="Car_126" type="VehicleBody3D" parent="Vehicles" unique_id=2082997619 groups=["vehicles"]]
+[node name="Car_126" type="VehicleBody3D" parent="Vehicles" unique_id=405178695 groups=["vehicles"]]
 transform = Transform3D(-0.13954315, 0, 0.990216, 0, 1, 0, -0.990216, 0, -0.13954315, 260.15875, 0.06, -75.30998)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1514,7 +1514,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_127" type="VehicleBody3D" parent="Vehicles" unique_id=823927369 groups=["vehicles"]]
+[node name="Car_127" type="VehicleBody3D" parent="Vehicles" unique_id=488832493 groups=["vehicles"]]
 transform = Transform3D(-0.13954315, 0, 0.990216, 0, 1, 0, -0.990216, 0, -0.13954315, 266.9105, 0.06, -56.06384)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1525,7 +1525,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "tractor-shovel"
 
-[node name="Car_128" type="VehicleBody3D" parent="Vehicles" unique_id=1647224217 groups=["vehicles"]]
+[node name="Car_128" type="VehicleBody3D" parent="Vehicles" unique_id=852328184 groups=["vehicles"]]
 transform = Transform3D(-0.08987851, 0, -0.9959527, 0, 1, 0, 0.9959527, 0, -0.08987851, -40.469902, 0.14, 235.12811)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1538,7 +1538,7 @@ kind = "tractor"
 metadata/indoor = "DairyBarn"
 metadata/room = "F0_barn"
 
-[node name="Car_129" type="VehicleBody3D" parent="Vehicles" unique_id=1431764286 groups=["vehicles"]]
+[node name="Car_129" type="VehicleBody3D" parent="Vehicles" unique_id=160672804 groups=["vehicles"]]
 transform = Transform3D(0.08987854, 0, 0.9959527, 0, 1, 0, -0.9959527, 0, 0.08987854, -35.183838, 0.06, 215.87529)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1549,7 +1549,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_130" type="VehicleBody3D" parent="Vehicles" unique_id=167470090 groups=["vehicles"]]
+[node name="Car_130" type="VehicleBody3D" parent="Vehicles" unique_id=27055120 groups=["vehicles"]]
 transform = Transform3D(-0.9959527, 0, 0.08987861, 0, 1, 0, -0.08987861, 0, -0.9959527, -20.604061, 0.06, 221.20728)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1560,7 +1560,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "van"
 
-[node name="Car_131" type="VehicleBody3D" parent="Vehicles" unique_id=894255367 groups=["vehicles"]]
+[node name="Car_131" type="VehicleBody3D" parent="Vehicles" unique_id=1992206160 groups=["vehicles"]]
 transform = Transform3D(0.059963904, 0, -0.99820054, 0, 1, 0, 0.99820054, 0, 0.059963904, -261.76013, 0.14, 55.818993)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1573,7 +1573,7 @@ kind = "tractor"
 metadata/indoor = "Barn"
 metadata/room = "F0_barn"
 
-[node name="Car_132" type="VehicleBody3D" parent="Vehicles" unique_id=792700969 groups=["vehicles"]]
+[node name="Car_132" type="VehicleBody3D" parent="Vehicles" unique_id=1124796703 groups=["vehicles"]]
 transform = Transform3D(0.059964024, 0, -0.99820054, 0, 1, 0, 0.99820054, 0, 0.059964024, -255.39676, 0.06, 36.101933)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1584,7 +1584,7 @@ brake = 25.0
 script = ExtResource("1_ibhf2")
 kind = "truck"
 
-[node name="Car_133" type="VehicleBody3D" parent="Vehicles" unique_id=1206913416 groups=["vehicles"]]
+[node name="Car_133" type="VehicleBody3D" parent="Vehicles" unique_id=399618825 groups=["vehicles"]]
 transform = Transform3D(-0.19866918, 0, -0.9800666, 0, 1, 0, 0.9800666, 0, -0.19866918, 217.5238, 0.14, 120.9879)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)
@@ -1597,7 +1597,7 @@ kind = "tractor"
 metadata/indoor = "Barn"
 metadata/room = "F0_barn"
 
-[node name="Car_134" type="VehicleBody3D" parent="Vehicles" unique_id=971304280 groups=["vehicles"]]
+[node name="Car_134" type="VehicleBody3D" parent="Vehicles" unique_id=1368697848 groups=["vehicles"]]
 transform = Transform3D(-0.1986693, 0, -0.9800666, 0, 1, 0, 0.9800666, 0, -0.1986693, 230.29172, 0.06, 111.025925)
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.25, 0)

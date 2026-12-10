@@ -1,7 +1,13 @@
 {
-	"bake_ms": 19854,
+	"bake_ms": 24370,
 	"car_rejects": [
 		"sedan at (17.9, 25.5): door"
+	],
+	"door_corridor_cleared": [],
+	"fence_door_gaps": [
+		"House_6: fence gap 1.9 m at (149.6, -94.7)",
+		"House_18: fence gap 1.9 m at (-45.8, 149.9)",
+		"MachineShed: fence gap 1.9 m at (287.4, -39.8)"
 	],
 	"indoor_vehicle_lib_kinds": {
 		"firetruck": 2,
@@ -29,27 +35,27 @@
 	},
 	"locations": 25,
 	"nodes": {
-		"Buildings": 63098,
-		"Markers": 1701,
-		"Props": 2612,
+		"Buildings": 64144,
+		"Markers": 1686,
+		"Props": 2614,
 		"Roads": 285,
 		"Terrain": 301,
 		"Vegetation": 3987,
 		"Vehicles": 137,
-		"furniture_containers": 1214,
-		"ground_loot": 1226,
+		"furniture_containers": 1245,
+		"ground_loot": 1211,
 		"height_max": 2.34145606011152,
 		"height_min": -1.09225091636181,
-		"loot_containers": 1214
+		"loot_containers": 1245
 	},
 	"player_spawns": 8,
 	"room_audit": {
 		"per_kind": {
 			"apartment_bathroom": {
-				"min": 3,
+				"min": 2,
 				"one": 0,
-				"pieces": 468,
-				"rooms": 109,
+				"pieces": 432,
+				"rooms": 101,
 				"zero": 0
 			},
 			"apartment_bedroom": {
@@ -73,11 +79,32 @@
 				"rooms": 32,
 				"zero": 0
 			},
+			"bank_hall": {
+				"min": 23,
+				"one": 0,
+				"pieces": 23,
+				"rooms": 1,
+				"zero": 0
+			},
+			"bank_vault": {
+				"min": 9,
+				"one": 0,
+				"pieces": 9,
+				"rooms": 1,
+				"zero": 0
+			},
 			"barn": {
 				"min": 27,
 				"one": 0,
-				"pieces": 192,
-				"rooms": 6,
+				"pieces": 160,
+				"rooms": 5,
+				"zero": 0
+			},
+			"bookstore": {
+				"min": 23,
+				"one": 0,
+				"pieces": 23,
+				"rooms": 1,
 				"zero": 0
 			},
 			"church_nave": {
@@ -104,7 +131,7 @@
 			"diner": {
 				"min": 10,
 				"one": 0,
-				"pieces": 90,
+				"pieces": 84,
 				"rooms": 3,
 				"zero": 0
 			},
@@ -151,16 +178,16 @@
 				"zero": 0
 			},
 			"gas_shop": {
-				"min": 13,
+				"min": 11,
 				"one": 0,
-				"pieces": 28,
-				"rooms": 2,
+				"pieces": 11,
+				"rooms": 1,
 				"zero": 0
 			},
 			"grocery": {
-				"min": 60,
+				"min": 41,
 				"one": 0,
-				"pieces": 60,
+				"pieces": 41,
 				"rooms": 1,
 				"zero": 0
 			},
@@ -179,10 +206,10 @@
 				"zero": 0
 			},
 			"hospital_pharmacy": {
-				"min": 7,
+				"min": 9,
 				"one": 0,
-				"pieces": 30,
-				"rooms": 3,
+				"pieces": 22,
+				"rooms": 2,
 				"zero": 0
 			},
 			"hospital_reception": {
@@ -237,15 +264,36 @@
 			"house_living": {
 				"min": 6,
 				"one": 0,
-				"pieces": 651,
+				"pieces": 621,
 				"rooms": 72,
+				"zero": 0
+			},
+			"kiosk": {
+				"min": 6,
+				"one": 0,
+				"pieces": 6,
+				"rooms": 1,
 				"zero": 0
 			},
 			"laundry": {
 				"min": 19,
 				"one": 0,
-				"pieces": 42,
+				"pieces": 41,
 				"rooms": 2,
+				"zero": 0
+			},
+			"liquor_store": {
+				"min": 19,
+				"one": 0,
+				"pieces": 19,
+				"rooms": 1,
+				"zero": 0
+			},
+			"machine_shed": {
+				"min": 11,
+				"one": 0,
+				"pieces": 11,
+				"rooms": 1,
 				"zero": 0
 			},
 			"office": {
@@ -297,18 +345,25 @@
 				"rooms": 10,
 				"zero": 0
 			},
-			"staff_room": {
-				"min": 15,
+			"small_bathroom": {
+				"min": 4,
 				"one": 0,
-				"pieces": 52,
-				"rooms": 3,
+				"pieces": 32,
+				"rooms": 8,
 				"zero": 0
 			},
-			"store_generic": {
-				"min": 2,
+			"staff_room": {
+				"min": 18,
 				"one": 0,
-				"pieces": 39,
-				"rooms": 9,
+				"pieces": 37,
+				"rooms": 2,
+				"zero": 0
+			},
+			"storeroom": {
+				"min": 5,
+				"one": 0,
+				"pieces": 90,
+				"rooms": 7,
 				"zero": 0
 			},
 			"townhall_chamber": {
@@ -355,16 +410,16 @@
 		"car_reject_door": 1,
 		"cars_rejected": 1,
 		"closed_buildings": 8,
-		"col_shapes": 5858,
+		"col_shapes": 5859,
 		"field_unfit": 23,
 		"fields": 33,
-		"furniture_containers": 1214,
+		"furniture_containers": 1245,
 		"houses": 64,
 		"indoor_vehicles": 72,
 		"interior_lights": 957,
 		"junctions": 49,
-		"lane_cleared": 256,
-		"lane_loot_dropped": 69,
+		"lane_cleared": 254,
+		"lane_loot_dropped": 67,
 		"models": 1214,
 		"road_pieces": 88,
 		"rooms_furnished": 737,
@@ -379,9 +434,9 @@
 		"tree_reject_street": 4,
 		"tree_reject_trunk": 16,
 		"trees": 688,
-		"tris": 510304,
-		"wide_door_cleared": 113,
-		"window_cleared": 142
+		"tris": 509944,
+		"wide_door_cleared": 114,
+		"window_cleared": 139
 	},
 	"vehicle_kinds": {
 		"ambulance": 2,
@@ -410,9 +465,6 @@
 		"Hotel/F0_kitchen canopy_hood",
 		"Hotel/F0_kitchen canopy_hood",
 		"FireStation/F0_bay lockers_red (wide door)",
-		"FireStation/F0_office wall_cabinet",
-		"FireStation/F0_office wall_cabinet",
-		"FireStation/F0_office wall_cabinet",
 		"FireStation/F0_office notice_board",
 		"FireStation/F0_kitchen wall_cabinet",
 		"FireStation/F0_kitchen wall_cabinet_d",
@@ -421,6 +473,7 @@
 		"FireStation/F0_kitchen wall_cabinet",
 		"FireStation/F0_bunks notice_board",
 		"FireStation/F0_store pegboard",
+		"Grocery/F0_sales trash (wide door)",
 		"Grocery/F0_stock pallet_tarp (wide door)",
 		"Diner/F0_back canopy_hood",
 		"PoliceStation/F0_office_w notice_board",

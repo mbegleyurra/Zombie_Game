@@ -3,5 +3,5 @@
 [resource]
 resource_name = "metal_dark"
 albedo_color = Color(0.22, 0.23, 0.25, 1)
-metallic = 0.6
-roughness = 0.45
+metallic = 0.2
+roughness = 0.6

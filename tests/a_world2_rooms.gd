@@ -43,6 +43,22 @@ const ESSENTIAL := {
 	"commercial_kitchen": [["Range"], ["ReachInFridge", "ReachInFreezer"], ["PrepTable"]],
 	"laundry": [["WashingMachine"], ["Dryer"]],
 	"staff_room": [["CoffeeMachine", "Kettle"], ["Fridge"]],
+	# run 4 kinds
+	"bookstore": [["Bookcase"], ["BookTable", "GiftDisplay"], ["Checkout"]],
+	"bank_hall": [["TellerCounter"], ["QueueBarrier"], ["Desk"]],
+	"bank_vault": [["VaultDoor"], ["DepositBoxes"]],
+	"liquor_store": [["BottleShelf", "BottleRack"], ["DrinksCooler"], ["Checkout"]],
+	"storeroom": [["MetalShelving"]],
+	"kiosk": [["Checkout"]],
+	"machine_shed": [["Plough", "DiscHarrow"], ["Workbench"], ["FuelDrum"], ["TractorTyre"]],
+	"small_bathroom": [["Toilet"], ["BathroomSink"], ["Shower"]],
+}
+
+## Pieces a kind must NOT have (the tester's run-4 "wrong shop contents" list).
+const FORBIDDEN := {
+	"storeroom": ["Checkout"], "bookstore": ["ShelfUnit", "DrinksCooler"], "bank_hall": ["ShelfUnit", "Checkout"],
+	"bank_vault": ["Checkout", "ShelfUnit"], "liquor_store": ["ShelfUnit", "CoffeeMachine"],
+	"machine_shed": ["HayBale", "StallPartition", "Bucket"], "small_bathroom": ["Bathtub", "WashingMachine"],
 }
 
 ## per room-holder name (detached garages park a car)
@@ -113,6 +129,9 @@ func _initialize() -> void:
 				d["le1"] += 1
 				thin.append("%s: %d piece(s) %s" % [tag, n, str(labels.keys())])
 			per_kind[kind] = d
+			for bad in FORBIDDEN.get(kind, []):
+				if labels.has(bad):
+					missing.append("%s has a forbidden %s" % [tag, bad])
 			for need in ESSENTIAL.get(kind, []) + ESSENTIAL_ROOM.get(str(h.name), []):
 				var ok := false
 				for lab in need:
@@ -138,7 +157,7 @@ func _initialize() -> void:
 	out("sparse rooms (2-3 pieces, informational): %d" % sparse.size())
 	for t in sparse:
 		out("- " + t)
-	out("rooms missing an essential piece: %d" % missing.size())
+	out("rooms missing an essential piece or holding a forbidden one: %d" % missing.size())
 	for m in missing:
 		out("- " + m)
 	var args := OS.get_cmdline_user_args()

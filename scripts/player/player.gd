@@ -1037,14 +1037,28 @@ func _build_hud() -> void:
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
 	_prompt_panel.add_theme_stylebox_override("panel", sb)
-	_hud.add_child(_prompt_panel)
-	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_prompt_panel.position = Vector2(-160, 50)
+	# Centred ~60 px under the crosshair at any window size: a full-width row anchored to the screen's vertical
+	# centre that centres the panel horizontally (a CENTER preset + fixed position put it off-screen top-left).
+	var prompt_row := HBoxContainer.new()
+	prompt_row.name = "PromptRow"
+	prompt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	prompt_row.anchor_left = 0.0
+	prompt_row.anchor_right = 1.0
+	prompt_row.anchor_top = 0.5
+	prompt_row.anchor_bottom = 0.5
+	prompt_row.offset_top = 48.0
+	prompt_row.offset_bottom = 100.0
+	_hud.add_child(prompt_row)
+	_prompt_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	prompt_row.add_child(_prompt_panel)
 	_lbl_prompt = Label.new()
 	_lbl_prompt.add_theme_font_size_override("font_size", 26)
 	_lbl_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
-	_lbl_prompt.add_theme_constant_override("outline_size", 4)
+	_lbl_prompt.add_theme_constant_override("outline_size", 6)
+	_lbl_prompt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_lbl_prompt.add_theme_constant_override("shadow_offset_x", 2)
+	_lbl_prompt.add_theme_constant_override("shadow_offset_y", 2)
 	_lbl_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.add_child(_lbl_prompt)

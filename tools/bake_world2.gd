@@ -298,6 +298,8 @@ func _manifest(ms: int) -> void:
 	m["car_rejects"] = ctx.car_rejects
 	m["vehicle_lane_cleared"] = ctx.lane_audit
 	m["window_cleared"] = ctx.window_audit
+	m["door_corridor_cleared"] = ctx.corridor_audit
+	m["fence_door_gaps"] = ctx.fence_gaps
 	var lib_kinds := {}
 	for v in ctx.vehicles:
 		if v.has("lib_kind"):

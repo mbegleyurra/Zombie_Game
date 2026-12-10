@@ -32,7 +32,7 @@ extends RefCounted
 ##
 ## Layout rules: every floor piece is checked against room bounds (wall gap), the ceiling, every other piece (3D boxes),
 ## a 1.2 m clear zone in front of each door plus an entry corridor 1.0 m wide straight in from every door, 2.5 m deep
-## for doors[0] and 2.0 m for the others (in shallow rooms it stops 0.65 m short of the opposite wall), the front
+## for doors[0] and 2.4 m for the others (in shallow rooms it stops 0.65 m short of the opposite wall), the front
 ## clearance of each piece (you can open a fridge / sit on a sofa), and a walk-grid flood fill that keeps every door
 ## connected to every other door and to every container's front with a body-width (0.8 m) walkway. Pieces with a tall
 ## closed back (sofas, shelves, wardrobes: BACKED) never stand with their back to a door within 0.5 m of its corridor.
@@ -43,7 +43,12 @@ extends RefCounted
 ##
 ## Kinds: see KINDS. Round 4 added public_wc (shop/diner/warehouse toilets: cubicles, basins, mirror, hand dryer, bin),
 ## church_vestry, hardware_store, police_briefing, fire_bunks, townhall_chamber, townhall_records, townhall_reception,
-## commercial_kitchen, laundry, staff_room. Unknown kinds get a generic room.
+## commercial_kitchen, laundry, staff_room. Run 4 added bookstore (bookcases full of books, book tables, gift display,
+## counter), bank_hall (teller counter with a glass screen, queue barriers, loan officers' desks, waiting chairs),
+## bank_vault (open vault door, safe-deposit walls), liquor_store (bottle shelves, bottle racks, coolers, counter),
+## storeroom (stocked steel shelving, cartons, hand truck: no cash register), kiosk (counter under the serving window),
+## machine_shed (tractor bay, plough, harrow, workbench, tool racks, fuel drums, tractor tyres: no stalls / hay) and
+## small_bathroom (toilet, basin, shower). Unknown kinds get a generic room.
 
 const Prims = preload("res://tools/worldgen2/interiors/prims.gd")
 const _Self = preload("res://tools/worldgen2/interiors.gd")
@@ -67,7 +72,9 @@ const KINDS := ["apartment_living", "apartment_kitchen", "apartment_bedroom", "a
 	"house_kitchen", "house_bedroom", "garage", "fire_station_bay", "office", "store_generic",
 	# round 4: rooms the tester found furnished with the wrong things
 	"public_wc", "church_vestry", "hardware_store", "police_briefing", "fire_bunks", "townhall_chamber", "townhall_records",
-	"townhall_reception", "commercial_kitchen", "laundry", "staff_room"]
+	"townhall_reception", "commercial_kitchen", "laundry", "staff_room",
+	# run 4: shops / rooms the tester found furnished as something else
+	"bookstore", "bank_hall", "bank_vault", "liquor_store", "storeroom", "kiosk", "machine_shed", "small_bathroom"]
 
 const C_WHITE := Color(0.93, 0.93, 0.92)
 const C_STEEL := Color(0.55, 0.58, 0.6)
@@ -282,6 +289,19 @@ const CAT := {
 	"bucket_s": {"m": SURV + "bucket.glb", "s": 1.4, "l": "Bucket", "col": false},
 	"archive_shelf": {"p": "archive_shelf", "l": "ArchiveShelf", "c": 0.6, "loot": ["shelf", "wild"]},
 	"cross_small": {"p": "wall_cross_s", "l": "Cross", "y": 1.2, "col": false},
+	# --- run 4 kinds: bookstore, bank, liquor store, storeroom, machine shed
+	"teller_counter": {"p": "teller_counter", "l": "TellerCounter"},
+	"queue_line": {"p": "queue_line", "l": "QueueBarrier"},
+	"vault_door": {"p": "vault_door", "l": "VaultDoor"},
+	"deposit_boxes": {"p": "deposit_boxes", "l": "DepositBoxes", "c": 0.7, "loot": ["locker", "wild"], "back": true},
+	"bottle_shelf": {"p": "bottle_shelf", "l": "BottleShelf", "c": 0.8, "loot": ["shelf", "gas_station"], "back": true},
+	"bottle_gondola": {"p": "bottle_gondola", "l": "BottleRack", "c": 0.0},
+	"gift_table": {"p": "gift_table", "l": "GiftDisplay", "c": 0.0},
+	"book_table": {"p": "book_table", "l": "BookTable", "c": 0.0},
+	"plough": {"p": "plough", "l": "Plough"},
+	"harrow": {"p": "harrow", "l": "DiscHarrow"},
+	"farm_tool_rack": {"p": "farm_tool_rack", "l": "ToolRack", "c": 0.6},
+	"tire_big": {"m": CARS + "debris-tire.glb", "s": 2.3, "l": "TractorTyre"},
 }
 
 ## Pieces with a tall closed back: they may not stand with the back towards a door anywhere near its entry corridor
@@ -384,6 +404,22 @@ static func furnish(parent: Node3D, kind: String, room: AABB, doors: Array, seed
 			_laundry(p)
 		"staff_room":
 			_staff_room(p)
+		"bookstore":
+			_bookstore(p)
+		"bank_hall":
+			_bank_hall(p)
+		"bank_vault":
+			_bank_vault(p)
+		"liquor_store":
+			_liquor_store(p)
+		"storeroom":
+			_storeroom(p)
+		"kiosk":
+			_kiosk(p)
+		"machine_shed":
+			_machine_shed(p)
+		"small_bathroom":
+			_small_bathroom(p)
 		_:
 			_generic(p)
 	_dress_shelves(p)
@@ -404,11 +440,12 @@ static func _dress_shelves(p: Plan) -> void:
 			continue
 		var sz: Vector3 = w.get_meta("size")
 		var inner := sz.x - 0.12
-		var n_per := maxi(1, int(inner / (bsz.x + 0.04)))
+		var shop := p.kind == "bookstore"      # a book shop's shelves are full
+		var n_per := maxi(1, int(inner / (bsz.x + (0.005 if shop else 0.04))))
 		var i := 0
 		for y in SHELF_TOPS[key]:
 			for k in n_per:
-				if p.rng.randf() < 0.3:
+				if p.rng.randf() < (0.04 if shop else 0.3):
 					continue
 				var m := make_model("books")
 				m.name = "Books_%d" % i
@@ -481,11 +518,36 @@ static func make_model(key: String, args: Array = []) -> Node3D:
 	inst.name = "Model"
 	if spec.has("tint"):
 		_apply_tint(inst, spec["tint"])
+	_unshine(inst)
 	var holder := Node3D.new()
 	holder.name = "ModelRoot"
 	holder.add_child(inst)
 	holder.set_meta("size", bb.size * s)
 	return holder
+
+
+## Pack materials with a metallic value (Kenney "carpetBlue" is metallic 0.5) pick up the outdoor sky as a blue sheen
+## indoors under gl_compatibility: give those surfaces a non-metal copy (shared per source material).
+static var _unshine_cache: Dictionary = {}
+
+
+static func _unshine(n: Node) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var cur: Material = mi.get_surface_override_material(i)
+				var m: Material = cur if cur != null else mi.mesh.surface_get_material(i)
+				if m is BaseMaterial3D and (m as BaseMaterial3D).metallic > Prims.MAX_METALLIC:
+					var c: BaseMaterial3D = _unshine_cache.get(m)
+					if c == null:
+						c = (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+						c.metallic = 0.0
+						c.roughness = maxf(c.roughness, Prims.MIN_METAL_ROUGHNESS)
+						_unshine_cache[m] = c
+					mi.set_surface_override_material(i, c)
+	for ch in n.get_children():
+		_unshine(ch)
 
 
 static func _apply_tint(n: Node, tint: Dictionary) -> void:
@@ -643,6 +705,28 @@ static func _build_prim(name: String, args: Array) -> Node3D:
 			return Prims.steel_shelf(float(a[0]) if a.size() > 0 else 1.2, 2.1, 0.45)
 		"wall_cross_s":
 			return Prims.wall_cross(0.8)
+		"teller_counter":
+			return Prims.teller_counter(float(a[0]) if a.size() > 0 else 4.8)
+		"queue_line":
+			return Prims.queue_line(float(a[0]) if a.size() > 0 else 3.0)
+		"vault_door":
+			return Prims.vault_door()
+		"deposit_boxes":
+			return Prims.deposit_boxes(float(a[0]) if a.size() > 0 else 1.5)
+		"bottle_shelf":
+			return Prims.bottle_shelf(float(a[0]) if a.size() > 0 else 1.2)
+		"bottle_gondola":
+			return Prims.bottle_gondola(float(a[0]) if a.size() > 0 else 2.4)
+		"gift_table":
+			return Prims.gift_table(float(a[0]) if a.size() > 0 else 1.4, float(a[1]) if a.size() > 1 else 0.8)
+		"book_table":
+			return Prims.book_table(float(a[0]) if a.size() > 0 else 1.6, float(a[1]) if a.size() > 1 else 0.9)
+		"plough":
+			return Prims.plough()
+		"harrow":
+			return Prims.harrow(float(a[0]) if a.size() > 0 else 2.4)
+		"farm_tool_rack":
+			return Prims.farm_tool_rack(float(a[0]) if a.size() > 0 else 1.6)
 	push_error("[Interiors2] unknown prim %s" % name)
 	return null
 
@@ -707,7 +791,7 @@ class Plan:
 	const DOOR_W := 1.5
 	const CORR_W := 1.0           # entry corridor kept clear straight in from every door ...
 	const CORR_MAIN := 2.5        # ... this deep for doors[0] (main / exterior entrance)
-	const CORR_OTHER := 2.0       # ... and this deep for every other door
+	const CORR_OTHER := 2.4       # ... and this deep for every other door (side / interior doors: 2.0 m clear + body)
 	const CORR_FAR := 0.65        # in shallow rooms the corridor stops this far short of the opposite wall
 	const BACK_MARGIN := 0.5      # "backed" pieces turned away from a door keep this much further off its corridor
 
@@ -1856,8 +1940,16 @@ static func _bathroom(p: Plan) -> void:
 	var walls := p.quiet_walls()
 	var long_w: Array = walls.duplicate()
 	long_w.sort_custom(func(a, b): return p.wall_len(a) > p.wall_len(b))
+	# the toilet is essential: place it first (a tub placed first could take the only wall the door corridor leaves)
+	var wc: Node3D = null
+	for s in walls:
+		wc = p.put("toilet", s, "any")
+		if wc != null:
+			break
 	# tub along a long wall into a corner, else a shower cubicle in a corner
 	var tub := p.put("bathtub", long_w[0], "start") if p.wall_len(long_w[0]) >= 1.85 else null
+	if tub == null and p.wall_len(long_w[0]) >= 1.85:
+		tub = p.put("bathtub", long_w[0], "end")
 	if tub == null:
 		for s in walls:
 			if p.put("shower", s, "start") != null:
@@ -1868,12 +1960,7 @@ static func _bathroom(p: Plan) -> void:
 		if v != null:
 			_wall_mount(p, v, "mirror")
 			break
-	var wc: Node3D = null
-	for s in walls:
-		wc = p.put("toilet", s, "any")
-		if wc != null:
-			break
-	# the toilet is essential: in a small bathroom whose entry corridor eats the free wall, relax the corridors (the
+	# last resort in a tiny bathroom whose entry corridor eats the free wall: relax the corridors for the toilet (the
 	# 1.2 m door zone stays), like the bed of a tiny bedroom
 	for all in [false, true]:
 		if wc != null:
@@ -2457,9 +2544,12 @@ static func _shop(p: Plan, mode: String) -> void:
 	var usable := bw - 2.0 * (spec_size("wall_shelf").z + 0.05)
 	var n_rows := maxi(0, int((usable - aisle) / (gs.z + aisle)))
 	var x := (bw - (n_rows * gs.z + (n_rows - 1) * aisle)) * 0.5 + gs.z * 0.5
+	x += _rows_shift(p, back, x, n_rows, gs.z, aisle, minf(side_band, x - gs.z * 0.5))
 	var rows := 0
 	for ri in n_rows:
 		var n_units := clampi(int(row_len / gs.x), 0, 10)
+		if _row_blocks_door(p, back, x, gs.z * 0.5):
+			n_units = 0          # keep the aisle straight in from the entrance: no gondola row dead ahead of a door
 		if n_units >= 1:
 			var ms: Array = []
 			for u in n_units:
@@ -2473,6 +2563,12 @@ static func _shop(p: Plan, mode: String) -> void:
 				rows += 1
 				p.item_on(g[0], "consumable")
 		x += gs.z + aisle
+	# no row fits off the entrance line (narrow shop): one unit parallel to the back wall, out of line with the doors
+	if rows == 0 and n_rows >= 1:
+		var cands: Array = _free_centres(p, 0.3).filter(func(c): return not _row_blocks_door(p, back, p.wall_t(back, c), gs.x * 0.5))
+		var g1 := p.put_try([_m("gondola_boxes", 0, 0)], cands, p.side_yaw(back))
+		if g1.size() > 0:
+			p.item_on(g1[0], "consumable")
 	# a lone row in a narrow shop needs its own band: fall back to one centred unit
 	if mode == "grocery":
 		for k in 3:
@@ -3476,3 +3572,362 @@ static func _staff_room(p: Plan) -> void:
 	_wall_board(p, walls)
 	p.put_any("trash", walls, "end")
 	p.put_any("plant", walls, "end", {}, 3)
+
+
+
+# ======================================================================================================== run 4 kinds
+
+## Book shop with gifts: bookcases full of books on every free wall, book tables (new releases) and a gift display in
+## the middle, the counter with the till by the entrance, a reading chair.
+static func _bookstore(p: Plan) -> void:
+	p.table = "wild"
+	var front := p.rel("front")
+	var back := p.rel("back")
+	var left := p.rel("left")
+	var right := p.rel("right")
+	for s in [front, left, right]:
+		if p.put("checkout", s, "any", {"off": 0.9}) != null:
+			break
+	for s in [back, left, right]:
+		for k in 8:
+			if p.put(_pick(p, ["bookcase_wide", "bookcase", "bookcase_wide"]), s, "any") == null:
+				break
+	var cands := _free_centres(p, 0.4)
+	var yaw := p.side_yaw(back)
+	var n_tables := 0
+	for k in 3:
+		var g := p.put_try([_m("book_table", 0, 0, 0, {"a": [1.6, 0.9]})], cands, yaw)
+		if g.is_empty():
+			break
+		n_tables += 1
+		p.item_on(g[0], "")
+	for k in 2:
+		if p.put_try([_m("gift_table", 0, 0, 0, {"a": [1.4, 0.8]})], cands, yaw + PI * 0.5).is_empty():
+			break
+	p.put_any("armchair", [left, right, front], "any")
+	p.put_any("plant", [front, left, right], "end")
+	p.put("trash", front, "any")
+	p.floor_items(1)
+
+
+## Bank hall: teller counter (glass security screen, windows) across the back with staff chairs behind it, queue
+## barriers in front, loan officers' desks with a visitor chair along the side walls, waiting chairs, notice board.
+static func _bank_hall(p: Plan) -> void:
+	p.table = "wild"
+	var front := p.rel("front")
+	var back := p.rel("back")
+	var left := p.rel("left")
+	var right := p.rel("right")
+	var L := p.wall_len(back)
+	var staff := 1.3           # space behind the counter for the tellers
+	var tc: Array = []
+	var cl := snappedf(minf(L - 2.6, 8.0), 1.6)
+	while cl >= 3.2 and tc.is_empty():
+		var n := int(cl / 1.6)
+		var ms: Array = [_m("teller_counter", 0, staff, 0, {"a": [cl]})]
+		for k in n:
+			ms.append(_m("office_chair", -cl * 0.5 + (k + 0.5) * cl / n, staff - 0.7, 0.0))
+		for mode in ["center", "any"]:
+			tc = p.put_group(ms, back, mode)
+			if tc.size() > 0:
+				break
+		cl -= 1.6
+	if tc.size() > 0:
+		var ctr: Node3D = tc[0]
+		var cy := ctr.rotation.y
+		var fwd := Vector2(sin(cy), cos(cy))
+		var along := Vector2(cos(cy), -sin(cy))
+		var c0 := Vector2(ctr.position.x, ctr.position.z)
+		var csz: Vector3 = ctr.get_meta("size")
+		p.put_on(ctr, "computer", Vector2(-0.3, -0.3), PI)
+		p.item_on(ctr, "")
+		# queue: two belt barriers parallel to the counter make a lane to the windows
+		for k in 2:
+			var qo := c0 + fwd * (csz.z * 0.5 + 1.6 + k * 1.1) + along * (0.4 if k == 0 else -0.4)
+			p.put_at([_m("queue_line", 0, 0, 0, {"a": [minf(3.0, csz.x - 1.0)]})], qo, cy, {"no_walk": false})
+	# loan officers: desk facing into the room, officer behind it, a visitor chair in front
+	var ds := spec_size("desk")
+	var desks := 0
+	for s in [left, right, front]:
+		if desks >= 2:
+			break
+		# officer between the wall and the desk facing the room, visitor chair on the customer side facing the officer
+		var g := p.put_group([_m("desk", 0, 0.75, PI, {"c": 0.0}), _m("office_chair", 0, 0.15, 0.0, {"tuck": 0}),
+			_m("chair_modern", 0, 0.75 + ds.z + 0.1, PI)], s, "any")
+		if g.size() > 0:
+			desks += 1
+			p.put_on(g[0], "computer", Vector2(0.1, -0.3))
+			p.item_on(g[0], "")
+	# waiting chairs and the usual furniture
+	for s in [front, left, right]:
+		var cw := spec_size("chair_modern").x + 0.08
+		var ms2: Array = []
+		for i in 3:
+			ms2.append(_m("chair_modern", (i - 1) * cw, 0))
+		if p.put_group(ms2, s, "any").size() > 0:
+			break
+	_wall_board(p, [left, right, front])
+	p.put_any("plant", [front, left, right], "end")
+	p.put_any("plant", [front, left, right], "start")
+	p.put("trash", front, "any")
+
+
+## Bank vault: the heavy round vault door standing open inside the doorway wall, safe-deposit box walls, a counting
+## table with cash boxes.
+static func _bank_vault(p: Plan) -> void:
+	p.table = "wild"
+	var front := p.rel("front")
+	var walls := p.quiet_walls([front])
+	var vd := p.put("vault_door", front, "start")
+	if vd == null:
+		vd = p.put("vault_door", front, "end")
+	for s in walls:
+		for k in 4:
+			if p.put("deposit_boxes", s, "any", {"a": [1.5]}) == null:
+				break
+	var g := p.put_try([_m("table", 0, 0)], _free_centres(p, 0.3), 0.0)
+	if g.size() > 0:
+		p.put_on(g[0], "crate_small", Vector2(-0.2, 0))
+		p.item_on(g[0], "")
+	if p.put_any("deposit_boxes", [front], "any", {"a": [1.2]}) == null:
+		pass
+
+
+## Liquor store: drinks coolers along the back wall, bottle shelving on the side walls, double-sided bottle racks in
+## the middle, the counter with the till by the entrance.
+static func _liquor_store(p: Plan) -> void:
+	p.table = "gas_station"
+	var front := p.rel("front")
+	var back := p.rel("back")
+	var left := p.rel("left")
+	var right := p.rel("right")
+	var n_cool := 0
+	for k in 4:
+		if p.put("cooler", back, "start") != null:
+			n_cool += 1
+	for s in [front, left, right]:
+		var c := p.put("checkout", s, "any", {"off": 0.9})
+		if c != null:
+			var bs := p.put("bottle_shelf", s, "any", {"a": [1.2]})
+			break
+	for s in [left, right]:
+		for k in 6:
+			if p.put("bottle_shelf", s, "any", {"a": [1.2]}) == null:
+				break
+	# racks in the middle, running from the back towards the front with 1.3 m aisles
+	var gs := spec_size("bottle_gondola", [2.4])
+	var along := Plan.rot2(Vector2(1, 0), p.side_yaw(back))
+	var inward := Plan.rot2(Vector2(0, 1), p.side_yaw(back))
+	var bw := p.wall_len(back)
+	var depth := p.wall_len(left)
+	var back_band := 1.95 if n_cool > 0 else 0.8
+	var row_len := depth - back_band - 2.6
+	var n_rows := clampi(int((bw - 2.0 * 1.4 + 1.3) / (gs.z + 1.3)), 0, 3)
+	var x := (bw - (n_rows * gs.z + (n_rows - 1) * 1.3)) * 0.5 + gs.z * 0.5
+	x += _rows_shift(p, back, x, n_rows, gs.z, 1.3, minf(1.4, x - gs.z * 0.5))
+	for ri in n_rows:
+		var units := clampi(int(row_len / gs.x), 0, 3)
+		if _row_blocks_door(p, back, x, gs.z * 0.5):
+			units = 0
+		var ms: Array = []
+		for u in units:
+			ms.append(_m("bottle_gondola", 0, (u - (units - 1) * 0.5) * gs.x, PI * 0.5, {"a": [2.4]}))
+		var ctr := p.wall_point(back, 0.0) + along * x + inward * (back_band + row_len * 0.5)
+		var g := p.put_at(ms, ctr, p.side_yaw(back))
+		while g.is_empty() and ms.size() > 1:
+			ms.pop_back()
+			g = p.put_at(ms, ctr, p.side_yaw(back))
+		if g.size() > 0:
+			p.item_on(g[0], "consumable")
+		x += gs.z + 1.3
+	p.put("trash", front, "any")
+	p.floor_items(1, "consumable")
+
+
+## Shop storeroom: steel shelving stocked with boxes along the walls, stacked cartons, a hand truck. No cash register.
+static func _storeroom(p: Plan) -> void:
+	p.table = "wild"
+	var walls := p.quiet_walls()
+	var n_sh := 0
+	for s in walls:
+		for k in 5:
+			var sh := p.put("steel_shelf", s, "any")
+			if sh == null:
+				break
+			n_sh += 1
+			_stock_shelf(p, sh, ["box_s", "box_open_s", "box_s"])
+			if n_sh == 1:
+				p.item_on(sh, "")
+	var cartons := false
+	for s in walls:
+		var cb := spec_size("carton_big")
+		var g := p.put_group([_m("carton_big", -cb.x * 0.5 - 0.02, 0), _m("box", cb.x * 0.5 + 0.2, 0)], s, "end")
+		if g.size() > 0:
+			p.put_on(g[0], "box", Vector2.ZERO, 0.3)
+			cartons = true
+			break
+	if not cartons:
+		var c1 := p.put_any("carton_big", walls, "any")
+		if c1 != null:
+			p.put_on(c1, "box_s", Vector2.ZERO, 0.3)
+	p.put_any("hand_truck", walls, "any")
+	p.put_any("trash", walls, "start")
+	p.floor_items(1)
+
+
+## Snack kiosk: counter with the till under the serving window (the shopfront wall opposite the door), a drinks cooler,
+## a snack shelf, boxes of stock.
+static func _kiosk(p: Plan) -> void:
+	p.table = "gas_station"
+	var front := p.rel("front")       # the staff door
+	var window := p.rel("back")       # serving window
+	p.put("checkout", window, "center")
+	p.put_any("cooler", [p.rel("left"), p.rel("right")], "any")
+	for s in [p.rel("left"), p.rel("right"), front]:
+		var sh := p.put("wall_shelf", s, "any")
+		if sh != null:
+			p.item_on(sh, "consumable")
+			break
+	var g := p.put_group_any([_m("box", 0, 0)], [p.rel("left"), p.rel("right"), front], "end")
+	if g.size() > 0:
+		p.put_on(g[0], "box_s", Vector2.ZERO, 0.4)
+	p.put("trash", front, "any")
+
+
+## Farm machine shed: tractor parked in a bay, plough and disc harrow, workbench with a pegboard, long-handled tool
+## racks, steel shelving, tool chest, fuel drums and spare tractor tyres. No stalls, no hay.
+static func _machine_shed(p: Plan) -> void:
+	p.table = "barn"
+	_vehicle(p, "tractor")
+	var walls := p.quiet_walls()
+	var back := p.rel("back")
+	for key in ["plough", "harrow"]:
+		var placed := false
+		for s in [back] + walls:
+			if p.put(key, s, "any", {"a": [2.4] if key == "harrow" else []}) != null:
+				placed = true
+				break
+		if not placed:
+			p.put_try([_m(key, 0, 0)], _free_centres(p, 0.5), p.side_yaw(back))
+	for s in walls:
+		var wb := p.put("workbench", s, "any")
+		if wb != null:
+			_pegboard_over(p, wb)
+			p.item_on(wb, "material")
+			break
+	for s in walls:
+		if p.put("farm_tool_rack", s, "any", {"a": [1.6]}) != null:
+			break
+	for s in walls:
+		var sh := p.put("steel_shelf", s, "any")
+		if sh != null:
+			_stock_shelf(p, sh, ["box_s", "box_open_s"])
+			break
+	p.put_any("tool_chest", walls, "any")
+	var drums := false
+	for s in walls:
+		if p.put_group([_m("fuel_drum", 0, 0), _m("fuel_drum_b", 0.75, 0), _m("fuel_drum", 0.37, 0.62)], s, "end").size() > 0:
+			drums = true
+			break
+	if not drums:
+		for k in 2:
+			p.put_any("fuel_drum" if k == 0 else "fuel_drum_b", walls, "any")
+	for s in walls:
+		var ts := spec_size("tire_big")
+		if p.put_group([_m("tire_big", 0, 0), _m("tire_big", ts.x + 0.05, 0)], s, "start").size() > 0:
+			break
+	p.floor_items(1, "material")
+
+
+## Small bathroom (trailer / cabin): toilet, basin with a mirror, shower cubicle. No bathtub, no washing machine.
+static func _small_bathroom(p: Plan) -> void:
+	p.table = "hospital"
+	var walls := p.quiet_walls()
+	var wc: Node3D = null
+	for all in [false, false, true]:
+		if wc != null:
+			break
+		var removed: Array = [] if not all else p.relax_corridors(false)
+		for s in walls:
+			wc = p.put("toilet", s, "any")
+			if wc != null:
+				break
+		if all:
+			p.restore_corridors(removed)
+	var sh: Node3D = null
+	for s in walls:
+		for mode in ["start", "end", "any"]:
+			sh = p.put("shower", s, mode)
+			if sh != null:
+				break
+		if sh != null:
+			break
+	if sh == null:
+		# pass-through bathroom (doors on two walls): the second door's corridor may give way for the shower
+		var removed1 := p.relax_corridors(false)
+		for s in walls:
+			sh = p.put("shower", s, "any")
+			if sh != null:
+				break
+		p.restore_corridors(removed1)
+	var v: Node3D = null
+	for s in walls:
+		v = p.put("vanity", s, "any")
+		if v != null:
+			_wall_mount(p, v, "mirror")
+			break
+	if v == null:
+		var removed2 := p.relax_corridors(false)
+		for s in walls:
+			v = p.put("vanity_plain", s, "any")
+			if v != null:
+				_wall_mount(p, v, "mirror")
+				break
+		p.restore_corridors(removed2)
+	if v != null:
+		p.item_on(v, "medical", Vector2(0.3, 0.1))
+
+
+
+## True when a shelf row running from wall `back` towards the opposite wall, centred `x` m along `back` with half width
+## `half_w`, stands in line with a door on the opposite wall (you would walk in and face the end of the row).
+static func _row_blocks_door(p: Plan, back: String, x: float, half_w: float) -> bool:
+	var opp := p.opposite(back)
+	for d in p.doors:
+		if d["side"] != opp:
+			continue
+		var dt := p.wall_len(back) - p.wall_t(opp, d["wall"])
+		if absf(x - dt) < half_w + 0.75:
+			return true
+	return false
+
+
+
+## Sideways shift (m along `back`) for a block of n shelf rows (first centre x0, row width rw, aisle) that lines an
+## aisle up with every door on the opposite wall, keeping the rows `margin` m off the side walls. 0 when no shift
+## clears the doors (the blocking rows are then left out by _row_blocks_door).
+static func _rows_shift(p: Plan, back: String, x0: float, n: int, rw: float, aisle: float, margin: float) -> float:
+	if n < 1:
+		return 0.0
+	var bw := p.wall_len(back)
+	var best := 0.0
+	var best_ok := false
+	var k := 0
+	while k <= 40:
+		for sgn in [1.0, -1.0]:
+			var sh: float = float(sgn) * k * 0.1
+			var first: float = x0 + sh - rw * 0.5
+			var last: float = x0 + sh + (n - 1) * (rw + aisle) + rw * 0.5
+			if first < margin - 0.001 or last > bw - margin + 0.001:
+				continue
+			var ok := true
+			for i in n:
+				if _row_blocks_door(p, back, x0 + sh + i * (rw + aisle), rw * 0.5):
+					ok = false
+					break
+			if ok:
+				return sh
+			if k == 0:
+				break
+		k += 1
+	return best if best_ok else 0.0

@@ -57,7 +57,30 @@ const MATS := {
 	"binder_c": [Color(0.15, 0.4, 0.2), 0.0, 0.6],
 	"cardboard": [Color(0.66, 0.5, 0.32), 0.0, 0.9],
 	"purple": [Color(0.4, 0.16, 0.42), 0.0, 0.85],
+	# run-4 kinds: bank, liquor store, bookstore / gifts, machine shed
+	"glass": [Color(0.78, 0.88, 0.92, 0.28), 0.0, 0.1],
+	"bottle_green": [Color(0.12, 0.36, 0.16), 0.0, 0.3],
+	"bottle_brown": [Color(0.4, 0.2, 0.07), 0.0, 0.3],
+	"bottle_clear": [Color(0.8, 0.84, 0.82), 0.0, 0.3],
+	"label_white": [Color(0.9, 0.88, 0.8), 0.0, 0.8],
+	"gift_red": [Color(0.75, 0.15, 0.18), 0.0, 0.6],
+	"gift_blue": [Color(0.2, 0.35, 0.7), 0.0, 0.6],
+	"gift_gold": [Color(0.85, 0.7, 0.25), 0.0, 0.6],
+	"book_a": [Color(0.55, 0.15, 0.12), 0.0, 0.8],
+	"book_b": [Color(0.15, 0.3, 0.5), 0.0, 0.8],
+	"book_c": [Color(0.85, 0.8, 0.65), 0.0, 0.8],
+	"book_d": [Color(0.2, 0.42, 0.25), 0.0, 0.8],
+	"vault": [Color(0.5, 0.53, 0.55), 0.0, 0.6],
+	"belt_red": [Color(0.6, 0.08, 0.1), 0.0, 0.6],
+	"implement_red": [Color(0.66, 0.14, 0.1), 0.0, 0.6],
+	"rubber": [Color(0.07, 0.07, 0.07), 0.0, 0.85],
 }
+
+## Metal / chrome interior props must not mirror the outdoor sky (gl_compatibility reflects the sky environment on
+## metallic surfaces even indoors: bright blue fridges, a sky-filled screen at point blank). Brushed-metal look from a
+## low metallic value and a rough surface instead.
+const MAX_METALLIC := 0.2
+const MIN_METAL_ROUGHNESS := 0.55
 
 static var _mat_cache: Dictionary = {}
 
@@ -69,8 +92,8 @@ static func mat(key: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.resource_name = "prim_" + key
 	m.albedo_color = d[0]
-	m.metallic = d[1]
-	m.roughness = d[2]
+	m.metallic = minf(float(d[1]), MAX_METALLIC)
+	m.roughness = maxf(float(d[2]), MIN_METAL_ROUGHNESS) if float(d[1]) > 0.0 else float(d[2])
 	if (d[0] as Color).a < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_cache[key] = m
@@ -824,3 +847,223 @@ static func vestment_rack(w: float) -> Node3D:
 		mb.box(c, Vector3(0.05, ln, 0.46), Vector3(x, 1.64 - ln * 0.5, 0))
 		mb.box("brass" if c == "white" else "white", Vector3(0.052, 0.5, 0.06), Vector3(x, 1.38, 0.0))
 	return _finish(mb, Vector3(w, 1.72, d), "VestmentRack")
+
+
+# ------------------------------------------------------------------ run-4 kinds
+
+## Bank teller counter: solid counter (1.05 m) with a laminate top and a glass security screen to 2.2 m, cut by
+## teller windows (a gap above a pass-through slot every `window` m). Customer side +Z.
+static func teller_counter(length: float, window: float = 1.6) -> Node3D:
+	var mb := MB.new()
+	var d := 0.7
+	mb.box("wood_dark", Vector3(length, 1.0, d - 0.05), Vector3(0, 0.5, 0.0))
+	mb.box("laminate", Vector3(length + 0.04, 0.05, d), Vector3(0, 1.025, 0.0))
+	mb.box("wood", Vector3(length, 0.9, 0.02), Vector3(0, 0.5, d * 0.5 - 0.02))
+	var n := maxi(1, int(length / window))
+	var seg := length / n
+	for k in n + 1:
+		mb.box("aluminium", Vector3(0.05, 1.15, 0.05), Vector3(-length * 0.5 + k * seg, 1.625, 0.0))
+	for k in n:
+		var cx := -length * 0.5 + (k + 0.5) * seg
+		# glass above a 0.25 m speaking / pass-through gap at the counter top
+		mb.box("glass", Vector3(seg - 0.05, 0.85, 0.012), Vector3(cx, 1.775, 0.0))
+		mb.box("aluminium", Vector3(seg - 0.05, 0.03, 0.06), Vector3(cx, 1.335, 0.0))
+		mb.box("steel_dark", Vector3(0.45, 0.02, 0.3), Vector3(cx, 1.06, 0.05))   # cash tray
+	mb.box("aluminium", Vector3(length, 0.05, 0.06), Vector3(0, 2.2, 0.0))
+	return _finish(mb, Vector3(length + 0.04, 2.23, d), "TellerCounter")
+
+
+## Queue barrier: chrome stanchions with a red retractable belt at 0.95 m between them. Along local X.
+static func queue_line(length: float) -> Node3D:
+	var mb := MB.new()
+	var n := maxi(1, int(round(length / 1.4)))
+	for k in n + 1:
+		var x := -length * 0.5 + 0.15 + k * (length - 0.3) / n
+		mb.box("steel_dark", Vector3(0.3, 0.03, 0.3), Vector3(x, 0.015, 0))
+		mb.box("chrome", Vector3(0.05, 0.95, 0.05), Vector3(x, 0.5, 0))
+		mb.box("chrome", Vector3(0.08, 0.06, 0.08), Vector3(x, 0.98, 0))
+	mb.box("belt_red", Vector3(length - 0.3, 0.05, 0.01), Vector3(0, 0.93, 0))
+	return _finish(mb, Vector3(length, 1.01, 0.3), "QueueLine")
+
+
+## Bank vault door standing open against a wall: 0.35 m thick round-cornered steel slab with a spoked wheel handle
+## and locking bolts on the face. Face +Z.
+static func vault_door() -> Node3D:
+	var mb := MB.new()
+	var w := 1.8
+	var h := 2.0
+	var t := 0.35
+	# octagonal slab from three boxes
+	mb.box("vault", Vector3(w, h - 0.5, t), Vector3(0, h * 0.5, 0))
+	mb.box("vault", Vector3(w - 0.5, h, t), Vector3(0, h * 0.5, 0))
+	mb.box("steel_dark", Vector3(w - 0.3, h - 0.3, 0.02), Vector3(0, h * 0.5, t * 0.5 + 0.005))
+	# wheel handle: hub + 4 spokes + rim
+	mb.box("chrome", Vector3(0.16, 0.16, 0.1), Vector3(0, h * 0.5, t * 0.5 + 0.06))
+	for a in 4:
+		mb.box("chrome", Vector3(0.7, 0.04, 0.04), Vector3(0, h * 0.5, t * 0.5 + 0.1), Vector3(0, 0, a * PI * 0.25))
+	for a in 8:
+		var ang := a * PI * 0.25
+		mb.box("chrome", Vector3(0.28, 0.04, 0.04), Vector3(cos(ang) * 0.34, h * 0.5 + sin(ang) * 0.34, t * 0.5 + 0.1), Vector3(0, 0, ang + PI * 0.5))
+	# locking bolts sticking out of the edge
+	for k in 4:
+		mb.box("chrome", Vector3(0.12, 0.08, 0.08), Vector3(w * 0.5 + 0.05, 0.45 + k * 0.38, 0))
+	return _finish(mb, Vector3(w + 0.12, h, t + 0.12), "VaultDoor")
+
+
+## Wall of safe-deposit boxes: steel cabinet with a grid of small numbered doors and brass keyholes. Front +Z.
+static func deposit_boxes(w: float) -> Node3D:
+	var mb := MB.new()
+	var h := 2.0
+	var d := 0.5
+	mb.box("steel_grey", Vector3(w, h, d - 0.02), Vector3(0, h * 0.5, -0.01))
+	var cols := maxi(1, int(w / 0.3))
+	var rows := 8
+	var cw := (w - 0.06) / cols
+	var rh := (h - 0.16) / rows
+	for c in cols:
+		for r in rows:
+			var x := -w * 0.5 + 0.03 + (c + 0.5) * cw
+			var y := 0.1 + (r + 0.5) * rh
+			mb.box("steel", Vector3(cw - 0.02, rh - 0.02, 0.01), Vector3(x, y, d * 0.5 - 0.01))
+			mb.box("brass", Vector3(0.025, 0.025, 0.012), Vector3(x + cw * 0.3, y, d * 0.5))
+	return _finish(mb, Vector3(w, h, d), "DepositBoxes")
+
+
+static func _bottles(mb: MB, x0: float, x1: float, y: float, z: float, rows_z: int, rng_i: int) -> void:
+	var mats := ["bottle_green", "bottle_brown", "bottle_clear", "bottle_green", "bottle_brown"]
+	var n := int((x1 - x0) / 0.1)
+	for k in n:
+		for rz in rows_z:
+			var m: String = mats[(k * 3 + rz * 7 + rng_i) % mats.size()]
+			var x := x0 + (k + 0.5) * (x1 - x0) / n
+			var zz := z + rz * 0.11
+			mb.box(m, Vector3(0.075, 0.24, 0.075), Vector3(x, y + 0.12, zz))
+			mb.box(m, Vector3(0.03, 0.08, 0.03), Vector3(x, y + 0.28, zz))
+			mb.box("label_white", Vector3(0.077, 0.07, 0.077), Vector3(x, y + 0.1, zz))
+
+
+## Liquor wall shelf: dark wood back and 5 shelves full of bottles (green / brown / clear). Front +Z.
+static func bottle_shelf(w: float) -> Node3D:
+	var mb := MB.new()
+	var h := 2.0
+	var d := 0.4
+	mb.box("wood_dark", Vector3(w, h, 0.03), Vector3(0, h * 0.5, -d * 0.5 + 0.015))
+	for sx in [-1.0, 1.0]:
+		mb.box("wood_dark", Vector3(0.03, h, d), Vector3(sx * (w * 0.5 - 0.015), h * 0.5, 0))
+	for k in 5:
+		var y := 0.1 + k * 0.38
+		mb.box("wood", Vector3(w - 0.06, 0.025, d - 0.03), Vector3(0, y, 0.0))
+		_bottles(mb, -w * 0.5 + 0.05, w * 0.5 - 0.05, y + 0.0125, -d * 0.5 + 0.1, 2, k)
+	mb.box("wood_dark", Vector3(w, 0.04, d), Vector3(0, h - 0.02, 0))
+	return _finish(mb, Vector3(w, h, d), "BottleShelf")
+
+
+## Free-standing double-sided bottle gondola (wine / spirits aisle), 1.4 m high. Both long faces open (+Z / -Z).
+static func bottle_gondola(w: float) -> Node3D:
+	var mb := MB.new()
+	var h := 1.4
+	var d := 0.8
+	mb.box("wood_dark", Vector3(w, h, 0.04), Vector3(0, h * 0.5, 0))
+	mb.box("wood_dark", Vector3(w, 0.12, d), Vector3(0, 0.06, 0))
+	for sx in [-1.0, 1.0]:
+		mb.box("wood_dark", Vector3(0.04, h, d), Vector3(sx * (w * 0.5 - 0.02), h * 0.5, 0))
+	for k in 3:
+		var y := 0.12 + k * 0.42
+		mb.box("wood", Vector3(w - 0.08, 0.025, d - 0.06), Vector3(0, y, 0))
+		_bottles(mb, -w * 0.5 + 0.06, w * 0.5 - 0.06, y + 0.0125, 0.08, 2, k)
+		_bottles(mb, -w * 0.5 + 0.06, w * 0.5 - 0.06, y + 0.0125, -0.3, 2, k + 2)
+	return _finish(mb, Vector3(w, h, d), "BottleGondola")
+
+
+## Gift display table: a two-tier wooden display with wrapped gift boxes, candles and ornaments.
+static func gift_table(w: float, d: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("wood_light", Vector3(w, 0.04, d), Vector3(0, 0.76, 0))
+	mb.box("wood_light", Vector3(w * 0.6, 0.3, d * 0.5), Vector3(0, 0.93, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.box("wood", Vector3(0.05, 0.74, 0.05), Vector3(sx * (w * 0.5 - 0.05), 0.37, sz * (d * 0.5 - 0.05)))
+	var mats := ["gift_red", "gift_blue", "gift_gold", "gift_red", "gift_blue"]
+	var n := maxi(2, int(w / 0.25))
+	for k in n:
+		var x := -w * 0.5 + (k + 0.5) * w / n
+		var s := 0.12 + float((k * 5) % 3) * 0.04
+		for row in [-1.0, 1.0]:
+			mb.box(mats[(k + (1 if row > 0 else 0)) % mats.size()], Vector3(s, s, s), Vector3(x, 0.78 + s * 0.5, row * d * 0.33))
+			mb.box("gift_gold", Vector3(s + 0.004, s + 0.004, 0.02), Vector3(x, 0.78 + s * 0.5, row * d * 0.33))
+	for k in 3:
+		mb.box(mats[k], Vector3(0.14, 0.18, 0.14), Vector3(-w * 0.2 + k * w * 0.2, 1.17, 0))
+	return _finish(mb, Vector3(w, 1.26, d), "GiftTable")
+
+
+## Bookshop display table: low table with stacks of books lying flat (new releases). Long side +Z.
+static func book_table(w: float, d: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("wood", Vector3(w, 0.05, d), Vector3(0, 0.7, 0))
+	mb.box("wood_dark", Vector3(w - 0.1, 0.6, d - 0.1), Vector3(0, 0.36, 0))
+	var mats := ["book_a", "book_b", "book_c", "book_d"]
+	var nx := maxi(2, int(w / 0.3))
+	var nz := maxi(1, int(d / 0.3))
+	for i in nx:
+		for j in nz:
+			var x := -w * 0.5 + (i + 0.5) * w / nx
+			var z := -d * 0.5 + (j + 0.5) * d / nz
+			var stack := 2 + (i * 3 + j) % 4
+			for k in stack:
+				mb.box(mats[(i + j + k) % mats.size()], Vector3(0.21, 0.035, 0.15), Vector3(x, 0.745 + k * 0.036, z), Vector3(0, 0.05 * float((k % 3) - 1), 0))
+	return _finish(mb, Vector3(w, 0.95, d), "BookTable")
+
+
+## Tractor-drawn moldboard plough on its stand: red frame beam, 3 curved shares, depth wheel, hitch. Hitch toward +Z.
+static func plough() -> Node3D:
+	var mb := MB.new()
+	mb.box("implement_red", Vector3(0.14, 0.14, 2.2), Vector3(0.0, 0.75, 0.0), Vector3(0, 0.45, 0))
+	mb.box("implement_red", Vector3(0.9, 0.12, 0.12), Vector3(0, 0.75, 1.0))
+	for k in 3:
+		var z := -0.7 + k * 0.6
+		var x := -0.35 + k * 0.3
+		mb.box("implement_red", Vector3(0.08, 0.5, 0.08), Vector3(x, 0.45, z))
+		mb.box("steel_dark", Vector3(0.45, 0.3, 0.05), Vector3(x - 0.1, 0.18, z + 0.1), Vector3(0.3, 0.6, 0.2))
+	mb.box("rubber", Vector3(0.12, 0.55, 0.55), Vector3(0.6, 0.28, -0.9))
+	mb.box("steel_grey", Vector3(0.2, 0.15, 0.15), Vector3(0.6, 0.28, -0.9))
+	for sx in [-1.0, 1.0]:
+		mb.box("steel_dark", Vector3(0.1, 0.4, 0.1), Vector3(sx * 0.4, 0.2, 1.0))
+	return _finish(mb, Vector3(1.6, 0.9, 2.4), "Plough")
+
+
+## Disc harrow: steel frame with two gangs of discs, hitch toward +Z.
+static func harrow(w: float = 2.4) -> Node3D:
+	var mb := MB.new()
+	mb.box("implement_red", Vector3(w, 0.12, 0.12), Vector3(0, 0.62, -0.45))
+	mb.box("implement_red", Vector3(w, 0.12, 0.12), Vector3(0, 0.62, 0.45))
+	mb.box("implement_red", Vector3(0.12, 0.12, 1.6), Vector3(0, 0.62, 0.3))
+	for row in [-0.45, 0.45]:
+		var n := int(w / 0.22)
+		for k in n:
+			var x := -w * 0.5 + (k + 0.5) * w / n
+			mb.box("steel_dark", Vector3(0.03, 0.5, 0.5), Vector3(x, 0.26, row))
+		mb.box("steel_grey", Vector3(w, 0.05, 0.05), Vector3(0, 0.26, row))
+	mb.box("steel_dark", Vector3(0.1, 0.1, 0.3), Vector3(0, 0.6, 1.1))
+	return _finish(mb, Vector3(w, 0.7, 1.6), "Harrow")
+
+
+## Wall tool rack for a farm shed: plank backboard with long-handled tools (forks, shovels, rakes) hanging on pegs.
+static func farm_tool_rack(w: float) -> Node3D:
+	var mb := MB.new()
+	mb.box("wood", Vector3(w, 0.12, 0.04), Vector3(0, 1.7, -0.08))
+	mb.box("wood", Vector3(w, 0.12, 0.04), Vector3(0, 0.5, -0.08))
+	for sx in [-1.0, 1.0]:
+		mb.box("wood_dark", Vector3(0.08, 1.9, 0.06), Vector3(sx * (w * 0.5 - 0.04), 0.95, -0.07))
+	var n := maxi(2, int(w / 0.22))
+	for k in n:
+		var x := -w * 0.5 + 0.15 + k * (w - 0.3) / maxf(n - 1, 1)
+		mb.box("wood_light", Vector3(0.035, 1.45, 0.035), Vector3(x, 1.0, 0.0))
+		match k % 3:
+			0:
+				mb.box("steel_dark", Vector3(0.22, 0.28, 0.02), Vector3(x, 0.2, 0.0))                 # shovel blade
+			1:
+				for t in 4:
+					mb.box("steel_dark", Vector3(0.015, 0.3, 0.015), Vector3(x - 0.08 + t * 0.055, 0.17, 0.0))   # fork tines
+			_:
+				mb.box("steel_dark", Vector3(0.35, 0.04, 0.06), Vector3(x, 0.3, 0.02))                # rake head
+	return _finish(mb, Vector3(w, 1.9, 0.2), "FarmToolRack")

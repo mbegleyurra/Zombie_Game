@@ -184,10 +184,34 @@ kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2
   farm 423 -> 365, inside_apartment 2302 -> 1944, aerial_city 2467 -> 2029. `tests/r_w2_drawcats.gd -- suburb`
   prints the per-category cost of a view.
 
+## Tester run 4 fixes (agent/run4fix)
+
+- Door clear corridors for EVERY door (exterior, side and interior): the interiors planner keeps 1.0 m x 2.5 m
+  (main door) / 2.4 m (all other doors, was 2.0) free, and the generator re-checks it world-side
+  (`w2_ctx.door_corridors` + `_clear_lanes`: floor furniture in a 1.0 x 2.4 m strip straight in from any door is
+  removed; manifest `door_corridor_cleared`, 0 in this bake). Shallow rooms: the strip stops 0.65 m short of the far
+  wall. Shop gondola rows are shifted (or dropped) so an aisle lines up with the entrance (`_rows_shift`,
+  `_row_blocks_door`): no shelf dead ahead of the Quik Gas door. `_bathroom` places the toilet first.
+- No fence across / in front of a doorway: every exterior door registers a 4.5 m approach strip
+  (`ctx.door_approaches`); `rail_fence` / `panel_fence` leave a gate gap where they cross one (`ctx.fence_spans`,
+  manifest `fence_door_gaps`: MachineShed side door, House_6, House_18).
+- `tests/t_w2_doors.gd`: player capsule (r 0.35) walked through every room door from both sides (1532) and 4 m out
+  of every exterior door; furniture / fence within 2.0 m = FAIL.
+- New Interiors2 kinds (`tools/worldgen2/interiors.gd`, prims in `interiors/prims.gd`): `bookstore` (Books & Gifts),
+  `bank_hall` + `bank_vault` (teller counter with glass screen, queue barriers, loan desks / vault door, deposit
+  boxes; the bank has no back street door and no vault windows), `liquor_store`, `storeroom` (every shop back room
+  and the hospital stores: stocked shelving, no till), `kiosk` (ball-field concession), `machine_shed` (Farm 22),
+  `small_bathroom` (trailers: toilet, basin, shower). Fire station "office" is an `office` (it was a second
+  kitchen-like staff room). `tests/a_world2_rooms.gd` checks essentials AND forbidden pieces per kind.
+- ROAD CLOSED lettering is sized to fit the board face (2.2 m of text on the 2.44 m face).
+- Interior metals no longer mirror the sky: prims cap metallic at 0.2 / roughness >= 0.55, w2 "metal" mats 0.2 / 0.6,
+  pack materials with metallic > 0.2 (Kenney carpetBlue 0.5) get a non-metal override (`Interiors2._unshine`).
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,
   overlaps, on pavement, settle), prop audit, every door walkable, stairs climbable, spawns, loot, zombies, map UI.
+- `tests/t_w2_doors.gd` — capsule walk through every door (both sides) + 4 m out of every exterior door.
 - `tests/t_world2_select.gd` — menu default + picker, host -> client world propagation (2 processes).
 - `tests/r_world2_shots.gd` (xvfb) — aerial / landmark / street / interior / farm / edge screenshots.
 - `tests/r_world2_perf.gd` (xvfb) — node count, draw calls per viewpoint (`-- 2` or `-- 1` for the classic world).

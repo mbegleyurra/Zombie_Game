@@ -129,8 +129,9 @@ static func mat(key: String) -> Material:
 		"vcol":
 			m.vertex_color_use_as_albedo = true
 		"metal":
-			m.metallic = 0.6
-			m.roughness = 0.45
+			# low metallic + rough: indoor railings / fixtures must not mirror the outdoor sky (gl_compatibility)
+			m.metallic = 0.2
+			m.roughness = 0.6
 		"glass":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.metallic = 0.3

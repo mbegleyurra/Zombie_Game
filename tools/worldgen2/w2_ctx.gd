@@ -323,7 +323,7 @@ func furnish_room(holder: Node3D, building: Node3D, kind: String, room: AABB, do
 		res = Fallback.furnish(holder, use_kind, room, doors, sd)
 	var lanes: Array = _drivable_vehicles(holder, building, res, sd, doors, holder.get_meta("ext_door_w", []))
 	_clear_lanes(holder, lanes, res, doors.slice(0, int(holder.get_meta("ext_doors", 0))), holder.get_meta("windows", []), room.position.y,
-		_wide_door_zones(room, doors, holder.get_meta("ext_door_w", [])))
+		_wide_door_zones(room, doors, holder.get_meta("ext_door_w", [])), door_corridors(room, doors))
 	holder.remove_meta("windows")
 	holder.remove_meta("ext_door_w")
 	stats["rooms_furnished"] = int(stats.get("rooms_furnished", 0)) + 1
@@ -446,8 +446,96 @@ static func _wide_door_zones(room: AABB, doors: Array, widths: Array) -> Array:
 	return out
 
 
+## Door clear corridors (world-side safety net over whatever the furnisher did): for EVERY door of the room (exterior,
+## side and interior doors) a strip CORRIDOR_W wide straight in from the door, CORRIDOR_D deep (in rooms shallower
+## than CORRIDOR_D + 0.65 m it stops 0.65 m short of the far wall, so a shallow piece may still stand there).
+## Floor furniture whose footprint enters a strip is removed by _clear_lanes. Returns [Rect2] (building-local XZ).
+const CORRIDOR_W := 1.0
+const CORRIDOR_D := 2.4
+## Built-in structure the corridor sweep never removes (cell bars, cubicle panels, partitions are walls, not furniture).
+const CORRIDOR_KEEP := ["partition", "cell_bars", "wc_panel", "stall", "curtain"]
+var corridor_audit: Array = []   # "building/room piece" removed from a door's clear corridor
+var door_approaches: Array = []   # [{c, n, hw, d, who}] world XZ strip outside every exterior door (see w2_building)
+var fence_gaps: Array = []        # "building: fence gap" where a fence would have crossed a doorway
+
+
+## Splits a fence run a..b (world XZ) into the spans that keep out of every door approach strip (+0.2 m), so no fence
+## runs across a doorway. Returns [[a, b], ...].
+func fence_spans(a: Vector2, b: Vector2) -> Array:
+	var length := a.distance_to(b)
+	if length < 0.01:
+		return [[a, b]]
+	var cuts: Array = []
+	for z in door_approaches:
+		var c: Vector2 = z["c"]
+		var n: Vector2 = z["n"]
+		var lat := Vector2(-n.y, n.x)
+		var hw: float = float(z["hw"])
+		var dd: float = float(z["d"])
+		# Liang-Barsky clip of a + (b - a) t against 0 <= u <= d, -hw <= v <= hw
+		var u0 := (a - c).dot(n)
+		var du := (b - a).dot(n)
+		var v0 := (a - c).dot(lat)
+		var dv := (b - a).dot(lat)
+		var t0 := 0.0
+		var t1 := 1.0
+		var ok := true
+		for pq in [[-du, u0 - (-0.2)], [du, dd - u0], [-dv, v0 + hw], [dv, hw - v0]]:
+			var pp: float = pq[0]
+			var qq: float = pq[1]
+			if absf(pp) < 1e-9:
+				if qq < 0.0:
+					ok = false
+					break
+				continue
+			var r := qq / pp
+			if pp < 0.0:
+				t0 = maxf(t0, r)
+			else:
+				t1 = minf(t1, r)
+		if ok and t0 < t1:
+			var m := 0.2 / length
+			cuts.append([maxf(t0 - m, 0.0), minf(t1 + m, 1.0)])
+			fence_gaps.append("%s: fence gap %.1f m at (%.1f, %.1f)" % [z["who"], (t1 - t0) * length, c.x, c.y])
+	if cuts.is_empty():
+		return [[a, b]]
+	cuts.sort_custom(func(x, y): return x[0] < y[0])
+	var out: Array = []
+	var t := 0.0
+	for cu in cuts:
+		if cu[0] > t:
+			out.append([a.lerp(b, t), a.lerp(b, cu[0])])
+		t = maxf(t, cu[1])
+	if t < 1.0:
+		out.append([a.lerp(b, t), b])
+	return out
+
+
+static func door_corridors(room: AABB, doors: Array) -> Array:
+	var out: Array = []
+	for d in doors:
+		if not d is Vector3:
+			continue
+		var dp: Vector3 = d
+		var dist := [absf(dp.x - room.position.x), absf(dp.x - room.end.x), absf(dp.z - room.position.z), absf(dp.z - room.end.z)]
+		var k: int = dist.find(dist.min())
+		var deep: float = room.size.x if k < 2 else room.size.z   # room depth straight in from this door
+		var dd := clampf(CORRIDOR_D, 1.2, maxf(1.2, deep - 0.65))
+		var hw := CORRIDOR_W * 0.5
+		match k:
+			0:
+				out.append(Rect2(room.position.x, dp.z - hw, dd, CORRIDOR_W))
+			1:
+				out.append(Rect2(room.end.x - dd, dp.z - hw, dd, CORRIDOR_W))
+			2:
+				out.append(Rect2(dp.x - hw, room.position.z, CORRIDOR_W, dd))
+			_:
+				out.append(Rect2(dp.x - hw, room.end.z - dd, CORRIDOR_W, dd))
+	return out
+
+
 func _clear_lanes(holder: Node3D, lanes: Array, res: Dictionary, doors: Array = [], windows: Array = [], floor_y: float = 0.0,
-		wide_doors: Array = []) -> void:
+		wide_doors: Array = [], corridors: Array = []) -> void:
 	var gone := {}
 	for ch in holder.get_children():
 		if not ch is Node3D:
@@ -455,6 +543,22 @@ func _clear_lanes(holder: Node3D, lanes: Array, res: Dictionary, doors: Array = 
 		var q3: Vector3 = (ch as Node3D).position
 		var sz: Vector3 = ch.get_meta("size", Vector3(0.6, 1, 0.6)) if ch.get_meta("size", null) is Vector3 else Vector3(0.6, 1, 0.6)
 		var ext: float = minf(sz.x, sz.z) * 0.5
+		if not corridors.is_empty() and not ch.has_meta("on") and not ch.get_meta("walkable", false) and ch.get_meta("solid", true) \
+				and q3.y < floor_y + 1.9 and not str(ch.get_meta("piece", "")) in CORRIDOR_KEEP:
+			var yc: float = (ch as Node3D).rotation.y
+			var hxc: float = absf(cos(yc)) * sz.x * 0.5 + absf(sin(yc)) * sz.z * 0.5
+			var hzc: float = absf(sin(yc)) * sz.x * 0.5 + absf(cos(yc)) * sz.z * 0.5
+			var fr := Rect2(q3.x - hxc, q3.z - hzc, hxc * 2.0, hzc * 2.0).grow(-0.02)
+			var hit_c := false
+			for cr in corridors:
+				if fr.intersects(cr):
+					hit_c = true
+					break
+			if hit_c:
+				gone[ch] = true
+				stats["door_corridor_cleared"] = int(stats.get("door_corridor_cleared", 0)) + 1
+				corridor_audit.append("%s/%s %s" % [holder.get_parent().get_parent().name, holder.name, str(ch.get_meta("piece", ch.name))])
+				continue
 		if not wide_doors.is_empty() and not ch.has_meta("on"):
 			var yw2: float = (ch as Node3D).rotation.y
 			var hx2: float = absf(cos(yw2)) * sz.x * 0.5 + absf(sin(yw2)) * sz.z * 0.5

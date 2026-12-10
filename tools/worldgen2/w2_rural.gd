@@ -142,8 +142,14 @@ static func bush(gen, parent: Node3D, p: Vector2, i: int) -> void:
 static func rail_fence(gen, acc, cols: Array, a0: Vector2, b0: Vector2, hgt: float = 1.15) -> void:
 	# keep every fence 8 m inside the map-edge boundary wall
 	var lim: float = gen.WALL - 8.0
-	var a := a0.clamp(Vector2(-lim, -lim), Vector2(lim, lim))
-	var b := b0.clamp(Vector2(-lim, -lim), Vector2(lim, lim))
+	var a1 := a0.clamp(Vector2(-lim, -lim), Vector2(lim, lim))
+	var b1 := b0.clamp(Vector2(-lim, -lim), Vector2(lim, lim))
+	# no fence across a doorway: build only the spans outside the door approach strips
+	for sp in gen.ctx.fence_spans(a1, b1):
+		_rail_span(gen, acc, cols, sp[0], sp[1], hgt)
+
+
+static func _rail_span(gen, acc, cols: Array, a: Vector2, b: Vector2, hgt: float) -> void:
 	var length := a.distance_to(b)
 	if length < 0.5:
 		return
@@ -172,7 +178,12 @@ static func rail_fence(gen, acc, cols: Array, a0: Vector2, b0: Vector2, hgt: flo
 
 
 ## Solid board privacy fence (backyards), 1.7 m.
-static func panel_fence(gen, acc, cols: Array, a: Vector2, b: Vector2, mat: String = "boards_white") -> void:
+static func panel_fence(gen, acc, cols: Array, a0: Vector2, b0: Vector2, mat: String = "boards_white") -> void:
+	for sp in gen.ctx.fence_spans(a0, b0):
+		_panel_span(acc, cols, sp[0], sp[1], mat)
+
+
+static func _panel_span(acc, cols: Array, a: Vector2, b: Vector2, mat: String) -> void:
 	var length := a.distance_to(b)
 	if length < 0.3:
 		return
@@ -504,7 +515,7 @@ static func _ball_field(gen, sq: Rect2) -> void:
 	for bl in [[H + Vector2(10.0, 5.5), PI], [H + Vector2(-5.5, -10.0), PI * 0.5]]:
 		_bleacher(gen, g, bl[0], float(bl[1]))
 	# concession stand behind the backstop, counter facing the field
-	gen.building(g, Plans.kiosk("Concession", H - D * 9.5, atan2(D.x, D.y), "SNACKS", "store_generic", "grocery"))
+	gen.building(g, Plans.kiosk("Concession", H - D * 9.5, atan2(D.x, D.y), "SNACKS", "kiosk", "grocery"))
 	# gravel car park in the far (north-east) corner outside the fence
 	var cp := Vector2(sq.end.x - 9.0, sq.position.y + 7.0)
 	var lotp: Node3D = gen.pad(g, "Parking", cp, Vector2(16.0, 12.0), 0.0, "gravel")
@@ -1155,9 +1166,9 @@ static func low_wall(gen, g: Node3D, r: Rect2, open_side: String, gap: float) ->
 const DOWNTOWN := [
 	{"name": "Elm Street Shops", "n": [["shop", 12.0, "Cafe", "diner", "brick_brown", "CORNER CAFE", "diner", "checker"], ["k", "building-e", 10.0], ["k", "building-a", 10.0]],
 		"s": [["k", "building-skyscraper-a", 9.0], ["gap", 8.0], ["k", "building-k", 10.0]]},
-	{"name": "Mill Street Shops", "n": [["k", "building-j", 10.0], ["shop", 11.0, "Books", "store_generic", "plaster_sand", "BOOKS & GIFTS", "office", "wood_floor"], ["k", "building-d", 10.0]],
-		"s": [["k", "building-skyscraper-c", 9.0], ["shop", 13.0, "Bank", "office", "stone", "FIRST NATIONAL BANK", "office", "tiles_white"], ["gap", 8.0], ["k", "building-h", 10.0]]},
-	{"name": "Second Street Shops", "n": [["shop", 11.0, "Liquor", "gas_shop", "brick_red", "LIQUOR & DELI", "grocery", "lino_beige"], ["k", "building-l", 10.0], ["gap", 6.0], ["k", "building-c", 10.0]],
+	{"name": "Mill Street Shops", "n": [["k", "building-j", 10.0], ["shop", 11.0, "Books", "bookstore", "plaster_sand", "BOOKS & GIFTS", "office", "wood_floor"], ["k", "building-d", 10.0]],
+		"s": [["k", "building-skyscraper-c", 9.0], ["shop", 13.0, "Bank", "bank_hall", "stone", "FIRST NATIONAL BANK", "office", "tiles_white"], ["gap", 8.0], ["k", "building-h", 10.0]]},
+	{"name": "Second Street Shops", "n": [["shop", 11.0, "Liquor", "liquor_store", "brick_red", "LIQUOR & DELI", "grocery", "lino_beige"], ["k", "building-l", 10.0], ["gap", 6.0], ["k", "building-c", 10.0]],
 		"s": [["k", "building-n", 9.0], ["shop", 12.0, "Laundromat", "laundry", "plaster_peach", "LAUNDROMAT", "residential", "lino_grey"]]},
 ]
 

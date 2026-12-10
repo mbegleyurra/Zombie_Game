@@ -8,7 +8,7 @@ extends SceneTree
 ##  - every loot container's front reachable from a door; kinds/tables/categories valid
 ##  - deterministic for a seed; expected furniture per kind; pews face the altar; tucked chairs face their table
 ##  - scale sanity (beds human size, chairs fit tables)
-##  - entry corridor (1.0 m wide, 2.5 m deep at doors[0], 2.0 m at the others) free of collision boxes; backed pieces
+##  - entry corridor (1.0 m wide, 2.5 m deep at doors[0], 2.4 m at the others) free of collision boxes; backed pieces
 ##    (sofas, shelves...) never turned with their back to a door near its corridor
 ##  - bedrooms: free floor all reachable from the door with a 0.6 m path (the bed does not split the room)
 ##  - garage / fire station bay / barn: vehicles returned as data ("vehicles"), no vehicle model instanced, footprint
@@ -70,6 +70,15 @@ const SIZES := {
 	"commercial_kitchen": [Vector3(3.5, 2.7, 4.0), Vector3(5.0, 2.8, 6.0), Vector3(7.0, 3.0, 8.0)],
 	"laundry": [Vector3(3.0, 2.6, 3.5), Vector3(4.5, 2.7, 5.0), Vector3(6.0, 2.8, 7.0)],
 	"staff_room": [Vector3(3.0, 2.6, 3.5), Vector3(4.5, 2.7, 5.0), Vector3(6.0, 2.8, 6.5)],
+	# run 4 kinds (sizes from the world plans: shop fronts 11-13 x 9.8, back rooms 8-10 x 3.8, shed 18 x 9, trailer bath)
+	"bookstore": [Vector3(7.0, 3.2, 7.0), Vector3(10.6, 4.2, 9.6), Vector3(14.0, 4.4, 12.0)],
+	"bank_hall": [Vector3(9.0, 3.5, 8.0), Vector3(12.6, 4.2, 9.6), Vector3(16.0, 4.4, 12.0)],
+	"bank_vault": [Vector3(3.5, 2.8, 3.6), Vector3(6.0, 3.0, 3.8), Vector3(10.0, 4.2, 3.8)],
+	"liquor_store": [Vector3(7.0, 3.2, 7.0), Vector3(10.6, 4.2, 9.6), Vector3(14.0, 4.4, 12.0)],
+	"storeroom": [Vector3(2.8, 2.7, 3.0), Vector3(5.0, 3.0, 3.8), Vector3(10.0, 4.2, 3.8)],
+	"kiosk": [Vector3(5.0, 2.8, 4.0), Vector3(6.6, 2.8, 4.6), Vector3(8.0, 3.0, 5.0)],
+	"machine_shed": [Vector3(12.0, 4.0, 8.0), Vector3(17.6, 4.4, 8.6), Vector3(24.0, 5.0, 10.0)],
+	"small_bathroom": [Vector3(1.9, 2.4, 2.6), Vector3(2.0, 2.4, 4.0), Vector3(2.6, 2.6, 3.4)],
 }
 
 ## Furniture labels each kind must contain (in its medium room with the first door layout).
@@ -102,6 +111,16 @@ const EXPECT := {
 	"commercial_kitchen": ["PrepTable", "Range", "CanopyHood", "ReachInFridge", "SteelSink", "MetalShelving"],
 	"laundry": ["WashingMachine", "Dryer", "FoldingTable", "LaundryCart"],
 	"staff_room": ["DinerTable", "Chair", "Sofa", "Fridge", "Kettle", "CoffeeMachine", "Lockers"],
+	"bookstore": ["Bookcase", "BookTable", "GiftDisplay", "Checkout"],
+	"bank_hall": ["TellerCounter", "QueueBarrier", "Desk", "OfficeChair", "Chair"],
+	"bank_vault": ["VaultDoor", "DepositBoxes"],
+	"liquor_store": ["BottleShelf", "BottleRack", "DrinksCooler", "Checkout"],
+	"storeroom": ["MetalShelving", "Carton"],
+	"kiosk": ["Checkout", "DrinksCooler"],
+	"machine_shed": ["Plough", "DiscHarrow", "Workbench", "ToolRack", "FuelDrum", "TractorTyre"],
+	# (the shower needs a free corner off the door corridors: a 2 m wide room with the door mid-wall has none; the world
+	# audit tests/a_world2_rooms.gd checks every real trailer bathroom has toilet + basin + shower)
+	"small_bathroom": ["Toilet", "BathroomSink"],
 }
 
 ## Catalog pieces a kind must never contain (checked in every size and door layout).
@@ -120,11 +139,19 @@ const FORBID := {
 	"garage": ["car", "car_suv", "firetruck", "tractor"],
 	"fire_station_bay": ["car", "car_suv", "firetruck", "tractor"],
 	"barn": ["car", "car_suv", "firetruck", "tractor"],
+	# run 4: shops must not be furnished as other shops; storerooms hold stock, not a till
+	"bookstore": ["gondola_boxes", "gondola_bags", "cooler", "produce", "bread_stand", "chest_freezer", "cart"],
+	"bank_hall": ["gondola_boxes", "gondola_bags", "checkout", "cooler", "bed_single"],
+	"bank_vault": ["checkout", "gondola_boxes", "wall_shelf", "cooler"],
+	"liquor_store": ["gondola_boxes", "gondola_bags", "coffee_machine", "produce", "bread_stand", "cart", "chest_freezer"],
+	"storeroom": ["checkout", "cooler", "gondola_boxes", "gondola_bags", "bed_single"],
+	"machine_shed": ["stall", "hay", "hay_b", "bucket", "car", "car_suv", "firetruck", "tractor"],
+	"small_bathroom": ["bathtub", "washer", "washer_dryer", "dryer"],
 }
 const MIN_COUNT := {"fire_bunks": {"bed": 2}, "public_wc": {"toilet": 2}, "police_briefing": {"chair_modern": 8},
 	"townhall_chamber": {"chair_modern": 12}, "laundry": {"washer": 2, "dryer": 2}}
 const BEDROOMS := ["apartment_bedroom", "house_bedroom", "farmhouse_bedroom"]
-const VEHICLE_ROOMS := ["garage", "fire_station_bay", "barn"]
+const VEHICLE_ROOMS := ["garage", "fire_station_bay", "barn", "machine_shed"]
 const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
 var relaxed_pieces := 0
 
@@ -563,7 +590,7 @@ func _room_depth(room: AABB, s: String) -> float:
 func _corridor(room: AABB, d: Vector3, i: int) -> Rect2:
 	var s := _side(room, d)
 	var n := _normal(s)
-	var depth := clampf(2.5 if i == 0 else 2.0, 1.2, maxf(1.2, _room_depth(room, s) - 0.65))
+	var depth := clampf(2.5 if i == 0 else 2.4, 1.2, maxf(1.2, _room_depth(room, s) - 0.65))
 	var w := Vector2(clampf(d.x, room.position.x, room.end.x), clampf(d.z, room.position.z, room.end.z))
 	var c := w + n * (depth * 0.5)
 	var sz := Vector2(absf(n.y), absf(n.x)) * 1.0 + Vector2(absf(n.x), absf(n.y)) * depth
@@ -584,7 +611,7 @@ func _check_rules(tag: String, kind: String, root: Node3D, room: AABB, doors: Ar
 		if w.get_meta("door_relaxed", false):
 			relaxed_pieces += 1
 			check((BEDROOMS.has(kind) and (pk.begins_with("bed") or pk.begins_with("nightstand") or pk.begins_with("lamp")))
-				or (kind == "apartment_bathroom" and pk == "toilet"),
+				or (kind == "apartment_bathroom" and pk == "toilet") or (kind == "small_bathroom" and (pk == "toilet" or pk == "vanity_plain" or pk == "shower")),
 				"%s: only a tiny bedroom's bed group or a small bathroom's toilet may relax the corridors (%s)" % [tag, w.name])
 	# entry corridors
 	for i in doors.size():

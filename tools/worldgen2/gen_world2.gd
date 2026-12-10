@@ -993,7 +993,11 @@ func _closed_sign(parent: Node3D, nm: String, p: Vector2, ry: float) -> void:
 	lab.name = "Text"
 	lab.text = "ROAD CLOSED"
 	lab.font_size = 72
-	lab.pixel_size = 0.0068
+	# fit the lettering inside the 2.44 m white face (2.2 m of text, side margins), whatever the font's advance widths
+	var font: Font = lab.font if lab.font != null else ThemeDB.fallback_font
+	var text_px: float = font.get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.font_size).x
+	lab.pixel_size = minf(0.0068, 2.2 / maxf(text_px, 1.0))
+	lab.set_meta("text_width_m", text_px * lab.pixel_size)
 	lab.outline_size = 0
 	lab.modulate = Color(0.75, 0.05, 0.05)
 	lab.double_sided = false

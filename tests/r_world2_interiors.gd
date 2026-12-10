@@ -152,4 +152,51 @@ func _run() -> void:
 	await _room("73_house_bath", "House_0", "bath", 0)
 	await _room("74_garage", "Garage", "garage", 0)
 	await _room("80_fire_bay", "FireStation", "bay", 0)
+	# run 4: rooms that were furnished as something else, and the doors that opened onto furniture
+	await _room("90_bookstore", "Books", "front", 0)
+	await _room("91_bank_hall", "Bank", "front", 0)
+	await _room("92_bank_vault", "Bank", "back", 0)
+	await _room("93_liquor", "Liquor", "front", 0)
+	await _room("94_storeroom_hardware", "Hardware", "back", 0)
+	await _room("95_storeroom_books", "Books", "back", 0)
+	await _room("96_kiosk", "Concession", "kiosk", 0)
+	await _room("97_machine_shed", "MachineShed", "shed", 0)
+	await _room("98_trailer_bath", "Trailer_0", "bath", 0)
+	await _room("99_fire_office", "FireStation", "office", 0)
+	await _room("9a_diner_kitchen", "Diner", "back", 0)
+	await _door("9b_gas_front_door", "GasShop", "shop", 0, 0)
+	await _door("9c_garage_side_door", "Garage", "garage", 0, 1, "House_31")
+	await _door("9d_garage_side_door", "Garage", "garage", 0, 1, "House_50")
+	await _door("9e_shed_side_door", "MachineShed", "shed", 0, 2)
+	await _door("9f_apt_bedroom2_door", "Apartments", "f1_bed2", 1, 0, "apartments")
 	quit(0)
+
+
+## Eye-level view from 1.6 m outside door `di` of a room straight in through the doorway (what a player walking in sees).
+func _door(shot: String, bname: String, room: String, f: int, di: int, parent_name: String = "") -> void:
+	if not only.is_empty() and not only.has(shot):
+		return
+	var b := _find(world, bname, parent_name)
+	if b == null:
+		print("NO BUILDING ", bname)
+		return
+	for r in b.get_meta("rooms"):
+		if str(r["name"]) != room or int(r["f"]) != f:
+			continue
+		var bb: AABB = r["aabb"]
+		var doors: Array = r["doors"]
+		if di >= doors.size():
+			break
+		var d: Vector3 = doors[di]
+		var dl := [absf(d.x - bb.position.x), absf(d.x - bb.end.x), absf(d.z - bb.position.z), absf(d.z - bb.end.z)]
+		var m := dl.find(dl.min())
+		var inward: Vector3 = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)][m]
+		var y := bb.position.y + 1.65
+		var from := Vector3(d.x, y, d.z) - inward * 1.6
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = 80.0
+		cam.global_position = b.global_transform * from
+		cam.look_at(b.global_transform * (from + inward * 4.0 + Vector3(0, -0.45, 0)), Vector3.UP)
+		await _save(shot)
+		return
+	print("NO ROOM ", bname, " ", room)

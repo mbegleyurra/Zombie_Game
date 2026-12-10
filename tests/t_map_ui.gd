@@ -136,8 +136,16 @@ func _run() -> void:
 	check(map.mini.view_center.distance_to(Vector2(pp.x, pp.z)) < 0.5, "minimap is centred on the player")
 	map.mini.size = Vector2(MapUI.MINI_SIZE, MapUI.MINI_SIZE)
 	check(map.mini.world_to_map(map.mini.view_center).distance_to(map.mini.size * 0.5) < 0.01, "minimap centres the view point")
+	# near the map edge the minimap window is clamped inside the world texture (no black band past the edge)
+	var th: float = float(world.terrain.HALF)
+	var edge_c: Vector2 = map.mini_center_for(Vector2(th - 5.0, -th + 5.0))
+	check(absf(edge_c.x) <= th - MapUI.MINI_HALF + 0.01 and absf(edge_c.y) <= th - MapUI.MINI_HALF + 0.01, "minimap window clamped inside the world at the edge (%s)" % str(edge_c))
+	check(map.mini_center_for(Vector2(10, -20)).distance_to(Vector2(10, -20)) < 0.01, "minimap still centred on the player away from the edge")
+	check(map.find_child("LegendScroll", true, false) is ScrollContainer, "legend sits in a scroll column (fits any window height)")
 
-	# ---- open with M
+	# ---- open with M (the headless root window is 64x64: give it a real 1280x720 window so the layout has room)
+	root.size = Vector2i(1280, 720)
+	await _frames(2)
 	map._input(_action("toggle_map"))
 	await _frames(3)
 	check(map.is_open() and hud.is_ui_open() and not hud.is_paused(), "M opens the full map; Hud.is_ui_open() is true")
@@ -145,6 +153,8 @@ func _run() -> void:
 	check(map.size.is_equal_approx(root.get_visible_rect().size) and map.overlay.size.is_equal_approx(map.size), "map overlay fills the screen (%s)" % str(map.overlay.size))
 	var f = map.full
 	check(f.size.x > 200.0 and f.size.y > 200.0, "full map canvas has a size (%dx%d)" % [int(f.size.x), int(f.size.y)])
+	check(f.size.y <= root.get_visible_rect().size.y and f.get_global_rect().end.y <= root.get_visible_rect().size.y + 0.5,
+		"full map canvas fits the window height (%d of %d px: the legend no longer stretches the row)" % [int(f.size.y), int(root.get_visible_rect().size.y)])
 	check(f.world_to_map(Vector2.ZERO).distance_to(f.size * 0.5) < 0.01, "world origin maps to the canvas centre")
 	var nw: Vector2 = f.world_to_map(Vector2(-t.HALF, -t.HALF))
 	var se: Vector2 = f.world_to_map(Vector2(t.HALF, t.HALF))

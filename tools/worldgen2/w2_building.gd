@@ -73,6 +73,12 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 		var p0 := _ext_point(B, str(e["side"]), float(e["at"]), floor_y(spec, f))
 		var nrm := _side_normal(str(e["side"]))
 		ent.append([root.transform * (p0 + nrm * 1.4), root.transform * (p0 - nrm * 1.6)])
+		# approach strip outside the door, 4.5 m out (fences built later leave a gate gap here: no fence across a
+		# doorway, nor a perimeter fence a few metres in front of it)
+		var wp: Vector3 = root.transform * p0
+		var wn: Vector3 = root.transform.basis * nrm
+		ctx.door_approaches.append({"c": Vector2(wp.x, wp.z), "n": Vector2(wn.x, wn.z).normalized(),
+			"hw": float(e.get("w", 1.0)) * 0.5 + 0.45, "d": 4.5, "who": str(root.name)})
 	root.set_meta("entrances", ent)
 	if spec.has("label"):
 		_label(root, spec, spec["label"])

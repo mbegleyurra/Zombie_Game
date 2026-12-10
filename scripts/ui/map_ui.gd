@@ -425,32 +425,44 @@ func _ready() -> void:
 	row.add_child(_build_legend())
 
 
+## Legend column that fits any window: the location types sit in a 2-column grid, rows are packed tight, and the
+## whole column scrolls (instead of stretching the map row past the bottom of the screen) when the window is short.
 func _build_legend() -> Control:
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 4)
+	var scroll := ScrollContainer.new()
+	scroll.name = "LegendScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(scroll)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(300, 0)
-	box.add_theme_constant_override("separation", 6)
+	box.name = "Legend"
+	box.custom_minimum_size = Vector2(330, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 0)
+	scroll.add_child(box)
 	var title := Label.new()
 	title.text = "MAP"
 	title.add_theme_font_size_override("font_size", FONT_TITLE)
 	box.add_child(title)
 	pos_label = _legend_row(box, "", Color.WHITE)
 	_legend_row(box, "Yellow arrow: you (facing)", PLAYER_COL)
-	_legend_row(box, "Orange car: arrow = car heading", CAR_COL)
-
+	_legend_row(box, "Orange car: car heading", CAR_COL)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 0)
+	box.add_child(grid)
 	for t in TYPE_STYLE:
 		var st: Array = TYPE_STYLE[t]
-		_legend_row(box, "%s  %s" % [st[1], st[2]], st[0])
+		_legend_row(grid, "%s  %s" % [st[1], st[2]], st[0])
 	_dungeon_row = _legend_row(box, "Diamond  Dungeon", DUNGEON_COL)
 	_legend_row(box, "Brown track  Road", Color(0.58, 0.46, 0.28))
 	_legend_row(box, "Dark green dots  Trees", TREE_HI)
 	_legend_row(box, "Roofs  Buildings", Color(0.85, 0.85, 0.88))
-
 	_legend_row(box, "North is up", Color(1, 1, 1, 0.85))
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(spacer)
-	_legend_row(box, "M or Esc - Close", KEY_COL)
-	return box
+	_legend_row(outer, "M or Esc - Close", KEY_COL)
+	return outer
 
 
 func _legend_row(parent: Control, text: String, col: Color) -> Label:
@@ -596,8 +608,17 @@ func _sync_mini() -> void:
 	mini.player = _player
 	if _player != null and is_instance_valid(_player) and _player is Node3D:
 		var p := (_player as Node3D).global_position
-		mini.view_center = Vector2(p.x, p.z)
+		mini.view_center = mini_center_for(Vector2(p.x, p.z))
 	mini.queue_redraw()
+
+
+## Minimap window centre for a player at `p`: clamped so the window never shows past the world texture edge (the
+## player arrow slides off-centre near the boundary instead of a black band appearing).
+func mini_center_for(p: Vector2) -> Vector2:
+	if _world == null or _world.get("terrain") == null:
+		return p
+	var lim: float = maxf(float(_world.terrain.HALF) - MINI_HALF, 0.0)
+	return Vector2(clampf(p.x, -lim, lim), clampf(p.y, -lim, lim))
 
 
 func _blocked(closing: bool = false) -> bool:
