@@ -1,5 +1,6 @@
 extends SceneTree
-## Round 4, N2 (RAT): a picked-up gun is auto-equipped (no slot key needed). Real flow: host_solo + main.tscn.
+## Round 4, N2 (RAT): a picked-up gun is auto-equipped (no slot key needed) when a gun slot is free (primary, sling);
+## with both taken it goes into the backpack. Real flow: host_solo + main.tscn.
 ## Also: picking up a gun already owned does not duplicate or switch; ammo pickup does not switch weapons.
 ## Run: godot --headless --path . --script res://tests/t_r4_rat_equip.gd
 
@@ -59,7 +60,13 @@ func _run() -> void:
 		await physics_frame
 		check(ok, "interact(weapon_%s) accepted" % id)
 		check(p.weapons.has_weapon(id), "%s is in the inventory" % id)
-		check(_cur_id(p) == id, "N2: %s auto-equipped on pickup, no slot key (current=%s)" % [id, _cur_id(p)])
+		if id != "shotgun":
+			# a free gun slot (primary, then sling): the gun is drawn at once, no slot key needed
+			check(_cur_id(p) == id, "N2: %s auto-equipped on pickup, no slot key (current=%s)" % [id, _cur_id(p)])
+		else:
+			# Tarkov-style gear: primary and sling are taken, so the third long gun goes into the backpack, not the hands
+			check(_cur_id(p) == "m4" and p.get_equipped("primary").get("id", "") == "weapon_smg" and p.get_equipped("sling").get("id", "") == "weapon_m4",
+				"no free gun slot: the shotgun is stored in the backpack, the M4 stays in hand (current=%s)" % _cur_id(p))
 	var slots_before: int = p.weapons.slots.size()
 	p.weapons.equip(p.weapons._find_slot("smg"))
 	var dup = LootItem.create("weapon_m4", 1, n)

@@ -390,13 +390,13 @@ func _test_building_and_loot() -> void:
 	var inv_before: int = 0
 	for k in player.inventory:
 		inv_before += int(player.inventory[k])
+	var expect := 0
+	for it in c1.contents:   # counted before the search: a searched container is emptied
+		expect += int(it["count"])
 	var oc: bool = c1.interact(player)
 	var inv_after: int = 0
 	for k in player.inventory:
 		inv_after += int(player.inventory[k])
-	var expect := 0
-	for it in c1.contents:
-		expect += int(it["count"])
 	check(oc and c1.is_open and inv_after - inv_before == expect, "container search gives all contents (+%d of %d)" % [inv_after - inv_before, expect])
 	check(not c1.interact(player), "opened container cannot be searched twice")
 	net.leave()

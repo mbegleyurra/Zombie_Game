@@ -14,6 +14,19 @@ const COL_HEALTH := Color(0.85, 0.2, 0.2)
 const COL_HUNGER := Color(0.9, 0.6, 0.15)
 const COL_THIRST := Color(0.25, 0.55, 0.95)
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const ItemIcons := preload("res://scripts/ui/item_icons.gd")
+const ItemDB := preload("res://scripts/world/item_db.gd")
+## Hotbar (bottom centre): keys 1-7 = primary, sling, holster, melee, quick 1-3; then the medical slots 8, 9, 0.
+const HOTBAR_W := [104, 104, 104, 70, 56, 56, 56]
+const MED_W := 56
+const SLOT_H := 66
+const HOTBAR_GAP := 5
+const HOTBAR_BOTTOM := 10
+const MED_KEY_LABELS := ["8", "9", "0"]
+const COL_SLOT := Color(0.07, 0.075, 0.07, 0.78)
+const COL_SLOT_EDGE := Color(0.32, 0.33, 0.3, 0.9)
+const COL_SELECT := Color(0.95, 0.8, 0.35)
+const COL_MED := Color(0.75, 0.22, 0.2)
 
 var _net = null
 var _building = null
@@ -40,6 +53,10 @@ var _ping_timer := 0.0
 var _prev_mouse := Input.MOUSE_MODE_CAPTURED
 var _pause: Control = null
 var paused := false
+var hotbar: Control = null          ## bottom-centre strip (tests read its rect)
+var _hot_slots: Array = []          ## [{panel, icon, key, count, kind, index}]
+var _inv_ui: Control = null
+var _root: Control = null
 
 
 func _ready() -> void:
@@ -57,7 +74,10 @@ func _ready() -> void:
 		_net.ping_result.connect(func(ms: float): _ping_label.text = "PING %d ms" % int(round(ms)))
 		_net.left.connect(func() -> void: close_pause(false))
 	for ui in ["inventory_ui", "map_ui", "death_ui"]:
-		add_child(load("res://scripts/ui/%s.gd" % ui).new())   # overlays sit under the pause menu
+		var node: Node = load("res://scripts/ui/%s.gd" % ui).new()
+		add_child(node)   # overlays sit under the pause menu
+		if ui == "inventory_ui":
+			_inv_ui = node
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resume_requested.connect(func() -> void: close_pause(true))
@@ -134,6 +154,13 @@ func show_loot(title: String, items: Array) -> void:
 		_prev_mouse = Input.mouse_mode
 	_loot_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Tarkov-style looting: opens the inventory screen with the container's grid next to the player's gear.
+func open_loot(container: Node) -> bool:
+	if _inv_ui == null or not _inv_ui.has_method("open_loot"):
+		return false
+	return bool(_inv_ui.open_loot(container))
 
 
 func hide_loot() -> void:
@@ -231,6 +258,8 @@ func _process(delta: float) -> void:
 	if not on:
 		return
 	_poll_player()
+	if _root != null and _inv_ui != null:
+		_root.visible = not _inv_ui.visible   # Tarkov: the gear screen replaces the in-play HUD
 	_ping_timer -= delta
 	if _ping_timer <= 0.0:
 		_ping_timer = 2.0
@@ -260,6 +289,7 @@ func _poll_player() -> void:
 	apply_state(st)
 	seated = _player.get("vehicle") != null
 	_apply_seated()
+	_refresh_hotbar()
 
 
 ## The car draws its own driving HUD (speedometer + control hints, scripts/vehicles/vehicle.gd); while seated the
@@ -267,6 +297,8 @@ func _poll_player() -> void:
 func _apply_seated() -> void:
 	if seated:
 		_ammo_panel.visible = false
+	if hotbar != null:
+		hotbar.visible = not seated
 	_hint_panel.visible = _hint_label.visible and not seated
 	if _build_panel != null:
 		_build_panel.visible = not seated
@@ -294,7 +326,7 @@ func _on_build_rejected(reason: String) -> void:
 
 
 ## Always-visible controls strip (toggle: F1; H is already the medkit key). Matches Player.register_inputs.
-const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-4 Weapons\nE Interact   H Medkit   J Food   K Water\nB Build   Esc Menu / Controls   F1 Hide hints"
+const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-7 Hotbar\nE Interact   8 9 0 Meds   H Medkit   J Food   K Water\nI / Tab Inventory   B Build   Esc Menu   F1 Hide hints"
 const FONT_BODY := 20
 const FONT_BIG := 30
 
@@ -304,6 +336,7 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_root = root
 
 	# Vitals, top-left, on a dark backing.
 	var vp := _panel(root, Control.PRESET_TOP_LEFT, 16, 16, 16, 16, false)
@@ -314,7 +347,7 @@ func _build_ui() -> void:
 	vitals.add_child(_make_bar("thirst", "WATER", COL_THIRST))
 
 	# Weapon + ammo + reload cue, bottom-right.
-	_ammo_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, -360, -20, -20, -20, true)
+	_ammo_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, -360, -(SLOT_H + HOTBAR_BOTTOM + 34), -20, -(SLOT_H + HOTBAR_BOTTOM + 34), true)
 	var abox := VBoxContainer.new()
 	_ammo_panel.add_child(abox)
 	_weapon_label = _text(FONT_BODY + 4, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -337,6 +370,7 @@ func _build_ui() -> void:
 	_prompt_panel.visible = false
 
 	_build_label_panel(root)
+	_build_hotbar(root)
 
 	_ping_label = _make_label(root, Control.PRESET_TOP_RIGHT, Rect2(-216, 12, 200, 28), HORIZONTAL_ALIGNMENT_RIGHT, FONT_BODY)
 
@@ -375,7 +409,7 @@ func _build_ui() -> void:
 
 
 func _build_label_panel(root: Control) -> void:
-	var p := _panel(root, Control.PRESET_CENTER_BOTTOM, -270, -20, 270, -20, true)
+	var p := _panel(root, Control.PRESET_CENTER_BOTTOM, -270, -(SLOT_H + HOTBAR_BOTTOM + 34), 270, -(SLOT_H + HOTBAR_BOTTOM + 34), true)
 	_build_panel = p
 	_build_label = _text(FONT_BODY, HORIZONTAL_ALIGNMENT_CENTER)
 	_build_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -457,3 +491,139 @@ func _make_bar(key: String, caption: String, color: Color) -> HBoxContainer:
 	_bars[key] = bar
 	_bar_vals[key] = v
 	return row
+
+
+# ------------------------------------------------------------------ hotbar 1-7 + medical slots 8 9 0
+
+func _build_hotbar(root: Control) -> void:
+	var row := HBoxContainer.new()
+	row.name = "Hotbar"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", HOTBAR_GAP)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hotbar = row
+	for i in HOTBAR_W.size():
+		_hot_slots.append(_hot_slot(row, HOTBAR_W[i], str(i + 1), "hot", i))
+	var sep := Control.new()
+	sep.custom_minimum_size = Vector2(14, 0)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(sep)
+	for i in 3:
+		_hot_slots.append(_hot_slot(row, MED_W, MED_KEY_LABELS[i], "med", i))
+	row.offset_bottom = -HOTBAR_BOTTOM
+	row.offset_top = -HOTBAR_BOTTOM - SLOT_H
+	var w := 0.0
+	for c in row.get_children():
+		w += (c as Control).custom_minimum_size.x
+	w += HOTBAR_GAP * (row.get_child_count() - 1)
+	row.offset_left = -w * 0.5
+	row.offset_right = w * 0.5
+
+
+func _hot_slot(row: Control, w: int, key: String, kind: String, index: int) -> Dictionary:
+	var pnl := Panel.new()
+	pnl.custom_minimum_size = Vector2(w, SLOT_H)
+	pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pnl.clip_contents = true
+	row.add_child(pnl)
+	var icon := TextureRect.new()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pnl.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.offset_left = 6
+	icon.offset_right = -6
+	icon.offset_top = 6
+	icon.offset_bottom = -6
+	var kl := _text(FONT_BODY, HORIZONTAL_ALIGNMENT_LEFT)
+	kl.text = key
+	kl.add_theme_color_override("font_color", COL_SELECT if kind == "hot" else Color(1.0, 0.55, 0.5))
+	pnl.add_child(kl)
+	kl.position = Vector2(5, -3)
+	var cl := _text(FONT_BODY, HORIZONTAL_ALIGNMENT_RIGHT)
+	pnl.add_child(cl)
+	cl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	cl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cl.offset_right = -4
+	cl.offset_bottom = 2
+	return {"panel": pnl, "icon": icon, "key": kl, "count": cl, "kind": kind, "index": index, "sel": null, "id": "?"}
+
+
+static func _slot_box(bg: Color, edge: Color, bw: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(3)
+	return sb
+
+
+## What each hotbar slot shows: [{id, count_text, selected}] for keys 1-7 then 8, 9, 0. Read from the local player.
+func hotbar_state() -> Array:
+	var out: Array = []
+	var p := _player
+	if p == null or not is_instance_valid(p) or p.get("equipment") == null:
+		return out
+	var eq: Dictionary = p.equipment
+	var active: int = int(p.call("hotbar_active")) if p.has_method("hotbar_active") else 0
+	var wc = p.get("weapons")
+	for i in 7:
+		var id := ""
+		var txt := ""
+		if i < 4:
+			id = str((eq.get(["primary", "sling", "holster", "melee"][i], {}) as Dictionary).get("id", ""))
+			if i < 3 and id.begins_with("weapon_") and wc != null:
+				var idx: int = wc._find_slot(id.trim_prefix("weapon_"))
+				if idx >= 0:
+					var s: Dictionary = wc.slots[idx]
+					txt = str(int(s["mag"]) + (1 if bool(s["chambered"]) else 0))
+		else:
+			id = str(p.quick_slots[i - 4]) if i - 4 < p.quick_slots.size() else ""
+			if id != "":
+				txt = "x%d" % int(p.count_in(id))
+		out.append({"id": id, "text": txt, "selected": active == i + 1})
+	for i in 3:
+		var mid := str(p.med_slots[i]) if i < p.med_slots.size() else ""
+		out.append({"id": mid, "text": ("x%d" % int(p.count_in(mid))) if mid != "" else "", "selected": false})
+	return out
+
+
+func _refresh_hotbar() -> void:
+	if hotbar == null:
+		return
+	var st := hotbar_state()
+	if st.size() != _hot_slots.size():
+		return
+	for i in st.size():
+		var hs: Dictionary = _hot_slots[i]
+		var d: Dictionary = st[i]
+		var id := str(d["id"])
+		var empty := id == ""
+		if hs["id"] != id:
+			hs["id"] = id
+			var icon := hs["icon"] as TextureRect
+			if empty:
+				var sil := "item"
+				if hs["kind"] == "med":
+					sil = "medical"
+				elif int(hs["index"]) < 4:
+					sil = ["weapon", "weapon", "pistol", "melee"][int(hs["index"])]
+				icon.texture = ItemIcons.category_icon(sil)
+				icon.modulate = Color(1, 1, 1, 0.16)
+			else:
+				icon.texture = ItemIcons.icon(id)
+				icon.modulate = Color(1, 1, 1, 1)
+		(hs["count"] as Label).text = str(d["text"])
+		var sel := bool(d["selected"])
+		var low := not empty and str(d["text"]).begins_with("x0")
+		if hs["sel"] != [sel, low]:
+			hs["sel"] = [sel, low]
+			var edge := COL_SELECT if sel else (COL_MED if hs["kind"] == "med" else COL_SLOT_EDGE)
+			(hs["panel"] as Panel).add_theme_stylebox_override("panel", _slot_box(COL_SLOT.lightened(0.12) if sel else COL_SLOT, edge, 3 if sel else 2))
+			(hs["icon"] as TextureRect).self_modulate = Color(1, 1, 1, 0.35) if low else Color.WHITE

@@ -13,8 +13,14 @@ extends CharacterBody3D
 ##   respawn(pos) / net_respawn(pos) (rpc, call from server)
 ##   is_head_hit(world_pos), speed_ratio(), apply_look_delta(yaw_deg, pitch_deg)
 ##   get_hud_state() -> Dictionary
+## Gear (Tarkov-style, rules in scripts/player/inventory_grid.gd; screen in scripts/ui/inventory_ui.gd):
+##   get_equipped(slot) -> Dictionary  item state in an equipment slot ({} when empty; has "id", may carry "durability")
+##   set_equipped(slot, state)         raw setter (owning peer); emits equipment_changed(slot); replicated via equip_net
+##   move_gear(src, dst) -> {ok, reason}, equip_backpack(id), hotbar_select(1..7), use_med_slot(0..2)
+##   Slots: helmet, armor, rig, backpack, primary, sling, holster, melee. Containers: pockets (4 x 1x1), rig, backpack.
+##   Hotbar: 1 primary, 2 sling, 3 holster, 4 melee, 5-7 quick slots (items in rig / pockets); 8 9 0 medical slots.
 ## Replication: this scene adds its own MultiplayerSynchronizer ("PlayerSync")
-## for position, yaw, pitch, crouch, health, death and equipped weapon.
+## for position, yaw, pitch, crouch, health, death, equipped weapon and worn gear (equip_net).
 
 signal died(peer_id: int)
 signal respawned
@@ -24,6 +30,8 @@ signal damaged(amount: float)
 signal item_used(id: String)
 signal inventory_full(item_id: String)   ## a pickup / add was refused because it does not fit the grid
 signal notice(text: String)              ## short HUD message (also shown as a toast for the local player)
+signal equipment_changed(slot: String)   ## an equipment slot changed (on the owner and, through equip_net, on every peer)
+signal hotbar_changed
 
 const WALK_SPEED := 4.2
 const SPRINT_SPEED := 7.2
@@ -52,6 +60,12 @@ const THIRST_RATE := 0.07
 const InventoryGrid := preload("res://scripts/player/inventory_grid.gd")
 const GunAudio := preload("res://scripts/weapons/gun_audio.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
+const Melee := preload("res://scripts/weapons/melee.gd")
+const START_RIG := "rig_chest"
+const START_MELEE := "melee_knife"
+const HOTBAR_GUN_SLOTS := ["primary", "sling", "holster", "melee"]   ## keys 1-4
+const QUICK_KEYS := 3   ## keys 5-7
+const MED_KEYS := [KEY_8, KEY_9, KEY_0]
 const ID_ALIASES := {
 	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga",
 	"5.56": "556", "ammo_5.56": "556",
@@ -78,9 +92,19 @@ var _lean_forced: bool = false   ## set_lean_input() overrides the keys (tests /
 var equipped_id: String = ""
 var base_fov: float = BASE_FOV
 var inventory: Dictionary = {}
-var inv_cols: int = 10   ## grid size in cells (scripts/player/inventory_grid.gd); items take their ItemDB footprint
-var inv_rows: int = 6
-var backpack_id: String = ""   ## worn backpack (ItemDB id, "" = none). Replicated so remote peers draw it; adds columns to inv_cols
+var backpack_id: String = ""   ## worn backpack (ItemDB id, "" = none). Mirrors equipment["backpack"]; replicated (PlayerModel draws it)
+## Tarkov-style gear (scripts/player/inventory_grid.gd): equipment {slot: state}, container grids {container: [entry]},
+## units of `inventory` that fit nowhere (shown as UNSORTED).
+var equipment: Dictionary = {}
+var grids: Dictionary = {}
+var gear_overflow: Dictionary = {}
+## Worn gear as JSON ({slot: {id, durability, max_durability}}), written by the owner, replicated to every peer.
+var equip_net: String = ""
+var _equip_net_seen: String = ""
+var quick_slots: Array = ["food", "water", ""]   ## keys 5-7: item keys bound like Tarkov quick slots (used from rig / pockets)
+var med_slots: Array = ["medkit", "bandage", ""] ## keys 8, 9, 0: medical items
+var melee: Node3D = null
+var _gear_timer: float = 0.0
 var _toast: Label
 var _toast_gen: int = 0
 
@@ -141,8 +165,10 @@ static func register_inputs() -> void:
 	_key("lean_right", [KEY_G])   # E is interact, so lean right is G
 	_mouse("fire", MOUSE_BUTTON_LEFT)
 	_mouse("aim", MOUSE_BUTTON_RIGHT)
-	for i in range(WeaponController.MAX_SLOT_KEYS):   # 1..9: every gun in the spawn kit has a number key
+	for i in range(WeaponController.MAX_SLOT_KEYS):   # 1..7: hotbar (primary, sling, holster, melee, 3 quick slots)
 		_key("slot_%d" % (i + 1), [KEY_1 + i])
+	for i in MED_KEYS.size():   # 8, 9, 0: medical quick slots
+		_key("med_%d" % (i + 1), [MED_KEYS[i]])
 
 
 static func _key(action: String, keys: Array) -> void:
@@ -182,6 +208,11 @@ func _ready() -> void:
 	camera.current = local
 	head.position.y = EYE_STAND
 	weapons.setup(self, camera, local)
+	melee = Melee.new()
+	melee.name = "Melee"
+	camera.add_child(melee)
+	melee.setup(self)
+	inventory_changed.connect(_on_inventory_changed_gear)
 	_build_avatar(local)
 	_setup_sync()
 	_last_pos = global_position
@@ -199,11 +230,12 @@ func _ready() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean"]:
+	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "equip_net"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)
-		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+		cfg.property_set_replication_mode(path, SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE if prop == "equip_net" \
+			else SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
 	var sync := MultiplayerSynchronizer.new()
 	sync.name = "PlayerSync"
 	sync.replication_config = cfg
@@ -234,6 +266,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_third_person(not third_person)
 	elif event.is_action_pressed("use_medkit") and not is_dead:
 		use_item("medkit")
+	elif not is_dead and _med_key(event) >= 0 and not _build_mode_on():
+		use_med_slot(_med_key(event))
 	elif event.is_action_pressed("use_food") and not is_dead:
 		use_item("food")
 	elif event.is_action_pressed("use_water") and not is_dead:
@@ -326,6 +360,10 @@ func _process_local(delta: float) -> void:
 		_interact_timer = 0.1
 		_update_hover()
 	_hurt_flash = maxf(0.0, _hurt_flash - delta * 1.6)
+	_gear_timer -= delta
+	if _gear_timer <= 0.0:
+		_gear_timer = 0.25
+		InventoryGrid.sync(self)   # catches guns added / removed straight through the weapon controller
 	_update_third_person()
 	if _hurt_rect:
 		_hurt_rect.color.a = _hurt_flash * 0.45
@@ -333,6 +371,8 @@ func _process_local(delta: float) -> void:
 
 
 func _process_remote(delta: float) -> void:
+	if equip_net != _equip_net_seen:
+		_apply_equip_net()
 	head.rotation_degrees.x = look_pitch
 	head.position.x = lean * LEAN_OFFSET
 	head.rotation.z = -lean * deg_to_rad(LEAN_ROLL_DEG)
@@ -477,6 +517,8 @@ func _die() -> void:
 	is_dead = true
 	is_sprinting = false
 	weapons.cancel_reload()
+	if melee != null:
+		melee.put_away()
 	if _lbl_dead:
 		_lbl_dead.visible = true
 	died.emit(peer_id)
@@ -517,16 +559,19 @@ func net_respawn(pos: Vector3) -> void:
 
 # ================================================================== inventory
 
-## Maps any loot/ItemDB spelling to the id the weapon code uses.
+## Maps any loot/ItemDB spelling to the id the weapon code uses ("weapon_m4" and "m4" both -> "m4").
 static func normalize_id(id: String) -> String:
 	var k := id.strip_edges().to_lower()
-	return str(ID_ALIASES.get(k, k))
+	k = str(ID_ALIASES.get(k, k))
+	if k.begins_with("weapon_") and WeaponDB.has_weapon(k.trim_prefix("weapon_")):
+		return k.trim_prefix("weapon_")
+	return k
 
 
-## Weapon items ("pistol", "smg", "m4", "shotgun") are not stored in
-## `inventory`; they go to the weapon controller, which equips a newly found gun.
-## Picking up a gun you already own gives one magazine of its ammo instead.
-## Returns false (and changes nothing) when the item does not fit the grid inventory.
+## Weapon items ("pistol", "smg", "m4", "shotgun") are not stored in `inventory`; they go to the weapon controller and
+## into a free gun slot (drawn, like before) or, with no free slot, into the backpack (not drawn).
+## Picking up a gun you already own gives two magazines of its ammo instead.
+## Returns false (and changes nothing) when the item does not fit your gear.
 func add_item(id: String, n: int = 1) -> bool:
 	if n <= 0:
 		return true
@@ -539,7 +584,11 @@ func add_item(id: String, n: int = 1) -> bool:
 			var wd := WeaponDB.get_weapon(id)
 			inventory[wd.caliber] = int(inventory.get(wd.caliber, 0)) + WeaponDB.dup_pickup_rounds(wd)
 		else:
-			weapons.pickup_weapon(id)
+			var slotted := InventoryGrid.free_gun_slot(self, id) != ""
+			weapons.pickup_weapon(id, slotted)
+			InventoryGrid.sync(self)
+			if slotted and melee != null:
+				melee.put_away()
 		inventory_changed.emit()
 		weapons.ammo_changed.emit()
 		return true
@@ -549,12 +598,33 @@ func add_item(id: String, n: int = 1) -> bool:
 	return true
 
 
+## Adds one stateful item (e.g. armor with "durability"): {"id": ItemDB id, ...extra keys kept on the grid entry}.
+func add_item_state(state: Dictionary, n: int = 1) -> bool:
+	var id := str(state.get("id", ""))
+	var extra := state.duplicate(true)
+	extra.erase("id")
+	extra.erase("count")
+	if extra.is_empty():
+		return add_item(id, n)
+	var key := InventoryGrid.key_of(id)
+	var st := InventoryGrid.copy(InventoryGrid.live(self))
+	InventoryGrid.sync_st(st)
+	if InventoryGrid.place_auto(st, key, n, extra) > 0:
+		inventory_rejected(id)
+		return false
+	InventoryGrid.place_auto(InventoryGrid.live(self), key, n, extra)
+	inventory[key] = int(inventory.get(key, 0)) + n
+	inventory_changed.emit()
+	return true
+
+
 ## Removes up to n; returns how many were actually removed.
 func remove_item(id: String, n: int = 1) -> int:
 	id = normalize_id(id)
 	if WeaponDB.has_weapon(id):
 		if n > 0 and weapons.has_weapon(id):
 			weapons.remove_weapon(id)
+			InventoryGrid.sync(self)
 			inventory_changed.emit()
 			return 1
 		return 0
@@ -581,7 +651,18 @@ func has_item(id: String, n: int = 1) -> bool:
 	return count_item(id) >= n
 
 
-## Grid inventory API (rules live in scripts/player/inventory_grid.gd).
+## Units of an item in the given containers (default: rig + pockets, what quick slots draw from).
+func count_in(id: String, containers: Array = ["rig", "pockets"]) -> int:
+	var key := InventoryGrid.key_of(id)
+	var t := 0
+	for c in containers:
+		for e in (grids.get(c, []) as Array):
+			if str(e["key"]) == key:
+				t += int(e["count"])
+	return t
+
+
+## Gear API (rules live in scripts/player/inventory_grid.gd).
 ## Would n of this item fit right now? Nothing is changed.
 func can_fit_item(id: String, n: int = 1) -> bool:
 	return InventoryGrid.can_add(self, normalize_id(id), n)
@@ -601,47 +682,297 @@ func deconstruct_item(id: String, units: int = 1) -> Dictionary:
 	return r
 
 
-## Wears a backpack from the inventory ("" takes the worn one off) and resizes the grid. A worn pack being swapped or
-## taken off goes back into the inventory. Refused (nothing changes, HUD message) unless everything still packs into
-## the resulting grid, so no item is ever lost. Owning peer only. Returns {ok, reason}.
+## Moves an item between containers / equipment slots / an open loot container / the ground (InventoryGrid.move).
+func move_gear(src: Dictionary, dst: Dictionary) -> Dictionary:
+	var r: Dictionary = InventoryGrid.move(self, src, dst)
+	if str(r.get("reason", "")) != "":
+		notice_msg(str(r["reason"]))
+	return r
+
+
+## Item state in an equipment slot ({} when empty). Has at least "id" (ItemDB id; guns "weapon_m4") and keeps any extra
+## keys such as "durability". Works on every peer (remote peers read the replicated equip_net).
+func get_equipped(slot: String) -> Dictionary:
+	if is_multiplayer_authority():
+		InventoryGrid.sync(self)
+	return (equipment.get(slot, {}) as Dictionary).duplicate(true)
+
+
+## Raw setter for an equipment slot ({} clears it; the old item is not returned anywhere). Guns are added to the weapon
+## controller if needed. Containers keep whatever still fits; the rest is re-packed (or UNSORTED). Replicates.
+func set_equipped(slot: String, state: Dictionary) -> void:
+	if not ItemDB.EQUIP_SLOTS.has(slot):
+		return
+	var old := equipment.duplicate(true)
+	var st := state.duplicate(true)
+	var id := str(st.get("id", ""))
+	if id != "" and InventoryGrid.is_gun_key(InventoryGrid.key_of(id)):
+		var gid := InventoryGrid.gun_id(InventoryGrid.key_of(id))
+		st["id"] = InventoryGrid.gun_key(gid)
+		for s in InventoryGrid.GUN_SLOTS:
+			if s != slot and str((equipment.get(s, {}) as Dictionary).get("id", "")) == st["id"]:
+				equipment[s] = {}
+		if not weapons.has_weapon(gid):
+			weapons.give_weapon(gid)
+	equipment[slot] = st if id != "" else {}
+	InventoryGrid.sync(self)
+	_gear_changed(old)
+
+
+## Wears a carried backpack ("" takes the worn one off into your other containers). The worn pack's contents move into
+## the new one (rest packed elsewhere, then dropped). Owning peer only. Returns {ok, reason}.
 func equip_backpack(id: String) -> Dictionary:
-	id = normalize_id(id)
-	var res := {"ok": false, "reason": ""}
-	if is_inside_tree() and not is_multiplayer_authority():
-		res["reason"] = "Only the owning peer can change its backpack."
-		return res
-	if id == backpack_id:
-		res["ok"] = true
-		return res
-	var chk: Dictionary = InventoryGrid.backpack_swap(self, id)
-	if not bool(chk["ok"]):
-		res["reason"] = str(chk["reason"])
-		notice_msg(res["reason"])
-		return res
-	var old := backpack_id
-	if id != "":
-		var left := int(inventory.get(id, 0)) - 1
-		if left > 0:
-			inventory[id] = left
-		else:
-			inventory.erase(id)
-	if old != "":
-		inventory[old] = int(inventory.get(old, 0)) + 1
-	inv_cols = int(chk["cols"])
-	backpack_id = id
-	inventory_changed.emit()
-	weapons.ammo_changed.emit()
-	res["ok"] = true
-	return res
+	return _equip_from_grid("backpack", normalize_id(id))
 
 
 func unequip_backpack() -> Dictionary:
 	return equip_backpack("")
 
 
+## Puts a carried item into an equipment slot ("" = take the slot's item off into the grids).
+func _equip_from_grid(slot: String, id: String) -> Dictionary:
+	var res := {"ok": false, "reason": ""}
+	if is_inside_tree() and not is_multiplayer_authority():
+		res["reason"] = "Only the owning peer can change its gear."
+		return res
+	InventoryGrid.sync(self)
+	if id == "":
+		if (equipment.get(slot, {}) as Dictionary).is_empty():
+			res["reason"] = "Nothing worn."
+			return res
+		res = InventoryGrid.move(self, {"from": "slot", "slot": slot}, {"to": "grid", "c": "", "x": -1})
+		if not bool(res["ok"]):
+			res["reason"] = "Not enough room to take it off - drop it on the ground instead."
+			notice_msg(str(res["reason"]))
+		return res
+	if str((equipment.get(slot, {}) as Dictionary).get("id", "")) == id:
+		res["ok"] = true
+		return res
+	if not ItemDB.slot_accepts(slot, id):
+		res["reason"] = "%s can't be worn there." % ItemDB.item_name(id)
+		notice_msg(res["reason"])
+		return res
+	var key := InventoryGrid.key_of(id)
+	for c in grids:
+		var es: Array = grids[c]
+		for i in es.size():
+			if str(es[i]["key"]) == key:
+				res = InventoryGrid.move(self, {"from": "grid", "c": c, "i": i}, {"to": "slot", "slot": slot})
+				if not bool(res["ok"]):
+					notice_msg(str(res["reason"]))
+				return res
+	res["reason"] = "You are not carrying %s." % ItemDB.item_name(id)
+	notice_msg(res["reason"])
+	return res
+
+
+## After any gear change: signals, backpack_id / equip_net replication, holster a gun that left its slot.
+func _gear_changed(old: Dictionary) -> void:
+	var changed: Array = []
+	for s in ItemDB.EQUIP_SLOTS:
+		if (old.get(s, {}) as Dictionary) != (equipment.get(s, {}) as Dictionary):
+			changed.append(s)
+	backpack_id = str((equipment.get("backpack", {}) as Dictionary).get("id", ""))
+	_write_equip_net()
+	var cur := hand_gun()
+	if cur != "" and InventoryGrid.equipped_gun(InventoryGrid.live(self), cur) == "":
+		weapons.holster()   # the gun in hand went into a bag (or away): hands empty
+	if melee != null and melee.is_drawn() and str((equipment.get("melee", {}) as Dictionary).get("id", "")) != melee.item_id:
+		melee.put_away()
+	for s in changed:
+		equipment_changed.emit(s)
+	inventory_changed.emit()
+	weapons.ammo_changed.emit()
+	hotbar_changed.emit()
+
+
+func _write_equip_net() -> void:
+	var out := {}
+	for s in ItemDB.EQUIP_SLOTS:
+		var st: Dictionary = equipment.get(s, {})
+		if st.is_empty():
+			continue
+		var d := {"id": str(st.get("id", ""))}
+		for k in ["durability", "max_durability"]:
+			if st.has(k):
+				d[k] = st[k]
+		out[s] = d
+	equip_net = JSON.stringify(out, "", true)
+	_equip_net_seen = equip_net
+
+
+## Remote peers: worn gear from the replicated equip_net (ids + durability), one equipment_changed per changed slot.
+func _apply_equip_net() -> void:
+	_equip_net_seen = equip_net
+	var parsed = JSON.parse_string(equip_net) if equip_net != "" else {}
+	if not (parsed is Dictionary):
+		return
+	var old := equipment.duplicate(true)
+	equipment.clear()
+	for s in (parsed as Dictionary):
+		if parsed[s] is Dictionary:
+			equipment[str(s)] = (parsed[s] as Dictionary).duplicate(true)
+	for s in ItemDB.EQUIP_SLOTS:
+		if (old.get(s, {}) as Dictionary) != (equipment.get(s, {}) as Dictionary):
+			equipment_changed.emit(s)
+
+
+func _on_inventory_changed_gear() -> void:
+	InventoryGrid.sync(self)
+
+
+## Leaves an item on the ground at your feet (state such as durability rides along on the pickup).
+func drop_to_ground(item_id: String, n: int, state: Dictionary = {}) -> Node:
+	var world: Node = null
+	var m := get_tree().get_first_node_in_group("main_world") if is_inside_tree() else null
+	if m != null and m.get("world") != null and (m.get("world") as Node).has_method("spawn_ground_item"):
+		world = m.get("world")
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	var pos := global_position + fwd.normalized() * 0.7 + Vector3(randf_range(-0.2, 0.2), 0.05, randf_range(-0.2, 0.2))
+	var item: Node = null
+	if world != null:
+		item = world.spawn_ground_item(item_id, n, pos)
+	elif is_inside_tree():
+		item = preload("res://scripts/world/loot_item.gd").create(item_id, n, -1)
+		get_parent().add_child(item)
+		item.global_position = pos
+	if item != null and not state.is_empty():
+		item.set("state", state.duplicate(true))
+	return item
+
+
+# ------------------------------------------------------------------ hotbar (1-7) and medical slots (8, 9, 0)
+
+func _build_mode_on() -> bool:
+	var b := get_node_or_null("/root/Building")
+	return b != null and bool(b.get("build_mode"))
+
+
+func _med_key(event: InputEvent) -> int:
+	for i in MED_KEYS.size():
+		if event.is_action_pressed("med_%d" % (i + 1)):
+			return i
+	return -1
+
+
+## Hotbar key 1..7: 1-3 draw the gun in primary / sling / holster, 4 the melee weapon, 5-7 use the quick-slot item.
+func hotbar_select(n: int) -> bool:
+	if is_dead or n < 1 or n > 7:
+		return false
+	if n <= 3:
+		var id := str((equipment.get(HOTBAR_GUN_SLOTS[n - 1], {}) as Dictionary).get("id", ""))
+		if id == "" or not InventoryGrid.is_gun_key(id):
+			return false
+		var idx: int = weapons._find_slot(InventoryGrid.gun_id(id))
+		if idx < 0:
+			return false
+		if melee != null:
+			melee.put_away()
+		if weapons.current_slot != idx:
+			weapons.equip(idx)
+		hotbar_changed.emit()
+		return true
+	if n == 4:
+		var mid := str((equipment.get("melee", {}) as Dictionary).get("id", ""))
+		if mid == "" or melee == null:
+			return false
+		weapons.holster()
+		melee.draw(mid)
+		hotbar_changed.emit()
+		return true
+	return use_quick_slot(n - 5)
+
+
+## Hotbar slot (1-4) currently in hand, 0 when nothing is drawn.
+func hotbar_active() -> int:
+	if melee != null and melee.is_drawn():
+		return 4
+	var g := hand_gun()
+	if g == "":
+		return 0
+	for i in 3:
+		if str((equipment.get(HOTBAR_GUN_SLOTS[i], {}) as Dictionary).get("id", "")) == InventoryGrid.gun_key(g):
+			return i + 1
+	return 0
+
+
+## Weapon id of the gun in hand ("" when holstered).
+func hand_gun() -> String:
+	if weapons == null or weapons.current_slot < 0 or weapons.current_slot >= weapons.slots.size():
+		return ""
+	return str(weapons.slots[weapons.current_slot]["id"])
+
+
+## Mouse wheel: next / previous filled slot of 1-4.
+func hotbar_cycle(step: int) -> void:
+	var filled: Array = []
+	for i in 4:
+		if not (equipment.get(HOTBAR_GUN_SLOTS[i], {}) as Dictionary).is_empty():
+			filled.append(i + 1)
+	if filled.size() < 2:
+		return
+	var cur := filled.find(hotbar_active())
+	var nxt: int = filled[posmod((cur if cur >= 0 else 0) + step, filled.size())]
+	hotbar_select(nxt)
+
+
+## Weapon controller slot to fall back to when the gun in hand is removed (-1 = empty hands).
+func fallback_weapon_slot() -> int:
+	for s in ["primary", "sling", "holster"]:
+		var id := str((equipment.get(s, {}) as Dictionary).get("id", ""))
+		if InventoryGrid.is_gun_key(id) and InventoryGrid.gun_id(id) != hand_gun():
+			var idx: int = weapons._find_slot(InventoryGrid.gun_id(id))
+			if idx >= 0:
+				return idx
+	return -1
+
+
+## Binds an item to quick slot i (0..2 = keys 5-7) or medical slot i (med = true, 0..2 = keys 8, 9, 0). "" unbinds.
+## Medical slots take medical items only. Returns false when refused.
+func bind_slot(i: int, id: String, med: bool = false) -> bool:
+	var arr: Array = med_slots if med else quick_slots
+	if i < 0 or i >= arr.size():
+		return false
+	var key := InventoryGrid.key_of(id) if id != "" else ""
+	if key != "":
+		var t := ItemDB.item_type(InventoryGrid.item_id(key))
+		if med and t != "medical":
+			return false
+		if not med and not (t in ["medical", "consumable"]):
+			return false
+	arr[i] = key
+	hotbar_changed.emit()
+	return true
+
+
+## Keys 5-7: uses one of the bound item from the rig / pockets (Tarkov: quick slots only reach your rig and pockets).
+func use_quick_slot(i: int) -> bool:
+	if i < 0 or i >= quick_slots.size() or str(quick_slots[i]) == "":
+		return false
+	return _use_from_rig(str(quick_slots[i]))
+
+
+## Keys 8, 9, 0: uses one of the bound medical item from the rig / pockets.
+func use_med_slot(i: int) -> bool:
+	if i < 0 or i >= med_slots.size() or str(med_slots[i]) == "":
+		return false
+	return _use_from_rig(str(med_slots[i]))
+
+
+func _use_from_rig(key: String) -> bool:
+	if count_in(key) <= 0:
+		notice_msg("No %s in your rig or pockets" % ItemDB.item_name(InventoryGrid.item_id(key)))
+		return false
+	var ok := use_item(key)
+	if ok:
+		hotbar_changed.emit()
+	return ok
+
+
 func inventory_rejected(id: String) -> void:
 	inventory_full.emit(id)
-	notice_msg("Inventory full - can't carry %s" % ItemDB.item_name(id))
+	notice_msg("No room - can't carry %s" % ItemDB.item_name(InventoryGrid.item_id(InventoryGrid.key_of(id))))
 
 
 ## Short message for the local player's HUD (toast for 2.5 s) and a `notice` signal for anything listening.
@@ -664,43 +995,70 @@ func notice_msg(text: String) -> void:
 			_toast.visible = false)
 
 
-## Starting kit (owner: "spawn the player in with every gun"): the large backpack worn (so the whole arsenal fits the
-## grid), every weapon in WeaponDB with a full magazine, WeaponDB.START_RESERVE rounds of every calibre and a medkit,
-## food and water. first = true on the first spawn; on respawn (first = false) missing guns come back, every magazine is
+## Starting kit (owner: "spawn the player in with every gun"): Tarkov-style loadout - M4 on the back (primary), the
+## Remington slung (sling), the M1911 in the holster, the Micro Uzi stored in the expedition backpack, a knife (melee),
+## a chest rig holding the ammo (WeaponDB.START_RESERVE of every calibre) and meds, food in the pockets.
+## first = true on the first spawn; on respawn (first = false) missing guns / pack / rig come back, every magazine is
 ## refilled and each reserve is topped up to at least the starting amount (inventory is otherwise kept on death).
 ## Runs on the owning peer, like every other inventory change (the inventory belongs to the multiplayer authority).
 func give_start_loadout(first: bool) -> void:
-	if backpack_id == "":
-		backpack_id = WeaponDB.START_BACKPACK
-		inv_cols = InventoryGrid.DEFAULT_COLS + ItemDB.backpack_cols(backpack_id)
-	for id in WeaponDB.ids():
-		if not weapons.has_weapon(id) and InventoryGrid.can_add(self, id, 1):
+	var old := equipment.duplicate(true)
+	if backpack_id == "" and (equipment.get("backpack", {}) as Dictionary).is_empty():
+		equipment["backpack"] = {"id": WeaponDB.START_BACKPACK}
+	if (equipment.get("rig", {}) as Dictionary).is_empty():
+		equipment["rig"] = {"id": START_RIG}
+	if first and (equipment.get("melee", {}) as Dictionary).is_empty():
+		equipment["melee"] = {"id": START_MELEE}
+	if first:
+		for id in WeaponDB.ids():   # slot order = WeaponDB order; the first (pistol) is drawn
 			weapons.give_weapon(id)
-	weapons.refill_all_mags()
+		var kit := {"holster": "pistol", "primary": "m4", "sling": "shotgun"}
+		for s in kit:
+			if (equipment.get(s, {}) as Dictionary).is_empty() and weapons.has_weapon(kit[s]) \
+					and InventoryGrid.equipped_gun(InventoryGrid.live(self), kit[s]) == "":
+				equipment[s] = {"id": InventoryGrid.gun_key(kit[s])}
 	for cal in WeaponDB.START_RESERVE:
 		var want := int(WeaponDB.START_RESERVE[cal])
 		var have := int(inventory.get(cal, 0))
 		if have < want and InventoryGrid.can_add(self, cal, want - have):
 			inventory[cal] = want
 	if first:
-		for it in ["medkit", "food", "water"]:
+		for it in ["medkit", "water", "bandage", "bandage", "food"]:   # water lies across the rig's last two cells
 			add_item(it, 1)
+	for id in WeaponDB.ids():
+		if not weapons.has_weapon(id) and InventoryGrid.can_add(self, id, 1):
+			weapons.give_weapon(id)
+	weapons.refill_all_mags()
+	InventoryGrid.sync(self)
 	if weapons.current_slot < 0 and not weapons.slots.is_empty():
-		weapons.equip(0)
-	inventory_changed.emit()
-	weapons.ammo_changed.emit()
+		var hs := str((equipment.get("holster", {}) as Dictionary).get("id", ""))
+		var idx: int = weapons._find_slot(InventoryGrid.gun_id(hs)) if hs != "" else -1
+		weapons.equip(idx if idx >= 0 else maxi(0, fallback_weapon_slot()))
+	_gear_changed(old)
 
 
-## Gives a weapon and equips it when it is new (no duplicates). Returns the slot or -1.
+## Gives a weapon (no duplicates): into a free gun slot and drawn, else stored in the backpack. Returns the slot or -1.
 func give_weapon(id: String) -> int:
-	return weapons.pickup_weapon(normalize_id(id))
+	id = normalize_id(id)
+	if weapons.has_weapon(id):
+		return weapons._find_slot(id)
+	var slotted := InventoryGrid.free_gun_slot(self, id) != ""
+	var r := weapons.pickup_weapon(id, slotted)
+	InventoryGrid.sync(self)
+	inventory_changed.emit()
+	return r
 
 
 func use_item(id: String) -> bool:
+	id = normalize_id(id)
 	if is_dead or count_item(id) <= 0:
 		return false
 	if ItemDB.is_backpack(id):
 		return bool(equip_backpack(id)["ok"])
+	var es := ItemDB.equip_slot(id)
+	if es != "" and not WeaponDB.has_weapon(id):
+		return bool(_equip_from_grid(es, id)["ok"])
+	var d: Dictionary = ItemDB.get_item(id)
 	match id:
 		"medkit":
 			if health >= max_health:
@@ -716,7 +1074,11 @@ func use_item(id: String) -> bool:
 				return false
 			thirst = minf(100.0, thirst + 40.0)
 		_:
-			return false
+			if str(d.get("type", "")) != "medical" or not d.has("heal"):
+				return false
+			if health >= max_health:
+				return false
+			health = minf(max_health, health + float(d["heal"]))
 	remove_item(id, 1)
 	item_used.emit(id)
 	stats_changed.emit()
@@ -758,6 +1120,11 @@ func _interact() -> void:
 		return
 	var t := _hover_target()
 	if t != null:
+		# Tarkov-style looting: containers open in the inventory screen next to your gear
+		if t.is_in_group("loot_container") and t.has_method("grid_size"):
+			var hud := get_node_or_null("/root/Hud")
+			if hud != null and hud.has_method("open_loot") and bool(hud.open_loot(t)):
+				return
 		t.call("interact", self)
 
 

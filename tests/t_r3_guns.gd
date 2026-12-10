@@ -52,6 +52,22 @@ func _slot_of(w, id: String) -> int:
 	return -1
 
 
+## Hotbar key (1 primary, 2 sling, 3 holster) of a gun; a gun stored in the backpack is slung as PRIMARY first
+## (Tarkov-style gear: only slung guns have a key).
+func _hotbar_key(p, wid: String) -> int:
+	var InvGrid = load("res://scripts/player/inventory_grid.gd")
+	for i in 3:
+		if str(p.get_equipped(["primary", "sling", "holster"][i]).get("id", "")) == "weapon_" + wid:
+			return i + 1
+	for c in p.grids:
+		var es: Array = p.grids[c]
+		for i in es.size():
+			if str(es[i]["key"]) == "weapon_" + wid:
+				InvGrid.move(p, {"from": "grid", "c": c, "i": i}, {"to": "slot", "slot": "primary"})
+				return 1
+	return 1
+
+
 func _count_guns(world) -> int:
 	var n := 0
 	for id in world.loot_by_id:
@@ -114,9 +130,9 @@ func _run() -> void:
 		check(ok and w.has_weapon(wid), "loot pickup of weapon_%s gives the weapon" % wid)
 		var auto_eq: bool = w.weapon_data().id == wid
 		info("after loot pickup of %s current weapon is %s (was %s) auto-equipped=%s" % [wid, w.weapon_data().id, cur_before, str(auto_eq)])
-		var idx := _slot_of(w, wid)
-		_press(w, "slot_%d" % (idx + 1))
-		check(w.weapon_data().id == wid, "slot key equips %s" % wid)
+		var key_n := _hotbar_key(p, wid)
+		_press(w, "slot_%d" % key_n)
+		check(w.weapon_data() != null and w.weapon_data().id == wid, "hotbar key %d equips %s" % [key_n, wid])
 		await _until(func() -> bool: return int(w.state) == 0, 4.0)
 		await _until(func() -> bool: return w._cooldown <= 0.0, 3.0)
 		var fired := [0]
@@ -152,11 +168,11 @@ func _run() -> void:
 	var cur: String = w.weapon_data().id
 	B.build_mode = true
 	check(w._build_mode_active(), "weapon controller sees Building.build_mode")
-	_press(w, "slot_1")
+	_press(w, "slot_3")
 	check(w.weapon_data().id == cur, "slot keys ignored in build mode (still %s)" % cur)
 	B.build_mode = false
-	_press(w, "slot_1")
-	check(w.weapon_data().id == "pistol", "slot key works again outside build mode")
+	_press(w, "slot_3")
+	check(w.weapon_data() != null and w.weapon_data().id == "pistol", "hotbar key 3 (holster) works again outside build mode")
 	var src := FileAccess.get_file_as_string("res://scripts/weapons/weapon_controller.gd")
 	check(src.contains("if not captured or building:"), "STATIC: _handle_actions returns before firing in build mode (mouse capture is not available headless, so the live fire path is not exercised)")
 

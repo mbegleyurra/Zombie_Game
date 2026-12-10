@@ -7,6 +7,9 @@ extends StaticBody3D
 ##   c.get_prompt() -> String
 ##   c.interact(player) -> bool   (gives contents via player.add_item(id, count) if present; leftovers drop on the ground)
 ## Network hooks: signal opened(container, by); c.apply_open_state(true) marks it opened without giving items.
+## Tarkov-style looting (the local player's E key): the inventory screen opens with this container's grid next to your
+## gear (Hud.open_loot) and items are dragged across. Grid API: grid_size() -> Vector2i, set_contents(arr),
+## mark_searched(by). Contents stay per peer, like the rest of the loot (no host sync of container contents).
 
 signal opened(container, by)
 
@@ -56,6 +59,14 @@ const KINDS := {
 @export var contents: Array = []   # [{"id": String, "count": int}]
 ## Prompt name override (e.g. "Wardrobe", "Gun Rack" for a furniture piece baked as a container); "" = the kind's label.
 @export var label: String = ""
+
+## Grid (cols x rows) shown when the container is looted through the inventory screen.
+const GRID_SIZES := {
+	"cupboard": Vector2i(5, 6), "fridge": Vector2i(4, 6), "crate": Vector2i(6, 4), "shelf": Vector2i(6, 5),
+	"locker": Vector2i(4, 6), "med_cabinet": Vector2i(4, 4), "register": Vector2i(3, 2), "toolbox": Vector2i(4, 3),
+	"weapon_rack": Vector2i(6, 4), "evidence_locker": Vector2i(5, 4), "altar_chest": Vector2i(6, 4),
+	"donation_box": Vector2i(3, 3), "pallet_crate": Vector2i(8, 6),
+}
 
 ## True while `contents` is the default roll (not authored or baked); the bake replaces a default roll with the
 ## authored row for this loot id.
@@ -110,8 +121,9 @@ func _ready() -> void:
 	add_to_group("loot_container")
 	if _body_model == null:   # loaded from a baked scene: setup() did not run, the model is the saved "Body" child
 		_body_model = get_node_or_null("Body") as Node3D
-		if is_open:   # a container baked (or hand-set) as already searched
+		if is_open:   # a container baked (or hand-set) as already searched: nothing left in it
 			_set_open(true)
+			contents = []
 		elif contents.is_empty():   # placed in the editor without contents: same default roll as setup()
 			roll_default_contents()
 
@@ -125,8 +137,33 @@ func roll_default_contents() -> void:
 
 
 func get_prompt() -> String:
-	var lab: String = label if label != "" else str((KINDS.get(kind, KINDS["crate"]) as Dictionary)["label"])
-	return ("%s (empty)" % lab) if is_open else ("Search %s" % lab)
+	var lab := display_name()
+	if is_open:
+		return ("%s (empty)" % lab) if contents.is_empty() else ("Open %s" % lab)
+	return "Search %s" % lab
+
+
+func display_name() -> String:
+	return label if label != "" else str((KINDS.get(kind, KINDS["crate"]) as Dictionary)["label"])
+
+
+## Loot grid size (grows in rows when the rolled contents need more room).
+func grid_size() -> Vector2i:
+	var g: Vector2i = GRID_SIZES.get(kind, Vector2i(6, 6))
+	var r: Dictionary = preload("res://scripts/player/inventory_grid.gd").pack_loot(contents, g)
+	return Vector2i(g.x, maxi(g.y, int(r["rows"])))
+
+
+func set_contents(arr: Array) -> void:
+	contents = arr.duplicate(true)
+
+
+## First look inside through the inventory screen: marks it searched (darkened, opened signal) without handing out items.
+func mark_searched(by = null) -> void:
+	if is_open:
+		return
+	_set_open(true)
+	opened.emit(self, by)
 
 
 func interact(by = null) -> bool:
@@ -141,6 +178,7 @@ func interact(by = null) -> bool:
 				leftover.append(d)
 		else:
 			leftover.append(d)
+	contents = []   # everything was handed out or dropped: the grid view must not show it again
 	_drop(leftover)
 	opened.emit(self, by)
 	return true
@@ -149,6 +187,8 @@ func interact(by = null) -> bool:
 ## Network/state sync: mark opened (or closed) without handing out any items.
 func apply_open_state(open: bool) -> void:
 	_set_open(open)
+	if open:
+		contents = []   # opened elsewhere: its loot is gone (same as before Tarkov-style looting)
 
 
 func _set_open(open: bool) -> void:

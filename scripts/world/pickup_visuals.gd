@@ -17,6 +17,8 @@ const CAR := "res://assets/kenney/cars/"
 const FOOD := "res://assets/kenney/food/"
 const SURV := "res://assets/kenney/survival/"
 const MINI := "res://assets/kenney/mini/"
+const ITH := "res://assets/ithappy_weapons/Meshes/Assets/"
+const ITH_MAT := "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres"   ## the pack's palette material (its .glb files carry none)
 
 ## No pickup is wider than this (flat plates would otherwise blow up when fitted by height).
 const MAX_SPAN := 0.55
@@ -54,6 +56,13 @@ const VISUALS := {
 	"backpack_small": {"models": [[FOOD + "bag.glb", 0.3]], "accent": Color(0.7, 0.55, 0.3)},
 	"backpack_medium": {"models": [[MINI + "item-luggage.glb", 0.28]], "accent": Color(0.45, 0.5, 0.25)},
 	"backpack_large": {"models": [[MINI + "item-luggage-upright.glb", 0.36]], "accent": Color(0.55, 0.3, 0.75)},
+	# Bandage: a small white gauze carton. Chest rig: no pack has a vest model, so Kenney's flat strapped bag stands in.
+	"bandage": {"models": [[FOOD + "carton-small.glb", 0.12]], "accent": Color(1.0, 0.6, 0.75)},
+	"rig_chest": {"models": [[FOOD + "bag-flat.glb", 0.14]], "accent": Color(0.25, 0.4, 0.2)},
+	# Melee: the ITHappy weapon pack's knife, bat and axe (the game's melee slot, key 4).
+	"melee_knife": {"models": [[ITH + "knife_001.glb", 0.3]], "material": ITH_MAT, "accent": Color(0.2, 0.2, 0.25)},
+	"melee_bat": {"models": [[ITH + "baseball_bat_001.glb", 0.6]], "material": ITH_MAT, "accent": Color(0.9, 0.75, 0.5)},
+	"melee_axe": {"models": [[ITH + "axe_001.glb", 0.4]], "material": ITH_MAT, "accent": Color(0.55, 0.1, 0.1)},
 }
 
 
@@ -128,7 +137,19 @@ static func instantiate(id: String, loot_id: int = 0) -> Node3D:
 	var tint: Color = r["tint"] as Color
 	if tint.a > 0.0:
 		_tint(m, tint)
+	var cid := ItemDB.canonical(id)
+	if VISUALS.has(cid) and str((VISUALS[cid] as Dictionary).get("material", "")) != "":
+		apply_material(m, str(VISUALS[cid]["material"]))
 	return m
+
+
+## Material override on every mesh under n (packs whose models ship without their material).
+static func apply_material(n: Node, path: String) -> void:
+	var mat := load(path) as Material if ResourceLoader.exists(path) else null
+	if mat == null:
+		return
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
 
 
 static func _tint(n: Node, tint: Color) -> void:

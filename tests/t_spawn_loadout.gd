@@ -1,7 +1,8 @@
 extends SceneTree
 ## Spawn kit (owner: "Spawn the player in with every gun to begin with"): a fresh player carries every weapon in WeaponDB,
 ## each with a full magazine, WeaponDB.START_RESERVE of every calibre, wears the large backpack and everything fits the
-## grid; number keys 1..9 and the mouse wheel reach every gun; after death + respawn missing guns come back, magazines
+## gear (Tarkov-style: M4 primary, R870 sling, M1911 holster, Uzi in the pack, knife, chest rig); hotbar keys 1-4 and
+## the mouse wheel reach the slung guns and the knife; after death + respawn missing guns come back, magazines
 ## are full and reserves are topped up. Part 2 checks the real game spawn (Net.host_solo + main.tscn).
 ## Run: godot --headless --path . --script res://tests/t_spawn_loadout.gd
 
@@ -71,8 +72,16 @@ func _check_kit(p, tag: String) -> void:
 			no_ammo.append(cal)
 	check(no_ammo.is_empty(), "%s: every gun's calibre has a starting reserve (%s)" % [tag, str(no_ammo)])
 	var lay: Dictionary = InventoryGrid.layout(p)
-	check(bool(lay["ok"]), "%s: everything fits the %dx%d grid (%d cells used)" % [tag, int(lay["cols"]), int(lay["rows"]), int(lay["used"])])
+	check(bool(lay["ok"]), "%s: everything fits the gear (nothing unsorted: %s)" % [tag, str(lay["overflow"])])
 	check(p.backpack_id == WeaponDB.START_BACKPACK, "%s: large backpack worn (%s)" % [tag, p.backpack_id])
+	check(p.get_equipped("rig").get("id", "") == "rig_chest", "%s: chest rig worn" % tag)
+	var guns_placed := 0
+	for s in ["primary", "sling", "holster"]:
+		guns_placed += 1 if str(p.get_equipped(s).get("id", "")).begins_with("weapon_") else 0
+	for c in p.grids:
+		for e in (p.grids[c] as Array):
+			guns_placed += 1 if str(e["key"]).begins_with("weapon_") else 0
+	check(guns_placed == ids.size(), "%s: every gun is in a gun slot or the backpack (%d)" % [tag, guns_placed])
 	check(w.current_slot >= 0 and w.weapon_data() != null, "%s: a gun is in hand (%s)" % [tag, w.weapon_data().id if w.weapon_data() else "none"])
 
 
@@ -87,25 +96,35 @@ func _run() -> void:
 	_check_kit(p, "first spawn")
 	var w: WeaponController = p.weapons
 	var lay: Dictionary = InventoryGrid.layout(p)
-	var free_cells: int = int(lay["cols"]) * int(lay["rows"]) - int(lay["used"])
+	var free_cells := 0
+	for c in (lay["containers"] as Dictionary):
+		var cc: Dictionary = lay["containers"][c]
+		var used := 0
+		for e in (cc["entries"] as Array):
+			var fp := InventoryGrid.footprint(str(e["key"]), bool(e["rot"]))
+			used += fp.x * fp.y
+		free_cells += int(cc["cols"]) * int(cc["rows"]) - used
 	check(free_cells >= 12, "room left for loot after the kit (%d free cells)" % free_cells)
 	check(p.can_fit_item("medkit", 1) and p.can_fit_item("scrap", 10), "can still pick things up")
 
-	# number keys 1..9 reach every slot
-	var reached := {}
-	for i in w.slots.size():
-		w._unhandled_input(_key(KEY_1 + i))
+	# hotbar keys 1-3 draw the guns in primary / sling / holster, 4 the knife
+	var want := {KEY_1: "m4", KEY_2: "shotgun", KEY_3: "pistol"}
+	for k in want:
+		w._unhandled_input(_key(k))
 		await _frames(1)
-		reached[w.current_slot] = true
-		check(w.current_slot == i, "key %d selects slot %d (%s)" % [i + 1, i, str(w.slots[i]["id"])])
-	# wheel cycles through all of them and wraps
-	w.equip(0)
+		check(w.weapon_data() != null and w.weapon_data().id == want[k], "key %s draws %s (%s)" % [OS.get_keycode_string(k), want[k], w.weapon_data().id if w.weapon_data() else "none"])
+	w._unhandled_input(_key(KEY_4))
+	await _frames(1)
+	check(w.weapon_data() == null and p.melee.is_drawn(), "key 4 draws the knife (guns away)")
+	# wheel cycles through the four filled hotbar slots and wraps
+	w._unhandled_input(_key(KEY_1))
+	await _frames(1)
 	var seen := {}
-	for _i in w.slots.size():
-		seen[w.weapon_data().id] = true
+	for _i in 4:
+		seen[p.hotbar_active()] = true
 		w._unhandled_input(_wheel(true))
 		await _frames(1)
-	check(seen.size() == WeaponDB.ids().size() and w.current_slot == 0, "mouse wheel cycles through all %d guns and wraps (%d seen)" % [WeaponDB.ids().size(), seen.size()])
+	check(seen.size() == 4 and p.hotbar_active() == 1, "mouse wheel cycles primary, sling, holster, melee and wraps (%s)" % str(seen.keys()))
 
 	# respawn: lost guns come back, mags refilled, reserves topped up; extra loot kept
 	p.remove_item("shotgun", 1)

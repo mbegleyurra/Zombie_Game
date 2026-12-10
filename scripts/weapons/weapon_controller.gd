@@ -23,7 +23,7 @@ const HIP_POS := Vector3(0.13, -0.11, -0.4)
 const WORLD_MASK := 1
 const PLAYER_MASK := 2
 const ZOMBIE_MASK := 4
-const MAX_SLOT_KEYS := 9   ## number keys 1..9 select slots 1..9 (players spawn with all 9 guns)
+const MAX_SLOT_KEYS := 7   ## number keys 1..7 = the hotbar (Player.hotbar_select: primary, sling, holster, melee, 3 quick slots)
 const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
 const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not recover (per gun: WeaponData.recoil_permanent)
@@ -168,8 +168,12 @@ func remove_weapon(id: String) -> void:
 	if idx == current_slot:
 		current_slot = -1
 		_clear_viewmodel()
-		if slots.size() > 0:
-			equip(0)
+		state = State.READY
+		var nxt := 0
+		if player != null and player.has_method("fallback_weapon_slot"):
+			nxt = int(player.call("fallback_weapon_slot"))   # only a gun that sits in a gun slot, never one from the bag
+		if nxt >= 0 and nxt < slots.size():
+			equip(nxt)
 		else:
 			weapon_changed.emit("")
 	elif idx < current_slot:
@@ -200,6 +204,21 @@ func equip(idx: int) -> void:
 		_switch_timer = _switch_total
 		_build_viewmodel()
 	weapon_changed.emit(str(slots[idx]["id"]))
+	ammo_changed.emit()
+
+
+## Puts the gun in hand away (empty hands: melee drawn, or the gun went into a bag).
+func holster() -> void:
+	if current_slot < 0:
+		return
+	if state == State.RELOADING and _hands != null:
+		_hands.cancel()
+	current_slot = -1
+	state = State.READY
+	aiming = false
+	_hide_left = 0.0
+	_clear_viewmodel()
+	weapon_changed.emit("")
 	ammo_changed.emit()
 
 
@@ -269,15 +288,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_rel += (event as InputEventMouseMotion).relative
 	elif event is InputEventMouseButton and event.pressed and not _build_mode_active():
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			equip_next(-1)
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			equip_next(1)
+		var step := -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0)
+		if step != 0:
+			if player.has_method("hotbar_cycle"):
+				player.call("hotbar_cycle", step)   # primary / sling / holster / melee that are filled
+			else:
+				equip_next(step)
 	if _build_mode_active():
 		return   # number keys select building pieces in build mode
 	for i in range(MAX_SLOT_KEYS):
 		if event.is_action_pressed("slot_%d" % (i + 1)):
-			equip(i)
+			if player.has_method("hotbar_select"):
+				player.call("hotbar_select", i + 1)
+			else:
+				equip(i)
 
 
 func _process(delta: float) -> void:
