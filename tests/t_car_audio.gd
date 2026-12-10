@@ -209,6 +209,8 @@ func _run() -> void:
 	# ---------------------------------------------------------------- horn via the input action and a real key event
 	Input.action_press("horn")
 	await _frames(2, a)
+	await process_frame   # the horn reads the action in _process: under load two physics ticks can pass without one
+	await process_frame
 	Input.action_release("horn")
 	check(a.stats["horn"] == 1 and a.horn_player.playing, "horn action plays the horn")
 	await _frames(30, a)

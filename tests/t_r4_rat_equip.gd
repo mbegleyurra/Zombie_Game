@@ -40,13 +40,13 @@ func _run() -> void:
 	var p = net.players.get(1)
 	check(p != null, "player spawned")
 	if p != null:
+		check(p.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawns carrying every gun %s" % str(p.weapons.weapon_ids()))
 		LegacyKit.apply(p)
 	if p == null:
 		print("RESULT  failures=%d" % fails)
 		quit(1)
 		return
 	check(_cur_id(p) == "pistol", "starts holding the pistol (%s)" % _cur_id(p))
-	check(p.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawns carrying every gun %s" % str(p.weapons.weapon_ids()))
 	# drop the other guns so the pickups below are new to the player
 	for id in ["smg", "m4", "shotgun"]:
 		p.weapons.remove_weapon(id)
