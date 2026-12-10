@@ -48,6 +48,8 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	var glass = Kit.Acc.new()
 	var cols: Array = []   # [centre, size, basis]
 	var B := {"spec": spec, "shell": shell, "inter": inter, "glass": glass, "cols": cols}
+	B["name_rep"] = int(ctx.name_seen.get(root.name, 0))   # n-th building with this spec name (0 = first)
+	ctx.name_seen[root.name] = int(B["name_rep"]) + 1
 	_prepare(B)
 	for f in int(spec.get("floors", 1)):
 		_floor_slabs(B, f)
@@ -57,6 +59,7 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	_roof(B)
 	for e in spec.get("extras", []):
 		_extra(B, e)
+	_fixtures(B)
 	ctx.mesh_node(root, "Shell", shell, 0.0)
 	ctx.mesh_node(root, "Interior", inter, float(spec.get("interior_range", 110.0)))
 	if not glass.is_empty():
@@ -73,6 +76,7 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	root.set_meta("entrances", ent)
 	if spec.has("label"):
 		_label(root, spec, spec["label"])
+	_light_nodes(ctx, root, B)
 	_furnish(ctx, root, B)
 	return root
 
@@ -151,6 +155,10 @@ static func _prepare(B: Dictionary) -> void:
 		var r := _room_at(B, f, Vector2(pos.x + inward.x, pos.z + inward.z))
 		if not r.is_empty():
 			_add_door(B, r, pos, true)
+			var ew: Dictionary = B.get_or_add("ext_door_w", {})
+			if not ew.has(int(r["i"])):
+				ew[int(r["i"])] = []
+			(ew[int(r["i"])] as Array).append(float(e.get("w", 1.0)))
 
 
 ## Exterior doors go first (in spec order), then room-to-room doors: the interiors library treats doors[0] as the
@@ -365,6 +373,13 @@ static func _exterior_walls(B: Dictionary, f: int) -> void:
 			var gc: float = line - sgn * T_OUT * 0.6
 			if str(o["kind"]) in ["window", "shop"]:
 				_axis_box(B["glass"], "glass", axis, gc, at, ow, bottom, top, 0.03)
+				# inside face of the opening, 0.8 m deep: wall-mounted furniture may not hang over it (see w2_ctx)
+				var wl := line - sgn * 0.8
+				var wlo := Vector3(at - ow * 0.5, bottom, minf(line, wl)) if along_x else Vector3(minf(line, wl), bottom, at - ow * 0.5)
+				var whi := Vector3(at + ow * 0.5, top, maxf(line, wl)) if along_x else Vector3(maxf(line, wl), top, at + ow * 0.5)
+				if not B.has("win_boxes"):
+					B["win_boxes"] = []
+				(B["win_boxes"] as Array).append(AABB(wlo, whi - wlo))
 				var trim: String = str(spec.get("trim", "trim_white"))
 				_axis_box(B["shell"], trim, axis, gc, at, ow + 0.12, top, top + 0.08, 0.14)
 				_axis_box(B["shell"], trim, axis, gc, at, ow + 0.12, bottom - 0.06, bottom, 0.14)
@@ -751,6 +766,114 @@ static func _roof(B: Dictionary) -> void:
 		shell.aabb("trim_grey", Vector3(-0.12, yt + rise + 0.05, -half_len - over), Vector3(0.12, yt + rise + 0.2, half_len + over))
 
 
+# ------------------------------------------------------------------ lighting
+
+## Building types lit with warm domestic lamps; everything else gets cool fluorescent panels.
+const WARM_TYPES := ["house", "apartments", "farmhouse", "hotel", "garage", "church", "barn", "trailer", "diner"]
+const WARM_KINDS := ["diner", "hotel_lobby", "hotel_room", "hotel_corridor", "church_nave", "church_vestry"]
+const NO_LIGHT := ["porch", "void"]
+const LIGHT_CELL := 8.0     # one ceiling light per ~8 m of room length
+const LIGHT_MAX := 6        # per room
+
+
+## Ceiling fixtures: an emissive panel per light in the Interior mesh (glows through windows at night) and a light
+## record per panel in B["lights"] (OmniLight3D nodes made by _light_nodes, switched by scripts/world2/lights2.gd).
+## One light per room (two to six in long or big rooms: corridors, shop floors, warehouses), range fitted to its cell.
+static func _fixtures(B: Dictionary) -> void:
+	var spec: Dictionary = B["spec"]
+	var floors: int = int(spec.get("floors", 1))
+	var btype: String = str(spec.get("type", ""))
+	var lights: Array = []
+	for r in spec.get("rooms", []):
+		var kind: String = str(r.get("kind", "void"))
+		if kind in NO_LIGHT or r.get("no_light", false):
+			continue
+		var f: int = int(r.get("f", 0))
+		var ir := inner_rect(B, r)
+		var w: float = ir[2] - ir[0]
+		var d: float = ir[3] - ir[1]
+		if w < 0.8 or d < 0.8:
+			continue
+		var ceil_y: float = (floor_y(spec, f + 1) if f + 1 < floors else top_y(spec)) - SLAB
+		if str(spec.get("roof", "flat")) != "flat" and f + 1 >= floors:
+			ceil_y = top_y(spec) - SLAB
+		var nx: int = maxi(1, int(ceil(w / LIGHT_CELL - 0.15)))
+		var nz: int = maxi(1, int(ceil(d / LIGHT_CELL - 0.15)))
+		while nx * nz > LIGHT_MAX:
+			if nx >= nz:
+				nx -= 1
+			else:
+				nz -= 1
+		var cw: float = w / nx
+		var cd: float = d / nz
+		var warm: bool = btype in WARM_TYPES or kind in WARM_KINDS
+		var mat := "lamp_warm" if warm else "lamp_cool"
+		var rng: float = clampf(maxf(cw, cd) * 0.62 + 2.2, 4.0, 11.0)
+		var high: bool = ceil_y - floor_y(spec, f) > 4.2
+		for i in nx:
+			for k in nz:
+				var x: float = ir[0] + cw * (float(i) + 0.5)
+				var z: float = ir[1] + cd * (float(k) + 0.5)
+				# stairwells: light over the entry strip (the rest is the stair hole on upper floors)
+				if kind == "stairwell":
+					var st := _stair_of(B, r)
+					if not st.is_empty():
+						var e: Vector3 = _stair_xf(st) * Vector3(0, 0, -STAIR_L * 0.5 + STRIP * 0.5)
+						x = e.x
+						z = e.z
+				var py: float = ceil_y - (0.6 if high else 0.06)
+				if warm and not high:
+					(B["inter"]).aabb(mat, Vector3(x - 0.2, py - 0.07, z - 0.2), Vector3(x + 0.2, py, z + 0.2))
+				else:
+					var along_x: bool = cw >= cd
+					var hx: float = 0.62 if along_x else 0.16
+					var hz: float = 0.16 if along_x else 0.62
+					(B["inter"]).aabb(mat, Vector3(x - hx, py - 0.05, z - hz), Vector3(x + hx, py, z + hz))
+					if high:   # pendant on a cable from a high ceiling (warehouse, fire bay, barn, church)
+						(B["inter"]).aabb("metal_dark", Vector3(x - 0.015, py, z - 0.015), Vector3(x + 0.015, ceil_y, z + 0.015))
+				var room_h: float = ceil_y - floor_y(spec, f)
+				lights.append({"pos": Vector3(x, py - 0.25, z), "range": maxf(rng, room_h + 1.5), "warm": warm,
+					"f": f, "fy": floor_y(spec, f), "room": str(r["name"]), "kind": kind, "i": int(r["i"]) * 10 + i * 3 + k})
+	B["lights"] = lights
+
+
+## OmniLight3D per fixture under <building>/Lights, hidden (scripts/world2/lights2.gd turns on the few nearest the
+## camera: gl_compatibility lights at most 8 omni lights per mesh and 32 per frame). Some rooms flicker.
+static func _light_nodes(ctx, root: Node3D, B: Dictionary) -> void:
+	var lights: Array = B.get("lights", [])
+	if lights.is_empty():
+		return
+	var holder := Node3D.new()
+	holder.name = "Lights"
+	root.add_child(holder)
+	var spec: Dictionary = B["spec"]
+	var n := 0
+	for L in lights:
+		var o := OmniLight3D.new()
+		o.name = "L%d_%s_%d" % [int(L["f"]), str(L["room"]).replace(" ", "_"), n]
+		o.position = L["pos"]
+		o.omni_range = float(L["range"])
+		o.omni_attenuation = 1.2
+		o.light_energy = 1.1 if bool(L["warm"]) else 1.25
+		o.light_color = Color(1.0, 0.82, 0.62) if bool(L["warm"]) else Color(0.92, 0.95, 1.0)
+		o.light_specular = 0.25
+		o.shadow_enabled = false
+		o.visible = false
+		o.distance_fade_enabled = false
+		var h: int = hash("%s|%s|%d" % [spec["name"], L["room"], n]) & 0xffff
+		o.set_meta("fy", float(L["fy"]))
+		o.set_meta("f", int(L["f"]))
+		o.set_meta("base_energy", o.light_energy)
+		o.set_meta("kind", str(L["kind"]))
+		# ~1 room in 12 has a failing tube that flickers (never corridors / stairs: they must stay readable)
+		if str(L["kind"]) not in ["corridor", "stairwell", "hotel_corridor"] and h % 12 == 5:
+			o.set_meta("flicker", true)
+		o.add_to_group("w2_light", true)
+		holder.add_child(o)
+		n += 1
+	ctx.stats["interior_lights"] = int(ctx.stats.get("interior_lights", 0)) + n
+
+
 # ------------------------------------------------------------------ extras
 
 ## Extra shell parts: {"t": "box", "mat", "lo", "hi", "col": bool} | {"t": "tower", ...} | {"t": "canopy", ...}
@@ -843,5 +966,15 @@ static func _furnish(ctx, root: Node3D, B: Dictionary) -> void:
 		holder.name = ("F%d_" % f) + str(r["name"]).replace(" ", "_")
 		furn.add_child(holder)
 		var sd: int = hash("%s|%s|%d" % [spec["name"], r["name"], f])
+		if int(B.get("name_rep", 0)) > 0:
+			# several buildings share this spec name (every detached "Garage"): vary the furnishing per building
+			sd = hash([sd, int(B["name_rep"])])
+		holder.set_meta("ext_doors", int((B.get("ext_door_count", {}) as Dictionary).get(int(r["i"]), 0)))
+		holder.set_meta("ext_door_w", (B.get("ext_door_w", {}) as Dictionary).get(int(r["i"]), []))
+		var wins: Array = []
+		for wb in B.get("win_boxes", []):
+			if (wb as AABB).intersects(aabb.grow(0.05)):
+				wins.append(wb)
+		holder.set_meta("windows", wins)
 		ctx.furnish_room(holder, root, kind, aabb, doors, sd, str(spec.get("loot_table", "wild")))
 	root.set_meta("rooms", rooms_meta)

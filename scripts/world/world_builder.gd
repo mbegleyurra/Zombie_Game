@@ -109,6 +109,7 @@ func _adopt(baked: Node) -> void:
 			top.set_script(BakedTerrain)
 		if top.name == &"DayNight":
 			top.set("time_hours", start_hour)
+		top.owner = null
 		add_child(top)
 
 

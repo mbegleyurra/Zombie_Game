@@ -83,7 +83,7 @@ func _run() -> void:
 		types[str(l["type"])] = int(types.get(str(l["type"]), 0)) + 1
 	print("INFO  location types ", types)
 	var want := {"police_station": 1, "hospital": 1, "apartments": 2, "hotel": 1, "warehouse": 1, "gas_station": 1,
-		"grocery": 1, "church": 1, "fire_station": 1, "farm": 4, "shops": 1, "office": 1}
+		"grocery": 1, "church": 1, "fire_station": 1, "farm": 4, "shops": 4, "office": 1, "ballfield": 1, "trailer_park": 1}
 	for t in want:
 		check(int(types.get(t, 0)) >= int(want[t]), "landmark %s x%d (%d)" % [t, want[t], int(types.get(t, 0))])
 	var missing_nodes: Array = []
@@ -119,6 +119,8 @@ func _run() -> void:
 				ray_n += 1
 				if not hit.is_empty() and (hit["collider"] as Node).has_meta("boundary"):
 					ray_ok += 1
+				else:
+					print("INFO  edge ray blocked at %s by %s" % [inside.snapped(Vector3.ONE * 0.1), "nothing" if hit.is_empty() else str(world.get_path_to(hit["collider"]))])
 	check(ray_ok == ray_n, "boundary walls stop rays all round the edge at 1/6/40 m (%d/%d)" % [ray_ok, ray_n])
 	var body := CharacterBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -188,7 +190,50 @@ func _run() -> void:
 	for c in get_nodes_in_group("vehicles"):
 		if world.is_ancestor_of(c):
 			cars.append(c)
-	check(cars.size() >= 40 and cars.size() <= 70, "40-70 drivable cars (%d)" % cars.size())
+	check(cars.size() >= 115 and cars.size() <= 160, "115-160 drivable cars (%d)" % cars.size())
+	var indoor_cars: Array = cars.filter(func(c): return (c as Node).has_meta("indoor"))
+	var indoor_by := {}
+	for c in indoor_cars:
+		indoor_by[str(c.get_meta("indoor"))] = int(indoor_by.get(str(c.get_meta("indoor")), 0)) + 1
+	print("INFO  drivable cars parked inside buildings ", indoor_by)
+	check(indoor_cars.size() >= 70 and int(indoor_by.get("Garage", 0)) >= 60 and int(indoor_by.get("FireStation", 0)) == 2,
+		"garage / fire bay / barn vehicles are drivable vehicle.gd cars (%d: %s)" % [indoor_cars.size(), str(indoor_by)])
+	# no vehicle prop is left in any furnished room (the library's parked cars were converted)
+	var veh_props: Array = []
+	for n in nodes:
+		if n is Node3D and str(n.get_meta("piece", "")) in ["car", "car_suv", "firetruck", "tractor"]:
+			veh_props.append(str(world.get_path_to(n)))
+	check(veh_props.is_empty(), "no static vehicle props left in rooms %s" % str(veh_props.slice(0, 6)))
+	# door-clear probe: no parked car, tree or prop stands in the clear zone in front of an exterior door
+	var dzones: Array = world.markers.get_meta("door_zones", []) if world.markers != null else []
+	check(dzones.size() >= 150, "door clear zones recorded (%d)" % dzones.size())
+	var in_door: Array = []
+	for c in cars:
+		if (c as Node).has_meta("indoor"):
+			continue
+		var cx: Transform3D = (c as Node3D).global_transform
+		for zn in dzones:
+			var zc: Vector2 = zn["c"]
+			if Vector2(cx.origin.x, cx.origin.z).distance_to(zc) > 12.0:
+				continue
+			var zx := Transform3D(Basis(Vector3.UP, float(zn["yaw"])), Vector3(zc.x, 0, zc.y))
+			var zh: Vector2 = zn["half"]
+			if _obb(cx, (c as VehicleBody3D).size, zx, Vector3(zh.x * 2.0, 1, zh.y * 2.0)):
+				in_door.append("%s(%s) at %s door" % [c.name, c.kind, zn["building"]])
+	check(in_door.is_empty(), "no outdoor car parked in front of a doorway (>= 4.5 m clear) %s" % str(in_door.slice(0, 8)))
+	var tree_door: Array = []
+	for tr in world.find_children("*", "Node3D", true, false):
+		if str(tr.get_meta("kind", "")) != "tree":
+			continue
+		var tp: Vector3 = (tr as Node3D).global_position
+		for zn in dzones:
+			var zc2: Vector2 = zn["c"]
+			if Vector2(tp.x, tp.z).distance_to(zc2) > 6.0:
+				continue
+			var lq: Vector3 = Transform3D(Basis(Vector3.UP, float(zn["yaw"])), Vector3(zc2.x, 0, zc2.y)).affine_inverse() * tp
+			if absf(lq.x) < float(zn["half"].x) and absf(lq.z) < float(zn["half"].y):
+				tree_door.append(String(tr.name))
+	check(tree_door.is_empty(), "no tree trunk in a door clear zone %s" % str(tree_door.slice(0, 6)))
 	var bad := 0
 	var kinds := {}
 	for c in cars:
@@ -220,7 +265,8 @@ func _run() -> void:
 		var on_ground: bool = not hit2.is_empty()
 		var col_name: String = str((hit2["collider"] as Node).name) if on_ground else ""
 		var parent_name: String = str((hit2["collider"] as Node).get_parent().name) if on_ground else ""
-		var paved: bool = parent_name in ["Parking", "Driveway", "Apron", "AmbulanceBay", "Forecourt", "Yard", "Alley", "StaffParking", "SideLane", "Lane"] or c.global_position.y < 0.2 and _on_road(Vector2(o.x, o.z))
+		var paved: bool = parent_name in ["Parking", "Driveway", "Apron", "AmbulanceBay", "Forecourt", "Yard", "Alley", "StaffParking", "SideLane", "Lane", "LaneX", "CarPad"] or c.global_position.y < 0.2 and _on_road(Vector2(o.x, o.z)) \
+			or (c as Node).has_meta("indoor")
 		if not paved and not str(c.kind).begins_with("tractor"):
 			lawn.append("%s:%s(%s/%s)" % [c.name, c.kind, parent_name, col_name])
 	check(lawn.is_empty(), "every car stands on a road, lot, driveway or yard (tractors excepted) %s" % str(lawn))
@@ -329,6 +375,10 @@ func _run() -> void:
 	wcs.shape = wcap
 	walker.add_child(wcs)
 	world.add_child(walker)
+	# parked cars (garage bays) are driven out, not walked through: the door probe looks at the building, t_w2_driveout
+	# checks that every indoor car can leave
+	for c in get_nodes_in_group("vehicles"):
+		walker.add_collision_exception_with(c)
 	var buildings: Array = []
 	for n in nodes:
 		if n is Node3D and n.has_meta("entrances"):
@@ -453,6 +503,54 @@ func _run() -> void:
 			var m2: float = maxf(absf(float(r[0])), absf(float(r[1])))
 			zones["city" if m2 < 126.0 else ("suburb" if m2 < 190.0 else "farm")] += 1
 		check(int(zones["city"]) > 40 and int(zones["suburb"]) > 30 and int(zones["farm"]) > 20, "zombie spawns in city, suburbs and farmland %s" % str(zones))
+
+	# ---- interior lighting (no camera light in play: ceiling fixtures + Lights2 manager)
+	var lm: Node = world.get_node_or_null("Lights2")
+	check(lm != null and lm.has_method("update_for"), "world2 has the Lights2 light manager")
+	var room_lights := get_nodes_in_group("w2_light").filter(func(l): return world.is_ancestor_of(l))
+	var street_lights := get_nodes_in_group("w2_street_light").filter(func(l): return world.is_ancestor_of(l))
+	check(room_lights.size() >= 600, "ceiling lights baked in the buildings (%d OmniLight3D)" % room_lights.size())
+	check(street_lights.size() >= 100, "street lamps have a light (%d SpotLight3D)" % street_lights.size())
+	var unlit: Array = []
+	var lit_rooms := 0
+	for bnode in buildings:
+		var lnode: Node = bnode.get_node_or_null("Lights")
+		var names: Array = []
+		if lnode != null:
+			for l in lnode.get_children():
+				names.append(String(l.name))
+		for rm in bnode.get_meta("rooms", []):
+			if str(rm["kind"]) in ["porch", "void"]:
+				continue
+			var pre := "L%d_%s_" % [int(rm["f"]), str(rm["name"]).replace(" ", "_")]
+			var has := false
+			for nm in names:
+				if str(nm).begins_with(pre):
+					has = true
+					break
+			if has:
+				lit_rooms += 1
+			else:
+				unlit.append("%s/%s f%d" % [bnode.name, rm["name"], rm["f"]])
+	check(unlit.is_empty(), "every room / corridor / stairwell has a ceiling light (%d lit) %s" % [lit_rooms, str(unlit.slice(0, 8))])
+	if lm != null:
+		# camera inside a windowless top-floor apartment corridor: its own lights come on, nothing from other storeys
+		var apt: Node3D = null
+		for bnode in buildings:
+			if String(bnode.name) == "Apartments":
+				apt = bnode
+				break
+		if apt != null:
+			for rm in apt.get_meta("rooms"):
+				if str(rm["name"]) == "corridor" and int(rm["f"]) == 3:
+					var cp: Vector3 = apt.global_transform * ((rm["aabb"] as AABB).get_center() + Vector3(0, -0.2, 0))
+					lm.update_for(cp)
+					var on: Array = room_lights.filter(func(l): return (l as Node3D).visible)
+					var foreign: Array = on.filter(func(l): return (l as Node).get_parent().get_parent() != apt or int(l.get_meta("f", -1)) != 3)
+					check(on.size() >= 3 and on.size() <= 8 and foreign.is_empty(), "lights on near a camera in the top-floor apartment corridor: %d (own storey only, foreign %d)" % [on.size(), foreign.size()])
+					var near_on := on.filter(func(l): return (l as Node3D).global_position.distance_to(cp) < 8.0)
+					check(not near_on.is_empty(), "a ceiling light within 8 m of the corridor camera is on")
+					break
 
 	# ---- map UI
 	var hud: Node = root.get_node_or_null("Hud")

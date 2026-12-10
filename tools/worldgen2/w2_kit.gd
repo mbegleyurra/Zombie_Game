@@ -87,6 +87,20 @@ const MATS := {
 	"glass": ["", Color(0.52, 0.66, 0.74, 0.38), 0.0, "glass"],
 	"silo": ["corrugated", Color(0.82, 0.84, 0.86), 1.0],
 	"hay": ["wheat", Color(1.0, 0.95, 0.75), 1.0],
+	"sign_orange": ["", Color(0.95, 0.45, 0.08), 0.0],
+	"pavers": ["sidewalk", Color(0.62, 0.6, 0.57), 2.0],
+	"pavers_warm": ["sidewalk", Color(0.66, 0.58, 0.5), 2.0],
+	"concrete_plaza": ["concrete", Color(0.66, 0.66, 0.66), 4.0],
+	"sign_yellow": ["", Color(0.95, 0.8, 0.15), 0.0],
+	"rubber": ["", Color(0.08, 0.08, 0.08), 0.0],
+	"field_green": ["grass", Color(0.7, 0.95, 0.6), 4.0],
+	"field_infield": ["dirt", Color(0.95, 0.75, 0.6), 4.0],
+	# light fixtures (emissive; scripts/world2/lights2.gd raises the emission at night): warm residential ceiling
+	# lamps, cool office / shop fluorescent panels, street lamp lenses
+	"lamp_warm": ["", Color(1.0, 0.93, 0.8), 0.0, "emit"],
+	"lamp_cool": ["", Color(0.95, 0.97, 1.0), 0.0, "emit"],
+	"lamp_lens": ["", Color(1.0, 0.86, 0.6), 0.0, "emit"],
+	"lamp_pool": ["", Color(1.0, 0.8, 0.5, 1.0), 0.0, "pool"],
 }
 
 static var _cache: Dictionary = {}
@@ -125,6 +139,30 @@ static func mat(key: String) -> Material:
 		"water":
 			m.metallic = 0.2
 			m.roughness = 0.1
+		"emit":
+			m.emission_enabled = true
+			m.emission = def[1]
+			m.emission_energy_multiplier = 1.0
+		"pool":
+			# fake light pool under a street lamp (additive radial gradient on the ground), shown only at night
+			var g := Gradient.new()
+			g.set_color(0, Color(1, 1, 1, 1))
+			g.set_color(1, Color(1, 1, 1, 0))
+			g.add_point(0.45, Color(1, 1, 1, 0.45))
+			var gt := GradientTexture2D.new()
+			gt.gradient = g
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(1.0, 0.5)
+			gt.width = 128
+			gt.height = 128
+			m.albedo_texture = gt
+			m.albedo_color = Color(def[1].r, def[1].g, def[1].b, 0.32)
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.no_depth_test = false
+			m.disable_receive_shadows = true
 	DirAccess.make_dir_recursive_absolute(RES + "mats")
 	ResourceSaver.save(m, path)
 	var loaded: Material = load(path)

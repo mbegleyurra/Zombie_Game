@@ -128,6 +128,62 @@ kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2
   r_world2_perf (llvmpipe) before -> after the real interiors: downtown 1654 -> 1630, street_cross 1625 -> 1836,
   suburb 975 -> 920, inside_apartment 1960 -> 2045 draw calls (without the room culling: 2067 / 3135 / 2432 / 5889).
 
+## Tester run 3 fixes (agent/w2fix)
+
+- Lighting: every room / corridor / stairwell gets a ceiling fixture (emissive panel merged into the shell) and a
+  hidden OmniLight3D (group `w2_light`, metas f / fy / kind / base_energy / flicker; 957 lights). Street lamps:
+  emissive lens + ground pool merged into `StreetLights/LampLenses|LampPools` and a hidden SpotLight3D each
+  (`w2_street_light`, 143). `scripts/world2/lights2.gd` (node `Lights2` in world2.tscn) turns on the 8 room lights
+  nearest the camera (same building + storey when indoors, corridors / stairs weighted first) and at night the 6
+  nearest street lamps; fixture emission follows DayNight. gl_compatibility: <= 8 omni per mesh, no shadows.
+- Indoor vehicles: `W2Ctx._drivable_vehicles` replaces every vehicle prop the library parks (garage, fire bay,
+  barn) by a vehicle.gd car (metas `indoor`, `room`; group `vehicles`), nose toward the door. `_clear_lanes` removes
+  library pieces in the strip in front of each car (and the loot / containers on them) and any piece within 0.55 m
+  of an exterior door centre. Probe: `tests/t_w2_driveout.gd` (every indoor car drives its length + 2.5 m out).
+- Door zones: 4.5 m clear zone in front of every exterior door (`Markers` meta `door_zones`); cars / trees / props
+  are refused there (rejects logged in the manifest `car_rejects`).
+- Room kinds passed to Interiors2 (fall back via `W2Ctx.KIND_FALLBACK` until the library knows them):
+  church_vestry, hardware_store, police_briefing, fire_bunks, townhall_chamber / townhall_records /
+  townhall_reception, commercial_kitchen (diner + hotel kitchens), laundry (hotel), public_wc (shop / warehouse /
+  gas WCs), staff_room (hospital + fire station offices).
+- Layout: 5 farms (Bauer Orchard on its own county road), varied farmsteads, fields trimmed around obstacles
+  (`_fit_field`), suburbs with offset lots + cul-de-sacs, NE ball field, SE trailer park, downtown storefront blocks
+  on paved plazas. Trees: Quaternius Ultimate Nature (CC0, `assets/quaternius_nature/`), trunks >= 2.4 m apart and
+  >= 8 m inside the boundary; runtime ranges tree 200 m / bush 85 m (vis_ranges.gd).
+- r_world2_perf (llvmpipe) before -> after: downtown 1630 -> 2081, street_cross 1836 -> 2659, suburb 920 -> 1659,
+  farm 339 -> 423, inside_apartment 2045 -> 2243, aerial_city 1924 -> 2459 draw calls (17 more buildings, fixtures,
+  688 trees vs 387, 74 more cars); frame_ms unchanged within llvmpipe noise.
+
+## integrate6 (w2fix + w2rooms)
+
+- Indoor vehicles now come from the Interiors2 contract: `furnish()` returns `vehicles` [{pos, yaw, heading, kind,
+  key, size, door}] (holder-local) and instances no vehicle props. `W2Ctx._drivable_vehicles(holder, building, res)`
+  makes one vehicle.gd car per record: rotation.y = building yaw + `heading`, class from `kind` (sedan / suv /
+  firetruck / tractor) with body-style variants inside the class (`VEHICLE_VARIANTS`: sedan -> sedan /
+  hatchback-sports / sedan-sports, suv -> suv / suv-luxury). Any stray vehicle prop is dropped
+  (`vehicle_props_dropped`). 72 indoor cars (64 garages: 26 sedan-class / 38 suv-class, 2 fire trucks, 6 tractors).
+- Detached garages all share the spec name "Garage": their rooms got identical seeds (identical furniture, every car an
+  SUV). `W2Ctx.name_seen` numbers repeated spec names and `_furnish` mixes the repeat index into the room seed.
+- `_clear_lanes` post-pass (counts in manifest stats + lists `vehicle_lane_cleared`, `window_cleared`):
+  vehicle drive-out strip (safety net: 0 pieces, the library keeps the lane), exterior door 0.55 m sweep, wide
+  exterior doors (> 1.6 m: garage / bay / barn / double doors) keep the full opening x 1.2 m inside clear
+  (`wide_door_cleared` 113: garage tyres / drums / chests, fire-bay lockers behind the pillar, barn planks; a removed
+  furniture container drops its loot container too - the library names it by string), and wall-mounted
+  pieces (>= 0.3 m above the floor, not on other furniture) that hang over a window opening are removed
+  (`window_cleared` 142: wall cabinets, hoods, notice boards; w2_building records `win_boxes` per building).
+- Detached garage door 3.0 -> 3.6 m (`Plans.garage`): Interiors2 parks the car up to 0.7 m off-centre to keep a
+  walkway to the side door and an SUV clipped the 3.0 m frame (all 38 SUVs failed t_w2_driveout). The generator now
+  checks every indoor car against its door width (`vehicle_door_tight`, 0).
+- Interiors2 `_bathroom`: when the entry corridor eats the free wall of a small bathroom the toilet retries with
+  relaxed corridors (8 apartment bathrooms had none).
+- Perf (`scripts/world2/vis_ranges.gd`): interiors of small buildings (< 260 m2) 50 m, indoor parked cars 40 m while
+  still in their building, room_range_outside 24 -> 18 m, tree_range 200 -> 160 m. vehicle.gd: a driverless car that
+  stands still on its wheels for 1 s is put to sleep (it rocked on its brakes and crept ~2 cm/s forever, 135 awake
+  bodies + ON_CHANGE sync traffic); collisions / a driver wake it (`tests/t_vehicle_park_sleep.gd`).
+- r_world2_perf draw calls before -> after: downtown 2084 -> 1797, street_cross 2676 -> 2044, suburb 1626 -> 1335,
+  farm 423 -> 365, inside_apartment 2302 -> 1944, aerial_city 2467 -> 2029. `tests/r_w2_drawcats.gd -- suburb`
+  prints the per-category cost of a view.
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,

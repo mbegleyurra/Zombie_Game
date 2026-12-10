@@ -71,6 +71,8 @@ const BRAKE_DECEL := 11.5        ## service brake (S while rolling forward, W wh
 const HANDBRAKE_DECEL := 12.0
 const COAST_DECEL := 0.6         ## engine braking with no throttle
 const PARK_BRAKE := 25.0         ## parked cars (old impulse units, scaled by spec brake)
+const PARK_SLEEP_SPEED := 0.3     ## driverless car slower than this (m/s) ...
+const PARK_SLEEP_AFTER := 1.0     ## ... for this long (s) on all wheels is put to sleep (see _park_sleep)
 ## Stability aids (all scale with mass, so every kind behaves alike):
 const DOWNFORCE := 0.0035        ## extra downward accel = this * v^2 (m/s^2): ~0.9 g at 50 m/s keeps the car planted
 const AERO_DRAG := 0.00025       ## drag decel = this * v^2 (+ rolling resistance)
@@ -145,6 +147,7 @@ var _look_idle: float = 0.0
 var _look_snap: bool = false
 var _cam_yaw: float = 0.0     ## smoothed car heading the chase camera orbits around
 var _model: Node3D
+var _still_t := 0.0
 var siren: Node3D = null        ## scripts/vehicles/siren.gd, emergency kinds only
 var siren_on: bool = false      ## replicated through _rpc_set_siren
 var _siren_noise_t: float = 0.0
@@ -364,6 +367,9 @@ func _refresh_visibility() -> void:
 func _update_sim_mode() -> void:
 	freeze = not is_multiplayer_authority()
 	_set_physics_wheels(not freeze)
+	if not freeze:
+		sleeping = false
+		_still_t = 0.0
 	if freeze:
 		engine_force = 0.0
 		steering = 0.0
@@ -1069,7 +1075,11 @@ func _physics_process(delta: float) -> void:
 		brake = maxf(PARK_BRAKE * float(spec.get("brake", 1.0)), _brake_for(HANDBRAKE_DECEL))
 		steering = move_toward(steering, 0.0, delta * 2.0)
 		_check_flip(delta)
+		_park_sleep(delta)
 		return
+	if sleeping:
+		sleeping = false
+	_still_t = 0.0
 	var p := _player_of(driver_id)
 	if _is_local_driver() or scripted:
 		if p != null and bool(p.get("is_dead")):
@@ -1081,6 +1091,37 @@ func _physics_process(delta: float) -> void:
 		p.global_position = to_global(_seat)
 		p.set("velocity", Vector3.ZERO)
 	_check_flip(delta)
+
+
+## A parked car on its brakes never settles by itself: the brake impulse rocks it back and forth (~0.1 m/s) and it
+## creeps a few cm per second, so it never sleeps (physics cost for every parked car) and its ON_CHANGE position sync
+## keeps sending. Once nobody drives it and it has stood still on all wheels for PARK_SLEEP_AFTER s, put the body to
+## sleep: a collision or impulse (another car ramming it, an explosion) wakes it, and a driver wakes it (above).
+func _park_sleep(delta: float) -> void:
+	if sleeping or freeze:
+		_still_t = 0.0
+		return
+	if linear_velocity.length() < PARK_SLEEP_SPEED and angular_velocity.length() < 0.2 and _wheels_down() == _wheels.size():
+		_still_t += delta
+		if _still_t >= PARK_SLEEP_AFTER:
+			_sleep_now()
+			# cars resting against each other wake each other again: put every slow driverless car touching
+			# this one to sleep with it
+			for o in get_tree().get_nodes_in_group("vehicles"):
+				if o != self and o is RigidBody3D and o.has_method("_sleep_now") and int(o.get("driver_id")) == 0 \
+						and not (o as RigidBody3D).sleeping and not (o as RigidBody3D).freeze \
+						and (o as Node3D).global_position.distance_to(global_position) < 8.0 \
+						and (o as RigidBody3D).linear_velocity.length() < PARK_SLEEP_SPEED:
+					o.call("_sleep_now")
+	else:
+		_still_t = 0.0
+
+
+func _sleep_now() -> void:
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	sleeping = true
+	_still_t = 0.0
 
 
 ## Brake impulse per wheel per step for a deceleration in m/s^2 (see BRAKE_DECEL).

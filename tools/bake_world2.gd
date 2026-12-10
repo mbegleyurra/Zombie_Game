@@ -114,6 +114,10 @@ func _vehicles() -> void:
 		car.angular_damp = 0.6
 		car.brake = 25.0
 		car.add_to_group("vehicles", true)
+		if str(v.get("indoor", "")) != "":
+			# parked inside a garage / fire bay / barn by the interiors library (was a static prop)
+			car.set_meta("indoor", str(v["indoor"]))
+			car.set_meta("room", str(v.get("room", "")))
 		cars.add_child(car)
 		i += 1
 
@@ -191,6 +195,7 @@ func _markers() -> void:
 	mk.set_meta("hand_footprints", ctx.footprints)
 	mk.set_meta("footprints_exact", true)
 	mk.set_meta("world_id", 2)
+	mk.set_meta("door_zones", ctx.door_zones)
 	mk.set_meta("boundary", Rect2(-Gen.WALL, -Gen.WALL, Gen.WALL * 2.0, Gen.WALL * 2.0))
 	counts["loot_containers"] = ctx.containers.size()
 	counts["ground_loot"] = ctx.items.size()
@@ -249,6 +254,7 @@ func _save_root() -> void:
 		i += 1
 	lines.append('[ext_resource type="Script" path="res://scripts/world/day_night.gd" id="%d"]' % i)
 	lines.append('[ext_resource type="Script" path="res://scripts/world2/vis_ranges.gd" id="%d"]' % (i + 1))
+	lines.append('[ext_resource type="Script" path="res://scripts/world2/lights2.gd" id="%d"]' % (i + 2))
 	lines.append("")
 	lines.append('[node name="World" type="Node3D"]')
 	lines.append("metadata/world_id = 2")
@@ -266,6 +272,9 @@ func _save_root() -> void:
 	lines.append('[node name="VisRanges" type="Node" parent="."]')
 	lines.append('script = ExtResource("%d")' % (i + 1))
 	lines.append("")
+	lines.append('[node name="Lights2" type="Node" parent="."]')
+	lines.append('script = ExtResource("%d")' % (i + 2))
+	lines.append("")
 	for n in SCENES:
 		lines.append('[editable path="%s"]' % n)
 	var f := FileAccess.open(ROOT_SCENE, FileAccess.WRITE)
@@ -281,6 +290,19 @@ func _manifest(ms: int) -> void:
 	for v in ctx.vehicles:
 		kinds[v["kind"]] = int(kinds.get(v["kind"], 0)) + 1
 	m["vehicle_kinds"] = kinds
+	var indoor := 0
+	for v in ctx.vehicles:
+		if str(v.get("indoor", "")) != "":
+			indoor += 1
+	m["vehicles_indoor"] = indoor
+	m["car_rejects"] = ctx.car_rejects
+	m["vehicle_lane_cleared"] = ctx.lane_audit
+	m["window_cleared"] = ctx.window_audit
+	var lib_kinds := {}
+	for v in ctx.vehicles:
+		if v.has("lib_kind"):
+			lib_kinds[v["lib_kind"]] = int(lib_kinds.get(v["lib_kind"], 0)) + 1
+	m["indoor_vehicle_lib_kinds"] = lib_kinds
 	var types := {}
 	for l in ctx.locations:
 		types[l["type"]] = int(types.get(l["type"], 0)) + 1

@@ -110,25 +110,34 @@ func _add_box_collision(size: Vector3) -> void:
 	add_child(cs)
 
 
-## Flat coloured disc under the pickup so its type reads from a distance; it bobs and spins with the model.
+## Faint coloured disc under the pickup so its type reads up close (subtle: lit like the ground, no glow, so 1000+
+## world items do not each carry a bright halo); it bobs and spins with the model.
 func _add_glow(col: Color) -> void:
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.26
-	cm.bottom_radius = 0.26
-	cm.height = 0.01
-	cm.radial_segments = 20
+	cm.top_radius = 0.2
+	cm.bottom_radius = 0.2
+	cm.height = 0.005
+	cm.radial_segments = 16
 	cm.rings = 1
 	var mi := MeshInstance3D.new()
 	mi.name = "Glow"
 	mi.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(col.r, col.g, col.b, 0.45)
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.4
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.005, 0)
+	mi.material_override = _glow_mat(col)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0.004, 0)
 	_visual.add_child(mi)
 
+
+static var _glow_mats: Dictionary = {}
+
+
+## One shared material per accent colour (1000+ pickups would otherwise each own a material).
+static func _glow_mat(col: Color) -> StandardMaterial3D:
+	var key := col.to_html()
+	if not _glow_mats.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(col.r, col.g, col.b, 0.22)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 1.0
+		_glow_mats[key] = mat
+	return _glow_mats[key]

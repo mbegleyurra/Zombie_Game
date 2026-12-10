@@ -22,9 +22,13 @@ var containers: Array = []       # {pos, yaw, kind, table, contents, loc}
 var items: Array = []            # {pos, item, count}
 var zombie_spawns: Array = []    # {pos, yaw}
 var vehicles: Array = []         # {kind, pos, yaw}
+var name_seen: Dictionary = {}   # building spec name -> count built so far (repeated names get distinct room seeds)
 var locations: Array = []        # {id, type, name, pos, rot, radius}
 var footprints: Array = []       # [x, z, w, d, yaw, kind, height]
 var player_spawns: Array = []    # Vector3
+var car_rejects: Array
+var trunks: Array = []   # xz of every placed tree trunk (spacing check) = []      # "kind at (x, z): tag" for cars the occupancy check refused
+var door_zones: Array = []       # {c, half, yaw, building}: clear zones in front of exterior doors
 var stats: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var ground: Image                # map tint, 1 px per GROUND_CELL m
@@ -166,6 +170,8 @@ func place(parent: Node3D, path: String, pos: Vector3, yaw: float, opts: Diction
 	inst.scale = sc
 	var ctr := bb.get_center()
 	inst.position = Vector3(-ctr.x * sc.x, -bb.position.y * sc.y, -ctr.z * sc.z)
+	if opts.get("keep_origin", false):   # trees: trunk at the model origin, canopy may be off-centre
+		inst.position = Vector3(0, -bb.position.y * sc.y, 0)
 	wrap.add_child(inst)
 	wrap.set_meta("size", size)
 	wrap.set_meta("_edit_group_", true)
@@ -248,19 +254,78 @@ func occ_hit(rect: Dictionary, ignore: Array = []) -> String:
 	return ""
 
 
+func occ_hit_entry(rect: Dictionary, ignore: Array = []) -> Dictionary:
+	for o in occ:
+		if not ignore.has(str(o["tag"])) and obb_overlap(rect, o):
+			return o
+	return {}
+
+
+## Axis-aligned bounds (Rect2, xz) of an occupancy entry.
+static func occ_bounds(o: Dictionary) -> Rect2:
+	var cs: Array = _corners(o)
+	var lo: Vector2 = cs[0]
+	var hi: Vector2 = cs[0]
+	for c in cs:
+		lo = lo.min(c)
+		hi = hi.max(c)
+	return Rect2(lo, hi - lo)
+
+
 func occ_add(c: Vector2, half: Vector2, yaw: float, tag: String) -> void:
 	occ.append({"c": c, "half": half, "yaw": yaw, "tag": tag})
 
 
 # ------------------------------------------------------------------ furnishing / loot
 
+## Room kinds the generator asks for that the interiors library may not have yet (the sibling library adds them):
+## until it does, the room is furnished as the closest existing kind instead of the library's generic fallback.
+const KIND_FALLBACK := {
+	"church_vestry": "office", "hardware_store": "store_generic", "police_briefing": "police_office",
+	"fire_bunks": "house_bedroom", "townhall_chamber": "office", "townhall_records": "office",
+	"townhall_reception": "police_lobby", "commercial_kitchen": "apartment_kitchen", "laundry": "store_generic",
+	"public_wc": "apartment_bathroom", "staff_room": "office", "classroom": "office", "school_gym": "warehouse_floor",
+}
+## Indoor vehicles: the interiors library reserves the floor space + exit lane of each parked vehicle and returns it as
+## data (res["vehicles"]: pos, yaw, heading, kind, key, size, door). Each becomes a drivable vehicle.gd car; the
+## library kind picks the class (sedan / suv / firetruck / tractor), these variants add body-style variety within it
+## (same class footprint or smaller, so the reserved space still fits).
+const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
+const VEHICLE_VARIANTS := {"sedan": ["sedan", "hatchback-sports", "sedan", "sedan-sports"],
+	"suv": ["suv", "suv-luxury", "suv"]}
+
+var _lib_kinds: Array = []
+
+
+func lib_kind(kind: String) -> String:
+	if interiors == null:
+		return kind
+	if _lib_kinds.is_empty():
+		for m in interiors.get_script_method_list():
+			if str(m["name"]) == "supported_kinds":
+				_lib_kinds = interiors.call("supported_kinds")
+				break
+	if _lib_kinds.is_empty() or _lib_kinds.has(kind):
+		return kind
+	return str(KIND_FALLBACK.get(kind, kind))
+
+
 ## Calls the interiors library (or the fallback) for one room, then records its loot in world space.
 func furnish_room(holder: Node3D, building: Node3D, kind: String, room: AABB, doors: Array, sd: int, table: String) -> void:
 	var res: Dictionary = {}
+	var use_kind := lib_kind(kind)
+	holder.set_meta("kind", kind)
+	if use_kind != kind:
+		holder.set_meta("kind_used", use_kind)
 	if interiors != null:
-		res = interiors.call("furnish", holder, kind, room, doors, sd)
+		res = interiors.call("furnish", holder, use_kind, room, doors, sd)
 	else:
-		res = Fallback.furnish(holder, kind, room, doors, sd)
+		res = Fallback.furnish(holder, use_kind, room, doors, sd)
+	var lanes: Array = _drivable_vehicles(holder, building, res, sd, doors, holder.get_meta("ext_door_w", []))
+	_clear_lanes(holder, lanes, res, doors.slice(0, int(holder.get_meta("ext_doors", 0))), holder.get_meta("windows", []), room.position.y,
+		_wide_door_zones(room, doors, holder.get_meta("ext_door_w", [])))
+	holder.remove_meta("windows")
+	holder.remove_meta("ext_door_w")
 	stats["rooms_furnished"] = int(stats.get("rooms_furnished", 0)) + 1
 	# share box shapes of equal size across the whole bake (one sub-resource per size in buildings.tscn)
 	for cs in holder.find_children("*", "CollisionShape3D", true, false):
@@ -301,6 +366,187 @@ func furnish_room(holder: Node3D, building: Node3D, kind: String, room: AABB, do
 
 
 var room_audit: Array = []   # [{building, room, kind, size, doors, pieces}]
+var window_audit: Array = []   # "building/room piece" removed because it hung over a window
+var lane_audit: Array = []   # "building/room piece" removed from an indoor vehicle drive-out lane (safety net)
+
+
+## Turns the library's vehicle records for this room (res["vehicles"], holder-local) into drivable car records (baked as
+## vehicle.gd VehicleBody3D by tools/bake_world2.gd): same spot, rotation.y = the library heading (nose out through the
+## room's main door). Returns the drive-out lanes for the _clear_lanes safety net.
+## Also checks each car fits through its exit door (door widths from the building spec): a car whose side would clip the
+## door frame (library off-centre parking + a narrow door) is counted in stats "vehicle_door_tight" and listed.
+func _drivable_vehicles(holder: Node3D, building: Node3D, res: Dictionary, sd: int, doors: Array = [], widths: Array = []) -> Array:
+	var lanes: Array = []
+	var to_world: Transform3D = building.transform * holder.transform
+	for v in res.get("vehicles", []):
+		var lp: Vector3 = v["pos"]
+		var hd: float = float(v.get("heading", float(v.get("yaw", 0.0)) + PI))
+		var nose_l := Vector3(-sin(hd), 0, -cos(hd))   # vehicle.gd drives toward local -Z
+		var nose: Vector3 = to_world.basis * nose_l
+		var lkind := str(v.get("kind", "sedan"))
+		var kinds: Array = VEHICLE_VARIANTS.get(lkind, [lkind])
+		var kind: String = kinds[absi(sd + vehicles.size()) % kinds.size()]
+		var p: Vector3 = to_world * lp
+		vehicles.append({"kind": kind, "pos": Vector3(p.x, p.y + 0.06, p.z), "yaw": atan2(-nose.x, -nose.z),
+			"indoor": str(building.name), "room": str(holder.name), "lib_kind": lkind})
+		var sz: Vector3 = v.get("size", Vector3(2.0, 1.5, 4.5))
+		var di: int = int(v.get("door", 0))
+		if di < widths.size() and di < doors.size() and doors[di] is Vector3:
+			var dp: Vector3 = doors[di]
+			var side_ax := Vector2(-nose_l.z, nose_l.x)
+			var lat: float = absf(Vector2(lp.x - dp.x, lp.z - dp.z).dot(side_ax))
+			var w_body: float = float(VehicleScript.CAR_H.get(kind, 1.45)) / float(VehicleScript.CAR_H.get(lkind, 1.45)) * sz.x if VehicleScript.CAR_H.has(kind) and VehicleScript.CAR_H.has(lkind) else sz.x
+			if lat + w_body * 0.5 + 0.05 > float(widths[di]) * 0.5:
+				stats["vehicle_door_tight"] = int(stats.get("vehicle_door_tight", 0)) + 1
+				lane_audit.append("%s/%s %s door %.1f m, car %.2f m wide %.2f m off-centre (TIGHT)" % [building.name, holder.name, kind, float(widths[di]), w_body, lat])
+		lanes.append({"o": Vector2(lp.x, lp.z), "n": Vector2(nose_l.x, nose_l.z).normalized(),
+			"hw": maxf(sz.x * 0.5 + 0.2, 1.3 if lkind in ["sedan", "suv"] else 1.75)})
+		stats["indoor_vehicles"] = int(stats.get("indoor_vehicles", 0)) + 1
+	# a library without the vehicles contract (or the fallback) may still instance vehicle props: never leave a
+	# static car mesh in a garage, so drop any (no drivable car is made from them)
+	for ch in holder.get_children():
+		if str(ch.get_meta("piece", "")) in ["car", "car_suv", "firetruck", "tractor"]:
+			holder.remove_child(ch)
+			ch.free()
+			stats["vehicle_props_dropped"] = int(stats.get("vehicle_props_dropped", 0)) + 1
+	return lanes
+
+
+## Drive-out lanes: removes every library piece (and its loot container) that stands in the strip in front of a
+## converted vehicle (car width + margin, from just behind its centre to 14 m ahead), so the car can leave.
+## Also an exterior-doorway sweep: a piece whose body stands within 0.55 m of an outside door centre (the library sometimes backs a drum
+## or shelf against a side door) is removed so every door can be walked through.
+## Window sweep: a wall-mounted piece (wall cabinet, notice board, mirror, wall shelf: hung 0.3 m or more above the
+## floor, not standing on other furniture) that covers a window opening is removed (the library does not know where
+## the windows are). `windows` = building-local AABBs of the openings' inside faces.
+## Wide exterior doors (garage / bay / barn doors over 1.6 m): the library only keeps a 1.5 m zone at the door centre,
+## so lockers or shelves on the wall beside the opening can stand in its edges. Zone = the full opening width x 1.2 m
+## deep, inside the room (AABB, building-local). Pieces whose footprint enters it are removed by _clear_lanes.
+static func _wide_door_zones(room: AABB, doors: Array, widths: Array) -> Array:
+	var out: Array = []
+	for i in mini(widths.size(), doors.size()):
+		var w: float = float(widths[i])
+		if w <= 1.6 or not doors[i] is Vector3:
+			continue
+		var d: Vector3 = doors[i]
+		var dist := [absf(d.x - room.position.x), absf(d.x - room.end.x), absf(d.z - room.position.z), absf(d.z - room.end.z)]
+		var k: int = dist.find(dist.min())
+		var lo: Vector3
+		var hi: Vector3
+		match k:
+			0:
+				lo = Vector3(room.position.x, room.position.y, d.z - w * 0.5); hi = Vector3(room.position.x + 1.2, room.end.y, d.z + w * 0.5)
+			1:
+				lo = Vector3(room.end.x - 1.2, room.position.y, d.z - w * 0.5); hi = Vector3(room.end.x, room.end.y, d.z + w * 0.5)
+			2:
+				lo = Vector3(d.x - w * 0.5, room.position.y, room.position.z); hi = Vector3(d.x + w * 0.5, room.end.y, room.position.z + 1.2)
+			_:
+				lo = Vector3(d.x - w * 0.5, room.position.y, room.end.z - 1.2); hi = Vector3(d.x + w * 0.5, room.end.y, room.end.z)
+		out.append(AABB(lo, hi - lo))
+	return out
+
+
+func _clear_lanes(holder: Node3D, lanes: Array, res: Dictionary, doors: Array = [], windows: Array = [], floor_y: float = 0.0,
+		wide_doors: Array = []) -> void:
+	var gone := {}
+	for ch in holder.get_children():
+		if not ch is Node3D:
+			continue
+		var q3: Vector3 = (ch as Node3D).position
+		var sz: Vector3 = ch.get_meta("size", Vector3(0.6, 1, 0.6)) if ch.get_meta("size", null) is Vector3 else Vector3(0.6, 1, 0.6)
+		var ext: float = minf(sz.x, sz.z) * 0.5
+		if not wide_doors.is_empty() and not ch.has_meta("on"):
+			var yw2: float = (ch as Node3D).rotation.y
+			var hx2: float = absf(cos(yw2)) * sz.x * 0.5 + absf(sin(yw2)) * sz.z * 0.5
+			var hz2: float = absf(sin(yw2)) * sz.x * 0.5 + absf(cos(yw2)) * sz.z * 0.5
+			var fb := AABB(Vector3(q3.x - hx2, q3.y, q3.z - hz2), Vector3(hx2 * 2.0, maxf(sz.y, 0.05), hz2 * 2.0))
+			var in_door := false
+			for dz in wide_doors:
+				if fb.intersects((dz as AABB).grow(-0.03)):
+					in_door = true
+					break
+			if in_door:
+				gone[ch] = true
+				stats["wide_door_cleared"] = int(stats.get("wide_door_cleared", 0)) + 1
+				window_audit.append("%s/%s %s (wide door)" % [holder.get_parent().get_parent().name, holder.name, str(ch.get_meta("piece", ch.name))])
+				continue
+		if not windows.is_empty() and q3.y > floor_y + 0.3 and not ch.has_meta("on"):
+			var yw: float = (ch as Node3D).rotation.y
+			var hx: float = absf(cos(yw)) * sz.x * 0.5 + absf(sin(yw)) * sz.z * 0.5
+			var hz: float = absf(sin(yw)) * sz.x * 0.5 + absf(cos(yw)) * sz.z * 0.5
+			var box := AABB(Vector3(q3.x - hx, q3.y, q3.z - hz), Vector3(hx * 2.0, sz.y, hz * 2.0))
+			var hit := false
+			for wb in windows:
+				if box.intersects((wb as AABB).grow(-0.02)):
+					hit = true
+					break
+			if hit:
+				gone[ch] = true
+				stats["window_cleared"] = int(stats.get("window_cleared", 0)) + 1
+				window_audit.append("%s/%s %s" % [holder.get_parent().get_parent().name, holder.name, str(ch.get_meta("piece", ch.name))])
+				continue
+		for dp in doors:
+			if dp is Vector3 and absf((dp as Vector3).y - q3.y) < 1.5 and Vector2(q3.x, q3.z).distance_to(Vector2(dp.x, dp.z)) - ext < 0.55:
+				gone[ch] = true
+				stats["door_cleared"] = int(stats.get("door_cleared", 0)) + 1
+				break
+		for L in lanes:
+			var d: Vector2 = Vector2(q3.x, q3.z) - (L["o"] as Vector2)
+			var t: float = d.dot(L["n"])
+			var s: float = absf(d.cross(L["n"]))
+			if t > -1.5 and t < 14.0 and s < float(L["hw"]) + ext:
+				if not gone.has(ch):
+					stats["vehicle_lane_cleared"] = int(stats.get("vehicle_lane_cleared", 0)) + 1
+					lane_audit.append("%s/%s %s" % [holder.get_parent().get_parent().name, holder.name, str(ch.get_meta("piece", ch.name))])
+				gone[ch] = true
+				break
+	if not gone.is_empty():
+		var names := {}
+		for g in gone.keys():
+			names[str(g.name)] = true
+		for ch in holder.get_children():
+			if ch.has_meta("on") and names.has(str(ch.get_meta("on"))):
+				gone[ch] = true
+	var gone_rects: Array = []   # [centre xz, half xz, yaw] of removed pieces (drop the loot that stood on them)
+	for ch in gone.keys():
+		var gz: Vector3 = ch.get_meta("size", Vector3(0.6, 1, 0.6)) if ch.get_meta("size", null) is Vector3 else Vector3(0.6, 1, 0.6)
+		gone_rects.append([Vector2(ch.position.x, ch.position.z), Vector2(gz.x, gz.z) * 0.5 + Vector2(0.25, 0.25), (ch as Node3D).rotation.y])
+		stats["lane_cleared"] = int(stats.get("lane_cleared", 0)) + 1
+		holder.remove_child(ch)
+		ch.free()
+	if gone.is_empty():
+		return
+	var keep: Array = []
+	for c in res.get("loot_containers", []):
+		var cp: Vector3 = c["pos"]
+		var inside := false
+		for L in lanes:
+			var d: Vector2 = Vector2(cp.x, cp.z) - (L["o"] as Vector2)
+			if d.dot(L["n"]) > -1.5 and d.dot(L["n"]) < 14.0 and absf(d.cross(L["n"])) < float(L["hw"]) + 0.3:
+				inside = true
+		var nd = c.get("node")
+		if inside or (typeof(nd) == TYPE_OBJECT and not is_instance_valid(nd)):
+			continue
+		# containers that name their furniture piece: the piece was removed -> no stand-alone container in its place
+		if typeof(nd) == TYPE_STRING and str(nd) != "" and holder.get_node_or_null(NodePath(str(nd))) == null:
+			continue
+		keep.append(c)
+	res["loot_containers"] = keep
+	var keep_items: Array = []
+	for it in res.get("loot_items", []):
+		var ip: Vector3 = it["pos"]
+		var on_gone := false
+		if ip.y > 0.2:
+			for gr in gone_rects:
+				var gh: Vector2 = gr[1]
+				if Vector2(ip.x, ip.z).distance_to(gr[0]) < maxf(gh.x, gh.y):
+					on_gone = true
+					break
+		if on_gone:
+			stats["lane_loot_dropped"] = int(stats.get("lane_loot_dropped", 0)) + 1
+		else:
+			keep_items.append(it)
+	res["loot_items"] = keep_items
 
 
 ## Container contents table: the library's per-piece table (fridge -> food, med cabinet -> hospital, gun rack ->

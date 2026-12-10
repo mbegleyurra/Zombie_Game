@@ -13,17 +13,37 @@ extends RefCounted
 ##   "interior_kind": room kind, "piece": catalog key, "solid": bool, "on": name of the piece it stands on,
 ##   "tucked": name of the table/desk it is tucked under (deliberate overlap), "walkable": rugs.
 ## Returns {"loot_containers": [{"pos", "yaw", "kind", "table", "node", "size"}],
-##          "loot_items": [{"pos", "category", "item", "table"}]}  (parent-local).
+##          "loot_items": [{"pos", "category", "item", "table"}],
+##          "vehicles": [{"pos", "yaw", "heading", "kind", "key", "size", "door"}]}  (all parent-local).
 ##   container kind = a scripts/world/loot_container.gd KINDS key; table = an item_db.gd loot table name;
 ##   item category = the item_db.gd item "type" (consumable / medical / ammo / weapon / material / backpack / valuable),
 ##   item = a concrete item id of that category rolled from the table.
 ## Containers ARE furniture already placed here (a fridge, a wardrobe, a gun rack): when spawning a loot_container for an
 ## entry, give it the wrapper "node" as its visual instead of loot_container.gd's own stand-in model.
+## Vehicles (garage, fire_station_bay, barn) are NOT instanced: their floor space is reserved and returned in "vehicles"
+## for the world generator to spawn drivable cars. pos = footprint centre on the floor; yaw = this library's convention
+## (model front +Z, nose direction = (sin yaw, cos yaw), always pointing out through door "door" on doors[0]'s wall);
+## heading = yaw + PI = the rotation.y for scripts/vehicles/vehicle.gd (which drives toward -Z); kind = a vehicle.gd
+## CAR_H kind ("sedan", "suv", "firetruck", "tractor"); key = catalog key; size = reserved footprint (x width, y height,
+## z length, the Kenney model at the drivable scale). The footprint, 0.5 m beside it, 0.3 m behind it and the lane from
+## its nose to the door are kept free of furniture.
+##
+## Doors: doors[0] is treated as the main (exterior) entrance; put it first.
 ##
 ## Layout rules: every floor piece is checked against room bounds (wall gap), the ceiling, every other piece (3D boxes),
-## a 1.2 m clear zone in front of each door, the front clearance of each piece (you can open a fridge / sit on a sofa),
-## and a walk-grid flood fill that keeps every door connected to every other door and to every container's front with
-## a body-width (0.8 m) walkway. Deterministic for (kind, room, doors, seed).
+## a 1.2 m clear zone in front of each door plus an entry corridor 1.0 m wide straight in from every door, 2.5 m deep
+## for doors[0] and 2.0 m for the others (in shallow rooms it stops 0.65 m short of the opposite wall), the front
+## clearance of each piece (you can open a fridge / sit on a sofa), and a walk-grid flood fill that keeps every door
+## connected to every other door and to every container's front with a body-width (0.8 m) walkway. Pieces with a tall
+## closed back (sofas, shelves, wardrobes: BACKED) never stand with their back to a door within 0.5 m of its corridor.
+## Bedrooms (and fire_bunks) also keep all free floor reachable from the door with a 0.6 m path (the bed never splits
+## the room); a tiny bedroom whose bed fits nowhere else may drop the corridors (not the 1.2 m zones) for its bed group
+## only (wrapper meta "door_relaxed"). Offices cap desks by floor area (~1 per 9 m2, max 6). Deterministic for
+## (kind, room, doors, seed).
+##
+## Kinds: see KINDS. Round 4 added public_wc (shop/diner/warehouse toilets: cubicles, basins, mirror, hand dryer, bin),
+## church_vestry, hardware_store, police_briefing, fire_bunks, townhall_chamber, townhall_records, townhall_reception,
+## commercial_kitchen, laundry, staff_room. Unknown kinds get a generic room.
 
 const Prims = preload("res://tools/worldgen2/interiors/prims.gd")
 const _Self = preload("res://tools/worldgen2/interiors.gd")
@@ -35,6 +55,7 @@ const SURV := "res://assets/kenney/survival/"
 const GY := "res://assets/kenney/graveyard/"
 const CARS := "res://assets/kenney/cars/"
 const MINI := "res://assets/kenney/mini/"
+const FOOD := "res://assets/kenney/food/"
 const RES := "res://assets/kaykit/resources/KayKit_ResourceBits_1.0_FREE/Assets/gltf/"
 const GUNS := "res://assets/ithappy_weapons/Meshes/Assets/"
 const GUN_MAT := "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres"
@@ -43,7 +64,10 @@ const KINDS := ["apartment_living", "apartment_kitchen", "apartment_bedroom", "a
 	"hotel_room", "hotel_corridor", "police_office", "police_cells", "police_armory", "police_lobby", "hospital_ward",
 	"hospital_er", "hospital_reception", "hospital_pharmacy", "warehouse_floor", "warehouse_office", "gas_shop", "grocery",
 	"diner", "church_nave", "farmhouse_living", "farmhouse_kitchen", "farmhouse_bedroom", "barn", "house_living",
-	"house_kitchen", "house_bedroom", "garage", "fire_station_bay", "office", "store_generic"]
+	"house_kitchen", "house_bedroom", "garage", "fire_station_bay", "office", "store_generic",
+	# round 4: rooms the tester found furnished with the wrong things
+	"public_wc", "church_vestry", "hardware_store", "police_briefing", "fire_bunks", "townhall_chamber", "townhall_records",
+	"townhall_reception", "commercial_kitchen", "laundry", "staff_room"]
 
 const C_WHITE := Color(0.93, 0.93, 0.92)
 const C_STEEL := Color(0.55, 0.58, 0.6)
@@ -191,7 +215,7 @@ const CAT := {
 	"car": {"m": CARS + "sedan.glb", "s": 1.45 / 1.3, "l": "Car", "c": 0.0},
 	"car_suv": {"m": CARS + "suv.glb", "s": 1.75 / 1.3, "l": "Car", "c": 0.0},
 	"firetruck": {"m": CARS + "firetruck.glb", "s": 3.1 / 1.7, "l": "FireTruck", "c": 0.0},
-	"tractor": {"m": CARS + "tractor.glb", "s": 1.5, "l": "Tractor", "c": 0.0},
+	"tractor": {"m": CARS + "tractor.glb", "s": 1.5 * 2.0 / 2.403, "l": "Tractor", "c": 0.0},
 	# --- primitive-built (interiors/prims.gd)
 	"pew": {"p": "pew", "l": "Pew", "c": 0.0},
 	"booth": {"p": "booth_bench", "l": "BoothBench"},
@@ -219,7 +243,55 @@ const CAT := {
 	"ammo_crate": {"p": "ammo_crate", "l": "AmmoCrate", "c": 0.5, "loot": ["crate", "police"]},
 	"crash_cart": {"m": FK + "sideTableDrawers.glb", "s": 1.6, "l": "CrashCart", "c": 0.6, "tint": {"wood": Color(0.8, 0.2, 0.18)},
 		"loot": ["med_cabinet", "hospital"]},
+	# --- round 4 kinds: public WC, vestry, hardware store, briefing, bunks, town hall, commercial kitchen, laundry
+	"wc_panel": {"p": "wc_panel", "l": "CubiclePanel"},
+	"hand_dryer": {"p": "hand_dryer", "l": "HandDryer", "y": 1.05, "col": false},
+	"towel_dispenser": {"p": "towel_dispenser", "l": "TowelDispenser", "y": 1.15, "col": false},
+	"whiteboard": {"p": "whiteboard", "l": "Whiteboard", "y": 0.85, "col": false},
+	"projector": {"p": "projector", "l": "Projector", "col": false},
+	"podium": {"p": "podium", "l": "Podium", "c": 0.5},
+	"tool_wall": {"p": "slatwall", "l": "ToolWall", "c": 0.8, "back": true},
+	"paint_can": {"p": "paint_can", "l": "PaintCan", "col": false},
+	"toolbox_s": {"p": "toolbox_small", "l": "Toolbox", "col": false},
+	"rope_coil": {"p": "rope_coil", "l": "Rope", "col": false},
+	"lumber_rack": {"p": "lumber_rack", "l": "LumberRack", "c": 0.9},
+	"ladders": {"p": "ladder_display", "l": "LadderDisplay", "c": 0.5},
+	"flag": {"p": "flag_stand", "l": "Flag"},
+	"council_table": {"p": "council_table", "l": "CouncilTable"},
+	"binders": {"p": "binders", "l": "Binders", "col": false},
+	"file_box": {"p": "file_box", "l": "FileBox", "col": false},
+	"prep_table": {"p": "prep_table", "l": "PrepTable", "c": 0.8},
+	"range": {"p": "commercial_range", "l": "Range", "c": 0.9},
+	"canopy_hood": {"p": "canopy_hood", "l": "CanopyHood", "y": 1.95, "col": false},
+	"reach_in": {"p": "reach_in", "l": "ReachInFridge", "c": 0.9, "loot": ["fridge", "gas_station"]},
+	"reach_in_freezer": {"p": "reach_in_freezer", "l": "ReachInFreezer", "c": 0.9, "loot": ["fridge", "gas_station"]},
+	"steel_sink": {"p": "steel_sink", "l": "SteelSink", "c": 0.7},
+	"folding_table": {"p": "folding_table", "l": "FoldingTable", "c": 0.7},
+	"laundry_cart": {"p": "laundry_cart", "l": "LaundryCart"},
+	"laundry_basket": {"p": "laundry_basket", "l": "LaundryBasket", "col": false},
+	"linen_stack": {"p": "linen_stack", "l": "Linen", "col": false},
+	"footlocker": {"p": "footlocker", "l": "Footlocker", "c": 0.45, "loot": ["crate", "warehouse"]},
+	"kettle": {"p": "kettle", "l": "Kettle", "col": false},
+	"vestment_rack": {"p": "vestment_rack", "l": "VestmentRack", "c": 0.6},
+	"dryer": {"m": FK + "dryer.glb", "s": 2.0, "l": "Dryer", "c": 0.6},
+	"robe_wardrobe": {"m": FK + "bookcaseClosedDoors.glb", "s": 2.1, "l": "RobeCupboard", "c": 0.7, "loot": ["cupboard", "church"],
+		"tint": {"wood": Color(0.36, 0.23, 0.14)}, "back": true},
+	"vestry_chest": {"m": SURV + "chest.glb", "s": 2.4, "l": "CandleChest", "c": 0.5, "loot": ["altar_chest", "church"]},
+	"pot": {"m": FOOD + "pot.glb", "s": 0.4, "l": "Pot", "col": false},
+	"pan": {"m": FOOD + "pan.glb", "s": 0.4, "l": "Pan", "col": false},
+	"bucket_s": {"m": SURV + "bucket.glb", "s": 1.4, "l": "Bucket", "col": false},
+	"archive_shelf": {"p": "archive_shelf", "l": "ArchiveShelf", "c": 0.6, "loot": ["shelf", "wild"]},
+	"cross_small": {"p": "wall_cross_s", "l": "Cross", "y": 1.2, "col": false},
 }
+
+## Pieces with a tall closed back: they may not stand with the back towards a door anywhere near its entry corridor
+## (you would walk in and face the back of a sofa / shelf). Catalog entries can also opt in with "back": true.
+const BACKED := ["sofa", "sofa_blue", "armchair", "armchair_blue", "bench", "bench_cushion", "booth", "tv_cabinet", "bookcase",
+	"bookcase_wide", "wardrobe", "wall_shelf", "steel_shelf", "cooler", "lockers", "lockers_red", "gun_cabinet",
+	"evidence_cabinet", "file_cabinet", "med_cabinet", "fridge", "fridge_large", "reach_in", "reach_in_freezer"]
+
+## Vehicle catalog key -> scripts/vehicles/vehicle.gd kind (the world generator spawns the drivable car).
+const VEHICLE_KINDS := {"car": "sedan", "car_suv": "suv", "firetruck": "firetruck", "tractor": "tractor"}
 
 static var _aabb_cache: Dictionary = {}
 static var _size_cache: Dictionary = {}
@@ -290,11 +362,33 @@ static func furnish(parent: Node3D, kind: String, room: AABB, doors: Array, seed
 			_garage(p, false)
 		"fire_station_bay":
 			_garage(p, true)
+		"public_wc":
+			_public_wc(p)
+		"church_vestry":
+			_vestry(p)
+		"hardware_store":
+			_hardware(p)
+		"police_briefing":
+			_briefing(p)
+		"fire_bunks":
+			_bunks(p)
+		"townhall_chamber":
+			_chamber(p)
+		"townhall_records":
+			_records(p)
+		"townhall_reception":
+			_front_desk_lobby(p, "townhall")
+		"commercial_kitchen":
+			_commercial_kitchen(p)
+		"laundry":
+			_laundry(p)
+		"staff_room":
+			_staff_room(p)
 		_:
 			_generic(p)
 	_dress_shelves(p)
 	p.finish()
-	return {"loot_containers": p.containers, "loot_items": p.items}
+	return {"loot_containers": p.containers, "loot_items": p.items, "vehicles": p.vehicles}
 
 
 ## Shelf board tops (m above the floor, at the catalog scale) measured from the models' upward faces
@@ -487,6 +581,68 @@ static func _build_prim(name: String, args: Array) -> Node3D:
 			return Prims.candle_stand()
 		"ammo_crate":
 			return Prims.ammo_crate()
+		"wc_panel":
+			return Prims.wc_panel(float(a[0]) if a.size() > 0 else 1.4, float(a[1]) if a.size() > 1 else 2.0)
+		"hand_dryer":
+			return Prims.hand_dryer()
+		"towel_dispenser":
+			return Prims.towel_dispenser()
+		"whiteboard":
+			return Prims.whiteboard(float(a[0]) if a.size() > 0 else 2.4, float(a[1]) if a.size() > 1 else 1.2)
+		"projector":
+			return Prims.projector()
+		"podium":
+			return Prims.podium()
+		"slatwall":
+			return _tool_wall(float(a[0]) if a.size() > 0 else 1.2)
+		"paint_can":
+			return Prims.paint_can(str(a[0]) if a.size() > 0 else "paint_white")
+		"toolbox_small":
+			return Prims.toolbox_small()
+		"rope_coil":
+			return Prims.rope_coil()
+		"lumber_rack":
+			return Prims.lumber_rack(float(a[0]) if a.size() > 0 else 3.0)
+		"ladder_display":
+			return Prims.ladder_display()
+		"flag_stand":
+			return Prims.flag_stand(str(a[0]) if a.size() > 0 else "flag_blue")
+		"council_table":
+			return Prims.council_table(float(a[0]) if a.size() > 0 else 4.0)
+		"binders":
+			return Prims.binders(float(a[0]) if a.size() > 0 else 0.5)
+		"file_box":
+			return Prims.file_box()
+		"prep_table":
+			return Prims.prep_table(float(a[0]) if a.size() > 0 else 1.5, float(a[1]) if a.size() > 1 else 0.75)
+		"commercial_range":
+			return Prims.commercial_range(float(a[0]) if a.size() > 0 else 1.2)
+		"canopy_hood":
+			return Prims.canopy_hood(float(a[0]) if a.size() > 0 else 1.3, float(a[1]) if a.size() > 1 else 1.0)
+		"reach_in":
+			return Prims.reach_in(float(a[0]) if a.size() > 0 else 1.3, false)
+		"reach_in_freezer":
+			return Prims.reach_in(float(a[0]) if a.size() > 0 else 1.3, true)
+		"steel_sink":
+			return Prims.steel_sink(float(a[0]) if a.size() > 0 else 1.2)
+		"folding_table":
+			return Prims.folding_table(float(a[0]) if a.size() > 0 else 1.8, float(a[1]) if a.size() > 1 else 0.75)
+		"laundry_cart":
+			return Prims.laundry_cart()
+		"laundry_basket":
+			return Prims.laundry_basket()
+		"linen_stack":
+			return Prims.linen_stack()
+		"footlocker":
+			return Prims.footlocker()
+		"kettle":
+			return Prims.kettle()
+		"vestment_rack":
+			return Prims.vestment_rack(float(a[0]) if a.size() > 0 else 1.4)
+		"archive_shelf":
+			return Prims.steel_shelf(float(a[0]) if a.size() > 0 else 1.2, 2.1, 0.45)
+		"wall_cross_s":
+			return Prims.wall_cross(0.8)
 	push_error("[Interiors2] unknown prim %s" % name)
 	return null
 
@@ -549,6 +705,11 @@ class Plan:
 	const CLEAR_R := 0.4          # half body width for the walk grid (0.8 m walkway)
 	const DOOR_DEPTH := 1.2
 	const DOOR_W := 1.5
+	const CORR_W := 1.0           # entry corridor kept clear straight in from every door ...
+	const CORR_MAIN := 2.5        # ... this deep for doors[0] (main / exterior entrance)
+	const CORR_OTHER := 2.0       # ... and this deep for every other door
+	const CORR_FAR := 0.65        # in shallow rooms the corridor stops this far short of the opposite wall
+	const BACK_MARGIN := 0.5      # "backed" pieces turned away from a door keep this much further off its corridor
 
 	var parent: Node3D
 	var kind: String
@@ -575,6 +736,9 @@ class Plan:
 	var gh := 0
 	var grid := PackedByteArray()
 	var bounds_override := Rect2()
+	var vehicles: Array = []     # [{pos, yaw, heading, kind, key, size, door}] vehicles returned as data
+	var coverage_r := 0.0        # > 0: every placement must keep all free floor reachable with this half-width
+	var relaxed := false         # true while door corridors are relaxed for an essential piece (meta "door_relaxed")
 
 	func setup(p_parent: Node3D, p_kind: String, p_room: AABB, p_doors: Array, seed: int) -> void:
 		parent = p_parent
@@ -605,8 +769,11 @@ class Plan:
 			var n := side_normal(side)
 			var on_wall := Vector2(clampf(dp.x, x0, x1), clampf(dp.z, z0, z1))
 			var inner := on_wall + n * 0.5
-			doors.append({"p": dp, "side": side, "inner": inner, "wall": on_wall, "ok": true})
-			keeps.append({"r": door_zone(on_wall, side), "group": -1})
+			var di := doors.size()
+			var corr := corridor(on_wall, side, CORR_MAIN if di == 0 else CORR_OTHER)
+			doors.append({"p": dp, "side": side, "inner": inner, "wall": on_wall, "ok": true, "corr": corr})
+			keeps.append({"r": door_zone(on_wall, side), "group": -1, "door": di})
+			keeps.append({"r": corr, "group": -1, "door": di, "corr": true})
 		# a door whose inner point cannot reach door 0 even in the empty room is not a walkway target
 		if doors.size() > 1:
 			for i in range(1, doors.size()):
@@ -682,6 +849,32 @@ class Plan:
 		var c := on_wall + n * (DOOR_DEPTH * 0.5)
 		var sz := along * DOOR_W + Vector2(absf(n.x), absf(n.y)) * DOOR_DEPTH
 		return Rect2(c - sz * 0.5, sz)
+
+	## Entry corridor: CORR_W wide, `depth` deep straight in from the door (shortened in shallow rooms so a shallow
+	## piece can still stand against the opposite wall).
+	func corridor(on_wall: Vector2, side: String, depth: float) -> Rect2:
+		var n := side_normal(side)
+		var room_d := wall_len("N" if side == "W" or side == "E" else "W")
+		var dd := clampf(depth, DOOR_DEPTH, maxf(DOOR_DEPTH, room_d - CORR_FAR))
+		var along := Vector2(absf(n.y), absf(n.x))
+		var c := on_wall + n * (dd * 0.5)
+		var sz := along * CORR_W + Vector2(absf(n.x), absf(n.y)) * dd
+		return Rect2(c - sz * 0.5, sz)
+
+	## True when a piece at centre c with yaw wy, size sz turns its back to door d close to its corridor (and the back is
+	## not simply against the door's own wall).
+	func back_to_door(c: Vector2, wy: float, sz: Vector3, r: Rect2) -> bool:
+		var fwd := Vector2(sin(wy), cos(wy))
+		for d in doors:
+			var n := side_normal(d["side"])
+			if fwd.dot(n) < 0.7:
+				continue
+			var back := c - fwd * (sz.z * 0.5)
+			if absf((back - (d["wall"] as Vector2)).dot(n)) < 0.25:
+				continue
+			if r.intersects((d["corr"] as Rect2).grow(BACK_MARGIN)):
+				return true
+		return false
 
 	func doors_on(side: String) -> int:
 		var n := 0
@@ -803,9 +996,14 @@ class Plan:
 					if j < i and _ov(e, plan[j]):
 						return []
 			if e["floor"] and e["solid"] and not opts.get("ignore_keeps", false):
+				var skip_door: int = int(opts.get("skip_door", -99))
 				for k in keeps:
+					if int(k.get("door", -1)) == skip_door and skip_door >= 0:
+						continue
 					if (e["r"] as Rect2).intersects(k["r"]):
 						return []
+				if (_Self.BACKED.has(e["key"]) or bool(e["spec"].get("back", false))) and back_to_door(e["c"], e["yaw"], e["sz"], e["r"]):
+					return []
 				# other members' clearances (except the one we are tucked into / belong to)
 				for j in plan.size():
 					if j == i or not plan[j].has("clear"):
@@ -832,6 +1030,9 @@ class Plan:
 				grid[idx] = 0
 			if not ok:
 				return []
+		if coverage_r > 0.0 and not opts.get("no_cover", false):
+			if not coverage_ok(plan):
+				return []
 		# --- commit
 		group_id = gid
 		var out: Array = []
@@ -856,6 +1057,143 @@ class Plan:
 			if e.has("acc") and (e["spec"].has("loot") or bool(e["spec"].get("access", false))) and not opts.get("no_walk", false):
 				access.append({"p": e["acc"], "group": gid})
 		return out
+
+	## Last resort for an essential piece (the bed of a tiny bedroom): drop the entry corridors (the 1.2 m door zones stay)
+	## of the secondary doors, or of all doors when `all`. Pieces placed meanwhile get meta "door_relaxed".
+	func relax_corridors(all: bool) -> Array:
+		var removed: Array = keeps.filter(func(k): return k.get("corr", false) and (all or int(k["door"]) != 0))
+		keeps = keeps.filter(func(k): return not removed.has(k))
+		relaxed = true
+		return removed
+
+	func restore_corridors(removed: Array) -> void:
+		keeps.append_array(removed)
+		relaxed = false
+
+	## Free-floor coverage: with a body half-width of coverage_r every free floor cell (fine 0.1 m grid) must be reachable
+	## from the main door, so no piece (a bed across the room) cuts off part of the floor. Tiny pockets <= 0.15 m2 allowed.
+	func coverage_ok(plan: Array) -> bool:
+		if doors.is_empty():
+			return true
+		var cs := 0.1
+		var r := coverage_r
+		var cw := maxi(1, int(ceil(room.size.x / cs)))
+		var ch := maxi(1, int(ceil(room.size.z / cs)))
+		var g := PackedByteArray()
+		g.resize(cw * ch)
+		g.fill(0)
+		for j in ch:
+			for i in cw:
+				var cx := x0 + (i + 0.5) * cs
+				var cz := z0 + (j + 0.5) * cs
+				if cx < x0 + r or cx > x1 - r or cz < z0 + r or cz > z1 - r:
+					g[j * cw + i] = 1
+		var rects: Array = []
+		for sd in solids:
+			if sd["floor"]:
+				rects.append(sd["r"])
+		for e in plan:
+			if e["solid"] and e["floor"]:
+				rects.append(e["r"])
+		for rr in rects:
+			var gr: Rect2 = (rr as Rect2).grow(r)
+			var i0 := clampi(int((gr.position.x - x0) / cs), 0, cw - 1)
+			var i1 := clampi(int((gr.end.x - x0) / cs), 0, cw - 1)
+			var j0 := clampi(int((gr.position.y - z0) / cs), 0, ch - 1)
+			var j1 := clampi(int((gr.end.y - z0) / cs), 0, ch - 1)
+			for j in range(j0, j1 + 1):
+				for i in range(i0, i1 + 1):
+					var cx := x0 + (i + 0.5) * cs
+					var cz := z0 + (j + 0.5) * cs
+					if cx > gr.position.x and cx < gr.end.x and cz > gr.position.y and cz < gr.end.y:
+						g[j * cw + i] = 1
+		var sp: Vector2 = doors[0]["inner"]
+		var si := clampi(int((sp.x - x0) / cs), 0, cw - 1)
+		var sj := clampi(int((sp.y - z0) / cs), 0, ch - 1)
+		var start := -1
+		var bd := 1e9
+		for dj in range(-4, 5):
+			for di in range(-4, 5):
+				var i := si + di
+				var j := sj + dj
+				if i < 0 or j < 0 or i >= cw or j >= ch or g[j * cw + i] != 0:
+					continue
+				if di * di + dj * dj < bd:
+					bd = di * di + dj * dj
+					start = j * cw + i
+		if start < 0:
+			return true      # the door itself is checked by the walk grid
+		var seen := PackedByteArray()
+		seen.resize(cw * ch)
+		seen.fill(0)
+		var q := PackedInt32Array([start])
+		seen[start] = 1
+		var qi := 0
+		while qi < q.size():
+			var idx: int = q[qi]
+			qi += 1
+			var i := idx % cw
+			var j := idx / cw
+			for nb in [idx - 1 if i > 0 else -1, idx + 1 if i < cw - 1 else -1, idx - cw if j > 0 else -1, idx + cw if j < ch - 1 else -1]:
+				if nb >= 0 and seen[nb] == 0 and g[nb] == 0:
+					seen[nb] = 1
+					q.append(nb)
+		var lost := 0
+		for k in cw * ch:
+			if g[k] == 0 and seen[k] == 0:
+				lost += 1
+		return lost * cs * cs <= 0.15
+
+	## Reserve floor for a vehicle that the world generator spawns as a drivable car (no node is created here).
+	## The footprint becomes a solid, a 0.6 m margin around it and the lane from its nose to door `door_idx` stay clear.
+	func reserve_vehicle(key: String, c: Vector2, wy: float, door_idx: int) -> bool:
+		var sz := _Self.spec_size(key)
+		if sz == Vector3.ZERO or sz.y > H - 0.04:
+			return false
+		var fs := rot_size(sz, wy)
+		var r := Rect2(c - fs * 0.5, fs)
+		if not inside(r, WALL_GAP):
+			return false
+		var e := {"r": r, "y0": 0.0, "y1": sz.y}
+		for sd in solids:
+			if _ov(e, sd):
+				return false
+		for k in keeps:
+			if int(k.get("door", -1)) == door_idx:
+				continue
+			if r.intersects(k["r"]):
+				return false
+		var fwd := Vector2(sin(wy), cos(wy))
+		var nose := c + fwd * (sz.z * 0.5)
+		var w: Vector2 = doors[door_idx]["wall"]
+		var lane_len := maxf((w - nose).dot(fwd), 0.05)
+		var lc := nose + fwd * (lane_len * 0.5)
+		var ls := rot_size(Vector3(sz.x, 0, lane_len), wy)
+		var lane := Rect2(lc - ls * 0.5, ls)
+		for sd in solids:
+			if sd["floor"] and (sd["r"] as Rect2).intersects(lane):
+				return false
+		var marks := PackedInt32Array()
+		_mark(r, marks)
+		var ok := _connected([])
+		for idx in marks:
+			grid[idx] = 0
+		if not ok:
+			return false
+		solids.append({"r": r, "y0": 0.0, "y1": sz.y, "node": null, "floor": true})
+		var dummy := PackedInt32Array()
+		_mark(r, dummy)
+		var bounds := Rect2(x0, z0, room.size.x, room.size.z)
+		# room to open the doors on both sides (0.5 m) and to walk round the back (0.3 m)
+		var side_ax := Vector2(absf(cos(wy)), absf(sin(wy)))
+		var long_ax := Vector2(absf(sin(wy)), absf(cos(wy)))
+		var mg := side_ax * 0.5 + long_ax * 0.3
+		keeps.append({"r": Rect2(r.position - mg, r.size + mg * 2.0).intersection(bounds), "group": -4})
+		keeps.append({"r": lane, "group": -4})
+		var hd := wrapf(wy + PI, -PI, PI)
+		vehicles.append({"pos": Vector3(c.x, fy, c.y), "yaw": wy, "heading": hd, "kind": str(_Self.VEHICLE_KINDS.get(key, key)),
+			"key": key, "size": sz, "door": door_idx})
+		return true
 
 	## Undo placed wrappers (and anything standing on them); rebuilds the walk grid.
 	func remove(nodes: Array) -> void:
@@ -999,6 +1337,8 @@ class Plan:
 		w.set_meta("solid", e["solid"])
 		w.set_meta("group", gid)
 		w.set_meta("size", e["sz"])
+		if relaxed:
+			w.set_meta("door_relaxed", true)
 		if bool(spec.get("walk", false)):
 			w.set_meta("walkable", true)
 		var sz: Vector3 = e["sz"]
@@ -1425,8 +1765,9 @@ static func _dining(p: Plan, table: String, chair: String, max_chairs: int = 6) 
 		variants.append([_m(table, 0, 0), _m(chair, -0.5, cz, PI, {"tuck": 0}), _m(chair, 0.5, cz, PI, {"tuck": 0}),
 			_m(chair, -0.5, -cz, 0, {"tuck": 0}), _m(chair, 0.5, -cz, 0, {"tuck": 0}),
 			_m(chair, ts.x * 0.5 + cs.x * 0.5 - 0.1, 0, -PI * 0.5, {"tuck": 0})])
-	variants.append([_m(table, 0, 0), _m(chair, -0.45, cz, PI, {"tuck": 0}), _m(chair, 0.45, cz, PI, {"tuck": 0}),
-		_m(chair, -0.45, -cz, 0, {"tuck": 0}), _m(chair, 0.45, -cz, 0, {"tuck": 0})])
+	if max_chairs >= 4:
+		variants.append([_m(table, 0, 0), _m(chair, -0.45, cz, PI, {"tuck": 0}), _m(chair, 0.45, cz, PI, {"tuck": 0}),
+			_m(chair, -0.45, -cz, 0, {"tuck": 0}), _m(chair, 0.45, -cz, 0, {"tuck": 0})])
 	variants.append([_m(table, 0, 0), _m(chair, 0, cz, PI, {"tuck": 0}), _m(chair, 0, -cz, 0, {"tuck": 0})])
 	var small := [_m("diner_table", 0, 0, 0, {"a": [1.0, 0.7]}), _m(chair, 0, 0.35 + cs.z * 0.5 - 0.1, PI, {"tuck": 0}),
 		_m(chair, 0, -(0.35 + cs.z * 0.5 - 0.1), 0, {"tuck": 0})]
@@ -1459,6 +1800,8 @@ static func _free_centres(p: Plan, stepm: float = 0.25) -> Array:
 
 static func _bedroom(p: Plan, rustic: bool) -> void:
 	p.table = "farm" if rustic else "wild"
+	# the bed must not split the room: every placement keeps all free floor reachable from the door with a 0.6 m path
+	p.coverage_r = 0.3
 	var W := p.room.size.x
 	var D := p.room.size.z
 	var big := minf(W, D) >= 2.9 and W * D >= 9.0
@@ -1467,6 +1810,17 @@ static func _bedroom(p: Plan, rustic: bool) -> void:
 	var g := _bed_group(p, bed, sides)
 	if g.is_empty() and bed == "bed_double":
 		g = _bed_group(p, "bed_single", sides)
+	if g.is_empty():
+		g = _bed_corner(p)
+	# a bedroom needs its bed: in a tiny room with doors on several walls relax the entry corridors for the bed only
+	for all in [false, true]:
+		if g.size() > 0:
+			break
+		var removed := p.relax_corridors(all)
+		g = _bed_group(p, "bed_single", sides)
+		if g.is_empty():
+			g = _bed_corner(p)
+		p.restore_corridors(removed)
 	var walls := p.quiet_walls()
 	if p.put_any("wardrobe", walls, "start") == null:
 		p.put_any("wardrobe", walls, "end")
@@ -1483,6 +1837,18 @@ static func _bedroom(p: Plan, rustic: bool) -> void:
 		p.put_any("plant", walls, "end", {}, 3)
 	if rustic and W * D > 9.0:
 		p.put_any("bookcase", walls, "end", {}, 1)
+
+
+## Narrow room: single bed with its long side against a wall, headboard in a corner (keeps the floor in one piece).
+static func _bed_corner(p: Plan) -> Array:
+	var order := [p.rel("back"), p.rel("left"), p.rel("right"), p.rel("front")]
+	for s in order:
+		for v in [["start", PI * 0.5], ["end", -PI * 0.5]]:
+			# no foot clearance: the foot may be close to the other wall, the open long side is the way in
+			var g := p.put_group([_m("bed_single", 0, 0, float(v[1]), {"c": 0.0})], s, str(v[0]))
+			if g.size() > 0:
+				return g
+	return []
 
 
 static func _bathroom(p: Plan) -> void:
@@ -1502,9 +1868,22 @@ static func _bathroom(p: Plan) -> void:
 		if v != null:
 			_wall_mount(p, v, "mirror")
 			break
+	var wc: Node3D = null
 	for s in walls:
-		if p.put("toilet", s, "any") != null:
+		wc = p.put("toilet", s, "any")
+		if wc != null:
 			break
+	# the toilet is essential: in a small bathroom whose entry corridor eats the free wall, relax the corridors (the
+	# 1.2 m door zone stays), like the bed of a tiny bedroom
+	for all in [false, true]:
+		if wc != null:
+			break
+		var removed := p.relax_corridors(all)
+		for s in walls:
+			wc = p.put("toilet", s, "any")
+			if wc != null:
+				break
+		p.restore_corridors(removed)
 	if p.room.size.x * p.room.size.z > 6.0:
 		for s in walls:
 			if p.put("washer", s, "end") != null:
@@ -1689,7 +2068,7 @@ static func _reception(p: Plan, side: String, kind: String) -> void:
 	ms.append(_m("bar_end", -total * 0.5 + be * 0.5, gap))
 	ms.append(_m("bar_end", total * 0.5 - be * 0.5, gap))
 	# chair behind the counter, facing the room (the counter); storage behind on the wall
-	var cab := "file_cabinet" if kind == "police" else ("med_cabinet" if kind == "hospital" else "bookcase_wide")
+	var cab := "file_cabinet" if kind == "police" or kind == "townhall" else ("med_cabinet" if kind == "hospital" else "bookcase_wide")
 	ms.append(_m("office_chair", 0.0, gap - 0.75, 0.0))
 	var cabs := spec_size(cab)
 	ms.append(_m(cab, total * 0.5 - cabs.x * 0.5, 0.0))
@@ -1725,7 +2104,7 @@ static func _reception(p: Plan, side: String, kind: String) -> void:
 
 
 static func _front_desk_lobby(p: Plan, kind: String) -> void:
-	p.table = kind
+	p.table = "wild" if kind == "townhall" else kind
 	var back := p.rel("back")
 	_reception(p, back, kind)
 	# waiting seating along the side walls facing the room centre
@@ -1750,8 +2129,14 @@ static func _front_desk_lobby(p: Plan, kind: String) -> void:
 	if kind == "hospital":
 		p.put("wheelchair", p.rel("front"), "any")
 	_wall_board(p, [p.rel("left"), p.rel("right"), p.rel("front")])
-	for s in [p.rel("front"), p.rel("left"), p.rel("right")]:
-		if p.put("plant", s, "end") != null:
+	var n_plants := 0
+	for s in [p.rel("front"), p.rel("left"), p.rel("right"), p.rel("back")]:
+		for mode in ["end", "start"]:
+			if p.put("plant", s, mode) != null:
+				n_plants += 1
+				if kind != "townhall" or n_plants >= 4:
+					break
+		if n_plants > 0 and (kind != "townhall" or n_plants >= 4):
 			break
 	p.put("trash", p.rel("front"), "start")
 
@@ -1762,15 +2147,30 @@ static func _wall_board(p: Plan, sides: Array) -> void:
 			return
 
 
+## Offices vary by size and use: a single-desk office, a small shared office, an open-plan office or a manager's
+## office with a meeting table. Desks are capped by floor area (~1 per 9 m2, never more than 6).
 static func _office(p: Plan, tbl: String) -> void:
 	p.table = tbl
 	var W := p.room.size.x
 	var D := p.room.size.z
+	var area := W * D
 	var walls := p.quiet_walls()
 	var desk := "desk_steel" if tbl == "police" or tbl == "warehouse" else "desk"
 	var ds := spec_size(desk)
-	# desks: against walls first, then back-to-back pairs in the middle
-	var n_desks := clampi(int(W * D / 7.0), 1, 8)
+	var cap := clampi(int(area / 9.0), 1, 6)
+	var style := "single"
+	if area >= 25.0:
+		style = "open" if p.rng.randf() < 0.6 else "manager"
+	elif area >= 12.0:
+		style = "small"
+	var n_desks := 1
+	match style:
+		"small":
+			n_desks = mini(cap, p.rng.randi_range(2, 3))
+		"open":
+			n_desks = cap
+		"manager":
+			n_desks = mini(cap, 2)
 	var placed := 0
 	var desk_nodes: Array = []
 	for s in walls:
@@ -1788,8 +2188,8 @@ static func _office(p: Plan, tbl: String) -> void:
 		var pair := [_m(desk, 0, -ds.z * 0.5, PI), _m(desk, 0, ds.z * 0.5, 0.0),
 			_m("office_chair", 0, -ds.z - 0.45, 0.0, {"tuck": 0}), _m("office_chair", 0, ds.z + 0.45, PI, {"tuck": 1})]
 		var cands := _free_centres(p, 0.5)
-		for k in 3:
-			if placed >= n_desks:
+		for k in 2:
+			if placed + 2 > n_desks:
 				break
 			var g := p.put_try(pair, cands, 0.0 if W >= D else PI * 0.5)
 			if g.is_empty():
@@ -1803,16 +2203,15 @@ static func _office(p: Plan, tbl: String) -> void:
 		p.put_on(d, "keyboard", Vector2(0.1, 0.2))
 		if i % 2 == 0:
 			p.item_on(d, "ammo" if tbl == "police" else "", Vector2(-0.35, 0.1))
+	# meeting table for the bigger offices (open plan: small round table; manager: proper meeting table)
+	if style == "manager" or (style == "open" and area >= 30.0):
+		_dining(p, "table", "chair_modern", 6 if style == "manager" else 4)
+	elif style == "small" and p.rng.randf() < 0.5:
+		_dining(p, "table", "chair_modern", 2)
 	# storage
-	var cab := "file_cabinet"
-	var nc := clampi(int(W * D / 10.0), 1, 4)
+	var nc := clampi(int(area / 12.0), 1, 3)
 	for i in nc:
-		var done := false
-		for s in walls:
-			if p.put(cab, s, "any") != null:
-				done = true
-				break
-		if not done:
+		if p.put_any("file_cabinet", walls, "any", {}, i) == null:
 			break
 	if tbl == "police":
 		p.put("evidence_cabinet", walls[0], "any")
@@ -1824,13 +2223,21 @@ static func _office(p: Plan, tbl: String) -> void:
 		if st != null:
 			p.put_on(st, "coffee_machine", Vector2(-0.3, 0))
 	else:
-		p.put("bookcase", walls[1 % walls.size()], "any")
+		p.put_any("bookcase", walls, "any", {}, 1)
+		if style == "manager":
+			p.put_any("bookcase_wide", walls, "any", {}, 2)
+			p.put_any("armchair", walls, "any", {}, 3)
+	if style == "open":
+		p.put_any("whiteboard", walls, "center", {"no_walk": true, "a": [1.8, 1.0]}, 1)
 	_wall_board(p, walls)
 	p.put("coat_rack", p.rel("front"), "start")
 	p.put("trash", walls[0], "end")
+	var n_plants := 1 if area < 15.0 else (2 if area < 35.0 else 3)
+	var got := 0
 	for s in walls:
-		if p.put("plant", s, "end") != null:
-			break
+		for mode in ["end", "start"]:
+			if got < n_plants and p.put("plant", s, mode) != null:
+				got += 1
 
 
 ## Cardboard boxes on the shelves of a steel shelf (visual only, no collision; inside the shelf's own box).
@@ -2377,57 +2784,68 @@ static func _pegboard_over(p: Plan, bench: Node3D) -> void:
 	var g := p.try_group([_m("pegboard", 0, 0, 0, {"a": [w], "y": maxf(1.05, bs.y + 0.25)})], c, yaw, {"no_walk": true})
 	if g.is_empty():
 		return
-	var board: Node3D = g[0]
+	_hang_tools(g[0], w, 0.85, 0.03, 0)
+
+
+## Hand tools hanging on a board (children of `board`, no collision): one row with tops at `top_y`, `z0` = board face.
+static func _hang_tools(board: Node3D, w: float, top_y: float, z0: float, first: int) -> void:
 	var tools := ["tool_hammer", "tool_axe", "tool_shovel", "tool_pickaxe", "tool_hoe"]
-	var n := int(w / 0.32)
+	var n := int((w - 0.04) / 0.32)
 	for i in n:
-		var key: String = tools[i % tools.size()]
+		var key: String = tools[(i + first) % tools.size()]
 		var m := make_model(key)
 		if m == null:
 			continue
 		var ts := spec_size(key)
-		m.name = "Hung_%d" % i
-		var y := clampf(0.85 - ts.y, 0.02, 0.5)
-		m.position = Vector3(-w * 0.5 + 0.18 + i * 0.32, y, 0.03 + ts.z * 0.5)
+		m.name = "Hung_%d_%d" % [first, i]
+		var y := clampf(top_y - ts.y, 0.02, maxf(top_y - 0.35, 0.02))
+		m.position = Vector3(-w * 0.5 + 0.18 + i * 0.32, y, z0 + ts.z * 0.5)
 		board.add_child(m)
 
 
-## Park a vehicle nose-out in front of the door whose wall is shortest relative to the room depth (garage/barn door).
-static func _vehicle(p: Plan, key: String) -> Node3D:
+## Free-standing tool display wall with two rows of hung hand tools.
+static func _tool_wall(w: float) -> Node3D:
+	var r := Prims.slatwall(w, 2.0)
+	var z0: float = r.get_meta("board_z")
+	_hang_tools(r, w, 1.75, z0, 0)
+	_hang_tools(r, w, 1.0, z0, 2)
+	return r
+
+
+## Reserve a parking spot nose-out in front of a door on the main door's wall (garage / bay / barn door). The vehicle is
+## NOT instanced: it is returned in the result's "vehicles" list for the world generator to spawn as a drivable car.
+static func _vehicle(p: Plan, key: String) -> bool:
 	var vs := spec_size(key)
-	var best: Node3D = null
-	var order: Array = range(p.doors.size())
-	order.sort_custom(func(a, b): return p.wall_len(p.doors[a]["side"]) < p.wall_len(p.doors[b]["side"]))
-	for di in order:
+	for di in p.doors.size():
 		var d: Dictionary = p.doors[di]
 		# vehicles only drive out through the main door's wall (doors[0] = the bay / garage door); the person doors
 		# into side rooms (office, kitchen) must not get a fire truck parked sideways facing them
-		if d["side"] != p.main_side():
+		if d["side"] != p.main_side() or d.get("vehicle", false):
 			continue
 		var n := p.side_normal(d["side"])
 		var depth := p.wall_len("N" if d["side"] == "W" or d["side"] == "E" else "W")
 		if depth < vs.z + 1.6:
 			continue
 		var w: Vector2 = d["wall"]
-		if d.get("vehicle", false):
-			continue
-		# vehicle faces the door (drives out): model front +Z toward the wall
-		for dist in [Plan.DOOR_DEPTH + vs.z * 0.5 + 0.05, Plan.DOOR_DEPTH + vs.z * 0.5 + 0.6]:
-			var g := p.put_at([_m(key, 0, 0)], w + n * dist, atan2(-n.x, -n.y))
-			if g.size() > 0:
-				d["vehicle"] = true
-				return g[0]
-	return best
+		# nose toward the door (drives out): model front +Z toward the wall; small sideways shifts stay within a
+		# garage door's width when a person door's corridor clips the straight spot
+		var along := Vector2(absf(n.y), absf(n.x))
+		for gap in [0.9, 1.3, 1.8]:
+			for off in [0.0, 0.35, -0.35, 0.7, -0.7]:
+				if p.reserve_vehicle(key, w + n * (gap + vs.z * 0.5) + along * off, atan2(-n.x, -n.y), di):
+					d["vehicle"] = true
+					return true
+	return false
 
 
 static func _garage(p: Plan, fire: bool) -> void:
 	p.table = "warehouse"
 	var v := _vehicle(p, "firetruck" if fire else _pick(p, ["car", "car_suv"]))
 	if fire:
-		if v == null:
+		if not v:
 			v = _vehicle(p, "car_suv")
 		for k in p.doors.size() - 1:
-			if _vehicle(p, "firetruck") == null:
+			if not _vehicle(p, "firetruck"):
 				break
 	var walls := p.quiet_walls()
 	if fire:
@@ -2470,3 +2888,591 @@ static func _generic(p: Plan) -> void:
 	_dining(p, "table", "chair", 4)
 	p.put("plant", walls[0], "end")
 	p.floor_items(1)
+
+
+
+# ======================================================================================================== round 4 kinds
+
+## Shelf stock: one product per shelf level, repeated along the board (visual children of the shelf, no collision).
+## levels: Array of [catalog key, args] (one per level, bottom first; null = leave empty).
+static func _stock_levels(p: Plan, shelf: Node3D, levels: Array) -> void:
+	var model := shelf.get_node_or_null("ModelRoot")
+	var tops: Array = model.get_meta("shelves", [0.13, 0.7, 1.27, 1.83]) if model != null else [0.13, 0.7, 1.27, 1.83]
+	var sz: Vector3 = shelf.get_meta("size")
+	var top_y := shelf.position.y - p.fy
+	for li in mini(levels.size(), tops.size()):
+		if levels[li] == null:
+			continue
+		var key: String = levels[li][0]
+		var args: Array = levels[li][1]
+		var bs := spec_size(key, args)
+		var y: float = tops[li]
+		var room_above: float = (tops[li + 1] - y - 0.03) if li + 1 < tops.size() else (p.H - top_y - y - 0.08)
+		if bs.y > room_above or bs.x > sz.x - 0.04:
+			continue
+		var n := int((sz.x - 0.06) / (bs.x + 0.03))
+		var span := sz.x - 0.06 - bs.x
+		for k in n:
+			if p.rng.randf() < 0.15:
+				continue
+			var a2: Array = args
+			if key == "paint_can":
+				a2 = [_pick(p, ["paint_white", "paint_red", "paint_blue", "paint_green", "paint_yellow"])] if args.is_empty() else args
+			var m := make_model(key, a2)
+			if m == null:
+				continue
+			m.name = "Stock_%d_%d" % [li, k]
+			var x := -span * 0.5 + (span * k / maxf(n - 1, 1) if n > 1 else span * 0.5)
+			m.position = Vector3(x, y, 0.0)
+			shelf.add_child(m)
+
+
+## Double-sided rows of single-sided shelves standing back to back, running from the back wall towards the front with
+## `aisle` m between rows. key = shelf catalog key (front +Z), unit = shelf width along the row. Returns the shelves.
+static func _shelf_rows(p: Plan, key: String, args: Array, back_band: float, front_band: float, side_band: float, aisle: float) -> Array:
+	var back := p.rel("back")
+	var ss := spec_size(key, args)
+	var pair_w := ss.z * 2 + 0.02
+	var bw := p.wall_len(back)
+	var depth := p.wall_len(p.rel("left"))
+	var along := Plan.rot2(Vector2(1, 0), p.side_yaw(back))
+	var inward := Plan.rot2(Vector2(0, 1), p.side_yaw(back))
+	var back_o := p.wall_point(back, 0.0)
+	var row_len := depth - back_band - front_band
+	var usable := bw - 2.0 * side_band
+	var n_rows := maxi(0, int((usable + aisle) / (pair_w + aisle)))
+	var out: Array = []
+	if n_rows < 1 or row_len < ss.x:
+		return out
+	var x := (bw - (n_rows * pair_w + (n_rows - 1) * aisle)) * 0.5 + pair_w * 0.5
+	for ri in n_rows:
+		var n_units := clampi(int(row_len / ss.x), 0, 8)
+		var ms: Array = []
+		for u in n_units:
+			var zc := (u - (n_units - 1) * 0.5) * ss.x
+			ms.append(_m(key, ss.z * 0.5 + 0.01, zc, PI * 0.5, {"a": args}))
+			ms.append(_m(key, -ss.z * 0.5 - 0.01, zc, -PI * 0.5, {"a": args}))
+		var ctr := back_o + along * x + inward * (back_band + row_len * 0.5)
+		var g := p.put_at(ms, ctr, p.side_yaw(back))
+		while g.is_empty() and ms.size() > 2:
+			ms.pop_back()
+			ms.pop_back()
+			g = p.put_at(ms, ctr, p.side_yaw(back))
+		out.append_array(g)
+		x += pair_w + aisle
+	return out
+
+
+## Along-wall coordinate on wall `side` of the main door when it sits on the opposite wall (aisle alignment), else -1.
+static func _door_t_on(p: Plan, side: String) -> float:
+	if p.doors.is_empty() or p.main_side() != p.opposite(side):
+		return -1.0
+	var dw: Vector2 = p.doors[0]["wall"]
+	return p.wall_len(side) - p.wall_t(p.main_side(), dw)
+
+
+## Aisle position for seat rows facing wall `side`: in line with the entrance when it is on the opposite wall and both
+## seat blocks keep at least three seats, else the centre.
+static func _aisle_t(p: Plan, side: String, aisle_w: float, spacing: float) -> float:
+	var L := p.wall_len(side)
+	var margin := 0.8 if L >= 5.0 else 0.45
+	var at := _door_t_on(p, side)
+	if at < 0.0:
+		return L * 0.5
+	var lb := at - aisle_w * 0.5 - margin
+	var rb := L - margin - at - aisle_w * 0.5
+	if lb < 3.0 * spacing or rb < 3.0 * spacing:
+		return L * 0.5
+	return at
+
+
+## Rows of seats facing wall `side` (blocks either side of an aisle at along-wall `aisle_t`), from `z_first` (m from the
+## wall) to the far end. Each seat is placed on its own so a door corridor only removes the seats it touches.
+static func _seat_rows(p: Plan, side: String, key: String, z_first: float, aisle_t: float, aisle_w: float, pitch: float,
+		spacing: float, max_rows: int = 12) -> int:
+	var L := p.wall_len(side)
+	var depth := p.wall_len("N" if side == "W" or side == "E" else "W")
+	var yaw := p.side_yaw(side)
+	var o := p.wall_point(side, 0.0)
+	var along := Plan.rot2(Vector2(1, 0), yaw)
+	var inward := Plan.rot2(Vector2(0, 1), yaw)
+	var cs := spec_size(key)
+	var n := 0
+	var z := z_first
+	var rows := 0
+	# side aisles along both walls and a cross aisle at the rear keep every door reachable round the seating
+	var margin := 0.8 if L >= 5.0 else 0.45
+	while z + cs.z * 0.5 < depth - 1.0 and rows < max_rows:
+		var t := margin + spacing * 0.5
+		while t < L - margin - spacing * 0.5 + 0.001:
+			if absf(t - aisle_t) > aisle_w * 0.5 + cs.x * 0.5:
+				if p.put_at([_m(key, 0, 0)], o + along * t + inward * z, yaw + PI).size() > 0:
+					n += 1
+			t += spacing
+		z += pitch
+		rows += 1
+	return n
+
+
+static func _public_wc(p: Plan) -> void:
+	p.table = "gas_station"
+	var back := p.rel("back")
+	var L := p.wall_len(back)
+	var depth := p.wall_len(p.rel("left"))
+	var toilets := 0
+	# cubicles along the back wall: toilets 0.95 m apart, laminate side panels, a front panel with an open door leaf
+	var cub_d := 1.4
+	var cw := 0.95
+	var hh := minf(2.0, p.H - 0.1)
+	for side in [back, p.rel("left"), p.rel("right")]:
+		if toilets > 0:
+			break
+		var Ls := p.wall_len(side)
+		var dps := p.wall_len("N" if side == "W" or side == "E" else "W")
+		var n := clampi(int((Ls - 0.1) / cw), 0, 5)
+		if dps < cub_d + 1.5:
+			continue
+		while n >= 2 and toilets == 0:
+			var row := n * cw
+			var ms: Array = []
+			for i in n:
+				var xc := -row * 0.5 + (i + 0.5) * cw
+				ms.append(_m("toilet", xc, 0))
+				# front panel 0.3 m on the left of each cubicle, door gap 0.6 m, door leaf swung in along the right panel
+				ms.append(_m("wc_panel", xc - cw * 0.5 + 0.17, cub_d + 0.03, 0, {"a": [0.3, hh], "abs": true}))
+				ms.append(_m("wc_panel", xc + cw * 0.5 - 0.08, cub_d - 0.27, PI * 0.5, {"a": [0.56, hh], "abs": true}))
+				if i > 0:
+					ms.append(_m("wc_panel", xc - cw * 0.5, 0.03 + (cub_d - 0.08) * 0.5, PI * 0.5, {"a": [cub_d - 0.08, hh], "abs": true}))
+			# outer side panels where the row does not end at a wall
+			ms.append(_m("wc_panel", row * 0.5, 0.03 + (cub_d - 0.08) * 0.5, PI * 0.5, {"a": [cub_d - 0.08, hh], "abs": true}))
+			ms.append(_m("wc_panel", -row * 0.5, 0.03 + (cub_d - 0.08) * 0.5, PI * 0.5, {"a": [cub_d - 0.08, hh], "abs": true}))
+			var g: Array = []
+			for mode in ["start", "end", "any"]:
+				g = p.put_group(ms, side, mode)
+				if g.is_empty():
+					g = p.put_group(ms.slice(0, ms.size() - 1), side, mode)
+				if g.is_empty():
+					g = p.put_group(ms.slice(0, ms.size() - 2), side, mode)
+				if g.size() > 0:
+					break
+			for w in g:
+				if w.get_meta("piece") == "toilet":
+					toilets += 1
+			if toilets == 0:
+				n -= 1
+	if toilets == 0:
+		# single WC: toilet on a quiet wall
+		for s in p.quiet_walls():
+			if p.put("toilet", s, "start") != null or p.put("toilet", s, "end") != null:
+				toilets = 1
+				break
+	# basins with a mirror above and a hand dryer or towel dispenser beside them
+	var vs := spec_size("vanity_plain")
+	var dryer := "hand_dryer" if p.rng.randf() < 0.6 else "towel_dispenser"
+	var basins := 0
+	var want := 2 if L * depth > 9.0 else 1
+	for s in [p.rel("left"), p.rel("right"), p.rel("front"), back]:
+		for k in want - basins:
+			var g := p.put_group([_m("vanity_plain", 0, 0), _m(dryer, vs.x * 0.5 + 0.3, 0)], s, "any")
+			if g.is_empty():
+				g = p.put_group([_m("vanity_plain", 0, 0), _m(dryer, -vs.x * 0.5 - 0.3, 0)], s, "any")
+			if g.is_empty():
+				g = p.put_group([_m("vanity_plain", 0, 0)], s, "any")
+			if g.is_empty():
+				break
+			_wall_mount(p, g[0], "mirror")
+			basins += 1
+		if basins >= want:
+			break
+	for s in [p.rel("left"), p.rel("right"), p.rel("front"), back]:
+		if p.put("trash", s, "any") != null:
+			break
+
+
+static func _vestry(p: Plan) -> void:
+	p.table = "church"
+	var walls := p.quiet_walls()
+	var area := p.room.size.x * p.room.size.z
+	# robes: a tall cupboard and a vestment rail with albs and stoles
+	if p.put_any("robe_wardrobe", walls, "start") == null:
+		p.put_any("robe_wardrobe", walls, "end")
+	if p.put_any("vestment_rack", walls, "any", {"a": [1.4]}, 1) == null:
+		p.put_any("vestment_rack", walls, "any", {"a": [1.0]}, 1)
+	# the priest's small desk with a chair, a cross above it
+	var ds := spec_size("desk")
+	var dk := p.put_group_any([_m("desk", 0, 0), _m("chair", 0.0, ds.z - 0.15, PI, {"tuck": 0, "in_clear": true})], walls, "any", {}, 2)
+	if dk.size() > 0:
+		p.put_on(dk[0], "books", Vector2(-0.3, -0.1))
+		p.put_on(dk[0], "lamp_table", Vector2(0.35, -0.3))
+		p.item_on(dk[0], "")
+		_wall_mount(p, dk[0], "cross_small")
+	p.put_any("bookcase", walls, "any", {}, 1)
+	# candles, wafers and wine kept in a chest
+	var ch := p.put_any("vestry_chest", walls, "any", {}, 3)
+	if ch != null:
+		p.put_on(ch, "candles", Vector2(0, 0))
+	if area > 12.0:
+		for s in walls:
+			var v := p.put("vanity_plain", s, "any")
+			if v != null:
+				_wall_mount(p, v, "mirror")
+				break
+	if area > 16.0:
+		p.put_any("robe_wardrobe", walls, "any", {}, 2)
+	p.put("coat_rack", p.rel("front"), "start")
+	p.floor_items(1)
+
+
+static func _hardware(p: Plan) -> void:
+	p.table = "warehouse"
+	var front := p.rel("front")
+	var back := p.rel("back")
+	var left := p.rel("left")
+	var right := p.rel("right")
+	# checkout by the entrance
+	for s in [front, left, right]:
+		if p.put("checkout", s, "any", {"off": 0.9}) != null:
+			break
+	# lumber / pipe rack along the back wall
+	var L := p.wall_len(back)
+	var rl := snappedf(clampf(L * 0.5, 2.4, 6.0), 1.2)
+	var lumber_ok := false
+	while rl >= 2.4 and not lumber_ok:
+		lumber_ok = p.put("lumber_rack", back, "center", {"a": [rl]}) != null
+		rl -= 1.2
+	# tool walls along the side walls
+	var n_tw := 0
+	for s in [left, right]:
+		for k in 4:
+			if p.put("tool_wall", s, "any", {"a": [1.2]}) == null:
+				break
+			n_tw += 1
+	if n_tw == 0:
+		p.put_any("tool_wall", [back, front], "any", {"a": [1.2]})
+	# centre: steel shelving back to back, stocked with paint, buckets, tool boxes and rope
+	var shelves := _shelf_rows(p, "steel_shelf", [], 1.75 if lumber_ok else 0.6, 2.9, 1.3, 1.3)
+	var stock := [["bucket_s", []], ["paint_can", []], ["toolbox_s", []], ["rope_coil", []]]
+	for i in shelves.size():
+		var lv: Array = stock.duplicate()
+		if i % 2 == 1:
+			lv = [["paint_can", []], ["toolbox_s", []], ["paint_can", []], ["bucket_s", []]]
+		_stock_levels(p, shelves[i], lv)
+	if shelves.size() > 0:
+		p.item_on(shelves[0], "material")
+	# wall shelving where the tool walls did not fit
+	for s in [left, right]:
+		for k in 2:
+			var sh := p.put("steel_shelf", s, "any")
+			if sh == null:
+				break
+			_stock_levels(p, sh, [["bucket_s", []], ["paint_can", []], ["paint_can", []], ["rope_coil", []]])
+	p.put_any("ladders", [back, left, right, front], "any")
+	var wb := p.put_any("workbench", [left, right, back, front], "any")
+	if wb != null:
+		p.put_on(wb, "toolbox_s", Vector2(0.25, 0))
+		p.item_on(wb, "material")
+	p.put_any("tool_chest", [left, right, back], "any")
+	p.put("trash", front, "any")
+	p.floor_items(1, "material")
+
+
+static func _briefing(p: Plan) -> void:
+	p.table = "police"
+	var back := p.rel("back")
+	var board_side := back
+	if p.doors_on(back) > 0:
+		for s in [p.rel("left"), p.rel("right")]:
+			if p.doors_on(s) == 0:
+				board_side = s
+				break
+	var L := p.wall_len(board_side)
+	var bw := clampf(L - 2.0, 1.2, 2.4)
+	p.put("whiteboard", board_side, "center", {"no_walk": true, "a": [bw, 1.2]})
+	# podium beside the board; the speaker side (+Z) faces the board wall, so the speaker faces the room
+	var yaw := p.side_yaw(board_side)
+	var o := p.wall_point(board_side, 0.0)
+	var along := Plan.rot2(Vector2(1, 0), yaw)
+	var inward := Plan.rot2(Vector2(0, 1), yaw)
+	for t in [L * 0.5 + bw * 0.5 + 0.55, L * 0.5 - bw * 0.5 - 0.55, L * 0.5 + bw * 0.5 + 0.2]:
+		if p.put_at([_m("podium", 0, 0)], o + along * t + inward * 1.05, yaw + PI).size() > 0:
+			break
+	# chairs in rows facing the board, aisle lined up with the entrance when it is on the opposite wall
+	var at := _aisle_t(p, board_side, 1.1, 0.56)
+	var n := _seat_rows(p, board_side, "chair_modern", 2.3, at, 1.1, 0.95, 0.56)
+	if n == 0:
+		_seat_rows(p, board_side, "chair_modern", 1.9, at, 0.9, 0.9, 0.55)
+	# projector on a small table at the back of the seating, facing the board
+	var depth := p.wall_len("N" if board_side == "W" or board_side == "E" else "W")
+	var cands: Array = []
+	for z in [depth - 0.9, depth - 1.3, 1.9]:
+		for dt in [0.0, 1.0, -1.0, 2.0, -2.0]:
+			cands.append(o + along * clampf(at + dt, 0.6, L - 0.6) + inward * z)
+	var pt := p.put_try([_m("side_table", 0, 0)], cands, yaw + PI)
+	if pt.size() > 0:
+		p.put_on(pt[0], "projector", Vector2.ZERO, 0.0)
+	_wall_board(p, [p.rel("left"), p.rel("right"), p.rel("front")])
+	p.put("trash", p.rel("front"), "any")
+	p.floor_items(1)
+
+
+static func _bunks(p: Plan) -> void:
+	p.table = "warehouse"
+	p.coverage_r = 0.3
+	var bunk := p.H >= 2.45 and p.rng.randf() < 0.6
+	var bed := "bed_bunk" if bunk else "bed_single"
+	var bs := spec_size(bed)
+	var fl := spec_size("footlocker")
+	var slot := bs.x + 0.7
+	var walls := p.quiet_walls()
+	walls.sort_custom(func(a, b): return p.doors_on(a) < p.doors_on(b) or (p.doors_on(a) == p.doors_on(b) and p.wall_len(a) > p.wall_len(b)))
+	var beds := 0
+	var rows: Array = [walls[0]]
+	var across := p.wall_len("N" if walls[0] == "W" or walls[0] == "E" else "W")
+	if walls.size() > 1 and walls[1] == p.opposite(walls[0]) and across >= 2.0 * (bs.z + fl.z + 0.5) + 1.0:
+		rows.append(walls[1])
+	elif walls.size() > 1 and walls[1] != p.opposite(walls[0]) and p.wall_len(walls[1]) >= 2.0 * slot + bs.z + 1.0:
+		rows.append(walls[1])
+	for s in rows:
+		var L := p.wall_len(s)
+		var n := int((L - 0.1) / slot)
+		var start := (L - n * slot) * 0.5
+		for i in n:
+			var t := start + (i + 0.5) * slot
+			var ms := [_m(bed, 0, 0), _m("footlocker", 0, bs.z + 0.04, 0, {"in_clear": true})]
+			var g := p.put_group(ms, s, t, {"slide": false})
+			if g.is_empty():
+				g = p.put_group([ms[0]], s, t, {"slide": false})
+			if g.is_empty() and bed == "bed_bunk":
+				g = p.put_group([_m("bed_single", 0, 0)], s, t, {"slide": false})
+			if g.size() > 0:
+				beds += 1
+				if g.size() > 1:
+					p.item_on(g[1], "")
+	if beds == 0:
+		_bed_corner(p)
+	for s in walls:
+		if p.put("lockers_red", s, "any", {"a": [4]}) != null:
+			break
+	for s in walls:
+		if p.put("lockers_red", s, "any", {"a": [3]}) != null:
+			break
+	_wall_board(p, walls)
+	p.put("trash", p.rel("front"), "start")
+	p.floor_items(1)
+
+
+static func _chamber(p: Plan) -> void:
+	p.table = "wild"
+	var back := p.rel("back")
+	var L := p.wall_len(back)
+	var depth := p.wall_len(p.rel("left"))
+	var yaw := p.side_yaw(back)
+	var o := p.wall_point(back, 0.0)
+	var along := Plan.rot2(Vector2(1, 0), yaw)
+	var inward := Plan.rot2(Vector2(0, 1), yaw)
+	var mid := o + along * (L * 0.5)
+	# council table parallel to the back wall, councillors between it and the wall facing the public
+	var tz := 1.6
+	var tl := clampf(snappedf(L - 2.6, 0.5), 2.0, 7.0)
+	var table: Array = []
+	var cs := spec_size("office_chair")
+	while tl >= 2.0 and table.is_empty():
+		var ms: Array = [_m("council_table", 0, tz, PI, {"a": [tl]})]
+		var nchairs := int(tl / 0.9)
+		for i in nchairs:
+			ms.append(_m("office_chair", -tl * 0.5 + (i + 0.5) * tl / nchairs, tz - 0.4 - cs.z * 0.5 - 0.02, 0.0))
+		table = p.put_at(ms, mid, yaw, {})
+		if table.is_empty():
+			tl -= 0.5
+	if table.size() > 0:
+		for i in range(1, table.size(), 2):
+			p.item_on(table[0], "", Vector2(-0.4 + 0.8 * float(i) / table.size(), 0.1))
+	# flags either side of the council table
+	var half := (tl * 0.5 if table.size() > 0 else 1.0) + 0.65
+	var cols := ["flag_blue", "flag_red"]
+	for k in 2:
+		var sx := -1.0 if k == 0 else 1.0
+		p.put_at([_m("flag", 0, 0, 0, {"a": [cols[k]]})], mid + along * sx * minf(half, L * 0.5 - 0.5) + inward * 0.35, yaw)
+	# lectern facing the council, the speaker's back to the public
+	var lz := tz + 0.4 + 1.5
+	var pod := p.put_at([_m("podium", 0, 0)], mid + along * 0.9 + inward * lz, yaw)
+	if pod.is_empty():
+		p.put_at([_m("podium", 0, 0)], mid - along * 0.9 + inward * lz, yaw)
+	# public seating rows facing the council, centre aisle lined up with the entrance
+	var at := _aisle_t(p, back, 1.3, 0.6)
+	_seat_rows(p, back, "chair_modern", lz + 1.3, at, 1.3, 0.95, 0.6)
+	for s in [p.rel("front"), p.rel("left"), p.rel("right")]:
+		p.put("plant", s, "start")
+	_wall_board(p, [p.rel("left"), p.rel("right")])
+	p.floor_items(1)
+
+
+static func _records(p: Plan) -> void:
+	p.table = "wild"
+	var front := p.rel("front")
+	var left := p.rel("left")
+	var right := p.rel("right")
+	# archive shelving in rows with 1 m aisles, boxes and binders on every level
+	var shelves := _shelf_rows(p, "archive_shelf", [1.2], 0.6, 2.6, 1.0, 1.15)
+	for sh in shelves:
+		_stock_levels(p, sh, [["file_box", []], ["binders", [1.0]], ["file_box", []], ["binders", [1.0]]])
+	if shelves.size() > 0:
+		p.item_on(shelves[0], "")
+	# clerk's desk near the entrance
+	var ds := spec_size("desk")
+	var dk := p.put_group_any([_m("desk", 0, 0), _m("office_chair", 0, ds.z - 0.2, PI, {"tuck": 0, "in_clear": true})], [front, left, right], "any")
+	if dk.size() > 0:
+		p.put_on(dk[0], "computer", Vector2(0.1, -0.3))
+		p.put_on(dk[0], "keyboard", Vector2(0.1, 0.2))
+		p.item_on(dk[0], "")
+	# filing cabinets along the walls
+	for i in 6:
+		if p.put_any("file_cabinet", [left, right, p.rel("back"), front], "any", {}, i) == null:
+			break
+	for s in [left, right]:
+		var sh := p.put("archive_shelf", s, "any", {"a": [1.2]})
+		if sh != null:
+			_stock_levels(p, sh, [["file_box", []], ["file_box", []], ["binders", [1.0]], ["file_box", []]])
+	p.put("trash", front, "any")
+
+
+static func _commercial_kitchen(p: Plan) -> void:
+	p.table = "gas_station"
+	var walls := p.quiet_walls()
+	var longs: Array = walls.duplicate()
+	longs.sort_custom(func(a, b): return p.doors_on(a) < p.doors_on(b) or (p.doors_on(a) == p.doors_on(b) and p.wall_len(a) > p.wall_len(b)))
+	var pt_args := [1.2, 0.75]
+	var lines := [
+		["reach_in", "prep_table", "range", "range", "prep_table", "reach_in_freezer"],
+		["reach_in", "prep_table", "range", "prep_table", "reach_in_freezer"],
+		["reach_in", "range", "prep_table", "reach_in_freezer"],
+		["reach_in", "range", "prep_table"],
+		["reach_in", "range"]]
+	var line_nodes: Array = []
+	var line_side := ""
+	for keys in lines:
+		var ms: Array = []
+		var total := 0.0
+		for k in keys:
+			total += spec_size(k, pt_args if k == "prep_table" else []).x + 0.02
+		var x := -total * 0.5
+		for k in keys:
+			var w := spec_size(k, pt_args if k == "prep_table" else []).x
+			ms.append(_m(k, x + w * 0.5, 0, 0, {"a": pt_args} if k == "prep_table" else {}))
+			x += w + 0.02
+		for s in longs:
+			line_nodes = p.put_group(ms, s, "center")
+			if line_nodes.is_empty():
+				line_nodes = p.put_group(ms, s, "any")
+			if line_nodes.size() > 0:
+				line_side = s
+				break
+		if line_nodes.size() > 0:
+			break
+	for n in line_nodes:
+		var k: String = n.get_meta("piece")
+		if k == "range":
+			_wall_mount(p, n, "canopy_hood")
+		elif k == "prep_table":
+			p.put_on(n, "pot", Vector2(-0.3, 0.0))
+			p.item_on(n, "consumable", Vector2(0.25, 0.1))
+	# wash-up: double steel sink with a prep table beside it on the next wall
+	var others: Array = longs.filter(func(s): return s != line_side)
+	var sg := p.put_group_any([_m("steel_sink", 0, 0), _m("prep_table", spec_size("steel_sink").x * 0.5 + 0.62, 0, 0, {"a": pt_args})], others, "any")
+	if sg.is_empty():
+		p.put_any("steel_sink", others, "any")
+	# shelving with pots and pans
+	for k in 2:
+		var sh := p.put_any("steel_shelf", others, "any", {}, k)
+		if sh == null:
+			break
+		_stock_levels(p, sh, [["pot", []], ["pan", []], ["pot", []], null])
+	# central island prep table when there is room for walkways round it
+	if minf(p.room.size.x, p.room.size.z) >= 4.4:
+		var iy := p.side_yaw(line_side) if line_side != "" else 0.0
+		var isl := p.put_try([_m("prep_table", 0, 0, 0, {"a": [1.8, 0.8], "c": 0.0})], _free_centres(p, 0.25), iy)
+		if isl.size() > 0:
+			p.put_on(isl[0], "pot", Vector2(0.3, 0))
+			p.item_on(isl[0], "consumable")
+	p.put_any("trash", walls, "end")
+
+
+static func _laundry(p: Plan) -> void:
+	p.table = "wild"
+	var walls := p.quiet_walls()
+	walls.sort_custom(func(a, b): return p.doors_on(a) < p.doors_on(b) or (p.doors_on(a) == p.doors_on(b) and p.wall_len(a) > p.wall_len(b)))
+	var used := ""
+	# washing machines in a row on the longest quiet wall, dryers on the next one
+	for pair in [["washer", 0], ["dryer", 1]]:
+		var key: String = pair[0]
+		var ws := spec_size(key)
+		for s in walls:
+			if s == used:
+				continue
+			var n := clampi(int((p.wall_len(s) - 0.4) / (ws.x + 0.04)), 1, 8)
+			var g: Array = []
+			while n >= 1 and g.is_empty():
+				var ms: Array = []
+				for i in n:
+					ms.append(_m(key, (i - (n - 1) * 0.5) * (ws.x + 0.04), 0))
+				g = p.put_group(ms, s, "center")
+				if g.is_empty():
+					g = p.put_group(ms, s, "any")
+				if g.is_empty():
+					n -= 1
+			if g.size() > 0:
+				used = s
+				break
+	# folding table in the middle, a basket on it
+	var ft := p.put_try([_m("folding_table", 0, 0, 0, {"a": [1.8, 0.75], "c": 0.0})], _free_centres(p, 0.25), p.side_yaw(walls[0]))
+	if ft.is_empty():
+		ft = p.put_group_any([_m("folding_table", 0, 0, 0, {"a": [1.5, 0.7]})], walls, "any")
+	if ft.size() > 0:
+		p.put_on(ft[0], "laundry_basket", Vector2(0.3, 0))
+	# linen shelving and carts
+	for k in 2:
+		var sh := p.put_any("steel_shelf", walls, "any", {}, k + 1)
+		if sh == null:
+			break
+		_stock_levels(p, sh, [["laundry_basket", []], ["linen_stack", []], ["linen_stack", []], ["linen_stack", []]])
+	for k in 2:
+		p.put_any("laundry_cart", walls, "any", {}, k)
+	p.put_any("trash", walls, "end")
+	p.floor_items(1)
+
+
+static func _staff_room(p: Plan) -> void:
+	p.table = "gas_station"
+	var walls := p.quiet_walls()
+	# kitchenette: fridge, counter with a kettle and coffee machine, sink
+	var runs := [["fridge", "counter_drawer", "sink", "counter"], ["fridge", "counter", "sink"], ["fridge", "counter"]]
+	for run in runs:
+		var ms: Array = []
+		var total := 0.0
+		for k in run:
+			total += spec_size(k).x
+		var x := -total * 0.5
+		for k in run:
+			var w := spec_size(k).x
+			ms.append(_m(k, x + w * 0.5, 0))
+			x += w
+		var g := p.put_group_any(ms, walls, "start")
+		if g.size() > 0:
+			for n in g:
+				var k: String = n.get_meta("piece")
+				if k.begins_with("counter"):
+					p.put_on(n, "kettle" if k == "counter" else "coffee_machine", Vector2(0.15, -0.2))
+					p.item_on(n, "consumable", Vector2(-0.25, 0.15))
+				if k.begins_with("counter") or k == "sink":
+					_wall_mount(p, n, "wall_cabinet")
+			break
+	# staff lockers
+	if p.put_any("lockers", walls, "any", {"a": [4]}, 1) == null:
+		p.put_any("lockers", walls, "any", {"a": [3]}, 1)
+	# small table with chairs, a sofa against a wall
+	_dining(p, "diner_table", "chair", 4)
+	if p.put_any("sofa", walls, "center", {}, 2) == null and p.put_any("sofa", walls, "any", {}, 2) == null:
+		p.put_any("armchair", walls, "any", {}, 2)
+	_wall_board(p, walls)
+	p.put_any("trash", walls, "end")
+	p.put_any("plant", walls, "end", {}, 3)

@@ -30,11 +30,24 @@ const ESSENTIAL := {
 	"police_office": [["Desk"]],
 	"warehouse_floor": [["PalletRack", "Pallet"]],
 	"barn": [["HayBale"]],
-	"fire_station_bay": [["FireTruck"]],
+	"fire_station_bay": [["FireTruck", "DrivableVehicle"]],
+	# Interiors2 dedicated kinds (each must get its own furnishing, not a generic / borrowed one)
+	"public_wc": [["Toilet"], ["BathroomSink"]],
+	"church_vestry": [["VestmentRack", "RobeCupboard"]],
+	"hardware_store": [["ToolWall", "LumberRack"], ["Checkout"]],
+	"police_briefing": [["Podium", "Whiteboard"], ["Chair"]],
+	"fire_bunks": [["BunkBed", "Bed"], ["GearLockers", "Footlocker"]],
+	"townhall_chamber": [["CouncilTable"]],
+	"townhall_records": [["ArchiveShelf", "FilingCabinet"]],
+	"townhall_reception": [["Counter"]],
+	"commercial_kitchen": [["Range"], ["ReachInFridge", "ReachInFreezer"], ["PrepTable"]],
+	"laundry": [["WashingMachine"], ["Dryer"]],
+	"staff_room": [["CoffeeMachine", "Kettle"], ["Fridge"]],
 }
 
 ## per room-holder name (detached garages park a car)
-const ESSENTIAL_ROOM := {"F0_garage": [["Car"]]}
+## (the library's parked vehicles are baked as drivable cars in vehicles.tscn: "DrivableVehicle" = one stands in the room)
+const ESSENTIAL_ROOM := {"F0_garage": [["Car", "DrivableVehicle"]]}
 
 var report: PackedStringArray = []
 
@@ -46,6 +59,11 @@ func out(s: String) -> void:
 
 func _initialize() -> void:
 	var root: Node = (load("res://scenes/world2/baked/buildings.tscn") as PackedScene).instantiate()
+	var vroot: Node = (load("res://scenes/world2/baked/vehicles.tscn") as PackedScene).instantiate()
+	var indoor_cars: Array = []
+	for c in vroot.find_children("*", "VehicleBody3D", true, false):
+		if c.has_meta("indoor"):
+			indoor_cars.append([str(c.get_meta("room", "")), (c as Node3D).position])
 	var per_kind := {}
 	var thin: Array = []
 	var missing: Array = []
@@ -68,6 +86,19 @@ func _initialize() -> void:
 			for w in h.get_children():
 				n += 1
 				labels[str(w.name).rstrip("0123456789").trim_suffix("_")] = true
+			for ic in indoor_cars:
+				if str(ic[0]) == str(h.name):
+					var lp: Vector3 = (b as Node3D).transform.affine_inverse() * (ic[1] as Vector3)
+					var fp: Vector2 = b.get_meta("footprint", Vector2.ZERO)
+					var bt: Transform3D = (b as Node3D).transform
+					var par: Node = b.get_parent()
+					while par != null and par is Node3D:
+						bt = (par as Node3D).transform * bt
+						par = par.get_parent()
+					lp = bt.affine_inverse() * (ic[1] as Vector3)
+					if absf(lp.x) < fp.x * 0.5 and absf(lp.z) < fp.y * 0.5:
+						labels["DrivableVehicle"] = true
+						n += 1
 			total += 1
 			var d: Dictionary = per_kind.get(kind, {"rooms": 0, "pieces": 0, "min": 9999, "max": 0, "le1": 0})
 			d["rooms"] += 1
@@ -116,4 +147,5 @@ func _initialize() -> void:
 		f.store_string("\n".join(report) + "\n")
 		f.close()
 	root.free()
+	vroot.free()
 	quit(1 if thin.size() > 0 or missing.size() > 0 else 0)
