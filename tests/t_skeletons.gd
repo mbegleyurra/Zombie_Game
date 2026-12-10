@@ -1,6 +1,6 @@
 extends SceneTree
 ## KayKit skeleton enemies: spawn, rig/animation/accessories, damage, headshot, death, bullet
-## ray hit, mage bolt, dungeon-marker group API and the open-world spawner.
+## ray hit, mage bolt, dungeon-marker group API, and that the open-world spawner produces none outdoors.
 ## Run: godot --headless --path . --script res://tests/t_skeletons.gd
 
 var fails := 0
@@ -192,6 +192,7 @@ func _run() -> void:
 	check(mo is SkeletonEnemy and mo.kind == SkeletonEnemy.KIND_MINION, "marker type=minion spawned a minion")
 	check(not far_marker.has_meta("skeleton_spawned"), "marker 150 m away does not spawn yet")
 	check(sp.poll_markers() == 0, "a marker spawns only once")
+	sp._marker_timer = 1000.0   # no automatic once-a-second poll may race the manual one below
 	player.respawn(Vector3(130, 0.2, 0))
 	await _frames(3)
 	check(sp.poll_markers() == 1 and far_marker.get_meta("skeleton") is SkeletonEnemy and far_marker.get_meta("skeleton").kind == SkeletonEnemy.KIND_ROGUE, "approaching the far marker spawns its rogue")
@@ -199,23 +200,24 @@ func _run() -> void:
 	await _frames(2)
 	check(is_instance_valid(ms) and not ms.is_queued_for_deletion(), "guards are not pruned by distance")
 
-	# ---- open-world spawner: bounded, mixed into the zombie world
+	# ---- open worlds: no skeletons outdoors (owner: "remove the skeletons from the open worlds"); dungeon guards only
 	sp.kill_all()
 	await _frames(3)
+	check(not sp.open_world, "open-world skeleton spawning is off by default")
 	zsp.enabled = true
 	zsp.set_night_factor(1.0)
 	player.respawn(Vector3(0, 0.2, 0))
 	sp._timer = 0.0
-	var seen := {}
 	var peak := 0
 	for _i in range(60 * 25):
 		await physics_frame
 		sp._timer = minf(sp._timer, 0.05) if _i % 30 == 0 else sp._timer
-		peak = maxi(peak, sp.alive_count(false))
+		var outdoor := 0
 		for c in sp.container.get_children():
-			seen[SkeletonEnemy.type_of_kind((c as SkeletonEnemy).kind)] = true
-	check(peak >= 1, "open-world spawner produces skeletons at night (peak %d, types %s)" % [peak, str(seen.keys())])
-	check(peak <= sp.hard_cap and peak <= sp.night_cap_per_player, "open-world skeletons stay in small numbers (peak %d <= %d)" % [peak, sp.night_cap_per_player])
+			if not (c as SkeletonEnemy).guard:
+				outdoor += 1
+		peak = maxi(peak, outdoor)
+	check(peak == 0, "no skeletons spawn outdoors over a 25 s night sample (peak %d)" % peak)
 
 	print("RESULT  failures=%d" % fails)
 	quit(1 if fails > 0 else 0)

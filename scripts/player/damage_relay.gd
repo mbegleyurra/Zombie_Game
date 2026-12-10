@@ -23,12 +23,12 @@ var applied_total: float = 0.0   ## damage this node applied locally (diagnostic
 var dropped: int = 0
 
 
-func send(target: int, amount: float) -> void:
+func send(target: int, amount: float, part: String = "") -> void:
 	if amount <= 0.0:
 		return
 	var seq := _next_seq
 	_next_seq += 1
-	_out[seq] = {"target": target, "amount": amount, "wait": 0.0, "tries": 0}
+	_out[seq] = {"target": target, "amount": amount, "part": part, "wait": 0.0, "tries": 0}
 	_attempt(seq)
 
 
@@ -45,7 +45,7 @@ func _attempt(seq: int) -> void:
 	e["wait"] = RETRY
 	e["tries"] = int(e["tries"]) + 1
 	if _can_reach(int(e["target"])):
-		rpc_id(int(e["target"]), "_rx_damage", seq, float(e["amount"]))
+		rpc_id(int(e["target"]), "_rx_damage", seq, float(e["amount"]), str(e["part"]))
 
 
 func _process(delta: float) -> void:
@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rx_damage(seq: int, amount: float) -> void:
+func _rx_damage(seq: int, amount: float, part: String) -> void:
 	var parent := get_parent() as Player
 	if parent == null or not parent.is_multiplayer_authority():
 		return   # not the owner: no ack, the sender keeps retrying towards the real owner
@@ -75,7 +75,7 @@ func _rx_damage(seq: int, amount: float) -> void:
 		return
 	_seen[key] = true
 	var before := parent.health
-	parent._hurt(amount, true)
+	parent._hurt(amount, true, part)   # part: struck body part for worn armour (ArmorSystem)
 	applied_total += maxf(0.0, before - parent.health)
 
 

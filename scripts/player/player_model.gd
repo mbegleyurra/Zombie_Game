@@ -73,10 +73,22 @@ const GRIP_DROP := 0.03        ## and this far below the shoulder line
 const GUN_SCALE := 1.5         ## the gun is scaled up to read against the chunky body
 const WALK_MIN := 0.3          ## m/s above which the walk clip plays
 const SPRINT_MIN := 4.6        ## m/s above which the sprint clip plays
+## Worn armour (set_armor): slots in look-string order, and the canonical head / torso the models are built around
+## (bone space, bone units: skull of character-male-e above the ears; torso block of the soldier body).
+const ARMOR_SLOTS := ["helmet", "armor"]
+const ARMOR_HEAD := AABB(Vector3(-0.215, 0.0, -0.172), Vector3(0.43, 0.333, 0.344))
+const ARMOR_TORSO := AABB(Vector3(-0.151, 0.0, -0.134), Vector3(0.302, 0.187, 0.282))
+const ARMOR_FIT_MAX := 1.2
+## Free space inside every helmet liner (head-bone space) that hair and hats are squeezed into (tuck_point).
+const HAIR_TUCK_Y := 0.2
+const HAIR_TUCK_TOP := 0.35
+const HAIR_TUCK_X := 0.22
+const HAIR_TUCK_Z := 0.178
 const LOOPED := ["idle", "walk", "sprint", "crouch", "holding-both"]
 
 static var _tint_tex: ImageTexture
-static var _stained: Dictionary = {}   ## source Mesh -> stained copy, shared by every player using that model
+static var _stained: Dictionary = {}
+static var _tucked: Dictionary = {}   ## head Mesh -> copy with hair / hats tucked under a helmet   ## source Mesh -> stained copy, shared by every player using that model
 
 var local_view: bool = false
 var _ap: AnimationPlayer
@@ -91,6 +103,9 @@ var _meshes: Array[MeshInstance3D] = []
 var _pack_id: String = ""
 var _pack_att: BoneAttachment3D
 var _pack_meshes: Array[MeshInstance3D] = []
+var _armor_look: String = "|"
+var _armor_ids: Dictionary = {}    ## slot -> worn item id
+var _armor_att: Dictionary = {}    ## slot -> BoneAttachment3D
 
 
 ## Loads this peer's survivor body, dresses it (palette, stains, gear) and sets it up for local (shadows-only) or
@@ -296,6 +311,137 @@ func set_backpack(id: String) -> void:
 		mi.cast_shadow = mode
 		_meshes.append(mi)
 		_pack_meshes.append(mi)
+
+
+## Worn armour (ArmorSystem look string "helmet_id|armor_id", replicated as Player.armor_look). Each piece is its
+## ItemDB worn_model (assets/armor/models/<id>.scn, built in bone units for the canonical Mini head / torso below)
+## on a BoneAttachment3D, stretched per axis (1.0 .. ARMOR_FIT_MAX) to this body's own head / torso so hair and
+## wider chests stay inside. Follows the first / third person drawing mode like the backpack.
+func set_armor(look: String) -> void:
+	if look == _armor_look or _skel == null:
+		return
+	_armor_look = look
+	var parts := look.split("|")
+	var ids := [parts[0] if parts.size() > 0 else "", parts[1] if parts.size() > 1 else ""]
+	for k in 2:
+		var slot: String = ARMOR_SLOTS[k]
+		var id: String = ids[k]
+		if str(_armor_ids.get(slot, "")) == id:
+			continue
+		_armor_ids[slot] = id
+		if slot == "helmet":
+			_tuck_hair(id != "")
+		var old: BoneAttachment3D = _armor_att.get(slot, null)
+		if old != null:
+			for mi in old.find_children("*", "MeshInstance3D", true, false):
+				_meshes.erase(mi)
+			old.get_parent().remove_child(old)
+			old.queue_free()
+			_armor_att.erase(slot)
+		if id == "":
+			continue
+		var path := str(ItemDB.get_item(id).get("worn_model", ""))
+		if path == "" or not ResourceLoader.exists(path):
+			continue
+		var inst := (load(path) as PackedScene).instantiate() as Node3D
+		var bone := "head" if slot == "helmet" else BACK_BONE
+		inst.scale = Vector3.ONE if slot == "helmet" else _armor_fit(slot)
+		var att := BoneAttachment3D.new()
+		att.name = "Armor_" + slot
+		att.bone_name = bone
+		_skel.add_child(att)
+		att.add_child(inst)
+		_armor_att[slot] = att
+		var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if local_view \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			mi.cast_shadow = mode
+			_meshes.append(mi)
+
+
+## Under a helmet, hair / hats / caps would poke through the shell: swap the head mesh for a copy whose vertices above
+## the brow are pulled inside the canonical skull (HAIR_TUCK, head-bone space). The face below the brow is untouched.
+func _tuck_hair(on: bool) -> void:
+	var mi := _skel.find_child("head-mesh", true, false) as MeshInstance3D
+	if mi == null or _head_bone < 0:
+		return
+	if not mi.has_meta("untucked"):
+		mi.set_meta("untucked", mi.mesh)
+	var src: Mesh = mi.get_meta("untucked")
+	if not on:
+		mi.mesh = src
+		return
+	if not _tucked.has(src):
+		var o := _skel.get_bone_global_rest(_head_bone).origin
+		var out := ArrayMesh.new()
+		for si in src.get_surface_count():
+			var arrays := src.surface_get_arrays(si)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in verts.size():
+				verts[i] = tuck_point(verts[i] - o) + o
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			out.add_surface_from_arrays(src.surface_get_primitive_type(si), arrays, [], {},
+				src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			out.surface_set_material(si, src.surface_get_material(si))
+		_tucked[src] = out
+	mi.mesh = _tucked[src]
+
+
+## Head-bone-space point moved inside the space every helmet shell leaves free: long hair at the back is pressed
+## against the nape (z >= -HAIR_TUCK_Z), and above the brow (y > HAIR_TUCK_Y) everything is pulled inside a
+## superellipsoid dome a little smaller than the smallest helmet liner. Face, ears and jaw are not moved.
+static func tuck_point(q: Vector3) -> Vector3:
+	if q.y > -0.1:
+		q.z = maxf(q.z, -HAIR_TUCK_Z)
+	if q.y <= HAIR_TUCK_Y:
+		return q
+	var t := clampf((q.y - HAIR_TUCK_Y) / (HAIR_TUCK_TOP - HAIR_TUCK_Y), 0.0, 1.0)
+	q.y = minf(q.y, HAIR_TUCK_TOP)
+	var f := maxf(pow(1.0 - pow(t, 2.0), 0.5), 0.05)
+	var ax := HAIR_TUCK_X * f
+	var az := HAIR_TUCK_Z * f
+	var e := pow(absf(q.x) / ax, 2.4) + pow(absf(q.z) / az, 2.4)
+	if e > 1.0:
+		var k := pow(e, -1.0 / 2.4)
+		q.x *= k
+		q.z *= k
+	return q
+
+
+## Worn armour ids by slot ({} = none). Used by tests.
+func armor_ids() -> Dictionary:
+	return _armor_ids.duplicate()
+
+
+## Per-axis stretch for this body: the armour models fit the canonical skull / torso (ARMOR_HEAD / ARMOR_TORSO, bone
+## units); a bigger head (hair, hats) or torso stretches the piece up to ARMOR_FIT_MAX.
+func _armor_fit(slot: String) -> Vector3:
+	var mesh_name := "head-mesh" if slot == "helmet" else "body-mesh"
+	var bone := _head_bone if slot == "helmet" else _torso_bone
+	var mi := _skel.find_child(mesh_name, true, false) as MeshInstance3D
+	if mi == null or bone < 0:
+		return Vector3.ONE
+	var origin := _skel.get_bone_global_rest(bone).origin
+	var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for v in verts:
+		var q := v - origin
+		if slot == "helmet":
+			if q.y < 0.2:   # above the ears: what the shell must clear
+				continue
+		elif q.y < 0.0 or q.y > 0.19 or absf(q.x) > 0.2:   # the torso block, not arms / legs
+			continue
+		lo = Vector3(minf(lo.x, q.x), minf(lo.y, q.y), minf(lo.z, q.z))
+		hi = Vector3(maxf(hi.x, q.x), maxf(hi.y, q.y), maxf(hi.z, q.z))
+	if lo.x > hi.x:
+		return Vector3.ONE
+	var ref: AABB = ARMOR_HEAD if slot == "helmet" else ARMOR_TORSO
+	var fx := maxf(hi.x, -lo.x) / (ref.size.x * 0.5)
+	var fz := maxf(hi.z - ref.get_center().z, ref.get_center().z - lo.z) / (ref.size.z * 0.5)
+	var fy := hi.y / ref.end.y
+	return Vector3(clampf(fx, 1.0, ARMOR_FIT_MAX), clampf(fy, 1.0, ARMOR_FIT_MAX), clampf(fz, 1.0, ARMOR_FIT_MAX))
 
 
 func _play(clip: String, blend: float = 0.15) -> void:

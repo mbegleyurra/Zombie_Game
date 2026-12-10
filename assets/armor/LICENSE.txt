@@ -1,0 +1,18 @@
+Dead Acres armour models, textures and icons (assets/armor/, assets/icons/armor/, assets/icons/<armor id>.png)
+==============================================================================================================
+
+Origin: original work made for this project. Every mesh is generated procedurally by
+tools/armor/build_armor_models.gd (helpers in tools/armor/armor_mesh.gd) from code: superellipsoid helmet shells,
+swept tubes, bevelled boxes and bent extruded plates; every texture (worn paint, rust, nylon, leather, duct tape,
+rubber, the POLICE / STOP / warning-sign / licence-plate decals with a built-in 5x7 pixel font) is generated in the
+same script from FastNoiseLite noise. The icons are offline renders of those models
+(tools/armor/render_armor_icons.gd). No third-party model, texture or font is included.
+
+License: CC0 1.0 Universal (public domain dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Free models that were looked at and not used (scale / style / license did not fit the Kenney Mini survivors):
+  - mint.gg "Black Motorcycle Helmet" (CC0, AI-generated, 19k tris realistic, would not fit the oversized Mini head)
+  - BlendSwap "kevlar bulletproof vest basic" #11836 (CC0, .blend only, plain soft vest for a realistic torso)
+  - Sketchfab "All purpose low poly bullet proof vests" (CC BY 4.0, realistic proportions)
+  - 3dassets.dev "Full-face helmet on stand" (CC0, AI-made, includes a stand)

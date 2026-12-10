@@ -17,6 +17,7 @@ const CAR := "res://assets/kenney/cars/"
 const FOOD := "res://assets/kenney/food/"
 const SURV := "res://assets/kenney/survival/"
 const MINI := "res://assets/kenney/mini/"
+const ARM := "res://assets/armor/models/"
 
 ## No pickup is wider than this (flat plates would otherwise blow up when fitted by height).
 const MAX_SPAN := 0.55
@@ -54,6 +55,13 @@ const VISUALS := {
 	"backpack_small": {"models": [[FOOD + "bag.glb", 0.3]], "accent": Color(0.7, 0.55, 0.3)},
 	"backpack_medium": {"models": [[MINI + "item-luggage.glb", 0.28]], "accent": Color(0.45, 0.5, 0.25)},
 	"backpack_large": {"models": [[MINI + "item-luggage-upright.glb", 0.36]], "accent": Color(0.55, 0.3, 0.75)},
+	# Armour: the models the survivor wears (tools/armor/build_armor_models.gd); body armour lies flat (_ground variant).
+	"helmet_riot": {"models": [[ARM + "helmet_riot.scn", 0.3]], "accent": Color(0.2, 0.3, 0.75)},
+	"helmet_scrap": {"models": [[ARM + "helmet_scrap.scn", 0.28]], "accent": Color(0.7, 0.42, 0.3)},
+	"helmet_moto": {"models": [[ARM + "helmet_moto.scn", 0.3]], "accent": Color(0.9, 0.25, 0.35)},
+	"armor_police_vest": {"models": [[ARM + "armor_police_vest_ground.scn", 0.2]], "accent": Color(0.3, 0.45, 0.95)},
+	"armor_scrap_plate": {"models": [[ARM + "armor_scrap_plate_ground.scn", 0.2]], "accent": Color(1.0, 0.9, 0.2)},
+	"armor_tire": {"models": [[ARM + "armor_tire_ground.scn", 0.2]], "accent": Color(0.35, 0.22, 0.1)},
 }
 
 

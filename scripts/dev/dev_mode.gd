@@ -16,7 +16,7 @@ extends Node
 ## Public API (also used by the panel and tests/t_dev_mode.gd):
 ##   set_enabled(on) -> bool, toggle(), is_allowed(), can_use()
 ##   set_god(on), set_noclip(on), set_infinite_ammo(on), set_speed_mult(f), set_overlay(on), set_collision_debug(on)
-##   give_all_weapons(), give_ammo(n), give_items(), give_every_item()
+##   give_all_weapons(), give_ammo(n), give_items(), give_every_item(), give_armor()
 ##   spawn_zombies(count, kind=-1) -> Array, kill_all_zombies(), set_zombie_spawning(on)
 ##   set_time(h), set_clock_paused(on), locations() -> Array, teleport_to_location(i), teleport_to_nearest_vehicle()
 ##   teleport(pos), spawn_car(kind="sedan") -> Node
@@ -28,6 +28,7 @@ const SETTING_ALLOW_RELEASE := "dead_acres/dev_mode/allow_in_release"
 const SETTING_AUTO_ENABLE := "dead_acres/dev_mode/auto_enable"
 const VEHICLE_SCRIPT := preload("res://scripts/vehicles/vehicle.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
+const ArmorSystem := preload("res://scripts/items/armor_system.gd")
 const DevPanel := preload("res://scripts/dev/dev_panel.gd")
 const CollisionView := preload("res://scripts/dev/dev_collision_view.gd")
 
@@ -390,6 +391,21 @@ func give_every_item() -> void:
 		if t != "weapon":
 			_force_give(p, str(id), 1)
 	_say("Gave one of every item")
+
+
+## Armour: wears the best helmet and body armour at full durability and puts one of every other armour piece in the
+## inventory (scripts/items/armor_system.gd; equipment via get_equipped/set_equipped or the fallback meta).
+func give_armor() -> void:
+	var p = player()
+	if p == null:
+		return
+	_ensure_backpack(p)
+	ArmorSystem.wear(p, "helmet_scrap")
+	ArmorSystem.wear(p, "armor_scrap_plate")
+	for id in ArmorSystem.all_armor_ids():
+		if id != "helmet_scrap" and id != "armor_scrap_plate":
+			_force_give(p, str(id), 1)
+	_say("Wearing scrap helmet + plate carrier; other armour in the inventory")
 
 
 func _ensure_backpack(p) -> void:

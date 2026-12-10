@@ -254,6 +254,7 @@ func _build_panel() -> void:
 	var irow2 := _row()
 	irow2.add_child(_button("Med/food/water/mats", func() -> void: dev.give_items()))
 	irow2.add_child(_button("1 of every item", func() -> void: dev.give_every_item()))
+	irow2.add_child(_button("Armor", func() -> void: dev.give_armor()))
 
 	_head("Zombies")
 	var zrow := _row()

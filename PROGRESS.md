@@ -71,3 +71,25 @@ Defects (see tests/ROUND1_REPORT.md): no zombies in main, two local players when
 - Sounds: scripts/weapons/gun_audio.gd, WAVs cut by tools/audio/make_gun_sfx.py from the CC0 Military SFX Pack v0.2 into assets/audio/guns.
   Shooter: AudioStreamPlayer (polyphony 8, randomizer + pitch jitter); other peers: AudioStreamPlayer3D on the shooter via _rpc_shot_fx / _rpc_gun_sfx.
 - Tests: tests/t_kuptchi_guns.gd (headless), tests/r_kuptchi_guns.gd (game render: hip/ADS/reload/third person), tests/r_kuptchi_clips.gd (clip frames).
+
+### Armour + no skeletons outdoors (agent/armor3)
+- Skeletons: SkeletonSpawner.open_world (new, default false) gates the outdoor spawn loop, so neither world1 nor world2
+  spawns KayKit skeletons outdoors any more; the world1 dungeon guard markers (group dungeon_skeleton_spawn) still
+  spawn their guards. Baked skeleton_spawn markers are left in place (unused). t_skeletons asserts 0 outdoors.
+- Armour items (ItemDB.ARMOR_ITEMS, type "armor", equip_slot helmet / armor): helmet_riot, helmet_scrap, helmet_moto
+  (2x2), armor_police_vest, armor_scrap_plate, armor_tire (3x3). Stats: protection (fraction stopped at full
+  durability), max_durability, speed_mult, parts.
+- scripts/items/armor_system.gd (static): absorb(player, damage, part) / pick_part / wear / equip_from_inventory /
+  speed_mult / look_of / hud_rows / bonus_loot. Equipment: player.get_equipped(slot) / set_equipped(slot, state)
+  when present (inventory branch contract), else meta "equipped" = {slot: {id, durability, max_durability}}.
+  Protection = base x lerp(0.35, 1, durability fraction); 0 durability = none; wear 0.6 durability per incoming damage.
+- Damage hook: Player.request_damage rolls the struck part on the sender (zombie: 25% head / 75% torso; bullets: head
+  shot = head, else 70% torso / 30% limbs), DamageRelay carries it, Player._hurt calls ArmorSystem.absorb once.
+- Visuals: PlayerModel.set_armor(look) on head / torso BoneAttachment3D (Player.armor_look "helmet|armor" is replicated
+  by PlayerSync); hair / hats are tucked inside the helmet (PlayerModel.tuck_point). Models: assets/armor/models/*.scn
+  (procedural, CC0, tools/armor/build_armor_models.gd), vests lie flat as pickups (*_ground.scn). Icons:
+  assets/icons/<id>.png (tools/armor/render_armor_icons.gd). HUD: scripts/ui/armor_hud.gd rows under the vitals.
+- Loot: police (vest, riot), warehouse / barn / farm (scrap, tyre), gas station + wild (moto) table entries; baked
+  containers (fixed contents) get ArmorSystem.bonus_loot rolled on top in LootContainer._ready (deterministic).
+- Dev: DevMode.give_armor() / panel button "Armor". Tests: tests/t_armor.gd (host + client process + world2 child),
+  renders tests/r_armor.gd, tests/r_armor_hud.gd.

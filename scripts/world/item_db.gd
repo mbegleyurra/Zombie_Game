@@ -84,6 +84,49 @@ const ITEMS := {
 	},
 }
 
+## Worn armour (type "armor", scripts/items/armor_system.gd): equip_slot "helmet" / "armor", protection = fraction of
+## the damage on a covered part it stops at full durability, max_durability, speed_mult (move speed while worn),
+## parts covered. Models: assets/armor/models/<id>.scn (built by tools/armor/build_armor_models.gd), icons
+## assets/icons/<id>.png.
+const ARMOR_ITEMS := {
+	"helmet_riot": {
+		"name": "Riot helmet (scuffed)", "type": "armor", "equip_slot": "helmet", "armor_class": 2, "protection": 0.45,
+		"max_durability": 60.0, "speed_mult": 0.99, "parts": ["head"], "stack": 1, "weight": 1.5, "cells": [2, 2],
+		"color": Color(0.16, 0.2, 0.3), "shape": "box", "deconstruct": {"scrap": 2},
+		"desc": "Police riot helmet, visor scratched and cracked. Stops 45% of a hit to the head.",
+	},
+	"helmet_scrap": {
+		"name": "Welded scrap helmet", "type": "armor", "equip_slot": "helmet", "armor_class": 3, "protection": 0.55,
+		"max_durability": 80.0, "speed_mult": 0.97, "parts": ["head"], "stack": 1, "weight": 2.8, "cells": [2, 2],
+		"color": Color(0.5, 0.33, 0.2), "shape": "box", "deconstruct": {"scrap": 5},
+		"desc": "Rusty steel plates welded into a skull cap. Heavy. Stops 55% of a hit to the head.",
+	},
+	"helmet_moto": {
+		"name": "Motorcycle helmet", "type": "armor", "equip_slot": "helmet", "armor_class": 1, "protection": 0.35,
+		"max_durability": 45.0, "speed_mult": 1.0, "parts": ["head"], "stack": 1, "weight": 1.4, "cells": [2, 2],
+		"color": Color(0.7, 0.15, 0.12), "shape": "box", "deconstruct": {"scrap": 1},
+		"desc": "Full-face road helmet, chipped red paint. Stops 35% of a hit to the head.",
+	},
+	"armor_police_vest": {
+		"name": "Duct-taped police vest", "type": "armor", "equip_slot": "armor", "armor_class": 2, "protection": 0.4,
+		"max_durability": 70.0, "speed_mult": 0.98, "parts": ["torso", "chest", "stomach"], "stack": 1, "weight": 3.0,
+		"cells": [3, 3], "color": Color(0.14, 0.17, 0.26), "shape": "box", "deconstruct": {"scrap": 2},
+		"desc": "Soft police body armour, torn panels patched with duct tape. Stops 40% of a hit to the torso.",
+	},
+	"armor_scrap_plate": {
+		"name": "Scrap plate carrier", "type": "armor", "equip_slot": "armor", "armor_class": 4, "protection": 0.6,
+		"max_durability": 120.0, "speed_mult": 0.93, "parts": ["torso", "chest", "stomach"], "stack": 1, "weight": 8.0,
+		"cells": [3, 3], "color": Color(0.85, 0.7, 0.15), "shape": "box", "deconstruct": {"scrap": 8},
+		"desc": "Canvas carrier with a road-sign plate in front and a car-door panel at the back. Stops 60% of a hit to the torso. Slows you down.",
+	},
+	"armor_tire": {
+		"name": "Leather + tire armor", "type": "armor", "equip_slot": "armor", "armor_class": 1, "protection": 0.3,
+		"max_durability": 90.0, "speed_mult": 0.96, "parts": ["torso", "chest", "stomach"], "stack": 1, "weight": 4.5,
+		"cells": [3, 3], "color": Color(0.36, 0.24, 0.15), "shape": "box", "deconstruct": {"scrap": 1, "planks": 1},
+		"desc": "Leather jerkin with strips of tyre tread strapped over it. Tough against bites. Stops 30% of a hit to the torso.",
+	},
+}
+
 ## Loot tables: "rolls" = [min, max] number of weighted picks, "entries" = [item_id, weight, min_count, max_count].
 ## Maps ammo item ids and caliber strings (both forms) to the canonical item id.
 const ALIASES := {
@@ -104,6 +147,7 @@ const TABLES := {
 			["food", 20, 1, 2], ["water", 18, 1, 2], ["ammo_12ga", 14, 2, 6], ["scrap", 10, 1, 3],
 			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
 			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
+			["armor_tire", 0.4, 1, 1],
 		],
 	},
 	"barn": {
@@ -111,7 +155,7 @@ const TABLES := {
 		"entries": [
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
 			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
-			["weapon_shotgun", 1.5, 1, 1],
+			["weapon_shotgun", 1.5, 1, 1], ["armor_tire", 0.6, 1, 1], ["helmet_scrap", 0.4, 1, 1],
 			],
 	},
 	"gas_station": {
@@ -120,6 +164,7 @@ const TABLES := {
 			["food", 26, 1, 3], ["water", 26, 1, 3], ["scrap", 10, 1, 3], ["ammo_9mm", 12, 6, 18],
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
 			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
+			["helmet_moto", 0.8, 1, 1],
 			],
 	},
 	"hospital": {
@@ -138,6 +183,7 @@ const TABLES := {
 			["weapon_pistol", 8, 1, 1], ["weapon_shotgun", 6, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_smg", 3, 1, 1],
 			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3], ["ammo_556", 5, 5, 10],
 			["backpack_medium", 3, 1, 1], ["backpack_large", 1, 1, 1],
+			["armor_police_vest", 1.2, 1, 1], ["helmet_riot", 1.2, 1, 1],
 		],
 	},
 	"warehouse": {
@@ -147,6 +193,7 @@ const TABLES := {
 			["ammo_12ga", 6, 2, 5], ["ammo_9mm", 6, 5, 12], ["medkit", 3, 1, 1],
 			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
 			["backpack_small", 2, 1, 1], ["backpack_medium", 2, 1, 1], ["backpack_large", 0.8, 1, 1],
+			["armor_scrap_plate", 0.6, 1, 1], ["helmet_scrap", 0.6, 1, 1], ["armor_tire", 0.5, 1, 1],
 		],
 	},
 	"church": {
@@ -163,7 +210,7 @@ const TABLES := {
 			["scrap", 25, 1, 2], ["planks", 20, 1, 3], ["food", 12, 1, 1], ["water", 12, 1, 1],
 			["ammo_9mm", 12, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 6, 4, 8],
 			["weapon_pistol", 1, 1, 1], ["weapon_shotgun", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_smg", 0.7, 1, 1],
-			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1],
+			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1], ["helmet_moto", 0.25, 1, 1],
 			],
 	},
 }
@@ -181,6 +228,13 @@ static var _tables_cache: Dictionary = {}
 static func _items() -> Dictionary:
 	if _items_cache.is_empty():
 		var m: Dictionary = ITEMS.duplicate(true)
+		for id in ARMOR_ITEMS:
+			var a: Dictionary = (ARMOR_ITEMS[id] as Dictionary).duplicate(true)
+			a["model"] = "res://assets/armor/models/%s.scn" % id
+			a["worn_model"] = a["model"]
+			a["model_height"] = 0.3 if str(a["equip_slot"]) == "helmet" else 0.22
+			a["icon"] = "res://assets/icons/%s.png" % id
+			m[id] = a
 		for id in KayKitRes.ITEMS:
 			m[id] = KayKitRes.ITEMS[id]
 		for id in KayKitRes.VISUALS:

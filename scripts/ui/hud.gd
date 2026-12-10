@@ -312,6 +312,7 @@ func _build_ui() -> void:
 	vitals.add_child(_make_bar("health", "HEALTH", COL_HEALTH))
 	vitals.add_child(_make_bar("hunger", "FOOD", COL_HUNGER))
 	vitals.add_child(_make_bar("thirst", "WATER", COL_THIRST))
+	vitals.add_child(preload("res://scripts/ui/armor_hud.gd").new())   # worn helmet / armour durability (hidden if none)
 
 	# Weapon + ammo + reload cue, bottom-right.
 	_ammo_panel = _panel(root, Control.PRESET_BOTTOM_RIGHT, -360, -20, -20, -20, true)

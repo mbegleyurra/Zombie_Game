@@ -52,6 +52,7 @@ const THIRST_RATE := 0.07
 const InventoryGrid := preload("res://scripts/player/inventory_grid.gd")
 const GunAudio := preload("res://scripts/weapons/gun_audio.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
+const ArmorSystem := preload("res://scripts/items/armor_system.gd")
 const ID_ALIASES := {
 	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga",
 	"5.56": "556", "ammo_5.56": "556",
@@ -80,6 +81,7 @@ var base_fov: float = BASE_FOV
 var inventory: Dictionary = {}
 var inv_cols: int = 10   ## grid size in cells (scripts/player/inventory_grid.gd); items take their ItemDB footprint
 var inv_rows: int = 6
+var armor_look: String = "|"   ## worn "helmet_id|armor_id" (ArmorSystem.look_of), replicated so remote peers draw it
 var backpack_id: String = ""   ## worn backpack (ItemDB id, "" = none). Replicated so remote peers draw it; adds columns to inv_cols
 var _toast: Label
 var _toast_gen: int = 0
@@ -199,7 +201,7 @@ func _ready() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean"]:
+	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "armor_look"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)
@@ -288,7 +290,7 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.65
 	if hunger <= 0.0 or thirst <= 0.0:
 		speed *= 0.8
-	speed *= dev_speed_mult
+	speed *= dev_speed_mult * ArmorSystem.speed_mult(self)
 	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	var accel := 45.0 if on_floor else 6.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
@@ -316,6 +318,7 @@ func _process(delta: float) -> void:
 
 func _process_local(delta: float) -> void:
 	_update_lean(delta)
+	armor_look = ArmorSystem.look_of(self)
 	if is_dead:
 		head.position.y = lerpf(head.position.y, 0.35, clampf(delta * 3.0, 0.0, 1.0))
 		head.rotation.z = lerpf(head.rotation.z, 0.9, clampf(delta * 3.0, 0.0, 1.0))
@@ -442,12 +445,13 @@ func _footsteps(delta: float) -> void:
 # ================================================================== damage / death
 
 func request_damage(amount: float, _headshot: bool = false, _attacker: int = 0) -> void:
+	var part := ArmorSystem.pick_part(self, _headshot, _attacker)   # struck body part, rolled once on the sender
 	if is_multiplayer_authority():
-		_hurt(amount, true)
+		_hurt(amount, true, part)
 	else:
 		# Not rpc_id on this node: a peer that has not confirmed our spawn cannot "see"
 		# it. The relay child has no synchronizer, retries and is acked (damage_relay.gd).
-		relay.send(get_multiplayer_authority(), amount)
+		relay.send(get_multiplayer_authority(), amount, part)
 
 
 func take_damage(amount: float) -> void:
@@ -461,9 +465,10 @@ func _rpc_hurt(amount: float) -> void:
 		_hurt(amount, true)
 
 
-func _hurt(amount: float, flash: bool = true) -> void:
+func _hurt(amount: float, flash: bool = true, part: String = "") -> void:
 	if is_dead or amount <= 0.0 or dev_god:
 		return
+	amount = ArmorSystem.absorb(self, amount, part)   # worn helmet / body armour on the struck part ("" = none)
 	health -= amount
 	if flash:
 		_hurt_flash = 1.0
@@ -701,6 +706,8 @@ func use_item(id: String) -> bool:
 		return false
 	if ItemDB.is_backpack(id):
 		return bool(equip_backpack(id)["ok"])
+	if ArmorSystem.is_armor(id):
+		return ArmorSystem.equip_from_inventory(self, id)
 	match id:
 		"medkit":
 			if health >= max_health:
@@ -969,6 +976,7 @@ func _update_avatar(delta: float) -> void:
 			_sync_avatar_gun()
 		_model.animate(delta, spd, look_pitch, crouching, is_sprinting, is_dead, equipped_id != "", lean)
 		_model.set_backpack(backpack_id)
+		_model.set_armor(armor_look)
 		return
 	if is_multiplayer_authority() and not third_person:
 		return
