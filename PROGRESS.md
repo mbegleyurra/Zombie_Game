@@ -71,3 +71,28 @@ Defects (see tests/ROUND1_REPORT.md): no zombies in main, two local players when
 - Sounds: scripts/weapons/gun_audio.gd, WAVs cut by tools/audio/make_gun_sfx.py from the CC0 Military SFX Pack v0.2 into assets/audio/guns.
   Shooter: AudioStreamPlayer (polyphony 8, randomizer + pitch jitter); other peers: AudioStreamPlayer3D on the shooter via _rpc_shot_fx / _rpc_gun_sfx.
 - Tests: tests/t_kuptchi_guns.gd (headless), tests/r_kuptchi_guns.gd (game render: hip/ADS/reload/third person), tests/r_kuptchi_clips.gd (clip frames).
+
+### Tarkov-style gear, hotbar 1-7, medical slots (agent/inv3)
+- Rules: scripts/player/inventory_grid.gd (pure logic). Screen: scripts/ui/inventory_ui.gd. HUD hotbar: scripts/ui/hud.gd.
+  Icons: scripts/ui/item_icons.gd loads assets/icons/<item id>.png, baked from each item's own 3D model by
+  tools/icons/bake_icons.gd (xvfb, then `godot --headless --import`; revert unrelated .godot changes). Items without a
+  picture get a flat category silhouette (_cat_<category>.png) - re-run the baker after adding items with models.
+- Equipment slots (ItemDB.EQUIP_SLOTS): helmet, armor, rig, backpack, primary, sling, holster (pistols only), melee.
+  Item defs name theirs with "equip_slot"; containers carry "grid": [cols, rows] (rig_chest 4x2; packs 4x4 / 5x5 / 6x7).
+  Pockets: 4 x 1x1 always. Rig: small kit only (<= 2x2, no guns / packs / gear). Backpack: anything.
+- player.inventory (id -> count) is still the count everything reads/writes (crafting, reload, building, loot); grids are
+  reconciled with it (sync): new units go ammo/meds -> rig, pockets, pack; materials -> pack; surplus (reload, use)
+  leaves the rig first, then pockets, then pack. Units that fit nowhere stay counted in player.gear_overflow (UNSORTED).
+- Contract API (armor branch): player.get_equipped(slot) -> state ({} if empty; "id" + extra keys like "durability"),
+  player.set_equipped(slot, state) (raw setter, owner), signal equipment_changed(slot). Worn gear replicates as
+  equip_net (JSON of {slot: {id, durability, max_durability}}, PlayerSync ON_CHANGE); remote copies rebuild
+  player.equipment from it and emit equipment_changed per slot. Item states keep extra keys on every move (grid, slot,
+  container, ground: LootItem.state, add_item_state()).
+- Hotbar: 1 primary, 2 sling, 3 holster, 4 melee (knife / bat / hatchet: scripts/weapons/melee.gd, request_hit), 5-7
+  quick slots (consumables / meds, used from rig + pockets only), 8 9 0 medical slots (medkit, bandage, free); H/J/K kept.
+  Wheel cycles the filled 1-4 slots. A gun picked up goes to a free gun slot (drawn) or the backpack (not drawn).
+- Looting: E on a container opens the inventory screen with the container grid (Hud.open_loot); legacy
+  container.interact(player) still gives everything. Contents stay per peer (no host sync, as before).
+- Spawn kit: M4 primary, R870 sling, M1911 holster (in hand), Uzi in the expedition pack, knife, Scav chest rig with the
+  ammo + medkit + bandage + water, food + bandage in the pockets.
+- Tests: tests/t_tarkov_inv.gd, tests/t_equip_mp.gd (two processes); renders tests/r_tarkov_inv.gd.

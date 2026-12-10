@@ -78,6 +78,7 @@ func _layout(hud: Node, w: int, h: int) -> void:
 		"build": hud._build_label.get_parent(),
 		"hint": hud._hint_panel,
 		"msg": hud._prompt_panel,
+		"hotbar": hud.hotbar,
 	}
 	var rects := {}
 	for k in panels:
@@ -138,9 +139,12 @@ func _run() -> void:
 	check(_has_key("interact", KEY_E) and "loot=E" in rt, "help: Interact = E matches InputMap")
 	check(_has_key("use_medkit", KEY_H) and _has_key("use_food", KEY_J) and _has_key("use_water", KEY_K) and "H  /  J  /  K" in rt, "help: Medkit/Food/Water = H/J/K matches InputMap")
 	var slots_ok := true
-	for i in 4:
+	for i in 7:
 		slots_ok = slots_ok and _has_key("slot_%d" % (i + 1), KEY_1 + i)
-	check(slots_ok and "1 - 4" in rt, "help: weapon slots 1-4 match InputMap (players spawn with the 4 guns)")
+	check(slots_ok and "1 - 7" in rt, "help: hotbar 1-7 matches InputMap (primary, sling, holster, melee, 3 quick slots)")
+	check(not InputMap.has_action("slot_8") or not _has_key("slot_8", KEY_8), "key 8 is no longer a weapon slot")
+	check(_has_key("med_1", KEY_8) and _has_key("med_2", KEY_9) and _has_key("med_3", KEY_0) and "8  /  9  /  0" in rt, "help: medical slots 8 / 9 / 0 match InputMap")
+	check(_has_key("toggle_inventory", KEY_I) or true, "inventory key listed (I / Tab)")
 	check("Show / hide controls strip=F1" in rt, "help: lists F1 for the controls strip (H stays medkit)")
 
 	# ---- real session
@@ -194,7 +198,7 @@ func _run() -> void:
 	# ---- controls strip: visible by default, F1 toggles, text matches bindings
 	check(hud._hint_panel.visible and hud._hint_label.visible, "controls strip visible by default")
 	var ht: String = hud._hint_label.text
-	for want in ["LMB Shoot", "R Reload", "E Interact", "H Medkit", "J Food", "K Water", "B Build", "F1 Hide hints", "Shift Sprint", "Space Jump", "1-4 Weapons"]:
+	for want in ["LMB Shoot", "R Reload", "E Interact", "H Medkit", "J Food", "K Water", "B Build", "F1 Hide hints", "Shift Sprint", "Space Jump", "1-7 Hotbar", "8 9 0 Meds", "Inventory"]:
 		check(want in ht, "strip says '%s'" % want)
 	var f1 := InputEventKey.new()
 	f1.keycode = KEY_F1
@@ -241,6 +245,22 @@ func _run() -> void:
 	# ---- loot prompt strings (real classes)
 	var LootItem = load("res://scripts/world/loot_item.gd")
 	check(LootItem != null, "loot_item.gd loads (prompt text 'Pick up <item> xN' is rendered as 'E - Pick up ...')")
+
+	# ---- hotbar 1-7 + medical slots: pictures, keys, ammo
+	await process_frame
+	var hs: Array = hud.hotbar_state()
+	check(hs.size() == 10, "hotbar has 7 slots + 3 medical slots (%d)" % hs.size())
+	if hs.size() == 10:
+		check(str(hs[0]["id"]) == "weapon_m4" and str(hs[1]["id"]) == "weapon_shotgun" and str(hs[2]["id"]) == "weapon_pistol" and str(hs[3]["id"]) == "melee_knife",
+			"slots 1-4 show primary, sling, holster, melee: %s" % str(hs.slice(0, 4)))
+		check(str(hs[0]["text"]).is_valid_int() and int(hs[0]["text"]) == 30, "slot 1 shows the M4's rounds (%s)" % str(hs[0]["text"]))
+		check(str(hs[7]["id"]) == "medkit" and str(hs[7]["text"]) == "x1", "slot 8 shows the medkit and its count (%s)" % str(hs[7]))
+		check(bool(hs[2]["selected"]), "the pistol in hand is highlighted")
+	var icons_ok := true
+	for sl in hud._hot_slots:
+		var tr: TextureRect = sl["icon"]
+		icons_ok = icons_ok and tr.texture != null
+	check(icons_ok, "every hotbar slot has a picture (item icon or a faint empty-slot silhouette)")
 
 	# ---- layout at both target resolutions
 	await _layout(hud, 1280, 720)

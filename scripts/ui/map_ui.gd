@@ -534,7 +534,12 @@ func _process(_delta: float) -> void:
 	if is_open():
 		_sync()
 	elif mini != null:
-		mini.visible = true
+		# the gear screen (inventory_ui, group ui_open) covers the whole view: no minimap on top of it
+		var gear_open := false
+		for n in get_tree().get_nodes_in_group("ui_open"):
+			if n != self and str((n.get_script() as Script).resource_path if n.get_script() != null else "").ends_with("inventory_ui.gd"):
+				gear_open = true
+		mini.visible = not gear_open
 		_sync_mini()
 
 

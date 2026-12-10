@@ -65,11 +65,12 @@ func _run() -> void:
 	root.add_child(floor_body)
 
 	# ---- item data
-	var cols: Array = []
+	var grids: Array = []
 	for id in PACKS:
 		var d: Dictionary = ItemDB.get_item(id)
 		check(not d.is_empty() and str(d["type"]) == "backpack" and ItemDB.is_backpack(id), "%s is a backpack item" % id)
-		cols.append(ItemDB.backpack_cols(id))
+		check(str(d.get("equip_slot", "")) == "backpack", "%s is worn in the BACKPACK slot" % id)
+		grids.append(ItemDB.container_grid(id))
 		check(int(d["stack"]) == 1, "%s does not stack" % id)
 		var fp: Vector2i = ItemDB.footprint(id)
 		check(fp.x >= 2 and fp.y >= 2, "%s has a multi-cell footprint (%dx%d)" % [id, fp.x, fp.y])
@@ -78,8 +79,11 @@ func _run() -> void:
 		check(m != null and m.find_children("*", "MeshInstance3D", true, false).size() > 0, "%s worn model loads with meshes (downloaded asset)" % id)
 		if m != null:
 			m.free()
-	check(cols[0] > 0 and cols[0] < cols[1] and cols[1] < cols[2], "tiers add 2 < 4 < 6 columns (%s)" % str(cols))
-	check(ItemDB.backpack_cols("") == 0 and ItemDB.backpack_cols("medkit") == 0 and not ItemDB.is_backpack("medkit"), "non-packs add no columns")
+	var areas: Array = []
+	for g in grids:
+		areas.append((g as Vector2i).x * (g as Vector2i).y)
+	check(areas[0] > 0 and areas[0] < areas[1] and areas[1] < areas[2], "tiers hold 4x4 < 5x5 < 6x7 cells (%s)" % str(grids))
+	check(ItemDB.container_grid("") == Vector2i.ZERO and ItemDB.container_grid("medkit") == Vector2i.ZERO and not ItemDB.is_backpack("medkit"), "non-packs have no grid")
 
 	# ---- loot: every tier is rollable from at least one table
 	var seen := {}
@@ -103,33 +107,34 @@ func _run() -> void:
 		check(total > last_cost, "%s costs more than the tier below (%d)" % [id, total])
 		last_cost = total
 
-	# ---- wearing
+	# ---- wearing (LegacyKit keeps the expedition pack; start from no pack)
 	var local := _spawn("1", Vector3(0, 0.2, 0))
 	var remote := _spawn("2", Vector3(6, 0.0, 0))
 	await _frames(8)
+	local.set_equipped("backpack", {})
 	local.notice.connect(func(t: String) -> void: notices.append(t))
 	var changed := [0]
 	local.inventory_changed.connect(func() -> void: changed[0] += 1)
-	check(local.inv_cols == 10 and local.backpack_id == "", "no backpack: 10 columns")
+	check(local.backpack_id == "" and not local.grids.has("backpack"), "no backpack: no backpack grid")
 	check(not bool(local.equip_backpack("backpack_small")["ok"]), "cannot wear a pack you are not carrying")
 	check(not bool(local.equip_backpack("medkit")["ok"]), "cannot wear a non-backpack")
-	check(local.inv_cols == 10 and local.backpack_id == "", "refused equips change nothing")
+	check(local.backpack_id == "", "refused equips change nothing")
 
+	# packed backpacks only fit inside another backpack, so start by wearing the small one (contract setter)
+	local.set_equipped("backpack", {"id": "backpack_small"})
+	check(local.backpack_id == "backpack_small" and InvGrid.grid_size(InvGrid.live(local), "backpack") == Vector2i(4, 4), "set_equipped wears the small pack: 4x4")
 	local.add_item("backpack_medium", 1)
-	check(local.count_item("backpack_medium") == 1, "a found backpack lands in the inventory")
+	check(local.count_item("backpack_medium") == 1, "a found backpack lands in the carried pack")
 	var c0: int = changed[0]
 	check(bool(local.equip_backpack("backpack_medium")["ok"]), "equip medium")
-	check(local.inv_cols == 10 + ItemDB.backpack_cols("backpack_medium") and local.backpack_id == "backpack_medium", "medium adds its columns (%d)" % local.inv_cols)
+	check(local.backpack_id == "backpack_medium" and InvGrid.grid_size(InvGrid.live(local), "backpack") == Vector2i(5, 5), "medium gives a 5x5 grid")
 	check(local.count_item("backpack_medium") == 0, "the worn pack leaves the grid")
+	check(local.count_item("backpack_small") == 1, "swapping returns the old pack into the gear")
 	check(changed[0] > c0, "inventory_changed fires")
-	check(int(InvGrid.layout(local)["cols"]) == local.inv_cols, "grid layout uses the new width")
-
-	local.add_item("backpack_small", 1)
 	check(bool(local.use_item("backpack_small")), "use_item wears a backpack")
-	check(local.backpack_id == "backpack_small" and local.inv_cols == 10 + ItemDB.backpack_cols("backpack_small"), "swap resizes to the new tier (%d)" % local.inv_cols)
-	check(local.count_item("backpack_medium") == 1 and local.count_item("backpack_small") == 0, "swapping returns the old pack to the inventory")
+	check(local.backpack_id == "backpack_small" and local.count_item("backpack_medium") == 1, "swap back to the small one")
 
-	# ---- take-off safety: fill the wide grid, then try to shrink it
+	# ---- take-off safety: with only pockets + rig left, a pack does not fit -> refused, nothing lost
 	check(bool(local.equip_backpack("backpack_medium")["ok"]), "re-equip medium")
 	var guard := 0
 	while InvGrid.can_add(local, "scrap", 1) and guard < 3000:
@@ -137,21 +142,23 @@ func _run() -> void:
 		guard += 1
 	var scrap_before: int = local.count_item("scrap")
 	var small_before: int = local.count_item("backpack_small")
-	check(not InvGrid.can_add(local, "scrap", 1), "grid is full (%d scrap)" % scrap_before)
+	check(not InvGrid.can_add(local, "scrap", 1), "gear is full (%d scrap)" % scrap_before)
 	notices.clear()
 	var r: Dictionary = local.unequip_backpack()
 	check(not bool(r["ok"]) and str(r["reason"]) != "", "take-off refused while it would not fit (%s)" % str(r["reason"]))
-	check(local.backpack_id == "backpack_medium" and local.inv_cols == 14, "refused take-off keeps pack and width")
+	check(local.backpack_id == "backpack_medium", "refused take-off keeps the pack")
 	check(local.count_item("scrap") == scrap_before and local.count_item("backpack_small") == small_before, "refused take-off loses nothing")
 	check(notices.size() > 0, "refusal shows a HUD notice")
 	check(bool(InvGrid.layout(local)["ok"]), "layout still packs after the refusal")
+	# a downgrading swap keeps what fits and drops the rest at your feet (never lost)
+	var loot_n := get_nodes_in_group("loot_item").size()
 	var swap: Dictionary = local.equip_backpack("backpack_small")
-	check(not bool(swap["ok"]) and local.backpack_id == "backpack_medium", "downgrading swap is refused too")
-	local.inventory["scrap"] = 5
-	local.inventory_changed.emit()
-	check(bool(local.unequip_backpack()["ok"]), "take-off succeeds once there is room")
-	check(local.backpack_id == "" and local.inv_cols == 10 and local.count_item("backpack_medium") == 1, "take-off restores 10 columns and returns the pack")
-	check(bool(InvGrid.layout(local)["ok"]), "layout packs after take-off")
+	await _frames(1)
+	var dropped := get_nodes_in_group("loot_item").size() - loot_n
+	check(bool(swap["ok"]) and local.backpack_id == "backpack_small", "downgrading swap works")
+	check(dropped > 0 and local.count_item("scrap") < scrap_before, "what no longer fits is dropped on the ground (%d piles)" % dropped)
+	local.remove_item("scrap", 9999)
+	local.remove_item("backpack_medium", 9)
 
 	# ---- visible on the player (local third person / remote peer)
 	local.add_item("backpack_large", 1)
@@ -203,34 +210,27 @@ func _run() -> void:
 	await _frames(3)
 	check(rm._pack_att == null and rm._pack_meshes.is_empty() and not is_instance_valid(old_att), "remote pack removed when taken off")
 
-	# ---- inventory overlay
+	# ---- inventory screen
 	var ui: Control = InvUI.new()
 	ui.standalone = true
 	root.add_child(ui)
 	ui.bind_player(local)
+	root.size = Vector2i(1280, 720)   # headless root viewport is 64x64; the target resolution
 	await _frames(2)
-	check(ui.unequip_button != null and not ui.unequip_button.disabled and "EXPEDITION" in ui.unequip_button.text, "unequip button names the worn pack (%s)" % ui.unequip_button.text)
 	ui.open()
 	await _frames(3)
+	ui.refresh()
 	var vr := ui.get_viewport_rect()
-	check(vr.encloses(ui._panel.get_global_rect()), "16-column inventory panel fits the viewport (%s in %s, cell %d)" % [ui._panel.get_global_rect(), vr.size, ui.cell])
-	var apart := true
-	for i in ui._entries.size():
-		var nr: Rect2 = ui._name_labels[i].get_global_rect()
-		var cr: Rect2 = ui._count_labels[i].get_global_rect()
-		apart = apart and (ui._count_labels[i].text == "" or not nr.intersects(cr))
-	check(apart, "slot names never overlap stack counts")
-	ui.close(false)
-	var idx := -1
-	for i in ui._entries.size():
-		if str(ui._entries[i]["key"]) == "backpack_medium":
-			idx = i
-	check(idx >= 0, "a carried backpack is listed in the grid")
+	check(vr.encloses(ui._panel.get_global_rect()), "inventory panel with the 6x7 pack fits the viewport (%s in %s, cell %d)" % [ui._panel.get_global_rect(), vr.size, ui.cell])
+	check(ui._slot_boxes.has("backpack") and ui.find_item("backpack_large", "slot:backpack") >= 0, "the worn pack shows in the BACKPACK slot")
+	local.add_item("backpack_medium", 1)
+	ui.refresh()
+	var idx: int = ui.find_item("backpack_medium")
+	check(idx >= 0 and str(ui.entries()[idx]["c"]) == "backpack", "a carried backpack is listed in the backpack grid")
 	ui.use_slot(idx)
-	check(local.backpack_id == "backpack_medium", "clicking a carried backpack wears it")
-	check(ui._grid_dims().x == local.inv_cols, "overlay grid follows the wider inventory (%d columns)" % ui._grid_dims().x)
-	ui.unequip_backpack()
-	check(local.backpack_id == "" and ui.unequip_button.disabled, "overlay take-off works and disables the button")
+	check(local.backpack_id == "backpack_medium", "double-clicking a carried backpack wears it")
+	check(ui._grids.has("backpack") and (ui._grids["backpack"] as Control).cols == 5, "the screen's backpack grid follows the 5x5 pack")
+	ui.close(false)
 
 	print("RESULT  failures=", fails)
 	quit(1 if fails > 0 else 0)

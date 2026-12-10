@@ -8,19 +8,19 @@ const KayKitRes = preload("res://scripts/world/kaykit_resources.gd")
 const ITEMS := {
 	# The four guns of the game (Kuptchi Retro Weapon Pack models, stats in WeaponDB).
 	"weapon_pistol": {
-		"name": "M1911 Pistol", "type": "weapon", "weapon_id": "pistol", "stack": 1, "weight": 1.1,
+		"name": "M1911 Pistol", "type": "weapon", "weapon_id": "pistol", "equip_slot": "holster", "stack": 1, "weight": 1.1,
 		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Semi-auto 9mm sidearm, 9 round magazine.",
 	},
 	"weapon_smg": {
-		"name": "Micro Uzi", "type": "weapon", "weapon_id": "smg", "stack": 1, "weight": 2.4,
+		"name": "Micro Uzi", "type": "weapon", "weapon_id": "smg", "equip_slot": "primary", "stack": 1, "weight": 2.4,
 		"color": Color(0.14, 0.14, 0.15), "shape": "gun", "desc": "Suppressed 9mm submachine gun, 20 round magazine. Quiet.",
 	},
 	"weapon_m4": {
-		"name": "M4 Carbine", "type": "weapon", "weapon_id": "m4", "stack": 1, "weight": 3.2,
+		"name": "M4 Carbine", "type": "weapon", "weapon_id": "m4", "equip_slot": "primary", "stack": 1, "weight": 3.2,
 		"color": Color(0.16, 0.17, 0.18), "shape": "gun", "desc": "5.56 carbine, 30 round magazine, full auto.",
 	},
 	"weapon_shotgun": {
-		"name": "Remington 870", "type": "weapon", "weapon_id": "shotgun", "stack": 1, "weight": 3.6,
+		"name": "Remington 870", "type": "weapon", "weapon_id": "shotgun", "equip_slot": "primary", "stack": 1, "weight": 3.6,
 		"color": Color(0.3, 0.22, 0.14), "shape": "gun", "desc": "12 gauge pump action, 4 shell tube.",
 	},
 	"ammo_9mm": {
@@ -36,17 +36,21 @@ const ITEMS := {
 		"color": Color(0.8, 0.2, 0.18), "shape": "box", "desc": "Shotgun shells.",
 	},
 	"medkit": {
-		"name": "Medkit", "type": "medical", "stack": 3, "weight": 0.8, "heal": 60.0,
-		"color": Color(0.92, 0.92, 0.92), "shape": "medkit", "desc": "Restores health.",
+		"name": "Medkit", "type": "medical", "stack": 1, "weight": 0.8, "heal": 50.0, "cells": [1, 2],
+		"color": Color(0.92, 0.92, 0.92), "shape": "medkit", "desc": "A first-aid case. Restores 50 health.",
+	},
+	"bandage": {
+		"name": "Bandage", "type": "medical", "stack": 1, "weight": 0.05, "heal": 15.0, "cells": [1, 1],
+		"color": Color(0.95, 0.92, 0.85), "shape": "box", "desc": "Sterile gauze bandage. Restores 15 health.",
 	},
 	"food": {
-		"name": "Canned Food", "type": "consumable", "stack": 8, "weight": 0.4, "hunger": 35.0,
+		"name": "Canned Food", "type": "consumable", "stack": 1, "weight": 0.4, "hunger": 35.0,
 		"color": Color(0.8, 0.55, 0.2), "shape": "can", "desc": "Restores hunger.",
 		"model": "res://assets/kenney/food/can.glb", "model_height": 0.17,
 		"models": [["res://assets/kenney/food/can.glb", 0.17], ["res://assets/kenney/food/can-small.glb", 0.07]],
 	},
 	"water": {
-		"name": "Water Bottle", "type": "consumable", "stack": 8, "weight": 0.5, "thirst": 40.0,
+		"name": "Water Bottle", "type": "consumable", "stack": 1, "weight": 0.5, "thirst": 40.0, "cells": [1, 2],
 		"color": Color(0.35, 0.65, 0.9), "shape": "bottle", "desc": "Restores thirst.",
 		"model": "res://assets/kenney/food/soda-bottle.glb", "model_height": 0.3,
 	},
@@ -55,32 +59,60 @@ const ITEMS := {
 		"color": Color(0.55, 0.55, 0.6), "shape": "scrap", "desc": "Crafting and building material.",
 	},
 	"planks": {
-		"name": "Wood Planks", "type": "material", "stack": 30, "weight": 0.6,
+		"name": "Wood Planks", "type": "material", "stack": 30, "weight": 0.6, "cells": [2, 1],
 		"color": Color(0.65, 0.47, 0.28), "shape": "long", "desc": "Used for building barricades.",
 	},
-	# Backpacks (type "backpack"): wearing one adds "pack_cols" columns to the grid. No pack in the asset library has a real
+	# Backpacks (type "backpack", equip_slot "backpack"): worn in the BACKPACK slot they give their own "grid": [cols, rows]
+	# container (Tarkov style); "cells" is the footprint when the pack itself is carried in a grid. "pack_cols" is legacy. No pack in the asset library has a real
 	# backpack model, so Kenney bag / luggage models stand in. "worn_*" is how it sits on the back (bone space, PlayerModel;
 	# x 2.32 = metres): worn_size is width, height, depth and grows with the tier so the large pack reads as a frame pack.
 	"backpack_small": {
-		"name": "Small Backpack", "type": "backpack", "stack": 1, "weight": 0.8, "cells": [2, 2], "pack_cols": 2,
-		"color": Color(0.7, 0.55, 0.3), "shape": "box", "desc": "A small pack. Worn on your back it adds 2 grid columns.",
+		"name": "Small Backpack", "type": "backpack", "equip_slot": "backpack", "stack": 1, "weight": 0.8, "cells": [2, 2], "grid": [4, 4], "pack_cols": 2,
+		"color": Color(0.7, 0.55, 0.3), "shape": "box", "desc": "A small daypack. Worn: a 4x4 grid.",
 		"model": "res://assets/kenney/food/bag.glb", "model_height": 0.3,
 		"worn_model": "res://assets/kenney/food/bag.glb", "worn_size": Vector3(0.172, 0.181, 0.181), "worn_yaw": 0.0,
 		"deconstruct": {"scrap": 3, "planks": 2},
 	},
 	"backpack_medium": {
-		"name": "Hiking Backpack", "type": "backpack", "stack": 1, "weight": 1.2, "cells": [2, 3], "pack_cols": 4,
-		"color": Color(0.45, 0.5, 0.25), "shape": "box", "desc": "A sturdy hiking pack. Worn on your back it adds 4 grid columns.",
+		"name": "Hiking Backpack", "type": "backpack", "equip_slot": "backpack", "stack": 1, "weight": 1.2, "cells": [3, 3], "grid": [5, 5], "pack_cols": 4,
+		"color": Color(0.45, 0.5, 0.25), "shape": "box", "desc": "A sturdy hiking pack. Worn: a 5x5 grid.",
 		"model": "res://assets/kenney/mini/item-luggage.glb", "model_height": 0.28,
 		"worn_model": "res://assets/kenney/mini/item-luggage.glb", "worn_size": Vector3(0.233, 0.267, 0.207), "worn_yaw": 90.0,
 		"deconstruct": {"scrap": 7, "planks": 4},
 	},
 	"backpack_large": {
-		"name": "Expedition Backpack", "type": "backpack", "stack": 1, "weight": 1.8, "cells": [3, 3], "pack_cols": 6,
-		"color": Color(0.55, 0.3, 0.75), "shape": "box", "desc": "A huge frame pack. Worn on your back it adds 6 grid columns.",
+		"name": "Expedition Backpack", "type": "backpack", "equip_slot": "backpack", "stack": 1, "weight": 1.8, "cells": [3, 4], "grid": [6, 7], "pack_cols": 6,
+		"color": Color(0.55, 0.3, 0.75), "shape": "box", "desc": "A huge frame pack. Worn: a 6x7 grid.",
 		"model": "res://assets/kenney/mini/item-luggage-upright.glb", "model_height": 0.36,
 		"worn_model": "res://assets/kenney/mini/item-luggage-upright.glb", "worn_size": Vector3(0.319, 0.388, 0.25), "worn_yaw": 180.0,
 		"deconstruct": {"scrap": 13, "planks": 7},
+	},
+	# Tactical rig (equip_slot "rig"): worn over the torso, its "grid" holds ammo, meds and small kit close at hand.
+	# Only small items fit a rig (RIG_MAX_CELLS); reloading and quick slots draw from rig + pockets first.
+	"rig_chest": {
+		"name": "Scav Chest Rig", "type": "rig", "equip_slot": "rig", "stack": 1, "weight": 0.7, "cells": [2, 2], "grid": [4, 2],
+		"icon_flat": ["rig", Color(0.33, 0.37, 0.24), Color(0.2, 0.23, 0.14)],
+		"color": Color(0.36, 0.4, 0.28), "shape": "box", "desc": "A cheap chest rig with magazine pouches. Worn: a 4x2 grid for ammo and meds.",
+		"deconstruct": {"scrap": 2, "planks": 1},
+	},
+	# Melee weapons (equip_slot "melee", ITHappy pack models): key 4. "damage" per hit, "reach" in metres, "swing" seconds.
+	"melee_knife": {
+		"name": "Combat Knife", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.3, "cells": [2, 1],
+		"damage": 38.0, "reach": 1.6, "swing": 0.45, "length": 0.3, "model": "res://assets/ithappy_weapons/Meshes/Assets/knife_001.glb", "material": "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres",
+		"color": Color(0.5, 0.5, 0.52), "shape": "long", "desc": "Fixed-blade knife. Fast, short reach.",
+		"deconstruct": {"scrap": 1},
+	},
+	"melee_bat": {
+		"name": "Baseball Bat", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.9, "cells": [4, 1],
+		"damage": 50.0, "reach": 2.0, "swing": 0.75, "length": 0.84, "model": "res://assets/ithappy_weapons/Meshes/Assets/baseball_bat_001.glb", "material": "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres",
+		"color": Color(0.7, 0.5, 0.3), "shape": "long", "desc": "Wooden bat. Slow, heavy hits.",
+		"deconstruct": {"planks": 2},
+	},
+	"melee_axe": {
+		"name": "Hatchet", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 1.0, "cells": [3, 1],
+		"damage": 65.0, "reach": 1.8, "swing": 0.85, "length": 0.42, "model": "res://assets/ithappy_weapons/Meshes/Assets/axe_001.glb", "material": "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres",
+		"color": Color(0.6, 0.22, 0.18), "shape": "long", "desc": "A camp hatchet. Slow, deep cuts.",
+		"deconstruct": {"scrap": 2, "planks": 1},
 	},
 }
 
@@ -101,6 +133,7 @@ const TABLES := {
 	"farm": {
 		"rolls": [1, 3],
 		"entries": [
+			["melee_axe", 2, 1, 1], ["melee_knife", 1.5, 1, 1], ["bandage", 4, 1, 2], 
 			["food", 20, 1, 2], ["water", 18, 1, 2], ["ammo_12ga", 14, 2, 6], ["scrap", 10, 1, 3],
 			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
 			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
@@ -109,6 +142,7 @@ const TABLES := {
 	"barn": {
 		"rolls": [1, 3],
 		"entries": [
+			["melee_axe", 2.5, 1, 1], ["melee_bat", 1, 1, 1], 
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
 			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
 			["weapon_shotgun", 1.5, 1, 1],
@@ -117,6 +151,7 @@ const TABLES := {
 	"gas_station": {
 		"rolls": [1, 3],
 		"entries": [
+			["melee_bat", 2, 1, 1], ["bandage", 6, 1, 2], 
 			["food", 26, 1, 3], ["water", 26, 1, 3], ["scrap", 10, 1, 3], ["ammo_9mm", 12, 6, 18],
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
 			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
@@ -125,6 +160,7 @@ const TABLES := {
 	"hospital": {
 		"rolls": [2, 4],
 		"entries": [
+			["bandage", 30, 1, 3], 
 			["medkit", 34, 1, 2], ["water", 14, 1, 2], ["food", 10, 1, 2], ["ammo_9mm", 8, 6, 15],
 			["scrap", 6, 1, 2], ["ammo_556", 4, 5, 10],
 			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_smg", 0.8, 1, 1],
@@ -134,6 +170,7 @@ const TABLES := {
 	"police": {
 		"rolls": [2, 4],
 		"entries": [
+			["rig_chest", 3, 1, 1], ["melee_knife", 3, 1, 1], ["melee_bat", 1.5, 1, 1], ["bandage", 8, 1, 2], 
 			["ammo_9mm", 20, 8, 20], ["ammo_12ga", 12, 3, 8], ["ammo_556", 8, 6, 15], ["medkit", 8, 1, 1],
 			["weapon_pistol", 8, 1, 1], ["weapon_shotgun", 6, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_smg", 3, 1, 1],
 			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3], ["ammo_556", 5, 5, 10],
@@ -143,6 +180,7 @@ const TABLES := {
 	"warehouse": {
 		"rolls": [1, 3],
 		"entries": [
+			["rig_chest", 1.5, 1, 1], ["melee_knife", 1.5, 1, 1], ["melee_axe", 1.5, 1, 1], ["melee_bat", 1.5, 1, 1], 
 			["planks", 22, 3, 8], ["scrap", 24, 2, 6], ["food", 10, 1, 3], ["water", 8, 1, 2],
 			["ammo_12ga", 6, 2, 5], ["ammo_9mm", 6, 5, 12], ["medkit", 3, 1, 1],
 			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
@@ -152,6 +190,7 @@ const TABLES := {
 	"church": {
 		"rolls": [1, 3],
 		"entries": [
+			["bandage", 12, 1, 2], 
 			["medkit", 20, 1, 2], ["water", 18, 1, 3], ["food", 14, 1, 3], ["planks", 12, 2, 5],
 			["scrap", 6, 1, 3], ["ammo_9mm", 6, 4, 10], ["ammo_12ga", 10, 2, 5],
 			["weapon_shotgun", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1],
@@ -160,6 +199,7 @@ const TABLES := {
 	"wild": {
 		"rolls": [1, 2],
 		"entries": [
+			["bandage", 5, 1, 1], ["rig_chest", 0.5, 1, 1], ["melee_knife", 0.8, 1, 1], 
 			["scrap", 25, 1, 2], ["planks", 20, 1, 3], ["food", 12, 1, 1], ["water", 12, 1, 1],
 			["ammo_9mm", 12, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 6, 4, 8],
 			["weapon_pistol", 1, 1, 1], ["weapon_shotgun", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_smg", 0.7, 1, 1],
@@ -239,6 +279,8 @@ static func give_to(player, id: String, count: int) -> bool:
 	match str(d.get("type", "")):
 		"weapon":
 			var wid: String = str(d.get("weapon_id", ""))
+			if player.has_method("add_item"):   # Player decides: free gun slot (drawn) or stored in the backpack
+				return bool(player.add_item(wid, 1))
 			var wc = player.get("weapons") if "weapons" in player else null
 			if wc != null and wc.has_method("pickup_weapon"):
 				return int(wc.pickup_weapon(wid)) >= 0
@@ -367,7 +409,7 @@ static func pick_one(table: String, rng: RandomNumberGenerator) -> Dictionary:
 ## Cells an item occupies in the player's grid, [w, h]. An item entry may carry its own "cells": [w, h] and wins over
 ## this table; anything not listed takes the type default in footprint() (weapons 4x2, everything else 1x1).
 const FOOTPRINTS := {
-	"weapon_pistol": [2, 1], "weapon_smg": [3, 2], "weapon_m4": [4, 2], "weapon_shotgun": [4, 2],
+	"weapon_pistol": [2, 1], "weapon_smg": [3, 2], "weapon_m4": [5, 2], "weapon_shotgun": [5, 2],
 }
 
 ## Base materials an item breaks down into, per unit (see deconstruct_unit): item id -> {planks / scrap: n}.
@@ -422,3 +464,49 @@ static func deconstruct_unit(id: String) -> int:
 	if str(d.get("type", "")) != "ammo":
 		return 1
 	return int(DECONSTRUCT_UNIT.get(cid, 10))
+
+
+# ---------------------------------------------------------------- equipment (Tarkov-style gear, scripts/player/inventory_grid.gd)
+
+## The eight equipment slots, in paper-doll order. Item defs name theirs with "equip_slot" (one of these).
+const EQUIP_SLOTS := ["helmet", "armor", "rig", "backpack", "primary", "sling", "holster", "melee"]
+
+
+## The item's "equip_slot" ("" when it cannot be worn / slung). Guns: "holster" for pistols, "primary" for long guns.
+static func equip_slot(id: String) -> String:
+	return str(get_item(id).get("equip_slot", ""))
+
+
+## Can `id` go into equipment slot `slot`? Long-gun slots (primary, sling) take any gun; the holster takes pistols only;
+## every other slot takes exactly the items whose def names it.
+static func slot_accepts(slot: String, id: String) -> bool:
+	var d: Dictionary = get_item(id)
+	if d.is_empty():
+		return false
+	var es := str(d.get("equip_slot", ""))
+	match slot:
+		"primary", "sling":
+			return str(d.get("type", "")) == "weapon"
+		"holster":
+			return es == "holster"
+	return es != "" and es == slot
+
+
+## Grid a worn container gives ([cols, rows] in its def "grid"), Vector2i.ZERO when it is not a container.
+static func container_grid(id: String) -> Vector2i:
+	var g = get_item(id).get("grid", null)
+	if g is Array and (g as Array).size() == 2:
+		return Vector2i(int(g[0]), int(g[1]))
+	return Vector2i.ZERO
+
+
+static func item_type(id: String) -> String:
+	return str(get_item(id).get("type", ""))
+
+
+## Short category label for the UI (tooltip / fallback icon).
+static func category(id: String) -> String:
+	var t := item_type(id)
+	if t == "":
+		return "item"
+	return t

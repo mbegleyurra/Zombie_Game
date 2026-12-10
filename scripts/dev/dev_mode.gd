@@ -395,6 +395,9 @@ func give_every_item() -> void:
 func _ensure_backpack(p) -> void:
 	if str(p.backpack_id) == "backpack_large":
 		return
+	if p.has_method("set_equipped"):   # Tarkov-style gear: wear it straight on (the old pack's contents re-pack)
+		p.set_equipped("backpack", {"id": "backpack_large"})
+		return
 	p.inventory["backpack_large"] = int(p.inventory.get("backpack_large", 0)) + 1
 	if not bool(p.equip_backpack("backpack_large")["ok"]):
 		p.inventory.erase("backpack_large")

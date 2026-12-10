@@ -16,6 +16,8 @@ const ITEM_LAYER := 8
 @export var item_id: String = "scrap"
 @export var count: int = 1
 @export var loot_id: int = -1
+## Extra item state carried by a dropped stateful item (e.g. armor "durability"); handed back on pickup.
+var state: Dictionary = {}
 
 var _visual: Node3D
 var _t: float = 0.0
@@ -46,7 +48,12 @@ func get_prompt() -> String:
 
 
 func interact(by = null) -> bool:
-	if by != null and not ItemDB.give_to(by, item_id, count):
+	if by != null and not state.is_empty() and by.has_method("add_item_state"):
+		var st := state.duplicate(true)
+		st["id"] = item_id
+		if not bool(by.add_item_state(st, count)):
+			return false
+	elif by != null and not ItemDB.give_to(by, item_id, count):
 		return false
 	picked_up.emit(self, by)
 	queue_free()

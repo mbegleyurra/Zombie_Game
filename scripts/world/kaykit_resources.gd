@@ -57,7 +57,7 @@ const ITEMS := {
 		"model": RES + "Gold_Nuggets.gltf", "model_height": 0.16,
 	},
 	"fuel_can": {
-		"name": "Fuel Can", "type": "material", "stack": 6, "weight": 4.0,
+		"name": "Fuel Can", "type": "material", "stack": 1, "weight": 4.0, "cells": [2, 2],
 		"color": Color(0.8, 0.2, 0.15), "shape": "can", "desc": "A jerrycan of fuel.",
 		"model": RES + "Fuel_A_Jerrycan.gltf", "model_height": 0.36,
 		"models": [[RES + "Fuel_A_Jerrycan.gltf", 0.36], [RES + "Fuel_B_Jerrycan.gltf", 0.36], [RES + "Fuel_C_Jerrycan.gltf", 0.36]],
@@ -68,7 +68,7 @@ const ITEMS := {
 		"model": RES + "Parts_Pile_Small.gltf", "model_height": 0.24,
 	},
 	"wood_logs": {
-		"name": "Wood Logs", "type": "material", "stack": 20, "weight": 1.2,
+		"name": "Wood Logs", "type": "material", "stack": 20, "weight": 1.2, "cells": [2, 1],
 		"color": Color(0.5, 0.34, 0.2), "shape": "long", "desc": "Cut logs. Counts as 3 planks for building.",
 		"model": RES + "Wood_Log_A.gltf", "model_height": 0.22,
 		"models": [[RES + "Wood_Log_A.gltf", 0.22], [RES + "Wood_Log_B.gltf", 0.22]],
