@@ -355,7 +355,7 @@ static func _gun_library(model: String) -> AnimationLibrary:
 
 ## The pack-look skin material plus a faint self-lit copy of the albedo: in shade (back of the hands to the sun, under
 ## a roof, at dusk) the arms otherwise drop to a dark blue-grey from the sky ambient. Stays skin-toned, never glows.
-const ARMS_SELF_LIT := 0.32
+const ARMS_SELF_LIT := 0.55
 static func arms_material() -> StandardMaterial3D:
 	var m := GunMesh.material(ARMS_TEX).duplicate() as StandardMaterial3D
 	m.metallic = 0.0
