@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/road_city.png" id="1_frgbi"]
+
+[resource]
+resource_name = "road_city"
+albedo_texture = ExtResource("1_frgbi")
+roughness = 0.9
+texture_filter = 5

@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/corrugated.png" id="1_k5csh"]
+
+[resource]
+resource_name = "corrugated"
+albedo_color = Color(0.72, 0.75, 0.78, 1)
+albedo_texture = ExtResource("1_k5csh")
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

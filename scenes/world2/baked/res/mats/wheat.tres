@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/wheat.png" id="1_wuk8c"]
+
+[resource]
+resource_name = "wheat"
+albedo_texture = ExtResource("1_wuk8c")
+roughness = 0.9
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

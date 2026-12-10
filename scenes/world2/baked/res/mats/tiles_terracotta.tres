@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/tiles.png" id="1_8igig"]
+
+[resource]
+resource_name = "tiles_terracotta"
+albedo_color = Color(0.82, 0.55, 0.42, 1)
+albedo_texture = ExtResource("1_8igig")
+roughness = 0.9
+uv1_scale = Vector3(0.8333333, 0.8333333, 0.8333333)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

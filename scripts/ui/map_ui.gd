@@ -50,6 +50,13 @@ const TYPE_STYLE := {
 	"warehouse": [Color(0.75, 0.75, 0.8), "W", "Warehouse"],
 	"church": [Color(0.9, 0.9, 1.0), "C", "Church"],
 	"farm": [Color(0.55, 0.9, 0.4), "F", "Farm"],
+	"apartments": [Color(0.85, 0.55, 0.35), "A", "Apartments"],
+	"hotel": [Color(0.95, 0.6, 0.85), "Ht", "Hotel"],
+	"fire_station": [Color(0.95, 0.45, 0.2), "Fi", "Fire station"],
+	"grocery": [Color(0.45, 0.85, 0.45), "Gr", "Grocery"],
+	"shops": [Color(0.6, 0.8, 0.95), "S", "Shops"],
+	"office": [Color(0.8, 0.8, 0.6), "T", "Town hall"],
+	"park": [Color(0.4, 0.75, 0.4), "Pk", "Park"],
 }
 ## [height m, color] stops for the terrain tint.
 const HEIGHT_STOPS := [
@@ -295,7 +302,9 @@ static func _stamp_dungeon(img: Image, world: Node, n: int, half: float, cell: f
 
 
 static func _stamp_buildings(img: Image, world: Node, n: int, half: float, cell: float) -> void:
-	for l in world.locations:
+	# worlds whose hand_footprints list every building exactly (Dead Acres 2) skip the per-type stand-in shapes
+	var exact: bool = bool(world.get_meta("footprints_exact", false))
+	for l in ([] if exact else world.locations):
 		var rects: Array = FOOTPRINTS.get(str(l["type"]), [])
 		var rot: float = float(l["rot"])
 		var c: float = cos(rot)
