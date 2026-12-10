@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world2/baked/markers.tscn" id="7"]
 [ext_resource type="Script" path="res://scripts/world/day_night.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/world2/vis_ranges.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/world2/lights2.gd" id="10"]
 
 [node name="World" type="Node3D"]
 metadata/world_id = 2
@@ -34,6 +35,9 @@ fog_scale = 1.35
 
 [node name="VisRanges" type="Node" parent="."]
 script = ExtResource("9")
+
+[node name="Lights2" type="Node" parent="."]
+script = ExtResource("10")
 
 [editable path="Terrain"]
 [editable path="Roads"]

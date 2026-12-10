@@ -18,6 +18,9 @@ extends Node
 @export var loot_range: float = 30.0
 @export var prop_range: float = 160.0
 @export var vegetation_range: float = 280.0
+## Instanced tree / bush models (their own scenes: the bake cannot store a range on their inner meshes).
+@export var tree_range: float = 200.0
+@export var bush_range: float = 85.0
 @export var room_cull: bool = true
 @export var cull_interval: float = 0.2
 
@@ -45,6 +48,12 @@ func _apply() -> void:
 		elif nm == "Props" or nm == "Sidewalks" or nm == "StreetLights" or nm == "TrafficLights" or nm == "Signs" or nm == "Yards":
 			n += _limit(c, prop_range)
 		elif nm == "KayKitForest" or nm == "Vegetation":
+			for t in c.get_children():
+				match str(t.get_meta("kind", "")):
+					"tree":
+						n += _limit(t, tree_range)
+					"bush":
+						n += _limit(t, bush_range)
 			n += _limit(c, vegetation_range)
 	for f in world.find_children("Furniture", "Node3D", true, false):
 		for room in f.get_children():

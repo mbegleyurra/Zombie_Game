@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/concrete.png" id="1_83blx"]
+
+[resource]
+resource_name = "concrete_plaza"
+albedo_color = Color(0.66, 0.66, 0.66, 1)
+albedo_texture = ExtResource("1_83blx")
+roughness = 0.9
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

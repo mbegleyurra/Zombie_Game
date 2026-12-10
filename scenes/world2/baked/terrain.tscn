@@ -1,1106 +1,1106 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world2/terrain2.gd" id="1_4j523"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0982.res" id="2_koe6n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1122.res" id="2_koe6n"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_0.res" id="3_ehf5s"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0983.res" id="4_fhfi3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1123.res" id="4_fhfi3"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_0.res" id="5_yy56e"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0984.res" id="6_mrwn3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1124.res" id="6_mrwn3"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_0.res" id="7_40t2q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0985.res" id="8_o31rg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1125.res" id="8_o31rg"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_0.res" id="9_ywap8"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0986.res" id="10_w4voy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1126.res" id="10_w4voy"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_0.res" id="11_8275v"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0987.res" id="12_wxjbu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1127.res" id="12_wxjbu"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_0.res" id="13_x1a33"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0988.res" id="14_omm7l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1128.res" id="14_omm7l"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_0.res" id="15_51112"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0989.res" id="16_jgmbe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1129.res" id="16_jgmbe"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_0.res" id="17_xpvfh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0990.res" id="18_ph3q2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1130.res" id="18_ph3q2"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_0.res" id="19_jym8q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0991.res" id="20_ivedf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1131.res" id="20_ivedf"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_0.res" id="21_fp1oi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0992.res" id="22_xuaag"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1132.res" id="22_xuaag"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_1.res" id="23_jjxsx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0993.res" id="24_47h32"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1133.res" id="24_47h32"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_1.res" id="25_soea2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0994.res" id="26_duyiv"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1134.res" id="26_duyiv"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_1.res" id="27_t7yde"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0995.res" id="28_hqjr6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1135.res" id="28_hqjr6"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_1.res" id="29_s52nb"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0996.res" id="30_dgbqn"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1136.res" id="30_dgbqn"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_1.res" id="31_ycail"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0997.res" id="32_mtbwj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1137.res" id="32_mtbwj"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_1.res" id="33_ura1x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0998.res" id="34_bcrvc"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1138.res" id="34_bcrvc"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_1.res" id="35_q8nf2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_0999.res" id="36_6tp0f"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1139.res" id="36_6tp0f"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_1.res" id="37_fqgkx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1000.res" id="38_kfwyg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1140.res" id="38_kfwyg"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_1.res" id="39_cs1cy"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1001.res" id="40_2v5ov"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1141.res" id="40_2v5ov"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_1.res" id="41_b7bbl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1002.res" id="42_260co"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1142.res" id="42_260co"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_2.res" id="43_ql3ph"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1003.res" id="44_qll7u"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1143.res" id="44_qll7u"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_2.res" id="45_1p832"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1004.res" id="46_mhf7c"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1144.res" id="46_mhf7c"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_2.res" id="47_wvrcp"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1005.res" id="48_x0q1p"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1145.res" id="48_x0q1p"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_2.res" id="49_26xvl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1006.res" id="50_2g31k"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1146.res" id="50_2g31k"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_2.res" id="51_bumgm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1007.res" id="52_8bgqb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1147.res" id="52_8bgqb"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_2.res" id="53_xby5j"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1008.res" id="54_3nx4k"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1148.res" id="54_3nx4k"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_2.res" id="55_l2abu"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1009.res" id="56_la8wr"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1149.res" id="56_la8wr"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_2.res" id="57_cmmav"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1010.res" id="58_m2yq0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1150.res" id="58_m2yq0"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_2.res" id="59_haxh2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1011.res" id="60_ihbge"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1151.res" id="60_ihbge"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_2.res" id="61_trvj7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1012.res" id="62_sj4c4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1152.res" id="62_sj4c4"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_3.res" id="63_fvgqt"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1013.res" id="64_j5k7j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1153.res" id="64_j5k7j"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_3.res" id="65_wwpca"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1014.res" id="66_27o4l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1154.res" id="66_27o4l"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_3.res" id="67_04x1h"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1015.res" id="68_1dc7d"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1155.res" id="68_1dc7d"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_3.res" id="69_m41h3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1016.res" id="70_ul6vw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1156.res" id="70_ul6vw"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_3.res" id="71_badfh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1017.res" id="72_0e25g"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1157.res" id="72_0e25g"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_3.res" id="73_klknj"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1018.res" id="74_jv65v"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1158.res" id="74_jv65v"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_3.res" id="75_83lia"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1019.res" id="76_ny3jl"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1159.res" id="76_ny3jl"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_3.res" id="77_q538o"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1020.res" id="78_2nlxd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1160.res" id="78_2nlxd"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_3.res" id="79_ln0kc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1021.res" id="80_w1imp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1161.res" id="80_w1imp"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_3.res" id="81_0f3es"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1022.res" id="82_i3xub"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1162.res" id="82_i3xub"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_4.res" id="83_l6n5g"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1023.res" id="84_72q70"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1163.res" id="84_72q70"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_4.res" id="85_hl50l"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1024.res" id="86_bcwhq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1164.res" id="86_bcwhq"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_4.res" id="87_7ik2n"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1025.res" id="88_5j4d1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1165.res" id="88_5j4d1"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_4.res" id="89_iria4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1026.res" id="90_nk6x1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1166.res" id="90_nk6x1"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_4.res" id="91_uupeb"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1027.res" id="92_vqwxj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1167.res" id="92_vqwxj"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_4.res" id="93_t5v27"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1028.res" id="94_qtyvq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1168.res" id="94_qtyvq"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_4.res" id="95_4x5ml"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1029.res" id="96_sxild"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1169.res" id="96_sxild"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_4.res" id="97_5p3wu"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1030.res" id="98_nwd7j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1170.res" id="98_nwd7j"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_4.res" id="99_5u7x4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1031.res" id="100_7by76"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1171.res" id="100_7by76"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_4.res" id="101_pnav1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1032.res" id="102_gft3p"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1172.res" id="102_gft3p"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_5.res" id="103_o18f3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1033.res" id="104_o5ifk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1173.res" id="104_o5ifk"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_5.res" id="105_qkjhv"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1034.res" id="106_mqu1c"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1174.res" id="106_mqu1c"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_5.res" id="107_ua8mc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1035.res" id="108_qbjis"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1175.res" id="108_qbjis"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_5.res" id="109_85ytn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1036.res" id="110_e674a"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1176.res" id="110_e674a"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_5.res" id="111_fsj7e"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1037.res" id="112_2bcnd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1177.res" id="112_2bcnd"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_5.res" id="113_67agx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1038.res" id="114_4mhpk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1178.res" id="114_4mhpk"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_5.res" id="115_h7sk1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1039.res" id="116_2kvnn"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1179.res" id="116_2kvnn"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_5.res" id="117_8qi1q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1040.res" id="118_5e70y"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1180.res" id="118_5e70y"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_5.res" id="119_iq1aw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1041.res" id="120_u4dpx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1181.res" id="120_u4dpx"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_5.res" id="121_cpehw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1042.res" id="122_u34os"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1182.res" id="122_u34os"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_6.res" id="123_bjp2r"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1043.res" id="124_iilro"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1183.res" id="124_iilro"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_6.res" id="125_dp6is"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1044.res" id="126_1sqco"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1184.res" id="126_1sqco"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_6.res" id="127_bkcn8"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1045.res" id="128_02y5j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1185.res" id="128_02y5j"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_6.res" id="129_aippv"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1046.res" id="130_8ensg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1186.res" id="130_8ensg"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_6.res" id="131_og140"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1047.res" id="132_rto7j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1187.res" id="132_rto7j"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_6.res" id="133_ayffc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1048.res" id="134_jid80"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1188.res" id="134_jid80"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_6.res" id="135_5l71n"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1049.res" id="136_jcuap"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1189.res" id="136_jcuap"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_6.res" id="137_xyoid"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1050.res" id="138_1unwm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1190.res" id="138_1unwm"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_6.res" id="139_jx373"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1051.res" id="140_ty13a"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1191.res" id="140_ty13a"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_6.res" id="141_5dp5q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1052.res" id="142_0xdve"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1192.res" id="142_0xdve"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_7.res" id="143_qmnwg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1053.res" id="144_oyejn"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1193.res" id="144_oyejn"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_7.res" id="145_u7sra"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1054.res" id="146_u05uw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1194.res" id="146_u05uw"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_7.res" id="147_vh7pl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1055.res" id="148_4sdkw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1195.res" id="148_4sdkw"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_7.res" id="149_lrlom"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1056.res" id="150_b0atd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1196.res" id="150_b0atd"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_7.res" id="151_nggxr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1057.res" id="152_ow85f"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1197.res" id="152_ow85f"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_7.res" id="153_yws8c"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1058.res" id="154_foq3x"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1198.res" id="154_foq3x"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_7.res" id="155_fepmc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1059.res" id="156_5uue5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1199.res" id="156_5uue5"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_7.res" id="157_cama3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1060.res" id="158_g41ue"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1200.res" id="158_g41ue"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_7.res" id="159_bknmi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1061.res" id="160_kcvrx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1201.res" id="160_kcvrx"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_7.res" id="161_rkqlk"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1062.res" id="162_4tovy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1202.res" id="162_4tovy"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_8.res" id="163_ndfdj"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1063.res" id="164_eb1o8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1203.res" id="164_eb1o8"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_8.res" id="165_218ci"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1064.res" id="166_fgx4s"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1204.res" id="166_fgx4s"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_8.res" id="167_mmvxi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1065.res" id="168_eg5g8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1205.res" id="168_eg5g8"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_8.res" id="169_78uqb"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1066.res" id="170_7qh3y"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1206.res" id="170_7qh3y"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_8.res" id="171_yl4ux"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1067.res" id="172_0rlql"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1207.res" id="172_0rlql"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_8.res" id="173_cu1ng"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1068.res" id="174_eqj0l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1208.res" id="174_eqj0l"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_8.res" id="175_fxfd1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1069.res" id="176_y45p0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1209.res" id="176_y45p0"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_8.res" id="177_o7cfi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1070.res" id="178_lgqoi"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1210.res" id="178_lgqoi"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_8.res" id="179_27xc5"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1071.res" id="180_o36my"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1211.res" id="180_o36my"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_8.res" id="181_x1hf7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1072.res" id="182_2iyha"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1212.res" id="182_2iyha"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_0_9.res" id="183_kdtvr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1073.res" id="184_rrod7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1213.res" id="184_rrod7"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_1_9.res" id="185_yy2d0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1074.res" id="186_3gbxy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1214.res" id="186_3gbxy"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_2_9.res" id="187_pdbgm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1075.res" id="188_twefe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1215.res" id="188_twefe"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_3_9.res" id="189_l4i3r"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1076.res" id="190_ldqa6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1216.res" id="190_ldqa6"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_4_9.res" id="191_1btma"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1077.res" id="192_g301s"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1217.res" id="192_g301s"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_5_9.res" id="193_kotq5"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1078.res" id="194_s6dcx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1218.res" id="194_s6dcx"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_6_9.res" id="195_okjhw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1079.res" id="196_knxuq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1219.res" id="196_knxuq"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_7_9.res" id="197_brj6g"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1080.res" id="198_homaw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1220.res" id="198_homaw"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_8_9.res" id="199_m1avu"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1081.res" id="200_3yv6n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/terrain_1221.res" id="200_3yv6n"]
 [ext_resource type="Shape3D" path="res://scenes/world2/baked/res/shapes/terrain_9_9.res" id="201_6r80c"]
 
-[node name="Terrain" type="Node3D" unique_id=46376383]
+[node name="Terrain" type="Node3D" unique_id=964714868]
 script = ExtResource("1_4j523")
 
-[node name="Chunk_0_0" type="MeshInstance3D" parent="." unique_id=942037662]
+[node name="Chunk_0_0" type="MeshInstance3D" parent="." unique_id=1517595289]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -288)
 mesh = ExtResource("2_koe6n")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_0" unique_id=2104404459]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_0" unique_id=484579976]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_0/Collision" unique_id=1538486438]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_0/Collision" unique_id=80003901]
 shape = ExtResource("3_ehf5s")
 
-[node name="Chunk_1_0" type="MeshInstance3D" parent="." unique_id=1279010989]
+[node name="Chunk_1_0" type="MeshInstance3D" parent="." unique_id=2033002941]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -288)
 mesh = ExtResource("4_fhfi3")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_0" unique_id=62040531]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_0" unique_id=372091323]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_0/Collision" unique_id=1008101404]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_0/Collision" unique_id=422417828]
 shape = ExtResource("5_yy56e")
 
-[node name="Chunk_2_0" type="MeshInstance3D" parent="." unique_id=511886098]
+[node name="Chunk_2_0" type="MeshInstance3D" parent="." unique_id=1216803431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -288)
 mesh = ExtResource("6_mrwn3")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_0" unique_id=366839653]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_0" unique_id=1328613505]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_0/Collision" unique_id=1011277932]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_0/Collision" unique_id=980929468]
 shape = ExtResource("7_40t2q")
 
-[node name="Chunk_3_0" type="MeshInstance3D" parent="." unique_id=858371371]
+[node name="Chunk_3_0" type="MeshInstance3D" parent="." unique_id=190030990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -288)
 mesh = ExtResource("8_o31rg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_0" unique_id=1736261235]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_0" unique_id=1784329070]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_0/Collision" unique_id=595324759]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_0/Collision" unique_id=2103912646]
 shape = ExtResource("9_ywap8")
 
-[node name="Chunk_4_0" type="MeshInstance3D" parent="." unique_id=1440586735]
+[node name="Chunk_4_0" type="MeshInstance3D" parent="." unique_id=213604852]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -288)
 mesh = ExtResource("10_w4voy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_0" unique_id=1413144391]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_0" unique_id=1573112809]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_0/Collision" unique_id=1846283672]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_0/Collision" unique_id=1056871098]
 shape = ExtResource("11_8275v")
 
-[node name="Chunk_5_0" type="MeshInstance3D" parent="." unique_id=2075958512]
+[node name="Chunk_5_0" type="MeshInstance3D" parent="." unique_id=1652434616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -288)
 mesh = ExtResource("12_wxjbu")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_0" unique_id=2106596017]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_0" unique_id=1038433177]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_0/Collision" unique_id=1239013969]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_0/Collision" unique_id=1994176445]
 shape = ExtResource("13_x1a33")
 
-[node name="Chunk_6_0" type="MeshInstance3D" parent="." unique_id=398122677]
+[node name="Chunk_6_0" type="MeshInstance3D" parent="." unique_id=1498680240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -288)
 mesh = ExtResource("14_omm7l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_0" unique_id=872335423]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_0" unique_id=1602210143]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_0/Collision" unique_id=993288419]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_0/Collision" unique_id=1376201400]
 shape = ExtResource("15_51112")
 
-[node name="Chunk_7_0" type="MeshInstance3D" parent="." unique_id=2145555279]
+[node name="Chunk_7_0" type="MeshInstance3D" parent="." unique_id=461252342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -288)
 mesh = ExtResource("16_jgmbe")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_0" unique_id=730572351]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_0" unique_id=1193152556]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_0/Collision" unique_id=257903648]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_0/Collision" unique_id=1839841766]
 shape = ExtResource("17_xpvfh")
 
-[node name="Chunk_8_0" type="MeshInstance3D" parent="." unique_id=422466714]
+[node name="Chunk_8_0" type="MeshInstance3D" parent="." unique_id=1923958609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -288)
 mesh = ExtResource("18_ph3q2")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_0" unique_id=1091656956]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_0" unique_id=795365014]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_0/Collision" unique_id=1144181006]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_0/Collision" unique_id=467988294]
 shape = ExtResource("19_jym8q")
 
-[node name="Chunk_9_0" type="MeshInstance3D" parent="." unique_id=1255012844]
+[node name="Chunk_9_0" type="MeshInstance3D" parent="." unique_id=290301749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -288)
 mesh = ExtResource("20_ivedf")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_0" unique_id=1227001058]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_0" unique_id=245888648]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_0/Collision" unique_id=294128337]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_0/Collision" unique_id=728441841]
 shape = ExtResource("21_fp1oi")
 
-[node name="Chunk_0_1" type="MeshInstance3D" parent="." unique_id=151825779]
+[node name="Chunk_0_1" type="MeshInstance3D" parent="." unique_id=790891539]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -224)
 mesh = ExtResource("22_xuaag")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_1" unique_id=584541946]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_1" unique_id=2019806691]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_1/Collision" unique_id=1843714398]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_1/Collision" unique_id=25224030]
 shape = ExtResource("23_jjxsx")
 
-[node name="Chunk_1_1" type="MeshInstance3D" parent="." unique_id=507532530]
+[node name="Chunk_1_1" type="MeshInstance3D" parent="." unique_id=764398233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -224)
 mesh = ExtResource("24_47h32")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_1" unique_id=862364319]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_1" unique_id=541420181]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_1/Collision" unique_id=594879014]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_1/Collision" unique_id=1687239158]
 shape = ExtResource("25_soea2")
 
-[node name="Chunk_2_1" type="MeshInstance3D" parent="." unique_id=1570744237]
+[node name="Chunk_2_1" type="MeshInstance3D" parent="." unique_id=454711894]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -224)
 mesh = ExtResource("26_duyiv")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_1" unique_id=1558656371]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_1" unique_id=859002895]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_1/Collision" unique_id=822065316]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_1/Collision" unique_id=1483321486]
 shape = ExtResource("27_t7yde")
 
-[node name="Chunk_3_1" type="MeshInstance3D" parent="." unique_id=597396546]
+[node name="Chunk_3_1" type="MeshInstance3D" parent="." unique_id=1303977461]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -224)
 mesh = ExtResource("28_hqjr6")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_1" unique_id=576195812]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_1" unique_id=2811449]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_1/Collision" unique_id=695855079]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_1/Collision" unique_id=2082737715]
 shape = ExtResource("29_s52nb")
 
-[node name="Chunk_4_1" type="MeshInstance3D" parent="." unique_id=599907966]
+[node name="Chunk_4_1" type="MeshInstance3D" parent="." unique_id=1809589046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -224)
 mesh = ExtResource("30_dgbqn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_1" unique_id=1797175652]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_1" unique_id=1854021136]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_1/Collision" unique_id=1215205035]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_1/Collision" unique_id=211890925]
 shape = ExtResource("31_ycail")
 
-[node name="Chunk_5_1" type="MeshInstance3D" parent="." unique_id=1452431744]
+[node name="Chunk_5_1" type="MeshInstance3D" parent="." unique_id=432042655]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -224)
 mesh = ExtResource("32_mtbwj")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_1" unique_id=768279365]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_1" unique_id=1913014825]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_1/Collision" unique_id=677054521]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_1/Collision" unique_id=1184239261]
 shape = ExtResource("33_ura1x")
 
-[node name="Chunk_6_1" type="MeshInstance3D" parent="." unique_id=1128635136]
+[node name="Chunk_6_1" type="MeshInstance3D" parent="." unique_id=1238309551]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -224)
 mesh = ExtResource("34_bcrvc")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_1" unique_id=869711441]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_1" unique_id=656197067]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_1/Collision" unique_id=1592775996]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_1/Collision" unique_id=1328548521]
 shape = ExtResource("35_q8nf2")
 
-[node name="Chunk_7_1" type="MeshInstance3D" parent="." unique_id=23411526]
+[node name="Chunk_7_1" type="MeshInstance3D" parent="." unique_id=1826779239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -224)
 mesh = ExtResource("36_6tp0f")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_1" unique_id=668415650]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_1" unique_id=495531691]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_1/Collision" unique_id=453485597]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_1/Collision" unique_id=1115951356]
 shape = ExtResource("37_fqgkx")
 
-[node name="Chunk_8_1" type="MeshInstance3D" parent="." unique_id=42122045]
+[node name="Chunk_8_1" type="MeshInstance3D" parent="." unique_id=483686685]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -224)
 mesh = ExtResource("38_kfwyg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_1" unique_id=648043778]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_1" unique_id=1182612369]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_1/Collision" unique_id=2074808204]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_1/Collision" unique_id=1757593791]
 shape = ExtResource("39_cs1cy")
 
-[node name="Chunk_9_1" type="MeshInstance3D" parent="." unique_id=254283985]
+[node name="Chunk_9_1" type="MeshInstance3D" parent="." unique_id=392710636]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -224)
 mesh = ExtResource("40_2v5ov")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_1" unique_id=1369573164]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_1" unique_id=1034359947]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_1/Collision" unique_id=890382389]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_1/Collision" unique_id=184333701]
 shape = ExtResource("41_b7bbl")
 
-[node name="Chunk_0_2" type="MeshInstance3D" parent="." unique_id=829740195]
+[node name="Chunk_0_2" type="MeshInstance3D" parent="." unique_id=142970433]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -160)
 mesh = ExtResource("42_260co")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_2" unique_id=478164779]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_2" unique_id=1401496383]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_2/Collision" unique_id=1340425087]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_2/Collision" unique_id=732773583]
 shape = ExtResource("43_ql3ph")
 
-[node name="Chunk_1_2" type="MeshInstance3D" parent="." unique_id=34388127]
+[node name="Chunk_1_2" type="MeshInstance3D" parent="." unique_id=536035447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -160)
 mesh = ExtResource("44_qll7u")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_2" unique_id=45442282]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_2" unique_id=312206742]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_2/Collision" unique_id=1138167229]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_2/Collision" unique_id=899044846]
 shape = ExtResource("45_1p832")
 
-[node name="Chunk_2_2" type="MeshInstance3D" parent="." unique_id=2581268]
+[node name="Chunk_2_2" type="MeshInstance3D" parent="." unique_id=1577224909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -160)
 mesh = ExtResource("46_mhf7c")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_2" unique_id=229869163]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_2" unique_id=1523266810]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_2/Collision" unique_id=954275574]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_2/Collision" unique_id=1266301484]
 shape = ExtResource("47_wvrcp")
 
-[node name="Chunk_3_2" type="MeshInstance3D" parent="." unique_id=464922035]
+[node name="Chunk_3_2" type="MeshInstance3D" parent="." unique_id=297966274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -160)
 mesh = ExtResource("48_x0q1p")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_2" unique_id=1984215785]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_2" unique_id=974561635]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_2/Collision" unique_id=946335334]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_2/Collision" unique_id=687070413]
 shape = ExtResource("49_26xvl")
 
-[node name="Chunk_4_2" type="MeshInstance3D" parent="." unique_id=460672532]
+[node name="Chunk_4_2" type="MeshInstance3D" parent="." unique_id=1283199459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -160)
 mesh = ExtResource("50_2g31k")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_2" unique_id=773117605]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_2" unique_id=59263639]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_2/Collision" unique_id=991437545]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_2/Collision" unique_id=148485485]
 shape = ExtResource("51_bumgm")
 
-[node name="Chunk_5_2" type="MeshInstance3D" parent="." unique_id=1990748305]
+[node name="Chunk_5_2" type="MeshInstance3D" parent="." unique_id=542335456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -160)
 mesh = ExtResource("52_8bgqb")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_2" unique_id=458631054]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_2" unique_id=544787325]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_2/Collision" unique_id=672261665]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_2/Collision" unique_id=706081256]
 shape = ExtResource("53_xby5j")
 
-[node name="Chunk_6_2" type="MeshInstance3D" parent="." unique_id=591716100]
+[node name="Chunk_6_2" type="MeshInstance3D" parent="." unique_id=1353478320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -160)
 mesh = ExtResource("54_3nx4k")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_2" unique_id=1598764466]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_2" unique_id=952592135]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_2/Collision" unique_id=1185387702]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_2/Collision" unique_id=327378391]
 shape = ExtResource("55_l2abu")
 
-[node name="Chunk_7_2" type="MeshInstance3D" parent="." unique_id=16667675]
+[node name="Chunk_7_2" type="MeshInstance3D" parent="." unique_id=2090706241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -160)
 mesh = ExtResource("56_la8wr")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_2" unique_id=105236335]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_2" unique_id=1635438021]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_2/Collision" unique_id=907885289]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_2/Collision" unique_id=234043238]
 shape = ExtResource("57_cmmav")
 
-[node name="Chunk_8_2" type="MeshInstance3D" parent="." unique_id=2041060861]
+[node name="Chunk_8_2" type="MeshInstance3D" parent="." unique_id=779082769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -160)
 mesh = ExtResource("58_m2yq0")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_2" unique_id=1578615989]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_2" unique_id=1434138813]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_2/Collision" unique_id=2020219624]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_2/Collision" unique_id=1537628930]
 shape = ExtResource("59_haxh2")
 
-[node name="Chunk_9_2" type="MeshInstance3D" parent="." unique_id=276434339]
+[node name="Chunk_9_2" type="MeshInstance3D" parent="." unique_id=1568604228]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -160)
 mesh = ExtResource("60_ihbge")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_2" unique_id=898862752]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_2" unique_id=2069059598]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_2/Collision" unique_id=872648425]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_2/Collision" unique_id=1443793880]
 shape = ExtResource("61_trvj7")
 
-[node name="Chunk_0_3" type="MeshInstance3D" parent="." unique_id=918099878]
+[node name="Chunk_0_3" type="MeshInstance3D" parent="." unique_id=1884141903]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -96)
 mesh = ExtResource("62_sj4c4")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_3" unique_id=271139482]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_3" unique_id=1461683325]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_3/Collision" unique_id=2121708567]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_3/Collision" unique_id=738432634]
 shape = ExtResource("63_fvgqt")
 
-[node name="Chunk_1_3" type="MeshInstance3D" parent="." unique_id=613945718]
+[node name="Chunk_1_3" type="MeshInstance3D" parent="." unique_id=2008561344]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -96)
 mesh = ExtResource("64_j5k7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_3" unique_id=1688276150]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_3" unique_id=790393082]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_3/Collision" unique_id=1994010421]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_3/Collision" unique_id=636943060]
 shape = ExtResource("65_wwpca")
 
-[node name="Chunk_2_3" type="MeshInstance3D" parent="." unique_id=1962367479]
+[node name="Chunk_2_3" type="MeshInstance3D" parent="." unique_id=366844890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -96)
 mesh = ExtResource("66_27o4l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_3" unique_id=132702400]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_3" unique_id=2144080867]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_3/Collision" unique_id=1932155562]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_3/Collision" unique_id=1080010516]
 shape = ExtResource("67_04x1h")
 
-[node name="Chunk_3_3" type="MeshInstance3D" parent="." unique_id=70071230]
+[node name="Chunk_3_3" type="MeshInstance3D" parent="." unique_id=1885678973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -96)
 mesh = ExtResource("68_1dc7d")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_3" unique_id=563451163]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_3" unique_id=818079509]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_3/Collision" unique_id=1293928706]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_3/Collision" unique_id=1030542742]
 shape = ExtResource("69_m41h3")
 
-[node name="Chunk_4_3" type="MeshInstance3D" parent="." unique_id=1216234712]
+[node name="Chunk_4_3" type="MeshInstance3D" parent="." unique_id=1608392965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -96)
 mesh = ExtResource("70_ul6vw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_3" unique_id=710326760]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_3" unique_id=1256499152]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_3/Collision" unique_id=1405579008]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_3/Collision" unique_id=62376686]
 shape = ExtResource("71_badfh")
 
-[node name="Chunk_5_3" type="MeshInstance3D" parent="." unique_id=1678607577]
+[node name="Chunk_5_3" type="MeshInstance3D" parent="." unique_id=422652799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -96)
 mesh = ExtResource("72_0e25g")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_3" unique_id=1349694473]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_3" unique_id=1427293623]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_3/Collision" unique_id=905083170]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_3/Collision" unique_id=476858547]
 shape = ExtResource("73_klknj")
 
-[node name="Chunk_6_3" type="MeshInstance3D" parent="." unique_id=1477538854]
+[node name="Chunk_6_3" type="MeshInstance3D" parent="." unique_id=1593959890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -96)
 mesh = ExtResource("74_jv65v")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_3" unique_id=1200402373]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_3" unique_id=857891629]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_3/Collision" unique_id=1777930342]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_3/Collision" unique_id=1700429129]
 shape = ExtResource("75_83lia")
 
-[node name="Chunk_7_3" type="MeshInstance3D" parent="." unique_id=1063853655]
+[node name="Chunk_7_3" type="MeshInstance3D" parent="." unique_id=938693996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -96)
 mesh = ExtResource("76_ny3jl")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_3" unique_id=1239024385]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_3" unique_id=199034359]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_3/Collision" unique_id=405584534]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_3/Collision" unique_id=739461481]
 shape = ExtResource("77_q538o")
 
-[node name="Chunk_8_3" type="MeshInstance3D" parent="." unique_id=2078353249]
+[node name="Chunk_8_3" type="MeshInstance3D" parent="." unique_id=336204023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -96)
 mesh = ExtResource("78_2nlxd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_3" unique_id=1357183666]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_3" unique_id=355826785]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_3/Collision" unique_id=581318109]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_3/Collision" unique_id=1416627734]
 shape = ExtResource("79_ln0kc")
 
-[node name="Chunk_9_3" type="MeshInstance3D" parent="." unique_id=1761342030]
+[node name="Chunk_9_3" type="MeshInstance3D" parent="." unique_id=928716311]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -96)
 mesh = ExtResource("80_w1imp")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_3" unique_id=612960283]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_3" unique_id=780063414]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_3/Collision" unique_id=821417545]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_3/Collision" unique_id=1224457515]
 shape = ExtResource("81_0f3es")
 
-[node name="Chunk_0_4" type="MeshInstance3D" parent="." unique_id=1422268036]
+[node name="Chunk_0_4" type="MeshInstance3D" parent="." unique_id=2016051794]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, -32)
 mesh = ExtResource("82_i3xub")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_4" unique_id=2089088650]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_4" unique_id=923531768]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_4/Collision" unique_id=1110881226]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_4/Collision" unique_id=260681867]
 shape = ExtResource("83_l6n5g")
 
-[node name="Chunk_1_4" type="MeshInstance3D" parent="." unique_id=246067805]
+[node name="Chunk_1_4" type="MeshInstance3D" parent="." unique_id=156263897]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, -32)
 mesh = ExtResource("84_72q70")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_4" unique_id=1584078395]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_4" unique_id=502650670]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_4/Collision" unique_id=14293830]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_4/Collision" unique_id=66869899]
 shape = ExtResource("85_hl50l")
 
-[node name="Chunk_2_4" type="MeshInstance3D" parent="." unique_id=284979926]
+[node name="Chunk_2_4" type="MeshInstance3D" parent="." unique_id=1872588995]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, -32)
 mesh = ExtResource("86_bcwhq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_4" unique_id=570177956]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_4" unique_id=1725804748]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_4/Collision" unique_id=1721332613]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_4/Collision" unique_id=2028556993]
 shape = ExtResource("87_7ik2n")
 
-[node name="Chunk_3_4" type="MeshInstance3D" parent="." unique_id=2133689969]
+[node name="Chunk_3_4" type="MeshInstance3D" parent="." unique_id=464100710]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -32)
 mesh = ExtResource("88_5j4d1")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_4" unique_id=1352360102]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_4" unique_id=1666251308]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_4/Collision" unique_id=2037539170]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_4/Collision" unique_id=469436780]
 shape = ExtResource("89_iria4")
 
-[node name="Chunk_4_4" type="MeshInstance3D" parent="." unique_id=287908284]
+[node name="Chunk_4_4" type="MeshInstance3D" parent="." unique_id=962819567]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -32)
 mesh = ExtResource("90_nk6x1")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_4" unique_id=1608254385]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_4" unique_id=677424253]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_4/Collision" unique_id=513119801]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_4/Collision" unique_id=435697924]
 shape = ExtResource("91_uupeb")
 
-[node name="Chunk_5_4" type="MeshInstance3D" parent="." unique_id=1925157045]
+[node name="Chunk_5_4" type="MeshInstance3D" parent="." unique_id=1046885366]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -32)
 mesh = ExtResource("92_vqwxj")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_4" unique_id=801992579]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_4" unique_id=1723996141]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_4/Collision" unique_id=2084271795]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_4/Collision" unique_id=664406702]
 shape = ExtResource("93_t5v27")
 
-[node name="Chunk_6_4" type="MeshInstance3D" parent="." unique_id=1018414823]
+[node name="Chunk_6_4" type="MeshInstance3D" parent="." unique_id=1699854367]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -32)
 mesh = ExtResource("94_qtyvq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_4" unique_id=857424166]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_4" unique_id=1784399764]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_4/Collision" unique_id=801510194]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_4/Collision" unique_id=1314110309]
 shape = ExtResource("95_4x5ml")
 
-[node name="Chunk_7_4" type="MeshInstance3D" parent="." unique_id=2112748494]
+[node name="Chunk_7_4" type="MeshInstance3D" parent="." unique_id=1913865037]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -32)
 mesh = ExtResource("96_sxild")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_4" unique_id=1875743191]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_4" unique_id=522172519]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_4/Collision" unique_id=2092971956]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_4/Collision" unique_id=647001837]
 shape = ExtResource("97_5p3wu")
 
-[node name="Chunk_8_4" type="MeshInstance3D" parent="." unique_id=2109879037]
+[node name="Chunk_8_4" type="MeshInstance3D" parent="." unique_id=1181486108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, -32)
 mesh = ExtResource("98_nwd7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_4" unique_id=87779160]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_4" unique_id=1885793142]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_4/Collision" unique_id=1476854576]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_4/Collision" unique_id=1540751762]
 shape = ExtResource("99_5u7x4")
 
-[node name="Chunk_9_4" type="MeshInstance3D" parent="." unique_id=1847334184]
+[node name="Chunk_9_4" type="MeshInstance3D" parent="." unique_id=132229962]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, -32)
 mesh = ExtResource("100_7by76")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_4" unique_id=1547745644]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_4" unique_id=880742621]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_4/Collision" unique_id=998622072]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_4/Collision" unique_id=1666192045]
 shape = ExtResource("101_pnav1")
 
-[node name="Chunk_0_5" type="MeshInstance3D" parent="." unique_id=1835004075]
+[node name="Chunk_0_5" type="MeshInstance3D" parent="." unique_id=1409164258]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 32)
 mesh = ExtResource("102_gft3p")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_5" unique_id=1040211342]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_5" unique_id=726028945]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_5/Collision" unique_id=1372325568]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_5/Collision" unique_id=1783386309]
 shape = ExtResource("103_o18f3")
 
-[node name="Chunk_1_5" type="MeshInstance3D" parent="." unique_id=1915751441]
+[node name="Chunk_1_5" type="MeshInstance3D" parent="." unique_id=1408708098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 32)
 mesh = ExtResource("104_o5ifk")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_5" unique_id=839513671]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_5" unique_id=1033962320]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_5/Collision" unique_id=1199804405]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_5/Collision" unique_id=340650994]
 shape = ExtResource("105_qkjhv")
 
-[node name="Chunk_2_5" type="MeshInstance3D" parent="." unique_id=2098667781]
+[node name="Chunk_2_5" type="MeshInstance3D" parent="." unique_id=451856242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 32)
 mesh = ExtResource("106_mqu1c")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_5" unique_id=1874120408]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_5" unique_id=468763566]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_5/Collision" unique_id=1531523418]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_5/Collision" unique_id=2061923980]
 shape = ExtResource("107_ua8mc")
 
-[node name="Chunk_3_5" type="MeshInstance3D" parent="." unique_id=1937899363]
+[node name="Chunk_3_5" type="MeshInstance3D" parent="." unique_id=1535859882]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 32)
 mesh = ExtResource("108_qbjis")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_5" unique_id=63250147]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_5" unique_id=1804170480]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_5/Collision" unique_id=426673795]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_5/Collision" unique_id=1469167172]
 shape = ExtResource("109_85ytn")
 
-[node name="Chunk_4_5" type="MeshInstance3D" parent="." unique_id=695224462]
+[node name="Chunk_4_5" type="MeshInstance3D" parent="." unique_id=850243117]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 32)
 mesh = ExtResource("110_e674a")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_5" unique_id=1739957780]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_5" unique_id=1134944686]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_5/Collision" unique_id=1896021708]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_5/Collision" unique_id=452847392]
 shape = ExtResource("111_fsj7e")
 
-[node name="Chunk_5_5" type="MeshInstance3D" parent="." unique_id=245200820]
+[node name="Chunk_5_5" type="MeshInstance3D" parent="." unique_id=1298840824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 32)
 mesh = ExtResource("112_2bcnd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_5" unique_id=82220213]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_5" unique_id=2087079768]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_5/Collision" unique_id=606041947]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_5/Collision" unique_id=1087260719]
 shape = ExtResource("113_67agx")
 
-[node name="Chunk_6_5" type="MeshInstance3D" parent="." unique_id=1649534951]
+[node name="Chunk_6_5" type="MeshInstance3D" parent="." unique_id=1828446915]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 32)
 mesh = ExtResource("114_4mhpk")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_5" unique_id=1088693518]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_5" unique_id=448368523]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_5/Collision" unique_id=142880676]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_5/Collision" unique_id=1652349899]
 shape = ExtResource("115_h7sk1")
 
-[node name="Chunk_7_5" type="MeshInstance3D" parent="." unique_id=1678073567]
+[node name="Chunk_7_5" type="MeshInstance3D" parent="." unique_id=1924810219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 32)
 mesh = ExtResource("116_2kvnn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_5" unique_id=216977256]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_5" unique_id=909884884]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_5/Collision" unique_id=238610513]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_5/Collision" unique_id=1995551750]
 shape = ExtResource("117_8qi1q")
 
-[node name="Chunk_8_5" type="MeshInstance3D" parent="." unique_id=780061583]
+[node name="Chunk_8_5" type="MeshInstance3D" parent="." unique_id=927334361]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 32)
 mesh = ExtResource("118_5e70y")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_5" unique_id=1001935571]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_5" unique_id=933436425]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_5/Collision" unique_id=1172759621]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_5/Collision" unique_id=793093768]
 shape = ExtResource("119_iq1aw")
 
-[node name="Chunk_9_5" type="MeshInstance3D" parent="." unique_id=1229406972]
+[node name="Chunk_9_5" type="MeshInstance3D" parent="." unique_id=884048911]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 32)
 mesh = ExtResource("120_u4dpx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_5" unique_id=1010808880]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_5" unique_id=1034599295]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_5/Collision" unique_id=1507717213]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_5/Collision" unique_id=701003485]
 shape = ExtResource("121_cpehw")
 
-[node name="Chunk_0_6" type="MeshInstance3D" parent="." unique_id=1962138686]
+[node name="Chunk_0_6" type="MeshInstance3D" parent="." unique_id=1884098430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 96)
 mesh = ExtResource("122_u34os")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_6" unique_id=203152871]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_6" unique_id=835888324]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_6/Collision" unique_id=466184491]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_6/Collision" unique_id=354738871]
 shape = ExtResource("123_bjp2r")
 
-[node name="Chunk_1_6" type="MeshInstance3D" parent="." unique_id=287667648]
+[node name="Chunk_1_6" type="MeshInstance3D" parent="." unique_id=1462835230]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 96)
 mesh = ExtResource("124_iilro")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_6" unique_id=791578008]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_6" unique_id=1555134204]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_6/Collision" unique_id=556519037]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_6/Collision" unique_id=745397594]
 shape = ExtResource("125_dp6is")
 
-[node name="Chunk_2_6" type="MeshInstance3D" parent="." unique_id=2030936808]
+[node name="Chunk_2_6" type="MeshInstance3D" parent="." unique_id=2027844904]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 96)
 mesh = ExtResource("126_1sqco")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_6" unique_id=341436734]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_6" unique_id=1287696586]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_6/Collision" unique_id=1305120042]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_6/Collision" unique_id=1577887732]
 shape = ExtResource("127_bkcn8")
 
-[node name="Chunk_3_6" type="MeshInstance3D" parent="." unique_id=347617069]
+[node name="Chunk_3_6" type="MeshInstance3D" parent="." unique_id=519837732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 96)
 mesh = ExtResource("128_02y5j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_6" unique_id=218644748]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_6" unique_id=2090278044]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_6/Collision" unique_id=1020056104]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_6/Collision" unique_id=219685055]
 shape = ExtResource("129_aippv")
 
-[node name="Chunk_4_6" type="MeshInstance3D" parent="." unique_id=1872682229]
+[node name="Chunk_4_6" type="MeshInstance3D" parent="." unique_id=1612986778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 96)
 mesh = ExtResource("130_8ensg")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_6" unique_id=276960352]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_6" unique_id=1485021721]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_6/Collision" unique_id=1837369847]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_6/Collision" unique_id=2059568880]
 shape = ExtResource("131_og140")
 
-[node name="Chunk_5_6" type="MeshInstance3D" parent="." unique_id=834212171]
+[node name="Chunk_5_6" type="MeshInstance3D" parent="." unique_id=1277450554]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 96)
 mesh = ExtResource("132_rto7j")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_6" unique_id=1990950451]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_6" unique_id=1006016311]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_6/Collision" unique_id=1226121262]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_6/Collision" unique_id=1952526078]
 shape = ExtResource("133_ayffc")
 
-[node name="Chunk_6_6" type="MeshInstance3D" parent="." unique_id=1352136294]
+[node name="Chunk_6_6" type="MeshInstance3D" parent="." unique_id=1874620639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 96)
 mesh = ExtResource("134_jid80")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_6" unique_id=1103396185]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_6" unique_id=866745072]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_6/Collision" unique_id=761493716]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_6/Collision" unique_id=348275634]
 shape = ExtResource("135_5l71n")
 
-[node name="Chunk_7_6" type="MeshInstance3D" parent="." unique_id=119817]
+[node name="Chunk_7_6" type="MeshInstance3D" parent="." unique_id=137117891]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 96)
 mesh = ExtResource("136_jcuap")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_6" unique_id=1462468184]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_6" unique_id=1726671111]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_6/Collision" unique_id=654672286]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_6/Collision" unique_id=1534570755]
 shape = ExtResource("137_xyoid")
 
-[node name="Chunk_8_6" type="MeshInstance3D" parent="." unique_id=810219275]
+[node name="Chunk_8_6" type="MeshInstance3D" parent="." unique_id=862963969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 96)
 mesh = ExtResource("138_1unwm")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_6" unique_id=1017138553]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_6" unique_id=1130927500]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_6/Collision" unique_id=1387935527]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_6/Collision" unique_id=1914307755]
 shape = ExtResource("139_jx373")
 
-[node name="Chunk_9_6" type="MeshInstance3D" parent="." unique_id=65721703]
+[node name="Chunk_9_6" type="MeshInstance3D" parent="." unique_id=1736861376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 96)
 mesh = ExtResource("140_ty13a")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_6" unique_id=1172600443]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_6" unique_id=1733832022]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_6/Collision" unique_id=1717012866]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_6/Collision" unique_id=1677305646]
 shape = ExtResource("141_5dp5q")
 
-[node name="Chunk_0_7" type="MeshInstance3D" parent="." unique_id=100257611]
+[node name="Chunk_0_7" type="MeshInstance3D" parent="." unique_id=127158109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 160)
 mesh = ExtResource("142_0xdve")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_7" unique_id=1410660588]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_7" unique_id=476282280]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_7/Collision" unique_id=1475465215]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_7/Collision" unique_id=1855579154]
 shape = ExtResource("143_qmnwg")
 
-[node name="Chunk_1_7" type="MeshInstance3D" parent="." unique_id=843541239]
+[node name="Chunk_1_7" type="MeshInstance3D" parent="." unique_id=602743238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 160)
 mesh = ExtResource("144_oyejn")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_7" unique_id=1373345061]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_7" unique_id=1096096628]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_7/Collision" unique_id=99412564]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_7/Collision" unique_id=904572131]
 shape = ExtResource("145_u7sra")
 
-[node name="Chunk_2_7" type="MeshInstance3D" parent="." unique_id=2019687718]
+[node name="Chunk_2_7" type="MeshInstance3D" parent="." unique_id=1331206900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 160)
 mesh = ExtResource("146_u05uw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_7" unique_id=1068816314]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_7" unique_id=1437279248]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_7/Collision" unique_id=273493010]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_7/Collision" unique_id=677744513]
 shape = ExtResource("147_vh7pl")
 
-[node name="Chunk_3_7" type="MeshInstance3D" parent="." unique_id=1836311347]
+[node name="Chunk_3_7" type="MeshInstance3D" parent="." unique_id=1712240487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 160)
 mesh = ExtResource("148_4sdkw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_7" unique_id=1627648598]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_7" unique_id=724903081]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_7/Collision" unique_id=896543057]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_7/Collision" unique_id=1368653459]
 shape = ExtResource("149_lrlom")
 
-[node name="Chunk_4_7" type="MeshInstance3D" parent="." unique_id=534190322]
+[node name="Chunk_4_7" type="MeshInstance3D" parent="." unique_id=1532060832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 160)
 mesh = ExtResource("150_b0atd")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_7" unique_id=268085529]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_7" unique_id=331203922]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_7/Collision" unique_id=1912279657]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_7/Collision" unique_id=997091524]
 shape = ExtResource("151_nggxr")
 
-[node name="Chunk_5_7" type="MeshInstance3D" parent="." unique_id=409936388]
+[node name="Chunk_5_7" type="MeshInstance3D" parent="." unique_id=202616927]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 160)
 mesh = ExtResource("152_ow85f")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_7" unique_id=931485845]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_7" unique_id=170967187]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_7/Collision" unique_id=593942014]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_7/Collision" unique_id=73293036]
 shape = ExtResource("153_yws8c")
 
-[node name="Chunk_6_7" type="MeshInstance3D" parent="." unique_id=1709367536]
+[node name="Chunk_6_7" type="MeshInstance3D" parent="." unique_id=1206725603]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 160)
 mesh = ExtResource("154_foq3x")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_7" unique_id=895190695]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_7" unique_id=591949023]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_7/Collision" unique_id=61713687]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_7/Collision" unique_id=1391213945]
 shape = ExtResource("155_fepmc")
 
-[node name="Chunk_7_7" type="MeshInstance3D" parent="." unique_id=459323127]
+[node name="Chunk_7_7" type="MeshInstance3D" parent="." unique_id=705808544]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 160)
 mesh = ExtResource("156_5uue5")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_7" unique_id=1648144889]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_7" unique_id=693586573]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_7/Collision" unique_id=1637636605]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_7/Collision" unique_id=61105587]
 shape = ExtResource("157_cama3")
 
-[node name="Chunk_8_7" type="MeshInstance3D" parent="." unique_id=1944292642]
+[node name="Chunk_8_7" type="MeshInstance3D" parent="." unique_id=1873803628]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 160)
 mesh = ExtResource("158_g41ue")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_7" unique_id=1082329254]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_7" unique_id=665358248]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_7/Collision" unique_id=1070516582]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_7/Collision" unique_id=1826074534]
 shape = ExtResource("159_bknmi")
 
-[node name="Chunk_9_7" type="MeshInstance3D" parent="." unique_id=96588008]
+[node name="Chunk_9_7" type="MeshInstance3D" parent="." unique_id=725379331]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 160)
 mesh = ExtResource("160_kcvrx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_7" unique_id=441563979]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_7" unique_id=697959975]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_7/Collision" unique_id=1878053098]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_7/Collision" unique_id=1801273565]
 shape = ExtResource("161_rkqlk")
 
-[node name="Chunk_0_8" type="MeshInstance3D" parent="." unique_id=1932997401]
+[node name="Chunk_0_8" type="MeshInstance3D" parent="." unique_id=1717600405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 224)
 mesh = ExtResource("162_4tovy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_8" unique_id=1130301828]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_8" unique_id=163362459]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_8/Collision" unique_id=556241161]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_8/Collision" unique_id=1052594107]
 shape = ExtResource("163_ndfdj")
 
-[node name="Chunk_1_8" type="MeshInstance3D" parent="." unique_id=405307923]
+[node name="Chunk_1_8" type="MeshInstance3D" parent="." unique_id=1427122948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 224)
 mesh = ExtResource("164_eb1o8")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_8" unique_id=185064314]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_8" unique_id=80313351]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_8/Collision" unique_id=1140241480]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_8/Collision" unique_id=2023982013]
 shape = ExtResource("165_218ci")
 
-[node name="Chunk_2_8" type="MeshInstance3D" parent="." unique_id=1534495363]
+[node name="Chunk_2_8" type="MeshInstance3D" parent="." unique_id=1400878117]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 224)
 mesh = ExtResource("166_fgx4s")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_8" unique_id=407444205]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_8" unique_id=142875576]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_8/Collision" unique_id=2145524457]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_8/Collision" unique_id=701329684]
 shape = ExtResource("167_mmvxi")
 
-[node name="Chunk_3_8" type="MeshInstance3D" parent="." unique_id=507021210]
+[node name="Chunk_3_8" type="MeshInstance3D" parent="." unique_id=1789084771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 224)
 mesh = ExtResource("168_eg5g8")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_8" unique_id=1126553857]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_8" unique_id=1955250759]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_8/Collision" unique_id=1766077414]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_8/Collision" unique_id=589059355]
 shape = ExtResource("169_78uqb")
 
-[node name="Chunk_4_8" type="MeshInstance3D" parent="." unique_id=1885803712]
+[node name="Chunk_4_8" type="MeshInstance3D" parent="." unique_id=2077904960]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 224)
 mesh = ExtResource("170_7qh3y")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_8" unique_id=1331373775]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_8" unique_id=486729755]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_8/Collision" unique_id=1113800806]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_8/Collision" unique_id=1156993845]
 shape = ExtResource("171_yl4ux")
 
-[node name="Chunk_5_8" type="MeshInstance3D" parent="." unique_id=1741515180]
+[node name="Chunk_5_8" type="MeshInstance3D" parent="." unique_id=204479567]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 224)
 mesh = ExtResource("172_0rlql")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_8" unique_id=821511391]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_8" unique_id=521097736]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_8/Collision" unique_id=357634103]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_8/Collision" unique_id=1732674808]
 shape = ExtResource("173_cu1ng")
 
-[node name="Chunk_6_8" type="MeshInstance3D" parent="." unique_id=1337733360]
+[node name="Chunk_6_8" type="MeshInstance3D" parent="." unique_id=1595596082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 224)
 mesh = ExtResource("174_eqj0l")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_8" unique_id=1659964937]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_8" unique_id=1483323959]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_8/Collision" unique_id=1789073214]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_8/Collision" unique_id=1899431448]
 shape = ExtResource("175_fxfd1")
 
-[node name="Chunk_7_8" type="MeshInstance3D" parent="." unique_id=1865906900]
+[node name="Chunk_7_8" type="MeshInstance3D" parent="." unique_id=2067255666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 224)
 mesh = ExtResource("176_y45p0")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_8" unique_id=854531711]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_8" unique_id=913701244]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_8/Collision" unique_id=774522221]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_8/Collision" unique_id=84856955]
 shape = ExtResource("177_o7cfi")
 
-[node name="Chunk_8_8" type="MeshInstance3D" parent="." unique_id=489939051]
+[node name="Chunk_8_8" type="MeshInstance3D" parent="." unique_id=1268193300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 224)
 mesh = ExtResource("178_lgqoi")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_8" unique_id=1773576967]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_8" unique_id=179283397]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_8/Collision" unique_id=125341938]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_8/Collision" unique_id=1243580318]
 shape = ExtResource("179_27xc5")
 
-[node name="Chunk_9_8" type="MeshInstance3D" parent="." unique_id=1351661656]
+[node name="Chunk_9_8" type="MeshInstance3D" parent="." unique_id=1083739888]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 224)
 mesh = ExtResource("180_o36my")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_8" unique_id=925478988]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_8" unique_id=626185400]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_8/Collision" unique_id=504353320]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_8/Collision" unique_id=1935475564]
 shape = ExtResource("181_x1hf7")
 
-[node name="Chunk_0_9" type="MeshInstance3D" parent="." unique_id=937368103]
+[node name="Chunk_0_9" type="MeshInstance3D" parent="." unique_id=910973283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -288, 0, 288)
 mesh = ExtResource("182_2iyha")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_0_9" unique_id=1477367859]
+[node name="Collision" type="StaticBody3D" parent="Chunk_0_9" unique_id=440204938]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_0_9/Collision" unique_id=1615740784]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_0_9/Collision" unique_id=247796599]
 shape = ExtResource("183_kdtvr")
 
-[node name="Chunk_1_9" type="MeshInstance3D" parent="." unique_id=947444935]
+[node name="Chunk_1_9" type="MeshInstance3D" parent="." unique_id=958785924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -224, 0, 288)
 mesh = ExtResource("184_rrod7")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_1_9" unique_id=1169893707]
+[node name="Collision" type="StaticBody3D" parent="Chunk_1_9" unique_id=861475577]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_1_9/Collision" unique_id=1759415946]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_1_9/Collision" unique_id=552894362]
 shape = ExtResource("185_yy2d0")
 
-[node name="Chunk_2_9" type="MeshInstance3D" parent="." unique_id=1821552678]
+[node name="Chunk_2_9" type="MeshInstance3D" parent="." unique_id=536417495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 288)
 mesh = ExtResource("186_3gbxy")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_2_9" unique_id=1615077533]
+[node name="Collision" type="StaticBody3D" parent="Chunk_2_9" unique_id=1970940940]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_2_9/Collision" unique_id=886349418]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_2_9/Collision" unique_id=1073275580]
 shape = ExtResource("187_pdbgm")
 
-[node name="Chunk_3_9" type="MeshInstance3D" parent="." unique_id=689092453]
+[node name="Chunk_3_9" type="MeshInstance3D" parent="." unique_id=2087906735]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 288)
 mesh = ExtResource("188_twefe")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_3_9" unique_id=1470711115]
+[node name="Collision" type="StaticBody3D" parent="Chunk_3_9" unique_id=80047584]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_3_9/Collision" unique_id=1055364545]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_3_9/Collision" unique_id=1181646342]
 shape = ExtResource("189_l4i3r")
 
-[node name="Chunk_4_9" type="MeshInstance3D" parent="." unique_id=1385696355]
+[node name="Chunk_4_9" type="MeshInstance3D" parent="." unique_id=1121962909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 288)
 mesh = ExtResource("190_ldqa6")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_4_9" unique_id=1958529461]
+[node name="Collision" type="StaticBody3D" parent="Chunk_4_9" unique_id=372293004]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_4_9/Collision" unique_id=1001954974]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_4_9/Collision" unique_id=114157756]
 shape = ExtResource("191_1btma")
 
-[node name="Chunk_5_9" type="MeshInstance3D" parent="." unique_id=1041003081]
+[node name="Chunk_5_9" type="MeshInstance3D" parent="." unique_id=616947053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 288)
 mesh = ExtResource("192_g301s")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_5_9" unique_id=811320504]
+[node name="Collision" type="StaticBody3D" parent="Chunk_5_9" unique_id=1626488719]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_5_9/Collision" unique_id=40796566]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_5_9/Collision" unique_id=211601956]
 shape = ExtResource("193_kotq5")
 
-[node name="Chunk_6_9" type="MeshInstance3D" parent="." unique_id=1411105441]
+[node name="Chunk_6_9" type="MeshInstance3D" parent="." unique_id=364794172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 288)
 mesh = ExtResource("194_s6dcx")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_6_9" unique_id=353402989]
+[node name="Collision" type="StaticBody3D" parent="Chunk_6_9" unique_id=1745172408]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_6_9/Collision" unique_id=278348683]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_6_9/Collision" unique_id=470976328]
 shape = ExtResource("195_okjhw")
 
-[node name="Chunk_7_9" type="MeshInstance3D" parent="." unique_id=962360330]
+[node name="Chunk_7_9" type="MeshInstance3D" parent="." unique_id=720688201]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, 288)
 mesh = ExtResource("196_knxuq")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_7_9" unique_id=977779610]
+[node name="Collision" type="StaticBody3D" parent="Chunk_7_9" unique_id=164188835]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_7_9/Collision" unique_id=1896961539]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_7_9/Collision" unique_id=1929875279]
 shape = ExtResource("197_brj6g")
 
-[node name="Chunk_8_9" type="MeshInstance3D" parent="." unique_id=633985442]
+[node name="Chunk_8_9" type="MeshInstance3D" parent="." unique_id=1361033570]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224, 0, 288)
 mesh = ExtResource("198_homaw")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_8_9" unique_id=1417761976]
+[node name="Collision" type="StaticBody3D" parent="Chunk_8_9" unique_id=1631497792]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_8_9/Collision" unique_id=589371690]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_8_9/Collision" unique_id=1494877681]
 shape = ExtResource("199_m1avu")
 
-[node name="Chunk_9_9" type="MeshInstance3D" parent="." unique_id=164770586]
+[node name="Chunk_9_9" type="MeshInstance3D" parent="." unique_id=1176260644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 288, 0, 288)
 mesh = ExtResource("200_3yv6n")
 
-[node name="Collision" type="StaticBody3D" parent="Chunk_9_9" unique_id=2049094146]
+[node name="Collision" type="StaticBody3D" parent="Chunk_9_9" unique_id=1421467791]
 
-[node name="Shape" type="CollisionShape3D" parent="Chunk_9_9/Collision" unique_id=1102514112]
+[node name="Shape" type="CollisionShape3D" parent="Chunk_9_9/Collision" unique_id=1301020031]
 shape = ExtResource("201_6r80c")

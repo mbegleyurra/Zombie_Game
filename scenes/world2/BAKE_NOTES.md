@@ -128,6 +128,32 @@ kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2
   r_world2_perf (llvmpipe) before -> after the real interiors: downtown 1654 -> 1630, street_cross 1625 -> 1836,
   suburb 975 -> 920, inside_apartment 1960 -> 2045 draw calls (without the room culling: 2067 / 3135 / 2432 / 5889).
 
+## Tester run 3 fixes (agent/w2fix)
+
+- Lighting: every room / corridor / stairwell gets a ceiling fixture (emissive panel merged into the shell) and a
+  hidden OmniLight3D (group `w2_light`, metas f / fy / kind / base_energy / flicker; 957 lights). Street lamps:
+  emissive lens + ground pool merged into `StreetLights/LampLenses|LampPools` and a hidden SpotLight3D each
+  (`w2_street_light`, 143). `scripts/world2/lights2.gd` (node `Lights2` in world2.tscn) turns on the 8 room lights
+  nearest the camera (same building + storey when indoors, corridors / stairs weighted first) and at night the 6
+  nearest street lamps; fixture emission follows DayNight. gl_compatibility: <= 8 omni per mesh, no shadows.
+- Indoor vehicles: `W2Ctx._drivable_vehicles` replaces every vehicle prop the library parks (garage, fire bay,
+  barn) by a vehicle.gd car (metas `indoor`, `room`; group `vehicles`), nose toward the door. `_clear_lanes` removes
+  library pieces in the strip in front of each car (and the loot / containers on them) and any piece within 0.55 m
+  of an exterior door centre. Probe: `tests/t_w2_driveout.gd` (every indoor car drives its length + 2.5 m out).
+- Door zones: 4.5 m clear zone in front of every exterior door (`Markers` meta `door_zones`); cars / trees / props
+  are refused there (rejects logged in the manifest `car_rejects`).
+- Room kinds passed to Interiors2 (fall back via `W2Ctx.KIND_FALLBACK` until the library knows them):
+  church_vestry, hardware_store, police_briefing, fire_bunks, townhall_chamber / townhall_records /
+  townhall_reception, commercial_kitchen (diner + hotel kitchens), laundry (hotel), public_wc (shop / warehouse /
+  gas WCs), staff_room (hospital + fire station offices).
+- Layout: 5 farms (Bauer Orchard on its own county road), varied farmsteads, fields trimmed around obstacles
+  (`_fit_field`), suburbs with offset lots + cul-de-sacs, NE ball field, SE trailer park, downtown storefront blocks
+  on paved plazas. Trees: Quaternius Ultimate Nature (CC0, `assets/quaternius_nature/`), trunks >= 2.4 m apart and
+  >= 8 m inside the boundary; runtime ranges tree 200 m / bush 85 m (vis_ranges.gd).
+- r_world2_perf (llvmpipe) before -> after: downtown 1630 -> 2081, street_cross 1836 -> 2659, suburb 920 -> 1659,
+  farm 339 -> 423, inside_apartment 2045 -> 2243, aerial_city 1924 -> 2459 draw calls (17 more buildings, fixtures,
+  688 trees vs 387, 74 more cars); frame_ms unchanged within llvmpipe noise.
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,

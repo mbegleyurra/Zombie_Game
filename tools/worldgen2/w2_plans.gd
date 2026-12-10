@@ -62,7 +62,9 @@ static func _unit(rooms: Array, conns: Array, f: int, tag: String, x0: float, x1
 	# kitchen 4.4 m wide and >= 3.1 m deep where the unit allows (a 3.2 x 3 m kitchen with doors on both long walls
 	# only fits a bin once the interiors library keeps the walkway + appliance clearances); bathroom 2.4 m wide
 	var dc: float = minf(3.3, depth * 0.5)
-	var k := 4.4
+	# 4.0 + 2.6 + 3.3 leaves the main bedroom >= 3.6 m wide: a double bed against its long wall no longer splits it
+	# (the bathroom keeps 2.6 m so toilet + bath / shower + basin all fit)
+	var k := 4.0
 	var bw := 2.6
 	var dir: float = 1.0 if not mirror else -1.0
 	var zmid: float = zc + s * dc
@@ -79,7 +81,7 @@ static func _unit(rooms: Array, conns: Array, f: int, tag: String, x0: float, x1
 		xc = x1 - k - bw
 	# second (small) bedroom along the corridor next to the bathroom: without it the main bedroom came out 6.5-8 m
 	# wide and looked empty; the living room runs along the facade in front of kitchen, bathroom and bedroom 2
-	var xd: float = xc + dir * 3.5
+	var xd: float = xc + dir * 3.3
 	var kit_r := _rect(xa, zc, xb, zmid)
 	var bath_r := _rect(xb, zc, xc, zmid)
 	var bed2_r := _rect(xc, zc, xd, zmid)
@@ -158,8 +160,8 @@ static func hotel(name: String, pos: Vector2, yaw: float, floors: int) -> Dictio
 			rooms.append(_room(f, "hall_e", 6.0, zc0, hw, zc1, "hotel_corridor", "carpet_red"))
 			rooms.append(_room(f, "diner", -hw, zc1, -6.0, hd, "diner", "checker"))
 			rooms.append(_room(f, "office", 6.0, zc1, hw, hd, "office", "carpet_grey"))
-			rooms.append(_room(f, "kitchen", -hw, -hd, -8.0, zc0, "apartment_kitchen", "tiles_white"))
-			rooms.append(_room(f, "laundry", -8.0, -hd, -1.5, zc0, "store_generic", "lino_grey"))
+			rooms.append(_room(f, "kitchen", -hw, -hd, -8.0, zc0, "commercial_kitchen", "tiles_white"))
+			rooms.append(_room(f, "laundry", -8.0, -hd, -1.5, zc0, "laundry", "lino_grey"))
 			rooms.append(_room(f, "room_g1", 1.5, -hd, 8.5, zc0, "hotel_room", "carpet_beige"))
 			rooms.append(_room(f, "room_g2", 8.5, -hd, hw, zc0, "hotel_room", "carpet_beige"))
 			conns.append_array([{"a": "lobby", "b": "stairs", "w": 1.3}, {"a": "lobby", "b": "hall_w", "w": 1.6},
@@ -210,7 +212,7 @@ static func police(name: String, pos: Vector2, yaw: float) -> Dictionary:
 		_room(0, "office_e", 4.0, 2.0, hw, hd, "police_office", "carpet_blue"),
 		_room(0, "corridor", -hw, -0.4, hw, 2.0, "corridor", "lino_grey"),
 		_room(0, "cells", -hw, -hd, -3.0, -0.4, "police_cells", "concrete_floor", {"wall": "paint_grey"}),
-		_room(0, "briefing", -3.0, -hd, 6.0, -0.4, "police_office", "carpet_blue"),
+		_room(0, "briefing", -3.0, -hd, 6.0, -0.4, "police_briefing", "carpet_blue"),
 		_room(0, "armory", 6.0, -hd, hw, -0.4, "police_armory", "concrete_floor", {"wall": "paint_grey", "no_windows": true}),
 	]
 	var conns := [
@@ -247,7 +249,7 @@ static func hospital(name: String, pos: Vector2, yaw: float) -> Dictionary:
 	# ground floor
 	rooms.append(_room(0, "reception", -5.0, zc1, 5.0, hd, "hospital_reception", "lino_mint"))
 	rooms.append(_room(0, "pharmacy", -12.0, zc1, -5.0, hd, "hospital_pharmacy", "lino_mint"))
-	rooms.append(_room(0, "office", -hw, zc1, -12.0, hd, "office", "carpet_grey"))
+	rooms.append(_room(0, "office", -hw, zc1, -12.0, hd, "staff_room", "carpet_grey"))
 	rooms.append(_room(0, "waiting", 5.0, zc1, 10.0, hd, "hospital_reception", "lino_mint"))
 	rooms.append(_room(0, "er", 10.0, -hd, hw, hd, "hospital_er", "lino_mint"))
 	rooms.append(_room(0, "corridor", -hw, zc0, 10.0, zc1, "corridor", "lino_mint"))
@@ -309,9 +311,9 @@ static func fire_station(name: String, pos: Vector2, yaw: float) -> Dictionary:
 	var hd := d * 0.5
 	var rooms := [
 		_room(0, "bay", -hw, -hd + 4.0, 3.0, hd, "fire_station_bay", "concrete_floor", {"wall": "paint_grey"}),
-		_room(0, "office", 3.0, 2.0, hw, hd, "office", "lino_grey"),
+		_room(0, "office", 3.0, 2.0, hw, hd, "staff_room", "lino_grey"),
 		_room(0, "kitchen", 3.0, -hd + 4.0, hw, 2.0, "house_kitchen", "tiles_white"),
-		_room(0, "bunks", 3.0, -hd, hw, -hd + 4.0, "house_bedroom", "lino_grey"),
+		_room(0, "bunks", 3.0, -hd, hw, -hd + 4.0, "fire_bunks", "lino_grey"),
 		_room(0, "store", -hw, -hd, 3.0, -hd + 4.0, "garage", "concrete_floor"),
 	]
 	var conns := [{"a": "bay", "b": "office", "w": 1.0}, {"a": "bay", "b": "kitchen", "w": 1.0},
@@ -359,11 +361,11 @@ static func grocery(name: String, pos: Vector2, yaw: float) -> Dictionary:
 static func shop(name: String, type: String, pos: Vector2, yaw: float, w: float, d: float, kind: String, ext: String, label: String, table: String, floor_mat: String) -> Dictionary:
 	var hw := w * 0.5
 	var hd := d * 0.5
-	var back_kind := "apartment_kitchen" if kind == "diner" else ("hospital_pharmacy" if kind == "hospital_pharmacy" else "store_generic")
+	var back_kind := "commercial_kitchen" if kind == "diner" else ("hospital_pharmacy" if kind == "hospital_pharmacy" else "store_generic")
 	var rooms := [
 		_room(0, "front", -hw, -hd + 4.0, hw, hd, kind, floor_mat),
 		_room(0, "back", -hw, -hd, hw - 2.7, -hd + 4.0, back_kind, "tiles_white" if kind == "diner" else "concrete_floor"),
-		_room(0, "wc", hw - 2.7, -hd, hw, -hd + 4.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+		_room(0, "wc", hw - 2.7, -hd, hw, -hd + 4.0, "public_wc", "tiles_blue", {"no_windows": true}),
 	]
 	var conns := [{"f": 0, "a": "front", "b": "back", "w": 1.0, "at": -hw + 1.6}, {"f": 0, "a": "front", "b": "wc", "w": 0.9}]
 	return {
@@ -388,7 +390,7 @@ static func gas_shop(name: String, pos: Vector2, yaw: float) -> Dictionary:
 	var rooms := [
 		_room(0, "shop", -hw, -hd + 3.0, hw, hd, "gas_shop", "tiles_white"),
 		_room(0, "office", -hw, -hd, 2.0, -hd + 3.0, "office", "lino_grey"),
-		_room(0, "wc", 2.0, -hd, hw, -hd + 3.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+		_room(0, "wc", 2.0, -hd, hw, -hd + 3.0, "public_wc", "tiles_blue", {"no_windows": true}),
 	]
 	var conns := [{"f": 0, "a": "shop", "b": "office", "w": 1.0}, {"f": 0, "a": "shop", "b": "wc", "w": 0.9}]
 	return {
@@ -414,7 +416,7 @@ static func warehouse(name: String, pos: Vector2, yaw: float) -> Dictionary:
 		_room(0, "floor", -hw + 7.0, -hd, hw, hd, "warehouse_floor", "concrete_floor", {"wall": "corrugated"}),
 		_room(0, "floor_w", -hw, -hd + 6.0, -hw + 7.0, hd, "warehouse_floor", "concrete_floor", {"open_to": "floor", "wall": "corrugated"}),
 		_room(0, "office", -hw, -hd, -hw + 4.5, -hd + 6.0, "warehouse_office", "lino_grey"),
-		_room(0, "wc", -hw + 4.5, -hd, -hw + 7.0, -hd + 6.0, "apartment_bathroom", "tiles_white", {"no_windows": true}),
+		_room(0, "wc", -hw + 4.5, -hd, -hw + 7.0, -hd + 6.0, "public_wc", "tiles_white", {"no_windows": true}),
 	]
 	var conns := [{"f": 0, "a": "office", "b": "floor_w", "w": 1.0}, {"f": 0, "a": "wc", "b": "floor_w", "w": 0.9}]
 	return {
@@ -482,7 +484,7 @@ static func church(name: String, pos: Vector2, yaw: float) -> Dictionary:
 	var hd := d * 0.5
 	var rooms := [
 		_room(0, "nave", -hw, -hd + 4.0, hw, hd, "church_nave", "tiles_terracotta"),
-		_room(0, "vestry", -hw, -hd, hw, -hd + 4.0, "office", "wood_floor_dark"),
+		_room(0, "vestry", -hw, -hd, hw, -hd + 4.0, "church_vestry", "wood_floor_dark"),
 	]
 	var conns := [{"f": 0, "a": "nave", "b": "vestry", "w": 1.0, "at": 4.5}]
 	return {
@@ -507,7 +509,8 @@ static func church(name: String, pos: Vector2, yaw: float) -> Dictionary:
 
 
 ## Single-storey suburban house (3 plans), gable roof; rooms: living, kitchen, bedrooms, bathroom.
-static func house(name: String, pos: Vector2, yaw: float, plan: int, ext: String, roof_mat: String) -> Dictionary:
+## opts: roof ("gable_x" ridge along the front, "gable_z" gable end to the street), pitch, porch (front porch roof).
+static func house(name: String, pos: Vector2, yaw: float, plan: int, ext: String, roof_mat: String, opts: Dictionary = {}) -> Dictionary:
 	var rooms: Array
 	var conns: Array
 	var w: float
@@ -516,14 +519,14 @@ static func house(name: String, pos: Vector2, yaw: float, plan: int, ext: String
 	match plan:
 		0:
 			w = 13.0
-			d = 9.0
-			rooms = [_room(0, "living", -6.5, -0.5, 0.5, 4.5, "house_living", "wood_floor"),
-				_room(0, "kitchen", 0.5, -0.5, 6.5, 4.5, "house_kitchen", "tiles_white"),
-				_room(0, "bed1", -6.5, -4.5, -1.5, -0.5, "house_bedroom", "carpet_beige"),
-				_room(0, "bath", -1.5, -4.5, 1.5, -0.5, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
-				_room(0, "bed2", 1.5, -4.5, 6.5, -0.5, "house_bedroom", "carpet_blue")]
-			conns = [{"a": "living", "b": "kitchen", "w": 1.2}, {"a": "living", "b": "bed1", "w": 0.9, "at": -3.0},
-				{"a": "living", "b": "bath", "w": 0.9, "at": -0.4}, {"a": "kitchen", "b": "bed2", "w": 0.9, "at": 3.5}]
+			d = 10.0
+			rooms = [_room(0, "living", -6.5, 0.0, 0.5, 5.0, "house_living", "wood_floor"),
+				_room(0, "kitchen", 0.5, 0.0, 6.5, 5.0, "house_kitchen", "tiles_white"),
+				_room(0, "bed1", -6.5, -5.0, -1.5, 0.0, "house_bedroom", "carpet_beige"),
+				_room(0, "bath", -1.5, -5.0, 1.5, 0.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+				_room(0, "bed2", 1.5, -5.0, 6.5, 0.0, "house_bedroom", "carpet_blue")]
+			conns = [{"a": "living", "b": "kitchen", "w": 1.2}, {"a": "living", "b": "bed1", "w": 0.9, "at": -2.2},
+				{"a": "living", "b": "bath", "w": 0.9, "at": -0.4}, {"a": "kitchen", "b": "bed2", "w": 0.9, "at": 2.4}]
 			doors = [{"side": "front", "at": -3.5, "w": 1.1}, {"side": "right", "at": 2.5, "w": 1.0}]
 		1:
 			w = 11.0
@@ -541,26 +544,106 @@ static func house(name: String, pos: Vector2, yaw: float, plan: int, ext: String
 			doors = [{"side": "front", "at": 0.0, "w": 1.1}]
 		_:
 			w = 14.0
-			d = 9.0
-			rooms = [_room(0, "living", -7.0, 0.0, 1.0, 4.5, "house_living", "wood_floor"),
-				_room(0, "kitchen", 1.0, 0.0, 7.0, 4.5, "house_kitchen", "tiles_terracotta"),
-				_room(0, "bed1", -7.0, -4.5, -2.5, 0.0, "house_bedroom", "carpet_beige"),
-				_room(0, "bed2", -2.5, -4.5, 2.0, 0.0, "house_bedroom", "carpet_blue"),
-				_room(0, "bath", 2.0, -4.5, 4.5, 0.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
-				_room(0, "util", 4.5, -4.5, 7.0, 0.0, "garage", "concrete_floor")]
-			conns = [{"a": "living", "b": "kitchen", "w": 1.4}, {"a": "living", "b": "bed1", "w": 0.9},
-				{"a": "living", "b": "bed2", "w": 0.9}, {"a": "kitchen", "b": "bath", "w": 0.9},
+			d = 10.0
+			rooms = [_room(0, "living", -7.0, 0.0, 1.0, 5.0, "house_living", "wood_floor"),
+				_room(0, "kitchen", 1.0, 0.0, 7.0, 5.0, "house_kitchen", "tiles_terracotta"),
+				_room(0, "bed1", -7.0, -5.0, -2.5, 0.0, "house_bedroom", "carpet_beige"),
+				_room(0, "bed2", -2.5, -5.0, 2.0, 0.0, "house_bedroom", "carpet_blue"),
+				_room(0, "bath", 2.0, -5.0, 4.5, 0.0, "apartment_bathroom", "tiles_blue", {"no_windows": true}),
+				_room(0, "util", 4.5, -5.0, 7.0, 0.0, "garage", "concrete_floor")]
+			conns = [{"a": "living", "b": "kitchen", "w": 1.4}, {"a": "living", "b": "bed1", "w": 0.9, "at": -6.1},
+				{"a": "living", "b": "bed2", "w": 0.9, "at": 0.4}, {"a": "kitchen", "b": "bath", "w": 0.9},
 				{"a": "kitchen", "b": "util", "w": 0.9}]
 			doors = [{"side": "front", "at": -2.0, "w": 1.1}, {"side": "back", "at": 5.75, "w": 1.0}]
 	for c in conns:
 		c["f"] = 0
+	var roof: String = str(opts.get("roof", "gable_x"))
+	var extras: Array = [{"t": "box", "mat": "concrete", "lo": Vector3(-1.5 + float(doors[0]["at"]), -0.2, d * 0.5), "hi": Vector3(1.5 + float(doors[0]["at"]), 0.06, d * 0.5 + 1.6), "col": true}]
+	if opts.get("porch", false):
+		var pa: float = float(doors[0]["at"])
+		var trim: String = "trim_white"
+		extras.append({"t": "box", "mat": str(opts.get("porch_roof", roof_mat)), "lo": Vector3(pa - 2.4, 2.55, d * 0.5), "hi": Vector3(pa + 2.4, 2.7, d * 0.5 + 2.0), "col": true})
+		extras.append({"t": "box", "mat": trim, "lo": Vector3(pa - 2.3, 0.06, d * 0.5 + 1.75), "hi": Vector3(pa - 2.15, 2.55, d * 0.5 + 1.9), "col": true})
+		extras.append({"t": "box", "mat": trim, "lo": Vector3(pa + 2.15, 0.06, d * 0.5 + 1.75), "hi": Vector3(pa + 2.3, 2.55, d * 0.5 + 1.9), "col": true})
 	return {
 		"name": name, "type": "house", "pos": pos, "yaw": yaw, "w": w, "d": d, "floors": 1, "fh": 2.9,
-		"ext": ext, "int_wall": "paint_beige", "trim": "trim_white", "roof": "gable_x", "roof_mat": roof_mat,
-		"pitch": 0.55, "loot_table": "residential", "interior_range": 70.0, "rooms": rooms, "conns": conns,
+		"ext": ext, "int_wall": str(opts.get("int_wall", "paint_beige")), "trim": str(opts.get("trim", "trim_white")), "roof": roof, "roof_mat": roof_mat,
+		"pitch": float(opts.get("pitch", 0.55)), "loot_table": "residential", "interior_range": 70.0, "rooms": rooms, "conns": conns,
 		"ext_doors": doors, "win": {"spacing": 2.4, "w": 1.2, "sill": 0.9, "head": 2.15},
-		"extras": [{"t": "box", "mat": "concrete", "lo": Vector3(-1.5 + float(doors[0]["at"]), -0.2, d * 0.5), "hi": Vector3(1.5 + float(doors[0]["at"]), 0.06, d * 0.5 + 1.6), "col": true}],
+		"extras": extras,
 	}
+
+
+## Single-wide mobile home (trailer park): 14.5 x 4.6 m, living/kitchen at one end, bedroom at the other, bathroom
+## between, door on the long side. Low flat roof, metal siding.
+static func trailer(name: String, pos: Vector2, yaw: float, ext: String) -> Dictionary:
+	var w := 14.5
+	var d := 4.6
+	var rooms := [_room(0, "living", -7.25, -2.3, -1.0, 2.3, "house_living", "carpet_beige"),
+		_room(0, "kitchen", -1.0, -2.3, 2.6, 2.3, "house_kitchen", "lino_beige"),
+		_room(0, "bath", 2.6, -2.3, 4.8, 2.3, "apartment_bathroom", "lino_grey", {"no_windows": true}),
+		_room(0, "bed", 4.8, -2.3, 7.25, 2.3, "house_bedroom", "carpet_blue")]
+	var conns := [{"f": 0, "a": "living", "b": "kitchen", "w": 1.2}, {"f": 0, "a": "kitchen", "b": "bath", "w": 0.8, "at": 1.4},
+		{"f": 0, "a": "bath", "b": "bed", "w": 0.8, "at": 1.4}]
+	return {
+		"name": name, "type": "trailer", "pos": pos, "yaw": yaw, "w": w, "d": d, "floors": 1, "fh": 2.6, "base_y": 0.08,
+		"ext": ext, "int_wall": "paint_beige", "trim": "trim_white", "roof": "flat", "parapet": 0.1, "hvac": false,
+		"roof_mat": "metal_roof_grey", "loot_table": "residential", "interior_range": 60.0, "rooms": rooms, "conns": conns,
+		"ext_doors": [{"side": "front", "at": -2.6, "w": 0.95}],
+		"win": {"spacing": 2.2, "w": 1.0, "sill": 1.0, "head": 1.9},
+		"extras": [
+			# skirting down to the ground + entry steps
+			{"t": "box", "mat": "metal_light", "lo": Vector3(-w * 0.5 + 0.1, -0.08, -d * 0.5 + 0.1), "hi": Vector3(w * 0.5 - 0.1, 0.0, d * 0.5 - 0.1), "col": true},
+			{"t": "box", "mat": "boards_grey", "lo": Vector3(-3.6, -0.08, d * 0.5), "hi": Vector3(-1.6, 0.0, d * 0.5 + 1.2), "col": true},
+		],
+	}
+
+
+## Small one-room building (concession stand / park kiosk) with a counter window.
+static func kiosk(name: String, pos: Vector2, yaw: float, label: String, kind: String, table: String) -> Dictionary:
+	return {
+		"name": name, "type": "shops", "pos": pos, "yaw": yaw, "w": 7.0, "d": 5.0, "floors": 1, "fh": 3.0,
+		"ext": "brick_brown", "int_wall": "paint_white", "trim": "trim_white", "roof": "flat", "parapet": 0.4, "hvac": false,
+		"loot_table": table, "interior_range": 60.0,
+		"rooms": [_room(0, "kiosk", -3.5, -2.5, 3.5, 2.5, kind, "concrete_floor")], "conns": [],
+		"ext_doors": [{"side": "back", "at": 2.0, "w": 1.0}],
+		"shopfront": [{"f": 0, "side": "front", "from": -2.8, "to": 2.8, "top": 2.2}],
+		"win": {"none": true},
+		"label": {"text": label, "side": "front", "y": 2.62, "size": 64},
+	}
+
+
+## Town hall: 2 floors, 24 x 15 m. Ground: reception off the foyer, records room, offices; upper: council chamber
+## across the front, offices and a staff room at the back.
+static func town_hall(name: String, pos: Vector2, yaw: float, label: String) -> Dictionary:
+	var spec := office(name, pos, yaw, label)
+	for r in spec["rooms"]:
+		var nm: String = r["name"]
+		var f: int = r["f"]
+		if f == 0 and nm == "of0":
+			r["kind"] = "townhall_reception"
+		elif f == 0 and nm == "of1":
+			r["kind"] = "townhall_records"
+		elif f == 0 and nm == "oc1":
+			r["kind"] = "townhall_records"
+		elif f == 1 and nm == "of1":
+			# council chamber: the front of the upper floor from the west end to x = 4
+			r["kind"] = "townhall_chamber"
+			r["floor"] = "wood_floor"
+			r["x0"] = -float(spec["w"]) * 0.5
+		elif f == 1 and nm == "ob0":
+			r["kind"] = "staff_room"
+	var keep: Array = []
+	for r in spec["rooms"]:
+		if not (int(r["f"]) == 1 and str(r["name"]) == "of0"):
+			keep.append(r)
+	spec["rooms"] = keep
+	var kc: Array = []
+	for c in spec["conns"]:
+		if not (int(c["f"]) == 1 and (str(c["b"]) == "of0" or str(c["a"]) == "of0")):
+			kc.append(c)
+	spec["conns"] = kc
+	return spec
 
 
 ## Detached single garage (car-sized door on the front).
@@ -603,14 +686,33 @@ static func farmhouse(name: String, pos: Vector2, yaw: float, ext: String) -> Di
 
 
 ## Barn: one open room 14 x 22 m, 5.5 m walls, big doors at both gable ends, red boards, metal roof.
-static func barn(name: String, pos: Vector2, yaw: float) -> Dictionary:
+static func barn(name: String, pos: Vector2, yaw: float, w: float = 14.0, d: float = 22.0, ext: String = "boards_red", roof_mat: String = "metal_roof_grey", back_door: bool = true) -> Dictionary:
+	var doors: Array = [{"side": "front", "at": 0.0, "w": 4.5, "h": 4.2, "kind": "bay"}]
+	if back_door:
+		doors.append({"side": "back", "at": 0.0, "w": 4.5, "h": 4.2, "kind": "bay"})
+	doors.append({"side": "left", "at": d * 0.18, "w": 1.1})
 	return {
-		"name": name, "type": "barn", "pos": pos, "yaw": yaw, "w": 14.0, "d": 22.0, "floors": 1, "fh": 5.5,
-		"ext": "boards_red", "lining": "boards_grey", "int_wall": "boards_grey", "trim": "trim_white", "roof": "gable_z",
-		"roof_mat": "metal_roof_grey", "pitch": 0.75, "loot_table": "barn", "interior_range": 120.0,
-		"rooms": [_room(0, "barn", -7.0, -11.0, 7.0, 11.0, "barn", "plowed")], "conns": [],
-		"ext_doors": [{"side": "front", "at": 0.0, "w": 4.5, "h": 4.2, "kind": "bay"}, {"side": "back", "at": 0.0, "w": 4.5, "h": 4.2, "kind": "bay"},
-			{"side": "left", "at": 4.0, "w": 1.1}],
+		"name": name, "type": "barn", "pos": pos, "yaw": yaw, "w": w, "d": d, "floors": 1, "fh": 5.5,
+		"ext": ext, "lining": "boards_grey", "int_wall": "boards_grey", "trim": "trim_white", "roof": "gable_z",
+		"roof_mat": roof_mat, "pitch": 0.75, "loot_table": "barn", "interior_range": 120.0,
+		"rooms": [_room(0, "barn", -w * 0.5, -d * 0.5, w * 0.5, d * 0.5, "barn", "plowed")], "conns": [],
+		"ext_doors": doors,
 		"win": {"spacing": 4.5, "w": 1.0, "sill": 3.2, "head": 4.2, "skip": ["front", "back"]},
 		"door_trim": "trim_white",
+	}
+
+
+## Equipment shed: long low steel building, 3 wide bays on the front (farm machinery), gable along its length.
+static func machine_shed(name: String, pos: Vector2, yaw: float) -> Dictionary:
+	var w := 18.0
+	var d := 9.0
+	return {
+		"name": name, "type": "barn", "pos": pos, "yaw": yaw, "w": w, "d": d, "floors": 1, "fh": 4.6,
+		"ext": "corrugated", "lining": "corrugated", "int_wall": "corrugated", "trim": "trim_grey", "roof": "gable_x",
+		"roof_mat": "metal_roof_grey", "pitch": 0.25, "loot_table": "barn", "interior_range": 110.0,
+		"rooms": [_room(0, "shed", -w * 0.5, -d * 0.5, w * 0.5, d * 0.5, "barn", "gravel")], "conns": [],
+		"ext_doors": [{"side": "front", "at": -5.0, "w": 4.6, "h": 3.8, "kind": "bay"}, {"side": "front", "at": 1.5, "w": 4.6, "h": 3.8, "kind": "bay"},
+			{"side": "right", "at": 0.0, "w": 1.0}],
+		"win": {"none": true},
+		"door_trim": "trim_grey",
 	}

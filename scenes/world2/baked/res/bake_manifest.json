@@ -1,10 +1,14 @@
 {
-	"bake_ms": 15369,
+	"bake_ms": 16808,
+	"car_rejects": [
+		"sedan at (17.9, 25.5): door"
+	],
 	"interiors_library": true,
 	"location_types": {
 		"apartments": 2,
+		"ballfield": 1,
 		"church": 1,
-		"farm": 4,
+		"farm": 5,
 		"fire_station": 1,
 		"gas_station": 1,
 		"grocery": 1,
@@ -13,46 +17,47 @@
 		"office": 1,
 		"park": 3,
 		"police_station": 1,
-		"shops": 1,
+		"shops": 4,
+		"trailer_park": 1,
 		"warehouse": 1
 	},
-	"locations": 19,
+	"locations": 25,
 	"nodes": {
-		"Buildings": 61024,
-		"Markers": 1742,
-		"Props": 2289,
-		"Roads": 275,
+		"Buildings": 65791,
+		"Markers": 1852,
+		"Props": 2612,
+		"Roads": 285,
 		"Terrain": 301,
-		"Vegetation": 2030,
-		"Vehicles": 63,
-		"furniture_containers": 1152,
-		"ground_loot": 1347,
+		"Vegetation": 3987,
+		"Vehicles": 137,
+		"furniture_containers": 1244,
+		"ground_loot": 1377,
 		"height_max": 2.34145606011152,
-		"height_min": -1.09908761978149,
-		"loot_containers": 1152
+		"height_min": -1.09225091636181,
+		"loot_containers": 1244
 	},
 	"player_spawns": 8,
 	"room_audit": {
 		"per_kind": {
 			"apartment_bathroom": {
-				"min": 4,
+				"min": 3,
 				"one": 0,
-				"pieces": 488,
-				"rooms": 105,
+				"pieces": 484,
+				"rooms": 109,
 				"zero": 0
 			},
 			"apartment_bedroom": {
 				"min": 4,
 				"one": 0,
-				"pieces": 544,
+				"pieces": 538,
 				"rooms": 64,
 				"zero": 0
 			},
 			"apartment_kitchen": {
-				"min": 5,
+				"min": 4,
 				"one": 0,
-				"pieces": 288,
-				"rooms": 34,
+				"pieces": 160,
+				"rooms": 32,
 				"zero": 0
 			},
 			"apartment_living": {
@@ -63,10 +68,10 @@
 				"zero": 0
 			},
 			"barn": {
-				"min": 36,
+				"min": 28,
 				"one": 0,
-				"pieces": 144,
-				"rooms": 4,
+				"pieces": 194,
+				"rooms": 6,
 				"zero": 0
 			},
 			"church_nave": {
@@ -76,59 +81,87 @@
 				"rooms": 1,
 				"zero": 0
 			},
+			"church_vestry": {
+				"min": 29,
+				"one": 0,
+				"pieces": 29,
+				"rooms": 1,
+				"zero": 0
+			},
+			"commercial_kitchen": {
+				"min": 24,
+				"one": 0,
+				"pieces": 72,
+				"rooms": 3,
+				"zero": 0
+			},
 			"diner": {
 				"min": 25,
 				"one": 0,
-				"pieces": 74,
-				"rooms": 2,
+				"pieces": 117,
+				"rooms": 3,
 				"zero": 0
 			},
 			"farmhouse_bedroom": {
 				"min": 12,
 				"one": 0,
-				"pieces": 96,
-				"rooms": 8,
+				"pieces": 120,
+				"rooms": 10,
 				"zero": 0
 			},
 			"farmhouse_kitchen": {
-				"min": 19,
+				"min": 16,
 				"one": 0,
-				"pieces": 76,
-				"rooms": 4,
+				"pieces": 92,
+				"rooms": 5,
 				"zero": 0
 			},
 			"farmhouse_living": {
+				"min": 11,
+				"one": 0,
+				"pieces": 59,
+				"rooms": 5,
+				"zero": 0
+			},
+			"fire_bunks": {
 				"min": 12,
 				"one": 0,
-				"pieces": 48,
-				"rooms": 4,
+				"pieces": 12,
+				"rooms": 1,
 				"zero": 0
 			},
 			"fire_station_bay": {
-				"min": 19,
+				"min": 15,
 				"one": 0,
-				"pieces": 19,
+				"pieces": 15,
 				"rooms": 1,
 				"zero": 0
 			},
 			"garage": {
-				"min": 2,
+				"min": 3,
 				"one": 0,
-				"pieces": 644,
-				"rooms": 86,
+				"pieces": 507,
+				"rooms": 82,
 				"zero": 0
 			},
 			"gas_shop": {
 				"min": 13,
 				"one": 0,
-				"pieces": 13,
-				"rooms": 1,
+				"pieces": 28,
+				"rooms": 2,
 				"zero": 0
 			},
 			"grocery": {
 				"min": 60,
 				"one": 0,
 				"pieces": 60,
+				"rooms": 1,
+				"zero": 0
+			},
+			"hardware_store": {
+				"min": 21,
+				"one": 0,
+				"pieces": 21,
 				"rooms": 1,
 				"zero": 0
 			},
@@ -182,37 +215,51 @@
 				"zero": 0
 			},
 			"house_bedroom": {
-				"min": 9,
+				"min": 6,
 				"one": 0,
-				"pieces": 1311,
-				"rooms": 129,
+				"pieces": 1518,
+				"rooms": 136,
 				"zero": 0
 			},
 			"house_kitchen": {
-				"min": 11,
+				"min": 5,
 				"one": 0,
-				"pieces": 963,
-				"rooms": 65,
+				"pieces": 1010,
+				"rooms": 73,
 				"zero": 0
 			},
 			"house_living": {
-				"min": 9,
+				"min": 10,
 				"one": 0,
-				"pieces": 667,
-				"rooms": 64,
+				"pieces": 802,
+				"rooms": 72,
+				"zero": 0
+			},
+			"laundry": {
+				"min": 8,
+				"one": 0,
+				"pieces": 24,
+				"rooms": 2,
 				"zero": 0
 			},
 			"office": {
 				"min": 16,
 				"one": 0,
-				"pieces": 515,
-				"rooms": 19,
+				"pieces": 295,
+				"rooms": 11,
 				"zero": 0
 			},
 			"police_armory": {
 				"min": 15,
 				"one": 0,
 				"pieces": 15,
+				"rooms": 1,
+				"zero": 0
+			},
+			"police_briefing": {
+				"min": 41,
+				"one": 0,
+				"pieces": 41,
 				"rooms": 1,
 				"zero": 0
 			},
@@ -233,15 +280,50 @@
 			"police_office": {
 				"min": 37,
 				"one": 0,
-				"pieces": 119,
+				"pieces": 78,
+				"rooms": 2,
+				"zero": 0
+			},
+			"public_wc": {
+				"min": 5,
+				"one": 0,
+				"pieces": 50,
+				"rooms": 10,
+				"zero": 0
+			},
+			"staff_room": {
+				"min": 28,
+				"one": 0,
+				"pieces": 87,
 				"rooms": 3,
 				"zero": 0
 			},
 			"store_generic": {
-				"min": 3,
+				"min": 2,
 				"one": 0,
 				"pieces": 39,
-				"rooms": 5,
+				"rooms": 9,
+				"zero": 0
+			},
+			"townhall_chamber": {
+				"min": 41,
+				"one": 0,
+				"pieces": 41,
+				"rooms": 1,
+				"zero": 0
+			},
+			"townhall_reception": {
+				"min": 16,
+				"one": 0,
+				"pieces": 16,
+				"rooms": 1,
+				"zero": 0
+			},
+			"townhall_records": {
+				"min": 23,
+				"one": 0,
+				"pieces": 55,
+				"rooms": 2,
 				"zero": 0
 			},
 			"warehouse_floor": {
@@ -259,42 +341,59 @@
 				"zero": 0
 			}
 		},
-		"rooms": 687,
+		"rooms": 737,
 		"thin_rooms": []
 	},
 	"stats": {
-		"buildings": 150,
-		"closed_buildings": 9,
-		"col_shapes": 5332,
-		"fields": 26,
-		"furniture_containers": 1152,
+		"buildings": 167,
+		"car_reject_door": 1,
+		"cars_rejected": 1,
+		"closed_buildings": 8,
+		"col_shapes": 5858,
+		"field_unfit": 23,
+		"fields": 33,
+		"furniture_containers": 1244,
 		"houses": 64,
+		"indoor_vehicles": 72,
+		"interior_lights": 957,
 		"junctions": 49,
-		"models": 749,
+		"lane_cleared": 67,
+		"lane_loot_dropped": 64,
+		"models": 1214,
 		"road_pieces": 88,
-		"rooms_furnished": 687,
+		"rooms_furnished": 737,
+		"street_light_nodes": 143,
 		"street_lights": 152,
 		"traffic_lights": 36,
-		"trees": 387,
-		"tris": 446848
+		"tree_reject_building": 41,
+		"tree_reject_car": 1,
+		"tree_reject_door": 28,
+		"tree_reject_edge": 17,
+		"tree_reject_field": 11,
+		"tree_reject_street": 4,
+		"tree_reject_trunk": 16,
+		"trees": 688,
+		"tris": 510304
 	},
 	"vehicle_kinds": {
 		"ambulance": 2,
 		"delivery": 2,
 		"delivery-flat": 2,
-		"firetruck": 1,
-		"hatchback-sports": 4,
+		"firetruck": 2,
+		"hatchback-sports": 13,
 		"police": 6,
-		"sedan": 11,
-		"sedan-sports": 2,
-		"suv": 7,
-		"suv-luxury": 4,
+		"sedan": 31,
+		"sedan-sports": 11,
+		"suv": 29,
+		"suv-luxury": 11,
 		"taxi": 2,
-		"tractor": 4,
-		"truck": 8,
+		"tractor": 6,
+		"tractor-shovel": 1,
+		"truck": 9,
 		"truck-flat": 1,
-		"van": 5
+		"van": 7
 	},
-	"vehicles": 61,
+	"vehicles": 135,
+	"vehicles_indoor": 72,
 	"zombie_spawns": 300
 }

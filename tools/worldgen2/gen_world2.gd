@@ -309,6 +309,7 @@ func _roads() -> void:
 		ri += 1
 		_seg(Vector2(0, s * RING), Vector2(0, s * WALL), COUNTRY, "country")
 		_seg(Vector2(s * RING, 0), Vector2(s * WALL, 0), COUNTRY, "country")
+	Rural.farm_road(self)
 	# map tint: roads
 	for r in road_segs:
 		var a := Vector2(float(r[0]), float(r[1]))
@@ -436,10 +437,43 @@ func building(group: Node3D, spec: Dictionary) -> Node3D:
 	var d: float = float(spec["d"])
 	ctx.occ_add(p, Vector2(w, d) * 0.5 + Vector2(0.3, 0.3), yaw, "building")
 	var tall: float = Bld.top_y(spec)
+	_door_zones(spec)
 	ctx.footprints.append([p.x, p.y, w, d, yaw, "tower" if tall > 9.0 else "house", tall])
 	ctx.paint_rect(p, Vector2(w, d), yaw, Color(0.5, 0.42, 0.38) if tall <= 9.0 else Color(0.6, 0.6, 0.64))
 	ctx.stats["buildings"] = int(ctx.stats.get("buildings", 0)) + 1
 	return n
+
+
+const DOOR_ZONE_DEPTH := 4.5   # m kept free of parked cars, trees and props in front of every exterior door
+
+
+## Registers a clear zone in front of every exterior door (occupancy tag "door"): cars, trees and street props are
+## refused there, so nothing stands in a doorway (car parks / paths use the "pad" tag and are allowed).
+func _door_zones(spec: Dictionary) -> void:
+	var p: Vector2 = spec["pos"]
+	var yaw: float = float(spec.get("yaw", 0.0))
+	var hw: float = float(spec["w"]) * 0.5
+	var hd: float = float(spec["d"]) * 0.5
+	for e in spec.get("ext_doors", []):
+		if int(e.get("f", 0)) != 0:
+			continue
+		var at: float = float(e["at"])
+		var dw: float = float(e.get("w", 1.2))
+		var u: float
+		var v: float
+		var zyaw: float = yaw
+		match str(e["side"]):
+			"front":
+				u = at; v = hd + DOOR_ZONE_DEPTH * 0.5
+			"back":
+				u = at; v = -hd - DOOR_ZONE_DEPTH * 0.5
+			"left":
+				u = -hw - DOOR_ZONE_DEPTH * 0.5; v = at; zyaw = yaw + PI * 0.5
+			_:
+				u = hw + DOOR_ZONE_DEPTH * 0.5; v = at; zyaw = yaw + PI * 0.5
+		var c := lp(p, yaw, u, v)
+		ctx.occ_add(c, Vector2(dw * 0.5 + 0.8, DOOR_ZONE_DEPTH * 0.5), zyaw, "door")
+		ctx.door_zones.append({"c": c, "half": Vector2(dw * 0.5 + 0.8, DOOR_ZONE_DEPTH * 0.5), "yaw": zyaw, "building": str(spec["name"])})
 
 
 ## Local (u, v) in a frame centred at c with yaw -> world xz.
@@ -448,13 +482,13 @@ static func lp(c: Vector2, yaw: float, u: float, v: float) -> Vector2:
 
 
 ## Flat paved pad (asphalt / concrete / gravel) with optional collision, 3 cm proud of the ground.
-func pad(parent: Node3D, name: String, c: Vector2, size: Vector2, yaw: float, mat: String, collide: bool = true) -> Node3D:
+func pad(parent: Node3D, name: String, c: Vector2, size: Vector2, yaw: float, mat: String, collide: bool = true, top: float = 0.03) -> Node3D:
 	var node := Node3D.new()
 	node.name = name
 	node.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, 0, c.y))
 	parent.add_child(node)
 	var acc = Kit.Acc.new()
-	acc.aabb(mat, Vector3(-size.x * 0.5, -0.12, -size.y * 0.5), Vector3(size.x * 0.5, 0.03, size.y * 0.5), ["-y"])
+	acc.aabb(mat, Vector3(-size.x * 0.5, -0.12, -size.y * 0.5), Vector3(size.x * 0.5, top, size.y * 0.5), ["-y"])
 	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if collide:
@@ -488,6 +522,7 @@ func car(kind: String, p: Vector2, yaw: float, pad_tags: Array = []) -> bool:
 		ctx.stats["cars_rejected"] = int(ctx.stats.get("cars_rejected", 0)) + 1
 		var hit: String = ctx.occ_hit(rect, pad_tags)
 		ctx.stats["car_reject_" + hit] = int(ctx.stats.get("car_reject_" + hit, 0)) + 1
+		ctx.car_rejects.append("%s at (%.1f, %.1f): %s" % [kind, p.x, p.y, hit])
 		return false
 	ctx.occ.append(rect)
 	var y: float = height(p.x, p.y) + 0.06
@@ -543,42 +578,78 @@ func kerb_cars(bx: int, bz: int, side: String, kinds: Array, offsets: Array) -> 
 		car(str(kinds[i]), p, yaw_to(dir))
 
 
+## Paved forecourt over a whole city lot (flush pavers 1.5 cm proud; car parks at 3 cm sit on top), so city
+## buildings stand on pavement instead of lawns.
+func plaza(g: Node3D, L: Rect2, mat: String = "pavers") -> void:
+	pad(g, "Plaza", L.get_center(), L.size, 0.0, mat, false, 0.015)
+
+
+## Street trees in pits on a block's sidewalk ring (1 m in from the kerb), between the lamps.
+func street_trees(bx: int, bz: int, sides: String) -> void:
+	var x0: float = float(CITY[bx]) + CW
+	var x1: float = float(CITY[bx + 1]) - CW
+	var z0: float = float(CITY[bz]) + CW
+	var z1: float = float(CITY[bz + 1]) - CW
+	var forest: Node3D = ctx.roots["Forest"]
+	var k := 0
+	for t in [0.1, 0.5, 0.9]:
+		var pts: Array = []
+		if sides.contains("n"): pts.append(Vector2(lerpf(x0, x1, t), z0 + 1.0))
+		if sides.contains("s"): pts.append(Vector2(lerpf(x0, x1, t), z1 - 1.0))
+		if sides.contains("w"): pts.append(Vector2(x0 + 1.0, lerpf(z0, z1, t)))
+		if sides.contains("e"): pts.append(Vector2(x1 - 1.0, lerpf(z0, z1, t)))
+		for q in pts:
+			var w: Node3D = Rural.tree(self, forest, q, Rural.STREET_TREES[(bx * 7 + bz * 3 + k) % Rural.STREET_TREES.size()], 6.0 + float(k % 3) * 0.6, float(k) * 1.3, "tree", 1.3)
+			if w != null:
+				# cast-iron tree grate round the trunk
+				var acc = Kit.Acc.new()
+				acc.aabb("metal_dark", Vector3(-0.6, SIDEWALK_H - 0.005, -0.6), Vector3(0.6, SIDEWALK_H + 0.01, 0.6))
+				ctx.mesh_node(w, "Grate", acc, 90.0)
+			k += 1
+
+
 func _city_blocks() -> void:
-	# (0,0) church + graveyard
+	# (0,0) church + graveyard (churchyard lawn kept)
 	var L := lot(0, 0)
 	var g := location("church", "Saint Brigid's Church", Vector2(-86, -92), 26.0)
 	building(g, Plans.church("Church", Vector2(-84.5, -98.0), PI * 0.5))   # front faces east (x = -60 avenue)
 	Rural.graveyard(self, g, Rect2(L.position.x + 1.0, L.position.y + 27.0, L.size.x - 2.0, L.size.y - 28.0))
 	pad(g, "Path", Vector2(-70.25, -98.0), Vector2(2.5, 3.0), 0.0, "sidewalk")
+	pad(g, "Forecourt", Vector2(-71.5, -98.0), Vector2(5.0, 12.0), 0.0, "pavers_warm", false, 0.015)
 	kerb_cars(0, 0, "e", ["sedan"], [0.15])
 	# (1,0) apartments A
 	L = lot(1, 0)
 	g = location("apartments", "Maple Court Apartments", L.get_center(), 24.0)
-	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 12.0), 0.0, 4, "brick_red", "MAPLE COURT"))
+	plaza(g, L)
+	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.0), 0.0, 4, "brick_red", "MAPLE COURT"))
 	var lotp: Node3D = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 10.0), Vector2(36.0, 15.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 10.0), Vector2(18, 7.5), 0.0, "pad")
 	var bb := bays(lotp, -16.2, -3.2, 12, 0.0)
 	for i in [0, 4, 10]:
 		car(["sedan", "suv", "van"][[0, 4, 10].find(i)], bb[i][0], bb[i][1] + PI, ["pad"])
-	Rural.hedge_row(self, g, Vector2(L.position.x + 1, L.end.y - 2.0), Vector2(L.end.x - 1, L.end.y - 2.0), 1)
+	Rural.hedge_row(self, g, Vector2(L.position.x + 1, L.end.y - 1.0), Vector2(L.end.x - 1, L.end.y - 1.0), 1)
+	street_trees(1, 0, "n")
 	# (2,0) hotel
 	L = lot(2, 0)
 	g = location("hotel", "Grand Hotel", L.get_center(), 24.0)
-	building(g, Plans.hotel("Hotel", Vector2(L.get_center().x, L.position.y + 12.0), 0.0, 3))
+	plaza(g, L, "concrete_plaza")
+	building(g, Plans.hotel("Hotel", Vector2(L.get_center().x, L.position.y + 10.0), 0.0, 3))
 	lotp = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 9.5), Vector2(36.0, 14.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 9.5), Vector2(18, 7), 0.0, "pad")
 	bb = bays(lotp, -16.2, -3.0, 12, 0.0)
 	car("taxi", bb[5][0], bb[5][1] + PI, ["pad"])
 	car("suv-luxury", bb[6][0], bb[6][1] + PI, ["pad"])
 	car("sedan-sports", bb[9][0], bb[9][1] + PI, ["pad"])
+	street_trees(2, 0, "ns")
 	# (3,0) fire station
 	L = lot(3, 0)
 	g = location("fire_station", "Fire Station No. 1", L.get_center(), 22.0)
+	plaza(g, L, "concrete_plaza")
 	building(g, Plans.fire_station("FireStation", Vector2(L.get_center().x, L.position.y + 14.0), 0.0))
 	var front_z: float = L.position.y + 22.0
 	pad(g, "Apron", Vector2(L.get_center().x - 4.3, (front_z + L.end.y) * 0.5), Vector2(12.0, L.end.y - front_z), 0.0, "concrete")
 	ctx.occ_add(Vector2(L.get_center().x - 4.3, (front_z + L.end.y) * 0.5), Vector2(6, (L.end.y - front_z) * 0.5), 0.0, "pad")
-	car("firetruck", Vector2(L.get_center().x - 7.0, front_z + 5.0), yaw_to(Vector2(0, 1)), ["pad"])
+	# both engines are parked inside the bays (drivable, from the interiors library); the apron in front stays clear
 	var staff := Vector2((L.get_center().x + 3.5 + L.end.x) * 0.5, front_z + 7.0)
 	var sp_node: Node3D = pad(g, "StaffParking", staff, Vector2(L.end.x - L.get_center().x - 3.5, 10.0), 0.0, "asphalt")
 	ctx.occ_add(staff, Vector2((L.end.x - L.get_center().x - 3.5) * 0.5, 5.0), 0.0, "pad")
@@ -587,7 +658,8 @@ func _city_blocks() -> void:
 	# (0,1) grocery + car park
 	L = lot(0, 1)
 	g = location("grocery", "Fresh Mart Grocery", L.get_center(), 24.0)
-	building(g, Plans.grocery("Grocery", Vector2(L.get_center().x, L.position.y + 11.0), 0.0))
+	plaza(g, L)
+	building(g, Plans.grocery("Grocery", Vector2(L.get_center().x, L.position.y + 10.5), 0.0))
 	lotp = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 10.0), Vector2(40.0, 18.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 10.0), Vector2(20, 9), 0.0, "pad")
 	bb = bays(lotp, -16.2, -5.0, 12, 0.0)
@@ -597,23 +669,27 @@ func _city_blocks() -> void:
 	car("delivery", bb2[4][0], bb2[4][1] + PI, ["pad"])
 	car("sedan", bb2[10][0], bb2[10][1] + PI, ["pad"])
 	Rural.cart_corral(self, g, lotp)
+	street_trees(0, 1, "w")
 	# (1,1) town square
 	Rural.town_square(self, lot(1, 1))
-	# (2,1) shops: diner, pharmacy, hardware
+	# (2,1) shops: diner, pharmacy, hardware, built up to the Main Street (south) sidewalk; service alley behind
 	L = lot(2, 1)
 	g = location("shops", "Main Street Shops", L.get_center(), 24.0)
-	var sy: float = L.end.y - 8.0
+	plaza(g, L)
+	var sy: float = L.end.y - 7.0
 	building(g, Plans.shop("Diner", "diner", Vector2(L.position.x + 7.0, sy), 0.0, 13.0, 14.0, "diner", "brick_red", "ROSIE'S DINER", "diner", "checker"))
 	building(g, Plans.shop("Pharmacy", "pharmacy", Vector2(L.position.x + 21.0, sy), 0.0, 13.0, 14.0, "hospital_pharmacy", "plaster_white", "PHARMACY", "pharmacy", "lino_mint"))
-	building(g, Plans.shop("Hardware", "hardware", Vector2(L.position.x + 35.0, sy), 0.0, 13.0, 14.0, "store_generic", "brick_brown", "HARDWARE", "hardware", "concrete_floor"))
+	building(g, Plans.shop("Hardware", "hardware", Vector2(L.position.x + 35.0, sy), 0.0, 13.0, 14.0, "hardware_store", "brick_brown", "HARDWARE", "hardware", "concrete_floor"))
 	pad(g, "Alley", Vector2(L.get_center().x, L.position.y + 9.0), Vector2(42.0, 18.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.position.y + 9.0), Vector2(21, 9), 0.0, "pad")
-	Rural.dumpsters(self, g, [Vector2(L.position.x + 4.0, L.position.y + 16.0), Vector2(L.position.x + 30.0, L.position.y + 16.0)])
-	car("delivery-flat", Vector2(L.position.x + 21.0, L.position.y + 9.0), yaw_to(Vector2(1, 0)), ["pad"])
+	Rural.dumpsters(self, g, [Vector2(L.position.x + 4.0, L.position.y + 18.5), Vector2(L.position.x + 27.0, L.position.y + 18.5)])
+	car("delivery-flat", Vector2(L.position.x + 21.0, L.position.y + 7.0), yaw_to(Vector2(1, 0)), ["pad"])
+	street_trees(2, 1, "s")
 	# (3,1) police station
 	L = lot(3, 1)
 	g = location("police_station", "Police Department", L.get_center(), 24.0)
-	building(g, Plans.police("PoliceStation", Vector2(L.get_center().x, L.position.y + 10.0), 0.0))
+	plaza(g, L, "concrete_plaza")
+	building(g, Plans.police("PoliceStation", Vector2(L.get_center().x, L.position.y + 9.0), 0.0))
 	lotp = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 11.0), Vector2(40.0, 20.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 11.0), Vector2(20, 10), 0.0, "pad")
 	bb = bays(lotp, -16.2, -6.0, 12, 0.0)
@@ -622,52 +698,60 @@ func _city_blocks() -> void:
 	car("police", bb[7][0], bb[7][1] + PI, ["pad"])
 	car("van", bb[10][0], bb[10][1] + PI, ["pad"])
 	Rural.low_wall(self, g, Rect2(L.position.x, L.end.y - 21.0, L.size.x, 21.0), "s", 8.0)
+	street_trees(3, 1, "n")
 	# (0,2) apartments B (front faces north onto z = 0)
 	L = lot(0, 2)
 	g = location("apartments", "Oakwood Apartments", L.get_center(), 24.0)
-	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.5), PI, 4, "brick_brown", "OAKWOOD"))
+	plaza(g, L)
+	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.0), PI, 4, "brick_brown", "OAKWOOD"))
 	lotp = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 9.0), Vector2(36.0, 14.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 9.0), Vector2(18, 7), 0.0, "pad")
 	bb = bays(lotp, -16.2, 3.0, 12, PI)
 	car("suv", bb[2][0], bb[2][1] + PI, ["pad"])
 	car("sedan", bb[7][0], bb[7][1] + PI, ["pad"])
 	car("truck", bb[10][0], bb[10][1] + PI, ["pad"])
+	street_trees(0, 2, "n")
 	# (1,2) hospital (front faces north onto z = 0; ER on the east side)
 	L = lot(1, 2)
 	g = location("hospital", "St. Mary's Hospital", L.get_center(), 28.0)
-	var hp := Vector2(L.position.x + 18.5, L.position.y + 11.5)
+	plaza(g, L, "concrete_plaza")
+	var hp := Vector2(L.position.x + 18.5, L.position.y + 11.0)
 	# mirrored plan + yaw PI: front faces north (z = 0 avenue), ER and its ambulance canopy on the east side
 	building(g, Plans.mirror_x(Plans.hospital("Hospital", hp, PI)))
 	var ex: float = hp.x + 18.0
 	pad(g, "AmbulanceBay", Vector2((ex + L.end.x) * 0.5, hp.y + 4.0), Vector2(L.end.x - ex, 24.0), 0.0, "concrete")
 	ctx.occ_add(Vector2((ex + L.end.x) * 0.5, hp.y + 4.0), Vector2((L.end.x - ex) * 0.5, 12.0), 0.0, "pad")
-	car("ambulance", Vector2(ex + 2.6, hp.y - 1.0), yaw_to(Vector2(0, -1)), ["pad"])
-	car("ambulance", Vector2(ex + 2.6, hp.y + 8.0), yaw_to(Vector2(0, -1)), ["pad"])
+	# ER door at (ex, hp.y - 2): ambulances in the bay beside it (south, under / past the canopy), noses north
+	car("ambulance", Vector2(ex + 2.4, hp.y + 6.0), yaw_to(Vector2(0, -1)), ["pad"])
+	car("ambulance", Vector2(ex + 2.4, hp.y + 12.8), yaw_to(Vector2(0, -1)), ["pad"])
 	lotp = pad(g, "Parking", Vector2(L.position.x + 18.0, L.end.y - 8.0), Vector2(34.0, 14.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.position.x + 18.0, L.end.y - 8.0), Vector2(17, 7), 0.0, "pad")
 	bb = bays(lotp, -14.85, -2.8, 11, 0.0)
 	car("sedan", bb[1][0], bb[1][1] + PI, ["pad"])
 	car("suv", bb[8][0], bb[8][1] + PI, ["pad"])
-	# (2,2) downtown offices (closed Kenney towers) + town hall
-	Rural.downtown(self, lot(2, 2), 0)
+	street_trees(1, 2, "n")
+	# (2,2) downtown: storefronts + offices built up to the sidewalks, parking court behind
+	Rural.downtown_block(self, lot(2, 2), 0)
 	# (3,2) gas station
 	L = lot(3, 2)
 	g = location("gas_station", "Quik Gas", L.get_center(), 22.0)
 	building(g, Plans.gas_shop("GasShop", Vector2(L.get_center().x, L.end.y - 7.0), PI))
 	Rural.gas_forecourt(self, g, L)
 	# (0,3) downtown
-	Rural.downtown(self, lot(0, 3), 1)
-	# (1,3) town hall
+	Rural.downtown_block(self, lot(0, 3), 1)
+	# (1,3) town hall on a paved civic plaza
 	L = lot(1, 3)
 	g = location("office", "Town Hall", L.get_center(), 22.0)
-	building(g, Plans.office("TownHall", Vector2(L.get_center().x, L.position.y + 10.0), PI, "TOWN HALL"))
+	plaza(g, L, "concrete_plaza")
+	building(g, Plans.town_hall("TownHall", Vector2(L.get_center().x, L.position.y + 10.0), PI, "TOWN HALL"))
 	lotp = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 9.0), Vector2(36.0, 14.0), 0.0, "asphalt")
 	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 9.0), Vector2(18, 7), 0.0, "pad")
 	bb = bays(lotp, -16.2, -2.8, 12, 0.0)
 	car("sedan", bb[3][0], bb[3][1] + PI, ["pad"])
 	car("suv-luxury", bb[6][0], bb[6][1] + PI, ["pad"])
+	street_trees(1, 3, "n")
 	# (2,3) downtown
-	Rural.downtown(self, lot(2, 3), 2)
+	Rural.downtown_block(self, lot(2, 3), 2)
 	# (3,3) warehouse with yard and loading dock
 	L = lot(3, 3)
 	g = location("warehouse", "Riverside Logistics Warehouse", L.get_center(), 26.0)
@@ -675,9 +759,10 @@ func _city_blocks() -> void:
 	Rural.warehouse_yard(self, g, L)
 	# kerbside parking on a few avenues
 	kerb_cars(1, 1, "n", ["sedan", "suv"], [0.15, 0.7])
-	kerb_cars(2, 1, "s", ["van"], [0.2])
+	kerb_cars(2, 1, "s", ["van"], [0.43])
 	kerb_cars(0, 2, "e", ["hatchback-sports", "taxi"], [0.3, 0.8])
-
+	kerb_cars(2, 2, "w", ["sedan", "suv"], [0.25, 0.75])
+	kerb_cars(0, 3, "e", ["sedan-sports"], [0.5])
 
 
 # ------------------------------------------------------------------ street furniture
@@ -786,12 +871,62 @@ func _street_furniture() -> void:
 			ctx.collision_body(line, "Collision", cols)
 	ctx.stats["street_lights"] = n
 	ctx.stats["traffic_lights"] = ti
+	_lamp_meshes()
 
 
 ## Street lamp at p (xz) with its arm reaching toward `to_road` (unit xz). Model arm points along -Z.
+## Lit at night: an emissive lens under the head (merged into StreetLights/LampLenses), a fake light pool on the ground
+## (StreetLights/LampPools, shown at night) and a hidden SpotLight3D that scripts/world2/lights2.gd switches on for the
+## few lamps nearest the camera.
 func _lamp(parent: Node3D, p: Vector2, to_road: Vector2, i: int) -> void:
-	ctx.place(parent, K + "city-kit-roads/light-square.glb", Vector3(p.x, SIDEWALK_H, p.y), atan2(-to_road.x, -to_road.y),
+	var yaw: float = atan2(-to_road.x, -to_road.y)
+	var w: Node3D = ctx.place(parent, K + "city-kit-roads/light-square.glb", Vector3(p.x, SIDEWALK_H, p.y), yaw,
 		{"h": 7.0, "col": "box", "col_size": Vector3(0.3, 7.0, 0.3), "col_off": Vector3(0, 0, 0.0), "name": "Lamp_%d" % i, "occ": "street", "vis": 260.0})
+	if w == null:
+		return
+	# light-square.glb (scaled to 7 m): pole at local z ~ +1.39, lamp head at the arm end, local (0, ~6.85, -1.25)
+	var head_local := Vector3(0, LAMP_HEAD_Y, LAMP_HEAD_Z)
+	var head: Vector3 = w.transform * head_local
+	var b := Basis(Vector3.UP, yaw)
+	lens_acc.box("lamp_lens", head + Vector3(0, -0.06, 0), Vector3(0.32, 0.05, 0.62), b)
+	var pc := Vector2(head.x, head.z)
+	var r := 5.5
+	pool_acc.quad("lamp_pool", [Vector3(pc.x - r, 0.11, pc.y + r), Vector3(pc.x + r, 0.11, pc.y + r), Vector3(pc.x + r, 0.11, pc.y - r), Vector3(pc.x - r, 0.11, pc.y - r)],
+		[Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	var sl := SpotLight3D.new()
+	sl.name = "Light"
+	sl.position = head_local + Vector3(0, -0.15, 0)
+	sl.rotation = Vector3(-PI * 0.5, 0, 0)   # straight down
+	sl.spot_range = 13.0
+	sl.spot_angle = 58.0
+	sl.spot_attenuation = 0.9
+	sl.light_energy = 3.2
+	sl.light_color = Color(1.0, 0.82, 0.58)
+	sl.light_specular = 0.2
+	sl.shadow_enabled = false
+	sl.visible = false
+	sl.add_to_group("w2_street_light", true)
+	w.add_child(sl)
+	ctx.stats["street_light_nodes"] = int(ctx.stats.get("street_light_nodes", 0)) + 1
+
+
+const LAMP_HEAD_Y := 6.82
+const LAMP_HEAD_Z := -1.25
+var lens_acc = Kit.Acc.new()
+var pool_acc = Kit.Acc.new()
+
+
+## Merged lamp lenses (always drawn, emissive at night) and light pools (shown at night only) for every street lamp.
+func _lamp_meshes() -> void:
+	var lights: Node3D = ctx.roots["StreetLights"]
+	var ln: MeshInstance3D = ctx.mesh_node(lights, "LampLenses", lens_acc, 2000.0)
+	if ln != null:
+		ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pn: MeshInstance3D = ctx.mesh_node(lights, "LampPools", pool_acc, 2000.0)
+	if pn != null:
+		pn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pn.visible = false
+		pn.add_to_group("w2_lamp_pool", true)
 
 
 # ------------------------------------------------------------------ boundary
@@ -827,20 +962,45 @@ func _boundary() -> void:
 				ctx.place(b, K + "city-kit-roads/construction-barrier.glb", Vector3(p.x, height(p.x, p.y), p.y), yaw,
 					{"h": 1.0, "col": "box", "name": "Barrier_%d" % bi})
 				bi += 1
-			var sp2 := Vector2(COUNTRY + 1.2, s * (WALL - 6.0)) if axis == 0 else Vector2(s * (WALL - 6.0), COUNTRY + 1.2)
-			var lab := Label3D.new()
-			lab.name = "RoadClosed_%d" % bi
-			lab.text = "ROAD CLOSED"
-			lab.font_size = 64
-			lab.pixel_size = 0.01
-			lab.outline_size = 8
-			lab.modulate = Color(1, 0.85, 0.2)
-			lab.position = Vector3(sp2.x, height(sp2.x, sp2.y) + 1.6, sp2.y)
-			lab.rotation.y = (0.0 if s < 0 else PI) if axis == 0 else (PI * 0.5 if s < 0 else -PI * 0.5)
-			lab.visibility_range_end = 80.0
-			b.add_child(lab)
-			ctx.place(b, K + "city-kit-roads/construction-light.glb", Vector3(sp2.x, height(sp2.x, sp2.y), sp2.y), lab.rotation.y,
+			var sp2 := Vector2(COUNTRY + 1.8, s * (WALL - 6.0)) if axis == 0 else Vector2(s * (WALL - 6.0), COUNTRY + 1.8)
+			var ry: float = (0.0 if s < 0 else PI) if axis == 0 else (PI * 0.5 if s < 0 else -PI * 0.5)
+			_closed_sign(b, "RoadClosed_%d" % bi, sp2, ry)
+			ctx.place(b, K + "city-kit-roads/construction-light.glb", Vector3(-sp2.x if axis == 0 else sp2.x, height(sp2.x, sp2.y), sp2.y if axis == 0 else -sp2.y), ry,
 				{"h": 1.3, "col": "box", "name": "BarrierLight_%d" % bi})
+
+
+## "ROAD CLOSED" sign: a reflective board with an orange/white striped rail on two steel posts (merged mesh + collider),
+## lettering on the board face (facing the way you arrive, i.e. toward the town).
+func _closed_sign(parent: Node3D, nm: String, p: Vector2, ry: float) -> void:
+	var node := Node3D.new()
+	node.name = nm
+	var y: float = height(p.x, p.y)
+	node.transform = Transform3D(Basis(Vector3.UP, ry), Vector3(p.x, y, p.y))
+	parent.add_child(node)
+	var acc = Kit.Acc.new()
+	for x in [-1.05, 1.05]:
+		acc.aabb("metal_light", Vector3(x - 0.04, -0.3, -0.04), Vector3(x + 0.04, 2.25, 0.04))
+	# board 2.6 x 0.9 m, red frame, white face
+	acc.aabb("sign_red", Vector3(-1.3, 1.25, -0.03), Vector3(1.3, 2.2, 0.02))
+	acc.aabb("sign_white", Vector3(-1.22, 1.32, 0.02), Vector3(1.22, 2.13, 0.035))
+	# striped barricade rail under the board
+	for k in 8:
+		var x0: float = -1.3 + float(k) * 2.6 / 8.0
+		acc.aabb("sign_orange" if k % 2 == 0 else "sign_white", Vector3(x0, 0.75, -0.05), Vector3(x0 + 2.6 / 8.0, 1.0, 0.05))
+	ctx.mesh_node(node, "Board", acc, 160.0)
+	ctx.collision_body(node, "Collision", [[Vector3(0, 1.0, 0), Vector3(2.6, 2.0, 0.15), Basis.IDENTITY]])
+	var lab := Label3D.new()
+	lab.name = "Text"
+	lab.text = "ROAD CLOSED"
+	lab.font_size = 72
+	lab.pixel_size = 0.0068
+	lab.outline_size = 0
+	lab.modulate = Color(0.75, 0.05, 0.05)
+	lab.double_sided = false
+	lab.position = Vector3(0, 1.73, 0.04)
+	lab.visibility_range_end = 90.0
+	node.add_child(lab)
+	ctx.occ_add(p, Vector2(1.4, 0.3), ry, "street")
 
 
 # ------------------------------------------------------------------ zombies / markers

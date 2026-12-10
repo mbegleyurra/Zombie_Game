@@ -24,6 +24,7 @@ const FONT_BODY := 22
 const KEY_COL := Color(0.95, 0.8, 0.35)
 const PLAYER_COL := Color(1.0, 0.92, 0.2)
 const DUNGEON_COL := Color(0.9, 0.25, 0.9)
+const LABEL_FONT := 14           ## location names on the full map (decluttered, see MapCanvas._place_label)
 const CAR_COL := Color(1.0, 0.5, 0.1)
 const TREE_COL := Color(0.13, 0.31, 0.14)
 const TREE_HI := Color(0.25, 0.46, 0.2)
@@ -57,6 +58,8 @@ const TYPE_STYLE := {
 	"shops": [Color(0.6, 0.8, 0.95), "S", "Shops"],
 	"office": [Color(0.8, 0.8, 0.6), "T", "Town hall"],
 	"park": [Color(0.4, 0.75, 0.4), "Pk", "Park"],
+	"ballfield": [Color(0.55, 0.8, 0.5), "B", "Ball field"],
+	"trailer_park": [Color(0.8, 0.75, 0.55), "Tr", "Trailer park"],
 }
 ## [height m, color] stops for the terrain tint.
 const HEIGHT_STOPS := [
@@ -127,14 +130,23 @@ class MapCanvas extends Control:
 		draw_rect(Rect2(spawn - Vector2(5, 5), Vector2(10, 10)), Color.WHITE)
 		if detailed:
 			_label(font, spawn + Vector2(10, 5), "SPAWN", 20, Color.WHITE)
+		var taken: Array = []   # Rect2 of markers + labels already drawn (label decluttering)
+		var pts: Array = []
+		for l in world.locations:
+			var pt := world_to_map(l["pos2"])
+			pts.append(pt)
+			if detailed:
+				taken.append(Rect2(pt - Vector2(13, 13), Vector2(26, 26)))
+		var li := 0
 		for l in world.locations:
 			var st: Array = TYPE_STYLE.get(str(l["type"]), [Color.WHITE, "?", str(l["type"])])
-			var pt := world_to_map(l["pos2"])
+			var pt: Vector2 = pts[li]
+			li += 1
 			if detailed:
 				draw_circle(pt, 13.0, Color(0, 0, 0, 0.75))
 				draw_circle(pt, 11.0, st[0])
 				draw_string(font, pt + Vector2(-6, 7), str(st[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.BLACK)
-				_label(font, pt + Vector2(-60, 30), str(l["name"]), 20, Color.WHITE, 120.0)
+				_place_label(font, pt, str(l["name"]), taken)
 			else:
 				draw_circle(pt, 5.0, Color.BLACK)
 				draw_circle(pt, 4.0, st[0])
@@ -180,6 +192,27 @@ class MapCanvas extends Control:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.9, 0.85, 0.7, 0.9), false, 3.0)
 			draw_string(ThemeDB.fallback_font, Vector2(size.x * 0.5 - 6, 22), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 
+	## Location name next to its marker without overlapping other names / markers: tries below, above, right, left
+	## (smaller font when zoomed out); a name that fits nowhere is left out (its letter marker still shows).
+	func _place_label(font: Font, pt: Vector2, text: String, taken: Array) -> void:
+		var fs: int = LABEL_FONT if px_per_m() < 2.0 else LABEL_FONT + 4
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0
+		var hgt: float = float(fs) + 2.0
+		# candidate top-left corners of the label box
+		var cands := [pt + Vector2(-w * 0.5, 15.0), pt + Vector2(-w * 0.5, -15.0 - hgt), pt + Vector2(16.0, -hgt * 0.5),
+			pt + Vector2(-16.0 - w, -hgt * 0.5)]
+		for c in cands:
+			var r := Rect2(c, Vector2(w, hgt))
+			var free := true
+			for t in taken:
+				if (t as Rect2).intersects(r):
+					free = false
+					break
+			if free:
+				taken.append(r)
+				_label(font, Vector2(c.x + 3.0, c.y + float(fs) - 1.0), text, fs, Color.WHITE)
+				return
+
 	func _label(font: Font, at: Vector2, text: String, fs: int, col: Color, width: float = -1.0) -> void:
 		var align := HORIZONTAL_ALIGNMENT_CENTER if width > 0.0 else HORIZONTAL_ALIGNMENT_LEFT
 		draw_string_outline(font, at, text, align, width, fs, 6, Color.BLACK)
@@ -190,6 +223,7 @@ var full: MapCanvas
 var mini: MapCanvas
 var overlay: Control
 var pos_label: Label
+var _dungeon_row: Label   ## hidden for worlds without a dungeon (Dead Acres 2)
 ## Tests: skip the Net/Hud gating so the map can be driven without a running game.
 var standalone := false
 
@@ -406,7 +440,7 @@ func _build_legend() -> Control:
 	for t in TYPE_STYLE:
 		var st: Array = TYPE_STYLE[t]
 		_legend_row(box, "%s  %s" % [st[1], st[2]], st[0])
-	_legend_row(box, "Diamond  Dungeon", DUNGEON_COL)
+	_dungeon_row = _legend_row(box, "Diamond  Dungeon", DUNGEON_COL)
 	_legend_row(box, "Brown track  Road", Color(0.58, 0.46, 0.28))
 	_legend_row(box, "Dark green dots  Trees", TREE_HI)
 	_legend_row(box, "Roofs  Buildings", Color(0.85, 0.85, 0.88))
@@ -536,6 +570,8 @@ func _sync() -> void:
 		c.player = _player
 		c.view_half = float(_world.terrain.HALF) if c == full else MINI_HALF
 	full.view_center = Vector2.ZERO
+	if _dungeon_row != null:
+		_dungeon_row.visible = (_world.get_meta("dungeon_site", {}) as Dictionary).has("origin")
 	_sync_mini()
 	if _player != null and is_instance_valid(_player) and _player is Node3D:
 		var p := (_player as Node3D).global_position
