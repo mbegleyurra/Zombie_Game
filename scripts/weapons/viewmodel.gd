@@ -3,7 +3,7 @@ extends Node3D
 ##
 ## Local player only: WeaponController attaches it when it has authority (remote peers see the PlayerModel body
 ## holding the gun instead). Node tree under the controller's ViewModel node:
-##   Hands (this) > FovScale > AdsCorrection > Holder (turns the pack's +X forward onto -Z) > FP_Arms (skinned)
+##   Hands (this) > FovScale > AdsCorrection > FireTame > Holder (turns the pack's +X forward onto -Z) > FP_Arms (skinned)
 ##     > Arms_Armature/Skeleton3D > GunMount (BoneAttachment3D on hand_item_r) > Gun_<model> > Model (gun FBX)
 ## The gun's Main bone rides hand_item_r with an identity offset, which is how the pack rigs gun to hands.
 ## The Hands origin is the eye: the pack's arm clips are authored around a camera bone at the rig origin.
@@ -21,6 +21,11 @@ extends Node3D
 ## AdsCorrection makes ADS tell the truth: while aiming it moves/turns the rig so the gun's bore axis is parallel to
 ## the view axis and the front-sight tip (GunMesh meta "sight_front") sits on it (screen centre). The correction is
 ## recomputed from the live pose every frame except during a fire_aim clip, so recoil still shows.
+## FireTame keeps a fire clip from throwing the gun off target: the pack's Remington 870 Fire clip swings the whole
+## gun ~43 degrees up while it pumps (muzzle at the top of the screen). While a fire / fire_aim clip plays, the rig is
+## turned back about the gripping hand so the gun never turns more than FIRE_MAX_SWING from its pre-shot pose (the
+## rest stays as kick) and the hand's own lift is cut to FIRE_LIFT_KEEP; the left hand still racks the pump along the
+## gun and the gun's own pump clip plays. Guns whose clips already stay within the limit are untouched.
 ##
 ## API: static attach(parent, gun, wd) -> Node3D; set_motion(aim, ads_amount, move, sprint, crouch);
 ##      play_fire(empty_after, interval), play_reload(wd, empty, missing) -> float, play_rack(wd) -> float,
@@ -40,12 +45,15 @@ const VM_FOV := 60.0          ## vertical FOV the arms are drawn with (the pack'
 const BLEND := 0.15           ## cross-fade between locomotion cycles
 const MIN_DURATION := 0.05
 const MOVE_ON := 0.12         ## speed ratio above which the walk cycle plays
+const FIRE_MAX_SWING := deg_to_rad(6.0)   ## most a fire clip may turn the gun away from its pre-shot pose
+const FIRE_LIFT_KEEP := 0.35  ## share of the fire clip's hand lift / shove that is kept (recoil you can see)
 
 var _gun: Node3D
 var _model: Node3D
 var _wd: WeaponData
 var _fov: Node3D
 var _corr: Node3D
+var _tame: Node3D
 var _holder: Node3D
 var _arms: Node3D
 var _skel: Skeleton3D
@@ -76,6 +84,10 @@ var _sprint: bool = false
 var _crouch: bool = false
 var _corr_xf: Transform3D = Transform3D.IDENTITY
 var _cam_fov: float = 75.0
+var _rest_q: Quaternion = Quaternion.IDENTITY   ## gun orientation (FireTame space) just before the current shot
+var _rest_pos: Vector3 = Vector3.ZERO   ## gripping hand position then
+var _rest_set: bool = false
+var fire_swing_max: float = 0.0         ## tests: largest gun rotation (rad) from the pre-shot pose seen during fire clips
 
 
 # ------------------------------------------------------------------ public API
@@ -249,6 +261,7 @@ func advance(delta: float) -> void:
 	_ap.advance(delta)
 	_gap.advance(delta)
 	_seat_on_camera()
+	_update_tame()
 	_update_correction()
 	_update_fov()
 
@@ -272,13 +285,16 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 	_corr = Node3D.new()
 	_corr.name = "AdsCorrection"
 	_fov.add_child(_corr)
+	_tame = Node3D.new()
+	_tame.name = "FireTame"
+	_corr.add_child(_tame)
 	_holder = Node3D.new()
 	_holder.name = "Holder"
 	_holder.rotation.y = PI * 0.5
-	_corr.add_child(_holder)
+	_tame.add_child(_holder)
 	_arms = (load(ARMS_SCENE) as PackedScene).instantiate() as Node3D
 	_holder.add_child(_arms)
-	_apply_arms_material(_arms, GunMesh.material(ARMS_TEX))
+	_apply_arms_material(_arms, arms_material())
 	_skel = _arms.find_child("Skeleton3D", true, false) as Skeleton3D
 	_bone_mount = _skel.find_bone(MOUNT_BONE)
 	_bone_cam = _skel.find_bone(CAMERA_BONE)
@@ -334,6 +350,20 @@ static func _gun_library(model: String) -> AnimationLibrary:
 				a.position_track_insert_key(nt, 0.0, v)
 		lib.add_animation("reload_tac", a)
 	return lib
+
+
+## The pack-look skin material plus a faint self-lit copy of the albedo: in shade (back of the hands to the sun, under
+## a roof, at dusk) the arms otherwise drop to a dark blue-grey from the sky ambient. Stays skin-toned, never glows.
+const ARMS_SELF_LIT := 0.32
+static func arms_material() -> StandardMaterial3D:
+	var m := GunMesh.material(ARMS_TEX).duplicate() as StandardMaterial3D
+	m.metallic = 0.0
+	m.emission_enabled = true
+	m.emission = Color(1, 1, 1)
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = ARMS_SELF_LIT
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	return m
 
 
 func _apply_arms_material(n: Node, m: Material) -> void:
@@ -439,7 +469,41 @@ func _seat_on_camera() -> void:
 
 ## Pose of the gun Model in AdsCorrection space (the hand bone pose read straight from the skeleton).
 func _model_in_corr() -> Transform3D:
+	return _tame.transform * _model_in_tame()
+
+
+## Pose of the gun Model in FireTame space (before the fire-clip taming).
+func _model_in_tame() -> Transform3D:
 	return _holder.transform * _arms.transform * _skel_xf * _skel.get_bone_global_pose(_bone_mount)
+
+
+## Bore direction (FireTame space) of the gun as the clips pose it right now.
+func bore_dir_untamed() -> Vector3:
+	return (_model_in_tame().basis * _sight_dir).normalized()
+
+
+## Fire clips: turn the rig back about the gripping hand so the gun never turns more than FIRE_MAX_SWING away from its
+## pre-shot orientation (any axis: pitch, yaw or roll), and pull the hand most of the way back for clips that swing past
+## the limit. Outside fire clips it records the pre-shot pose.
+func _update_tame() -> void:
+	var m := _model_in_tame()
+	var q := m.basis.get_rotation_quaternion()
+	var firing := _one == "fire" or _one == "fire_aim"
+	if not firing or not _rest_set:
+		_rest_q = q
+		_rest_pos = m.origin
+		_rest_set = true
+		_tame.transform = Transform3D.IDENTITY
+		return
+	var ang := _rest_q.angle_to(q)
+	var b := Basis.IDENTITY
+	if ang > FIRE_MAX_SWING:
+		b = Basis(_rest_q.slerp(q, FIRE_MAX_SWING / ang) * q.inverse())
+	var piv := m.origin
+	var over := clampf((ang - FIRE_MAX_SWING) / FIRE_MAX_SWING, 0.0, 1.0)
+	var keep := _rest_pos + (piv - _rest_pos) * lerpf(1.0, FIRE_LIFT_KEEP, over)
+	_tame.transform = Transform3D(b, keep - b * piv)
+	fire_swing_max = maxf(fire_swing_max, _rest_q.angle_to((b * m.basis).get_rotation_quaternion()))
 
 
 func _update_correction() -> void:
