@@ -66,11 +66,11 @@ func _run() -> void:
 	player.name = "1"
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
+	# the player spawns with every gun; these grid checks start from a pistol-only loadout
+	check(player.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawn loadout carries every gun %s" % str(player.weapons.weapon_ids()))
 	LegacyKit.apply(player)
 	await _frames(5)
 	player.notice.connect(func(t: String) -> void: notices.append(t))
-	# the player spawns with every gun; these grid checks start from a pistol-only loadout
-	check(player.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawn loadout carries every gun %s" % str(player.weapons.weapon_ids()))
 	_pistol_only(player)
 
 	# ---- footprints
@@ -202,6 +202,7 @@ func _run() -> void:
 	root.add_child(p3)
 	LegacyKit.apply(p3)
 	await _frames(3)
+	p3.add_item("shotgun")
 	p3.set_multiplayer_authority(777)
 	var r_mp: Dictionary = InvGrid.deconstruct(p3, "shotgun", 1)
 	check(not bool(r_mp["ok"]) and "owning" in str(r_mp["reason"]).to_lower() and p3.weapons.has_weapon("shotgun"), "a non-owner cannot deconstruct someone else's inventory")
