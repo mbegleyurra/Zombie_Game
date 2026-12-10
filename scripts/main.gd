@@ -103,6 +103,11 @@ func build_world(p_seed: int) -> void:
 	var packed: PackedScene = load(WORLD_SCENE)
 	world = packed.instantiate()
 	world.name = "World"
+	# Net.world_id: 2 = Dead Acres 2, 1 = classic (menu choice / --world=N; clients get the host's choice)
+	var net := _net()
+	var wid: int = int(net.world_id) if net != null and "world_id" in net else 1
+	if wid == 2 and "baked_scene" in world:
+		world.baked_scene = world.WORLD2_SCENE
 	add_child(world)
 	world.build(world_seed)
 

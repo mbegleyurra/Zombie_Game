@@ -34,6 +34,11 @@ const MENU_SCENE_PATH := "res://scenes/ui/menu.tscn"
 var active := false
 ## Session seed: the host picks it, clients receive it in the welcome handshake. Not used to build the world.
 var world_seed := 0
+## Which baked world main.tscn loads: 2 = Dead Acres 2 (scenes/world2/world2.tscn), 1 = classic
+## (scenes/world/world_baked.tscn). The main menu sets it (default 2); `--world=1|2` on the command line overrides;
+## the host sends its choice to every joining client (_rpc_world, just before the welcome). Scripts and tests that
+## skip the menu get the classic world unless they pass --world=2.
+var world_id := 1
 ## Peer ids currently in the game (host is always 1).
 var roster: Array[int] = []
 ## peer id -> spawned player node.
@@ -61,6 +66,21 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	var w := cmdline_world()
+	if w > 0:
+		world_id = w
+
+
+
+## World id from `--world=N` on the command line (after `--` or not), 0 when absent.
+static func cmdline_world() -> int:
+	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if arg.begins_with("--world="):
+			var n := int(arg.substr(8))
+			if n == 1 or n == 2:
+				return n
+	return 0
+
 
 
 # ---------------------------------------------------------------- public API
@@ -293,6 +313,7 @@ func _on_peer_connected(id: int) -> void:
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	roster.append(id)
+	_rpc_world.rpc_id(id, world_id)   # same reliable channel as the welcome, so it arrives first
 	_rpc_welcome.rpc_id(id, world_seed, PackedInt32Array(roster))
 	for other in multiplayer.get_peers():
 		if other != id:
@@ -328,6 +349,13 @@ func _on_server_disconnected() -> void:
 
 
 # ---------------------------------------------------------------------- RPCs
+
+## Host -> joining client: the host's world choice (sent right before _rpc_welcome).
+@rpc("authority", "call_remote", "reliable")
+func _rpc_world(id: int) -> void:
+	if id == 1 or id == 2:
+		world_id = id
+
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_welcome(seed_value: int, ids: PackedInt32Array) -> void:

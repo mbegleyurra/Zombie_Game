@@ -22,7 +22,9 @@ signal loot_picked_up(loot_id: int, by)
 signal container_opened(loot_id: int, by)
 
 const BAKED_SCENE := "res://scenes/world/world_baked.tscn"
+const WORLD2_SCENE := "res://scenes/world2/world2.tscn"
 const MANIFEST := "res://scenes/world/baked/res/bake_manifest.json"
+const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 const BakedTerrain = preload("res://scripts/world/baked_terrain.gd")
 const LootItem = preload("res://scripts/world/loot_item.gd")
 const HALF := 256.0
@@ -32,8 +34,14 @@ const MASK_WORLD := 1
 ## World/HandWorld, World/<location>_<id>, World/Roads). Terrain and Markers stay as they are.
 const HOIST := ["Roads", "Buildings", "Vegetation", "Props", "Dungeon", "Vehicles"]
 ## World-level metadata the baked Markers root carries (the generator used to set it on the world).
-const WORLD_META := ["dungeon_site", "hand_footprints", "citykit", "spawn_center", "roads", "flats"]
+const WORLD_META := ["dungeon_site", "hand_footprints", "citykit", "spawn_center", "roads", "flats",
+	"footprints_exact", "world_id", "boundary"]
 
+## Root scene to load: the classic baked world (default) or Dead Acres 2 (WORLD2_SCENE). Set before build();
+## main.gd picks it from Net.world_id.
+var baked_scene: String = BAKED_SCENE
+## 1 = classic, 2 = Dead Acres 2 (from the Markers meta "world_id").
+var world_id: int = 1
 ## Kept for API compatibility (main.gd / network pass it in); it no longer changes anything.
 var world_seed: int = 0
 var start_hour: float = 9.0
@@ -59,9 +67,10 @@ func build(p_seed: int = 0) -> void:
 	_is_built = true
 	world_seed = p_seed
 	var t0: int = Time.get_ticks_msec()
-	var packed := load(BAKED_SCENE) as PackedScene
+	SpawnMarkers.use_scene(baked_scene.get_base_dir() + "/baked/markers.tscn")
+	var packed := load(baked_scene) as PackedScene
 	if packed == null:
-		push_error("[World] missing baked world %s" % BAKED_SCENE)
+		push_error("[World] missing baked world %s" % baked_scene)
 		return
 	var baked: Node = packed.instantiate()
 	_adopt(baked)
@@ -74,6 +83,7 @@ func build(p_seed: int = 0) -> void:
 			if markers.has_meta(k):
 				set_meta(k, markers.get_meta(k))
 	spawn_center = get_meta("spawn_center", Vector2.ZERO) as Vector2
+	world_id = int(get_meta("world_id", 1))
 	if terrain != null:
 		terrain.load_data(get_meta("roads", []) as Array, get_meta("flats", []) as Array)
 	_read_markers()
@@ -148,9 +158,10 @@ func _register_baked_loot() -> void:
 
 
 func _read_manifest() -> void:
-	if not FileAccess.file_exists(MANIFEST):
+	var mpath := baked_scene.get_base_dir() + "/baked/res/bake_manifest.json"
+	if not FileAccess.file_exists(mpath):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(mpath))
 	if parsed is Dictionary and (parsed as Dictionary).get("builder") is Dictionary:
 		var b: Dictionary = parsed["builder"]
 		dressing_counts = b.get("dressing", {}) as Dictionary

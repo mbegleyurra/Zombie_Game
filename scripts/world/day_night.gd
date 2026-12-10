@@ -8,6 +8,8 @@ signal became_day
 
 @export var day_length_seconds: float = 600.0
 @export var time_hours: float = 9.0
+## Multiplies the haze density (Dead Acres 2 uses 1.8 so the invisible map edge fades out instead of ending abruptly).
+@export var fog_scale: float = 1.0
 var paused: bool = false
 
 var sun: DirectionalLight3D
@@ -120,7 +122,7 @@ func _apply() -> void:
 	env.ambient_light_color = Color(0.2, 0.22, 0.3).lerp(Color(0.66, 0.62, 0.56), day)
 	env.fog_light_color = horizon
 	# light haze by day (depth + hides the far mountain wall), thicker fog at night
-	env.fog_density = lerpf(0.005, 0.0019, day)
+	env.fog_density = lerpf(0.005, 0.0019, day) * fog_scale
 	var hr: int = int(time_hours)
 	if hr != _last_hour:
 		_last_hour = hr

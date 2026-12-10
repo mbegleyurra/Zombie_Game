@@ -1,0 +1,102 @@
+# Dead Acres 2 — baked world (scenes/world2)
+
+A second, independent world built from scratch alongside the classic one (`scenes/world/*` is untouched). It is
+generated once by a deterministic generator and baked into plain, editable scenes: every building, road piece, car,
+tree, prop, loot node and marker is a real node you can select, move, copy or delete in the editor. Nothing is
+generated at runtime.
+
+## Choosing the world
+
+- **Main menu**: "World:" picker above Play Solo — *New World (Dead Acres 2)* (default) or *Classic World*.
+- **Command line**: `--world=2` / `--world=1` (e.g. `godot --path . -- --world=1 --solo`). Overrides the menu default.
+- **Multiplayer**: the host's choice is `Net.world_id`; `network.gd` sends it to each joining client (`_rpc_world`,
+  right before the welcome), so clients load the host's world.
+- Scripts/tests that skip the menu (instance `scenes/main.tscn` directly) get the **classic** world unless they set
+  `Net.world_id = 2` or pass `--world=2`, so every existing test keeps testing the classic world.
+- Runtime: `main.gd` sets `world.baked_scene = WORLD2_SCENE` on `scenes/world/world.tscn` (world_builder.gd), which
+  loads `scenes/world2/world2.tscn` with the same API as the classic world (locations, spawn points, loot registry,
+  height queries). `world.world_id` is 1 or 2.
+
+## Regenerating
+
+```
+cd <project>
+godot --headless --path . --script res://tools/bake_world2.gd      # ~10 s, rewrites scenes/world2/baked/*
+godot --headless --fixed-fps 60 --path . --script res://tests/t_world2.gd
+```
+
+WARNING: re-baking OVERWRITES hand edits in `scenes/world2/baked/*.tscn` (the bake clears `baked/res/` and the
+sub-scenes first). The bake furnishes rooms with `tools/worldgen2/interiors.gd` (class `Interiors2`, the interiors
+library) when that file exists, else with the small built-in fallback (`tools/worldgen2/w2_furnish_fallback.gd`).
+Textures: `python3 tools/worldgen2/make_textures.py` (only if you change them; PNGs are committed in
+`assets/world2/tex/`, then `godot --headless --path . --import`).
+
+## Layout (metres; +X east, +Z south)
+
+| Zone | Where | Contents |
+|---|---|---|
+| City centre | streets at x, z = -120, -60, 0, 60, 120 (12 m avenues with parking strips, 3 m sidewalks + kerbs, crosswalks, stop lines) | 16 blocks of 42 x 42 m lots |
+| Suburbs | ring 126..185, ring road at +-185, avenues continue outward (8 m streets, 2 m sidewalks) | 64 houses (3 plans) with garage, driveway, walk, backyard fences, trees; Willow Park (player spawn, SW corner), Lincoln Park (NW), two small woods |
+| Farmland | outside the ring to the map edge | country roads x = 0 / z = 0 with power lines and hedgerow trees, 4 farmsteads, 26 fenced fields (wheat, corn, plowed, pasture with bales), woods in two corners + two patches |
+| Edge | invisible walls at +-300 (`Props/Boundary/Wall_N/S/E/W`: StaticBody3D, collision only, 80 m tall); terrain continues to +-320; road-closed barriers + signs where the country roads leave; haze (`DayNight.fog_scale = 1.35`) | |
+
+City blocks (bx, bz from the north-west): (0,0) Saint Brigid's Church + graveyard · (1,0) Maple Court Apartments
+(4 floors) · (2,0) Grand Hotel (3 floors) · (3,0) Fire Station No. 1 · (0,1) Fresh Mart Grocery + car park ·
+(1,1) Town Square (memorial, benches) · (2,1) Main Street Shops: Rosie's Diner, Pharmacy, Hardware · (3,1) Police
+Department + walled car park · (0,2) Oakwood Apartments (4 floors) · (1,2) St. Mary's Hospital (2 floors, ER +
+ambulance bay) · (2,2) downtown towers · (3,2) Quik Gas (shop, canopy, pumps) · (0,3) downtown towers · (1,3) Town
+Hall (2 floors) · (2,3) downtown towers · (3,3) Riverside Logistics Warehouse (loading dock, yard, trucks).
+Farms: Miller (N), Hollow Creek (E), Johnson (S), Cedar Ridge (W): farmhouse with porch, red barn, silo, fuel tank,
+hay bales, tractor + pickup, rail-fenced yard.
+
+The 9 downtown towers (Kenney commercial kit) are closed facades (meta `closed`); every other building is enterable.
+
+## Buildings
+
+Each building is one node (`<location group>/<Name>`, or `Suburbs/House_N/House_N` + `Garage`):
+
+- `Shell` (MeshInstance3D): outer walls, roof, parapet, trims — `Interior` (visibility range 70–140 m): linings,
+  partitions, floors, ceilings, stairs — `Glass`: window panes — `Collision` (StaticBody3D, box shapes: walls between
+  door openings, slabs, stair ramps, roof) — `Sign` (Label3D) — `Furniture/F<floor>_<room>`: what the interiors
+  library placed.
+- Metadata: `rooms` ([{name, kind, f, aabb (building-local inner room box), doors}]), `entrances`
+  ([outside, inside] world points per exterior door), `footprint`, `floors`, `location_type`.
+- Multi-storey buildings (apartments, hotel, hospital, town hall) have a scissor stair (two 4 m flights + landing,
+  tilted box ramp colliders, railing on the top floor) in a 3 x 7.2 m stairwell next to the corridor.
+- Moving a building node moves its meshes, colliders and furniture together. Wall shapes are baked meshes
+  (`baked/res/meshes/*.res`, one surface per material); change them by editing the spec in
+  `tools/worldgen2/w2_plans.gd` and re-baking, or replace the mesh.
+- Materials are shared `.tres` files in `baked/res/mats/` (world-triplanar textures from `assets/world2/tex/`), so
+  e.g. recolouring `siding_blue.tres` recolours every blue house.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `world2.tscn` | Root `World` (meta world_id = 2): instances the 7 sub-scenes + `DayNight` (time 9:00, fog_scale 1.35). |
+| `baked/terrain.tscn` | `Terrain` (script `scripts/world2/terrain2.gd`): 100 `Chunk_X_Z` (64 m, 2 m grid) with trimesh colliders. Flat (h = 0) inside +-192, gentle farmland relief (range ~3.4 m, max grade ~17 %). |
+| `baked/roads.tscn` | `Road_NNN` (UV-mapped city / suburban / country textures) and `Junction_NNN` (crosswalks + stop lines in the city). No collision (terrain under them). |
+| `baked/buildings.tscn` | Location groups `<type>_<id>` (meta loc_id / location_type / location_name) holding buildings + site work (car parks with bay lines, aprons, forecourt, graveyard, yards); `Suburbs/House_N`; `Downtown_N`. |
+| `baked/vegetation.tscn` | `KayKitForest`: trees (meta kind = "tree", trunk collider) and bushes. Read by the map. |
+| `baked/props.tscn` | `Sidewalks`, `StreetLights` (lamps + power lines), `TrafficLights`, `Signs`, `Yards` (fences), `Fields`, `Boundary` (walls, barriers). |
+| `baked/vehicles.tscn` | `Vehicles/Car_N`: drivable `VehicleBody3D` + `vehicle.gd` (exported `kind`), group `vehicles`, same node setup as the classic `vehicles.tscn`. |
+| `baked/markers.tscn` | `PlayerSpawns` (8, group player_spawn), `Locations` (group location: id/type/name/radius), `ZombieSpawns` (300, group zombie_spawn: index/roll/variant_seed), `VehicleSpawns`, `LootContainers` (loot_container.gd, baked contents, meta location / w2_table), `GroundLoot` (loot_item.gd). Root meta: roads, spawn_center, hand_footprints (map), footprints_exact, world_id, boundary. No skeleton markers. |
+| `baked/res/` | meshes/, shapes/ (terrain trimesh), mats/, heightmap.res (321 x 321, 2 m cells, origin -320), groundmap.res (map tint), bake_manifest.json (counts). |
+
+## Runtime notes
+
+- Skeletons: there are no skeleton markers; `spawn_markers.gd` now reads the loaded world's markers scene
+  (`use_scene`), so nothing falls back to the classic world's skeleton rows and no skeleton spawns in world2.
+- Zombie spawn markers are outdoors (sidewalks, lots, yards, farmyards, fields) because the spawner seats a zombie on
+  the highest ground under its marker.
+- Loot: container contents are baked from world2 tables (`w2_ctx.gd TABLES`: residential, grocery, diner, pharmacy,
+  hardware, office, fire_station + the classic police / hospital / warehouse / church / farm / barn / gas_station);
+  each container's `table` names the closest classic table for editor re-rolls.
+
+## Verify
+
+- `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,
+  overlaps, on pavement, settle), prop audit, every door walkable, stairs climbable, spawns, loot, zombies, map UI.
+- `tests/t_world2_select.gd` — menu default + picker, host -> client world propagation (2 processes).
+- `tests/r_world2_shots.gd` (xvfb) — aerial / landmark / street / interior / farm / edge screenshots.
+- `tests/r_world2_perf.gd` (xvfb) — node count, draw calls per viewpoint (`-- 2` or `-- 1` for the classic world).

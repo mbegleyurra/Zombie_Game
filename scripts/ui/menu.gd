@@ -1,6 +1,7 @@
 extends Control
-## Main menu, built entirely in code. Play Solo / Host / Join (IP[:port]) / Quit.
-## Command line shortcuts (after `--`): --solo, --host  or  --join=<ip[:port]>
+## Main menu, built entirely in code. World choice / Play Solo / Host / Join (IP[:port]) / Quit.
+## Command line shortcuts (after `--`): --solo, --host  or  --join=<ip[:port]>, --world=2 (Dead Acres 2) | 1 (classic)
+## The world choice (default: the new world, Dead Acres 2) is Net.world_id; a host sends it to joining clients.
 ## Controls button opens the shared keybind help + mouse sensitivity panel (Esc / B closes it).
 
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
@@ -15,6 +16,9 @@ var join_btn: Button
 var controls_btn: Button
 var quit_btn: Button
 var controls_panel: Control
+## World picker: item 0 = New World (Dead Acres 2, world_id 2), item 1 = Classic World (world_id 1).
+var world_pick: OptionButton
+const WORLD_IDS := [2, 1]
 
 
 func _ready() -> void:
@@ -25,6 +29,10 @@ func _ready() -> void:
 	if _net == null:
 		_status.text = "Net autoload missing (check project.godot)"
 		return
+	# default to the new world unless --world=N was given on the command line
+	var cli: int = _net.cmdline_world() if _net.has_method("cmdline_world") else 0
+	_net.world_id = cli if cli > 0 else 2
+	world_pick.select(WORLD_IDS.find(int(_net.world_id)))
 	_net.world_seed_received.connect(_go)
 	_net.connection_failed.connect(func(reason: String): _status.text = reason)
 	_net.server_closed.connect(func(): _status.text = "Host closed the game")
@@ -117,6 +125,24 @@ func _build() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 26)
 	box.add_child(sub)
+
+	var wrow := HBoxContainer.new()
+	wrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrow.add_theme_constant_override("separation", 12)
+	var wl := Label.new()
+	wl.text = "World:"
+	wl.add_theme_font_size_override("font_size", 24)
+	wrow.add_child(wl)
+	world_pick = OptionButton.new()
+	world_pick.add_item("New World (Dead Acres 2)")
+	world_pick.add_item("Classic World")
+	world_pick.add_theme_font_size_override("font_size", 22)
+	world_pick.custom_minimum_size = Vector2(340, 48)
+	world_pick.item_selected.connect(func(i: int) -> void:
+		if _net != null:
+			_net.world_id = WORLD_IDS[i])
+	wrow.add_child(world_pick)
+	box.add_child(wrow)
 
 	solo_btn = Button.new()
 	solo_btn.text = "Play Solo"

@@ -10,7 +10,16 @@ extends RefCounted
 const MARKERS_SCENE := "res://scenes/world/baked/markers.tscn"
 const GROUPS := {"ZOMBIE_SPAWNS": "zombie_spawn", "SKELETON_SPAWNS": "skeleton_spawn"}
 
-static var _file_rows: Dictionary = {}   # section -> rows read from MARKERS_SCENE (cached)
+static var _file_rows: Dictionary = {}   # section -> rows read from markers_scene (cached)
+## Markers scene of the loaded world (world_builder.gd sets it: the classic world or Dead Acres 2). A world without
+## skeleton markers (Dead Acres 2) then has no skeleton rows instead of falling back to the classic world's.
+static var markers_scene: String = MARKERS_SCENE
+
+
+static func use_scene(path: String) -> void:
+	if path != markers_scene:
+		markers_scene = path
+		_file_rows.clear()
 
 
 static func rows(tree: SceneTree, section: String) -> Array:
@@ -40,7 +49,7 @@ static func file_rows(section: String) -> Array:
 	if _file_rows.has(section):
 		return _file_rows[section]
 	var out: Array = []
-	var packed := load(MARKERS_SCENE) as PackedScene
+	var packed := load(markers_scene) as PackedScene
 	if packed == null:
 		return out
 	var st := packed.get_state()

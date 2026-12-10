@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world2/tex/carpet.png" id="1_dfmpg"]
+
+[resource]
+resource_name = "carpet_grey"
+albedo_color = Color(0.52, 0.52, 0.54, 1)
+albedo_texture = ExtResource("1_dfmpg")
+roughness = 0.9
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

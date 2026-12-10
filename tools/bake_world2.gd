@@ -1,0 +1,279 @@
+extends SceneTree
+## Bakes the Dead Acres 2 world into editable scenes (single command):
+##   godot --headless --path . --script res://tools/bake_world2.gd
+## Runs the deterministic generator (tools/worldgen2/gen_world2.gd; interiors via tools/worldgen2/interiors.gd when
+## present, else the built-in fallback furnisher) and writes:
+##   scenes/world2/baked/{terrain,roads,buildings,vegetation,props,vehicles,markers}.tscn
+##   scenes/world2/baked/res/  meshes, collision shapes, materials, heightmap.res, groundmap.res, bake_manifest.json
+##   scenes/world2/world2.tscn root (instances the sub-scenes + DayNight)
+## Re-baking OVERWRITES hand edits in those scenes (see scenes/world2/BAKE_NOTES.md).
+
+const Gen = preload("res://tools/worldgen2/gen_world2.gd")
+const Kit = preload("res://tools/worldgen2/w2_kit.gd")
+const Terrain2 = preload("res://scripts/world2/terrain2.gd")
+const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
+const LootContainer = preload("res://scripts/world/loot_container.gd")
+const LootItem = preload("res://scripts/world/loot_item.gd")
+const OUT := "res://scenes/world2/baked/"
+const RES := "res://scenes/world2/baked/res/"
+const ROOT_SCENE := "res://scenes/world2/world2.tscn"
+const SCENES := ["Terrain", "Roads", "Buildings", "Vegetation", "Props", "Vehicles", "Markers"]
+
+var gen
+var ctx
+var counts := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var t0 := Time.get_ticks_msec()
+	_clean()
+	gen = Gen.new()
+	ctx = gen.generate()
+	print("[Bake2] generated in %d ms" % (Time.get_ticks_msec() - t0))
+	_vehicles()
+	_markers()
+	var terrain: Node3D = ctx.roots["Terrain"]
+	terrain.set_script(Terrain2)
+	_heightmap()
+	for n in SCENES:
+		var root: Node3D = ctx.roots[n]
+		_own(root, root)
+		counts[n] = _count(root)
+		var ps := PackedScene.new()
+		var err := ps.pack(root)
+		if err != OK:
+			push_error("[Bake2] pack %s failed: %d" % [n, err])
+			quit(1)
+			return
+		err = ResourceSaver.save(ps, OUT + n.to_lower() + ".tscn")
+		if err != OK:
+			push_error("[Bake2] save %s failed: %d" % [n, err])
+			quit(1)
+			return
+		print("[Bake2] saved %s (%d nodes)" % [n, counts[n]])
+	_save_root()
+	_manifest(Time.get_ticks_msec() - t0)
+	for n in SCENES:
+		(ctx.roots[n] as Node).free()
+	print("[Bake2] done in %d ms" % (Time.get_ticks_msec() - t0))
+	quit(0)
+
+
+func _clean() -> void:
+	DirAccess.make_dir_recursive_absolute(RES)
+	for sub in ["", "meshes/", "shapes/", "mats/"]:
+		var d := DirAccess.open(RES + sub)
+		if d == null:
+			continue
+		for f in d.get_files():
+			if f.ends_with(".res") or f.ends_with(".tres") or f.ends_with(".json"):
+				d.remove(f)
+	var o := DirAccess.open(OUT)
+	if o != null:
+		for f in o.get_files():
+			if f.ends_with(".tscn"):
+				o.remove(f)
+	Kit.reset()
+
+
+func _own(n: Node, root: Node) -> void:
+	for ch in n.get_children():
+		ch.owner = root
+		if ch.scene_file_path == "":
+			_own(ch, root)
+
+
+func _count(n: Node) -> int:
+	var c := 1
+	for ch in n.get_children():
+		c += _count(ch)
+	return c
+
+
+# ------------------------------------------------------------------ vehicles / markers
+
+func _vehicles() -> void:
+	var cars: Node3D = ctx.roots["Cars"]
+	var i := 0
+	for v in ctx.vehicles:
+		var car := VehicleBody3D.new()
+		car.set_script(VehicleScript)
+		car.name = "Car_%d" % i
+		car.set("kind", str(v["kind"]))
+		car.transform = Transform3D(Basis(Vector3.UP, float(v["yaw"])), v["pos"])
+		car.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+		car.center_of_mass = Vector3(0, 0.25, 0)
+		car.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		car.linear_damp = 0.05
+		car.angular_damp = 0.6
+		car.brake = 25.0
+		car.add_to_group("vehicles", true)
+		cars.add_child(car)
+		i += 1
+
+
+func _marker(parent: Node3D, nm: String, pos: Vector3, yaw: float, group: String, meta: Dictionary) -> Marker3D:
+	var m := Marker3D.new()
+	m.name = nm
+	m.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	m.add_to_group(group, true)
+	for k in meta:
+		m.set_meta(k, meta[k])
+	parent.add_child(m)
+	return m
+
+
+func _group(parent: Node3D, nm: String) -> Node3D:
+	var g := Node3D.new()
+	g.name = nm
+	parent.add_child(g)
+	return g
+
+
+func _markers() -> void:
+	var mk: Node3D = ctx.roots["Markers"]
+	var ps := _group(mk, "PlayerSpawns")
+	for i in ctx.player_spawns.size():
+		_marker(ps, "PlayerSpawn_%d" % i, ctx.player_spawns[i], PI * 0.75, "player_spawn", {"slot": i})
+	var lg := _group(mk, "Locations")
+	for l in ctx.locations:
+		_marker(lg, "%s_%d" % [l["type"], l["id"]], l["pos"], float(l["rot"]), "location",
+			{"id": int(l["id"]), "type": str(l["type"]), "name": str(l["name"]), "radius": float(l["radius"])})
+	var zg := _group(mk, "ZombieSpawns")
+	for i in ctx.zombie_spawns.size():
+		var z: Dictionary = ctx.zombie_spawns[i]
+		_marker(zg, "Zombie_%03d" % i, z["pos"], float(z["yaw"]), "zombie_spawn", {"index": i, "roll": float(z["roll"]), "variant_seed": int(z["seed"])})
+	var vg := _group(mk, "VehicleSpawns")
+	var cars: Array = (ctx.roots["Cars"] as Node3D).get_children()
+	for car in cars:
+		_marker(vg, String(car.name), (car as Node3D).position, (car as Node3D).rotation.y, "vehicle_spawn", {"kind": str(car.get("kind"))})
+	# loot: ids 1..N, containers first
+	var lid := 0
+	var cg := _group(mk, "LootContainers")
+	for c in ctx.containers:
+		lid += 1
+		var node: StaticBody3D = LootContainer.new()
+		node.contents = (c["contents"] as Array).duplicate(true)
+		node.setup(lid, str(c["kind"]), ctx.classic_table(str(c["table"])), 0)
+		node.transform = Transform3D(Basis(Vector3.UP, float(c["yaw"])), c["pos"])
+		node.set_meta("location", str(c["loc"]))
+		node.set_meta("w2_table", str(c["table"]))
+		cg.add_child(node)
+	var ig := _group(mk, "GroundLoot")
+	for it in ctx.items:
+		lid += 1
+		var item: StaticBody3D = LootItem.create(str(it["item"]), int(it["count"]), lid)
+		item.position = it["pos"]
+		ig.add_child(item)
+	# world-level data the runtime reads from the Markers root
+	var roads: Array = []
+	for r in gen.road_segs:
+		roads.append([float(r[0]), float(r[1]), float(r[2]), float(r[3])])
+	mk.set_meta("roads", roads)
+	mk.set_meta("flats", [])
+	mk.set_meta("spawn_center", gen.spawn_center)
+	mk.set_meta("hand_footprints", ctx.footprints)
+	mk.set_meta("footprints_exact", true)
+	mk.set_meta("world_id", 2)
+	mk.set_meta("boundary", Rect2(-Gen.WALL, -Gen.WALL, Gen.WALL * 2.0, Gen.WALL * 2.0))
+	counts["loot_containers"] = ctx.containers.size()
+	counts["ground_loot"] = ctx.items.size()
+
+
+# ------------------------------------------------------------------ height / ground maps
+
+func _heightmap() -> void:
+	var n: int = int(Gen.HALF * 2.0 / Gen.STEP) + 1
+	var img := Image.create(n, n, false, Image.FORMAT_RF)
+	var hmin := INF
+	var hmax := -INF
+	for j in n:
+		for i in n:
+			var h: float = gen.height(-Gen.HALF + i * Gen.STEP, -Gen.HALF + j * Gen.STEP)
+			img.set_pixel(i, j, Color(h, 0, 0))
+			hmin = minf(hmin, h)
+			hmax = maxf(hmax, h)
+	img.set_meta("origin", Vector2(-Gen.HALF, -Gen.HALF))
+	img.set_meta("cell", Gen.STEP)
+	img.set_meta("size", n)
+	ResourceSaver.save(img, RES + "heightmap.res", ResourceSaver.FLAG_COMPRESS)
+	counts["height_min"] = hmin
+	counts["height_max"] = hmax
+	# ground tint: forest density in alpha from the woods (for the map), RGB from what the generator painted
+	var gimg: Image = ctx.ground
+	for t in ctx.roots["Forest"].get_children():
+		if str(t.get_meta("kind", "")) != "tree":
+			continue
+		var p: Vector3 = (t as Node3D).position
+		var gi: int = int(round((p.x + Gen.HALF) / Gen.STEP))
+		var gj: int = int(round((p.z + Gen.HALF) / Gen.STEP))
+		for dj in range(-2, 3):
+			for di in range(-2, 3):
+				var x: int = gi + di
+				var y: int = gj + dj
+				if x >= 0 and y >= 0 and x < gimg.get_width() and y < gimg.get_height():
+					var c := gimg.get_pixel(x, y)
+					gimg.set_pixel(x, y, Color(c.r, c.g, c.b, maxf(c.a, 0.6)))
+	# untouched pixels: grass colour with zero forest density
+	for y in gimg.get_height():
+		for x in gimg.get_width():
+			var c2 := gimg.get_pixel(x, y)
+			if c2.a <= 0.0:
+				gimg.set_pixel(x, y, Color(c2.r, c2.g, c2.b, 0.5 / 255.0 + 0.0))
+	ResourceSaver.save(gimg, RES + "groundmap.res", ResourceSaver.FLAG_COMPRESS)
+
+
+# ------------------------------------------------------------------ root scene + manifest
+
+func _save_root() -> void:
+	var lines: PackedStringArray = ["[gd_scene format=3]", ""]
+	var i := 1
+	for n in SCENES:
+		lines.append('[ext_resource type="PackedScene" path="%s%s.tscn" id="%d"]' % [OUT, n.to_lower(), i])
+		i += 1
+	lines.append('[ext_resource type="Script" path="res://scripts/world/day_night.gd" id="%d"]' % i)
+	lines.append('[ext_resource type="Script" path="res://scripts/world2/vis_ranges.gd" id="%d"]' % (i + 1))
+	lines.append("")
+	lines.append('[node name="World" type="Node3D"]')
+	lines.append("metadata/world_id = 2")
+	lines.append("")
+	i = 1
+	for n in SCENES:
+		lines.append('[node name="%s" parent="." instance=ExtResource("%d")]' % [n, i])
+		lines.append("")
+		i += 1
+	lines.append('[node name="DayNight" type="Node3D" parent="."]')
+	lines.append('script = ExtResource("%d")' % i)
+	lines.append("time_hours = 9.0")
+	lines.append("fog_scale = 1.35")
+	lines.append("")
+	lines.append('[node name="VisRanges" type="Node" parent="."]')
+	lines.append('script = ExtResource("%d")' % (i + 1))
+	lines.append("")
+	for n in SCENES:
+		lines.append('[editable path="%s"]' % n)
+	var f := FileAccess.open(ROOT_SCENE, FileAccess.WRITE)
+	f.store_string("\n".join(lines) + "\n")
+	f.close()
+
+
+func _manifest(ms: int) -> void:
+	var m := {"bake_ms": ms, "nodes": counts, "stats": ctx.stats, "vehicles": ctx.vehicles.size(),
+		"locations": ctx.locations.size(), "zombie_spawns": ctx.zombie_spawns.size(), "player_spawns": ctx.player_spawns.size(),
+		"interiors_library": ctx.interiors != null}
+	var kinds := {}
+	for v in ctx.vehicles:
+		kinds[v["kind"]] = int(kinds.get(v["kind"], 0)) + 1
+	m["vehicle_kinds"] = kinds
+	var types := {}
+	for l in ctx.locations:
+		types[l["type"]] = int(types.get(l["type"], 0)) + 1
+	m["location_types"] = types
+	var f := FileAccess.open(RES + "bake_manifest.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(m, "\t", true))
+	f.close()
+	print("[Bake2] manifest: ", JSON.stringify(m))
