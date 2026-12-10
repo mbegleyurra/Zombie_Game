@@ -4,8 +4,9 @@ extends Node
 ## "SkeletonSpawner" (so the node path is identical on every peer); it can also be added
 ## standalone. Only the multiplayer server spawns.
 ##
-## 1. Open world: a few skeletons mixed in with the zombies, more at night. Uses the parent
-##    ZombieSpawner's `enabled`, `night_factor` and out-of-sight point picker.
+## 1. Open world: OFF (owner: "remove the skeletons from the open worlds"). With `open_world` = true it would mix a
+##    few skeletons in with the zombies, more at night, using the parent ZombieSpawner's `enabled`, `night_factor`
+##    and out-of-sight point picker. Neither world1 nor world2 turns it on; only dungeon guards spawn.
 ## 2. Dungeon markers (public API): any Node3D in group "dungeon_skeleton_spawn" with meta
 ##    "type" = warrior / minion / rogue / mage gets one skeleton of that type at its position
 ##    the first time a living player is within ACTIVATE_DIST (40 m). The marker is tagged with
@@ -23,6 +24,8 @@ const ACTIVATE_DIST := 40.0
 const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 
 @export var enabled: bool = true
+## Open-world skeleton spawning (outdoors among the zombies). Off: skeletons only guard the dungeon markers.
+@export var open_world: bool = false
 @export var day_cap_per_player: int = 1
 @export var night_cap_per_player: int = 3
 @export var hard_cap: int = 8
@@ -115,6 +118,8 @@ func _physics_process(delta: float) -> void:
 	if _prune_timer <= 0.0:
 		_prune_timer = 3.0
 		_prune_far()
+	if not open_world:
+		return   # skeletons are dungeon-only: no outdoor spawns in either world
 	_timer -= delta
 	if _timer > 0.0:
 		return

@@ -16,6 +16,7 @@ signal opened(container, by)
 const ItemDB = preload("res://scripts/world/item_db.gd")
 const LootItem = preload("res://scripts/world/loot_item.gd")
 const ModelFit = preload("res://scripts/world/model_util.gd")
+const ArmorSystem = preload("res://scripts/items/armor_system.gd")
 
 
 ## kind -> [downloaded model]. All Kenney (mini-shop, mini-arcade, survival, graveyard).
@@ -126,6 +127,8 @@ func _ready() -> void:
 			contents = []
 		elif contents.is_empty():   # placed in the editor without contents: same default roll as setup()
 			roll_default_contents()
+		else:   # baked contents are fixed in the scene: rare armour is rolled on top, the same on every peer
+			contents = contents + ArmorSystem.bonus_loot(loot_id, table, kind)
 
 
 ## Deterministic default contents from the loot table, seeded by (loot_id, table) only.
