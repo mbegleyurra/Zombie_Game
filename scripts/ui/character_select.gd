@@ -23,7 +23,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.06, 0.05, 0.97)
+	bg.color = Color(0.05, 0.06, 0.05, 1.0)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var center := CenterContainer.new()
@@ -71,14 +71,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_cancel"):
-		cancelled.emit()
 		get_viewport().set_input_as_handled()
+		cancelled.emit()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).physical_keycode
 		var n := {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_KP_1: 0, KEY_KP_2: 1, KEY_KP_3: 2}.get(k, -1) as int
 		if n >= 0:
+			get_viewport().set_input_as_handled()   # first: picking starts the game and frees this screen
 			picked.emit(Characters.IDS[n])
-			get_viewport().set_input_as_handled()
 
 
 func _label(text: String, size: int, col: Color = Color(1, 1, 1)) -> Label:

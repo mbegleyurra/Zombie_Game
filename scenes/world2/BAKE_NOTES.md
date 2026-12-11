@@ -319,3 +319,27 @@ passes (deterministic RNGs, occupancy only), so nothing else moved.
 - `tests/t_world2_select.gd` — menu default + picker, host -> client world propagation (2 processes).
 - `tests/r_world2_shots.gd` (xvfb) — aerial / landmark / street / interior / farm / edge screenshots.
 - `tests/r_world2_perf.gd` (xvfb) — node count, draw calls per viewpoint (`-- 2` or `-- 1` for the classic world).
+
+## Character spawns (contract for the military base)
+
+Players pick Farmer / Soldier / City before a game (`scripts/player/characters.gd`); each starts (and respawns) at
+its home, computed at runtime by `scripts/world/character_spawns.gd` (cached as World meta `character_homes`):
+
+- **City**: the town location (not `farm`, within 140 m of the centroid of all non-farm locations) with the most loot
+  (container entries + ground piles) within 60 m; spawn = nearest road point in front of it, clear of vehicles.
+- **Farmer**: the `farm` location farthest from that centroid; spawn = nearest road point (<= 70 m) to it.
+- **Soldier**: the military base. The base bake must provide ONE of:
+  1. preferred: a `Node3D` in group **`spawn_soldier`** under the world (e.g. `Markers/PlayerSpawns/SpawnSoldier`),
+     placed on open, walkable ground (no roof above, no vehicle within ~9 m, room for 4 players along its local +X
+     axis at 2.5 m spacing: players stand at origin, +-2.5 m, +5 m along basis.x). Optional meta `name` (shown in
+     reports, default "Military Base").
+  2. or a location marker (group `location`) with meta **`type = "military_base"`**, `id`, `name`, `radius`: the
+     spawn is then the nearest road point to it (so give the base an entry road in the `roads` meta).
+  Without either, soldiers start at a TEMPORARY outskirts spot (the park / ball field / trailer park outside town
+  farthest from the other two homes; currently Lincoln Park) and a warning is printed.
+- Military loot: containers in rooms with `interior_kind` **`military_armory`** (any label) roll a gun 90% of the time
+  (M4 mostly) + 5.56 / 9mm, **`military_barracks`** 8% (`scripts/world/gun_loot.gd`). Use those room kinds.
+- Zombies: `ZombieSpawner._spawn_points` keeps the start population 45 m away from EVERY character home (all slots),
+  so the base needs no extra handling; keep zombie spawn markers inside the base if you want them (they are only
+  skipped within 45 m of the soldier spawn).
+- Check after the bake: `tests/t_spawn_loadout.gd` (prints each home's place + source) and `tests/t_gun_loot.gd`.
