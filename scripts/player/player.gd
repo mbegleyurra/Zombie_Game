@@ -390,7 +390,9 @@ func _process_remote(delta: float) -> void:
 
 
 func _update_crouch(delta: float) -> void:
-	var want := Input.is_action_pressed("crouch")
+	# Crouch only reads the key while the mouse is captured (playing). With the inventory / loot / any menu open
+	# the cursor is free and Ctrl is a UI modifier (Ctrl+click quick-moves a stack), so the stance is left as it was.
+	var want := Input.is_action_pressed("crouch") if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else crouching
 	if want:
 		crouching = true
 	elif crouching:
