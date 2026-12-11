@@ -112,6 +112,31 @@ func _run() -> void:
 	if world_id == 2:
 		check(hung.size() >= 4 and hung_h >= 2, "world 2 tool walls: hung hammers / axes can be taken (%d)" % hung.size())
 		if not hung.is_empty():
+			# real aim: stand in front of a hung tool and look at it -> the interact prompt is "Take ..."
+			var seen := 0
+			var tried := 0
+			for hh in hung.slice(0, 12):
+				var hn := hh as Node3D
+				for sgn in [1.0, -1.0]:
+					var fwd: Vector3 = hn.global_transform.basis.z.normalized() * sgn
+					fwd.y = 0.0
+					var stand: Vector3 = hn.global_position + fwd.normalized() * 1.3
+					stand.y = world.get_height(stand.x, stand.z) if world.get_height(stand.x, stand.z) > hn.global_position.y - 3.0 else hn.global_position.y - 1.3
+					p.global_position = stand
+					p.velocity = Vector3.ZERO
+					await _frames(2)
+					_look_at(p, hn.global_position)
+					await _frames(2)
+					tried += 1
+					var tgt = p._hover_target()
+					if tgt == hh:
+						seen += 1
+						break
+					elif sgn < 0.0:
+						var q := PhysicsRayQueryParameters3D.create(p.camera.global_position, hn.global_position, 0xFFFFFFFF, [p.get_rid()])
+						var res: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(q)
+						print("INFO  hung %s: ray hits %s" % [hn.get_path(), str(res.get("collider")) if not res.is_empty() else "nothing"])
+			check(seen >= 8, "looking at a hung tool from in front gives its 'Take' prompt (%d of 12)" % seen)
 			var h: Node = hung[0]
 			var item := str(h.item_id)
 			var had: bool = p.carries_tool(item)

@@ -132,7 +132,7 @@ const ITEMS := {
 	"tool_hammer": {
 		"name": "Hammer", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.7, "cells": [2, 1], "builds": true,
 		"damage": 28.0, "reach": 1.5, "swing": 0.5, "length": 0.32, "model": "res://assets/kenney/survival/tool-hammer.glb",
-		"hold_pos": Vector3(0.3, -0.36, -0.5), "hold_rot": Vector3(-30.0, 15.0, 25.0),
+		"hold_pos": Vector3(0.36, -0.34, -0.5), "hold_rot": Vector3(-30.0, 15.0, 25.0),
 		"color": Color(0.5, 0.42, 0.35), "shape": "long", "desc": "A claw hammer. Hold it to build (B) and to take down your base pieces.",
 		"deconstruct": {"scrap": 1},
 	},

@@ -1,5 +1,5 @@
 extends Node3D
-## Melee weapon in first person (hotbar key 4): the ITHappy knife / bat / hatchet model held low-right in view, LMB
+## Melee weapon in first person (hotbar key 4): the ITHappy knife / bat or a Kenney tool (axe, hammer) held low-right in view, LMB
 ## swings it. A hit is a short shape sweep in front of the eye at the item's "reach"; zombies take the item's "damage"
 ## through the same request_hit path bullets use (host-authoritative zombie health). Child of the player's camera.
 ## Owned by Player (player.melee): draw(item_id), put_away(), is_drawn(), swing() -> bool, play_swing() (look only).

@@ -60,7 +60,7 @@ const SHORT := {
 	"ammo_9mm": "9mm", "ammo_556": "5.56", "ammo_12ga": "12ga", "medkit": "Medkit", "bandage": "Band.", "food": "Food",
 	"water": "Water", "scrap": "Scrap", "planks": "Planks", "weapon_pistol": "M1911", "weapon_smg": "Uzi", "weapon_m4": "M4",
 	"weapon_shotgun": "R870", "backpack_small": "Daypack", "backpack_medium": "Hiking", "backpack_large": "Expedition",
-	"rig_chest": "Chest rig", "melee_knife": "Knife", "melee_bat": "Bat", "melee_axe": "Hatchet", "iron_ingot": "Iron",
+	"rig_chest": "Chest rig", "melee_knife": "Knife", "melee_bat": "Bat", "melee_axe": "Axe", "tool_hammer": "Hammer", "iron_ingot": "Iron",
 	"copper_ingot": "Copper", "silver_ingot": "Silver", "gold_ingot": "Gold", "iron_nuggets": "Iron ore",
 	"copper_nuggets": "Cu ore", "silver_nuggets": "Ag ore", "gold_nuggets": "Au ore", "fuel_can": "Fuel", "parts": "Parts",
 	"wood_logs": "Logs", "coin": "Coin",

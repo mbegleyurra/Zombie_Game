@@ -5,6 +5,7 @@ extends StaticBody3D
 
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const ITEM_LAYER := 8
+const FRONT := 0.22   ## metres the pickup box reaches out in front of the tool
 
 var item_id: String = ""
 
@@ -14,8 +15,11 @@ func setup(size: Vector3) -> void:
 	collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = size + Vector3(0.06, 0.06, 0.1)
+	# The rack's own collision box encloses the hung tools, so the pickup box sticks out in front of it (local +Z is
+	# the board's front face): the interact ray meets the tool first.
+	bs.size = size + Vector3(0.06, 0.06, FRONT * 2.0)
 	cs.shape = bs
+	cs.position = Vector3(0.0, 0.0, FRONT)
 	add_child(cs)
 
 

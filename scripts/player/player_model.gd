@@ -170,7 +170,7 @@ func _rest_height(model: Node3D) -> float:
 	return hi - lo if hi > lo else 0.7
 
 
-## Hangs the hatchet on the left hip (torso bone) so it moves with the body and follows the first / third person
+## Hangs the axe on the left hip (torso bone) so it moves with the body and follows the first / third person
 ## drawing mode. The survival kit has its own earthy palette, so it is not run through _dress. Skipped if missing.
 func _wear_hip_tool(local: bool) -> void:
 	var tool: Node3D = ModelUtil.fit_box(HIP_TOOL_MODEL, HIP_TOOL_SIZE)
