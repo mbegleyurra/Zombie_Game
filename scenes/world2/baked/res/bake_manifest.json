@@ -1,5 +1,5 @@
 {
-	"bake_ms": 32965,
+	"bake_ms": 27313,
 	"car_rejects": [
 		"sedan at (17.9, 25.5): door"
 	],
@@ -37,15 +37,15 @@
 	"nodes": {
 		"Buildings": 64320,
 		"Markers": 1660,
-		"Props": 3113,
+		"Props": 2956,
 		"Roads": 285,
 		"Terrain": 301,
-		"Vegetation": 4097,
+		"Vegetation": 3962,
 		"Vehicles": 137,
 		"furniture_containers": 1258,
 		"ground_loot": 1185,
 		"height_max": 9.32049560546875,
-		"height_min": -5.7058482170105,
+		"height_min": -6.1598916053772,
 		"loot_containers": 1258
 	},
 	"player_spawns": 8,
@@ -410,13 +410,14 @@
 		"car_reject_door": 1,
 		"cars_rejected": 1,
 		"closed_buildings": 8,
-		"col_shapes": 6466,
-		"creek_plants_rocks": 1958,
+		"col_shapes": 6446,
+		"creek_plants_rocks": 2254,
 		"culverts": 2,
 		"door_step_max_drop": 1.03,
 		"door_steps": 88,
-		"field_unfit": 26,
-		"fields": 30,
+		"field_off_banks": 11,
+		"field_unfit": 27,
+		"fields": 26,
 		"furniture_containers": 1258,
 		"houses": 64,
 		"indoor_vehicles": 72,
@@ -424,32 +425,33 @@
 		"junctions": 49,
 		"lane_cleared": 301,
 		"lane_loot_dropped": 94,
-		"models": 1230,
+		"models": 1176,
 		"road_pieces": 88,
 		"rooms_furnished": 737,
 		"street_light_nodes": 143,
 		"street_lights": 152,
-		"terrain_capped_vertices": 180,
-		"terrain_cliff_relaxed": 29,
+		"terrain_capped_vertices": 181,
+		"terrain_cliff_relaxed": 41,
 		"terrain_constraints": 224,
 		"terrain_core_vertices": 37882,
+		"terrain_country_banks": 1487,
 		"terrain_creek_bed": [
 			-1.75,
-			-5.71,
+			-6.16,
 			"fwd"
 		],
-		"terrain_creek_carved_vertices": 865,
-		"terrain_creek_valley_lowered_max": 2.54,
+		"terrain_creek_carved_vertices": 921,
+		"terrain_creek_valley_lowered_max": 2.73,
 		"terrain_culverts": [
 			[
 				"country_e",
-				14.0,
-				18.0
+				8.0,
+				2.36
 			],
 			[
 				"farm_road",
-				19.6,
-				17.2
+				8.0,
+				2.2
 			]
 		],
 		"terrain_farm_0": [
@@ -458,9 +460,9 @@
 			-0.18
 		],
 		"terrain_farm_1": [
-			0.17,
-			0.88,
-			-1.79
+			0.38,
+			0.91,
+			-1.58
 		],
 		"terrain_farm_2": [
 			-0.52,
@@ -475,24 +477,24 @@
 		"terrain_farm_4": [
 			-0.15,
 			-0.24,
-			-2.03
+			-1.06
 		],
 		"terrain_ring_nodes": 24,
-		"terrain_road_max_cut": 3.93334616040051,
-		"terrain_road_max_fill": 3.25537633895874,
+		"terrain_road_max_cut": 3.77363514714005,
+		"terrain_road_max_fill": 3.88230001926422,
 		"terrain_road_max_grade": 0.0610800981521606,
-		"terrain_solve_ms": 924,
+		"terrain_solve_ms": 900,
 		"traffic_lights": 36,
 		"tree_reject_building": 41,
 		"tree_reject_car": 1,
-		"tree_reject_creek": 8,
+		"tree_reject_creek": 9,
 		"tree_reject_door": 28,
 		"tree_reject_edge": 17,
-		"tree_reject_field": 7,
+		"tree_reject_field": 6,
 		"tree_reject_street": 4,
-		"tree_reject_trunk": 5,
-		"trees": 710,
-		"tris": 644538,
+		"tree_reject_trunk": 6,
+		"trees": 683,
+		"tris": 693951,
 		"wide_door_cleared": 135,
 		"window_cleared": 165
 	},

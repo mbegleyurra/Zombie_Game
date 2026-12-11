@@ -310,6 +310,35 @@ passes (deterministic RNGs, occupancy only), so nothing else moved.
 - Renders: `tests/r_w2_terrain3.gd -- /abs/outdir` (creek, culverts, suburb climb, steep bank, fields, doors, aerials),
   `tests/r_w2_map3.gd -- /abs/outdir` (minimap + M map through main.tscn).
 
+## Polish 2 (agent/polish2, tester run 8)
+
+- **Culverts** (`W2Terrain._carve_creek`, `w2_rural._culvert`): the creek polyline runs straight and square to the road
+  at both crossings (`CREEK` vertices, `CULVERT_AT`; the meander fades out within ~30 m), centred 1 m off a grid line.
+  Round each crossing the road fill is a planar 1:`EMB_SLOPE` (1:2) embankment from the shoulder down to the natural
+  ground; the headwall face is on the last grid line where that fill still stands over the lintel (east road and
+  orchard road: 8 m from the road centre, headwall 2.2-2.4 m over the bed). One straight 1.6 x 1.2 m barrel runs
+  under the road from headwall to headwall (daylight at the far end; water runs through it; floor / wall / roof
+  colliders). The 3 terrain cells behind each headwall are left out of the terrain mesh (`W2Terrain.holes`); the
+  culvert's `Cover` (terrain-shaded mesh on the uncarved embankment plane + trimesh collider) closes them. Weathered
+  concrete (`culvert_concrete`, `culvert_stain`), no mud tint over the barrel. `t_world2` checks every culvert sits
+  under a road with the creek through it (and every creek-road crossing has one). Culvert nodes carry meta `axis`
+  ([crossing point, creek direction]), `faces`, `road`. Probe: `tools/worldgen2/probe_culverts2.gd`.
+- **Country-road earthworks** (`W2Terrain._country_banks`): where only a country road shapes the ground, the soft
+  Shepard bank becomes a planar 1:2 cut / fill bank with a crisp top / toe. Fields move their sides off banks steeper
+  than ~15 deg (`w2_rural._off_banks`, 11 fields trimmed), so the cut stays bare beside the road with the fence on top.
+- **Ground shader** (`assets/world2/terrain2.gdshader`): bare soil from vertex alpha (`gen_world2._ground_tint`: cut faces
+  strongly, fills lightly - turf on them with worn patches, creek mud) + per-pixel slope, broken by procedural value
+  noise; stones (`rock_face.png`) in patches on cut faces (UV2.x = cut depth) and steep ground; soil = `soil.png`
+  (grit, pebbles). Both textures from `tools/worldgen2/make_ground_tex.py`. Hollow / crest grass tint slightly stronger.
+- **Creek water** (`assets/world2/creek_water.gdshader`): murky green-brown, sky reflection (Schlick, rough 0.2) plus a
+  little sky tint toward grazing angles, see-through over the shallow edges; lit, so it darkens at dusk / night.
+- **Wheat** (`w2_rural._wheat_fins`, `assets/world2/crop_fin.gdshader`): canopy at 0.55 m under a crossed grid of
+  alpha-scissored stalk cards every 0.55 m (`wheat_stalks.png`, `tools/worldgen2/make_crop_cards.py`), ears to 0.95 m
+  swaying in a gusting wind, lit with an up-bent normal (no dark walls). The outer rows are part of the `Crop` mesh
+  (clean straight edges at any distance); inner rows are a separate `Stalks` mesh drawn within 85 m. Corn unchanged.
+- Renders: `tests/r_polish2.gd -- /abs/outdir` (culverts front / from road / side / aerial, ridge cut + creek fill at
+  eye level day + dusk, creek water, wheat eye level + aerial edge).
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,

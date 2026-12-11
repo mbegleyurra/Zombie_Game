@@ -1,9 +1,9 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/world2/terrain2.gdshader" id="1_haecv"]
-[ext_resource type="Texture2D" path="res://assets/world2/tex/dirt.png" id="2_va0of"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/soil.png" id="2_va0of"]
 [ext_resource type="Texture2D" path="res://assets/world2/tex/grass.png" id="3_t5gkc"]
-[ext_resource type="Texture2D" path="res://assets/world2/tex/stone.png" id="4_6tr4p"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/rock_face.png" id="4_6tr4p"]
 
 [resource]
 resource_name = "terrain"

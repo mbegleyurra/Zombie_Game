@@ -519,6 +519,51 @@ func _rpc_set_siren(on: bool) -> void:
 	_apply_siren(on)
 
 
+# ---- zombies at the car: a closed car protects whoever sits in it. Zombies that reach a seated player swing at the
+# bodywork instead (zombie.gd _target_car / _car_gap); each blow is a dull thump on the panel heard by every peer.
+# The car has no health model, so the blows only make noise. (Sound mapping / loudness: the two constants below.)
+const ZOMBIE_HIT_SOUNDS := ["res://assets/audio/tools/impactSoft_heavy_000.ogg", "res://assets/audio/tools/impactSoft_heavy_002.ogg"]
+const ZOMBIE_HIT_DB := -8.0
+var zombie_hits := 0   ## blows taken (server count; tests read it)
+
+
+## Server: a zombie's swing landed on the car at world point `at`.
+func zombie_hit(at: Vector3) -> void:
+	if _online() and not multiplayer.is_server():
+		return
+	zombie_hits += 1
+	if _online():
+		_rpc_zombie_hit.rpc(at)
+	else:
+		_play_zombie_hit(at)
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func _rpc_zombie_hit(at: Vector3) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != 1:
+		return   # only the host reports blows
+	_play_zombie_hit(at)
+
+
+func _play_zombie_hit(at: Vector3) -> void:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var path: String = ZOMBIE_HIT_SOUNDS[randi() % ZOMBIE_HIT_SOUNDS.size()]
+	if not ResourceLoader.exists(path):
+		return
+	var sp := AudioStreamPlayer3D.new()
+	sp.stream = load(path)
+	sp.volume_db = ZOMBIE_HIT_DB
+	sp.pitch_scale = randf_range(0.75, 0.95)   # deeper: a hand on sheet metal, not on wood
+	sp.unit_size = 4.0
+	sp.max_distance = 35.0
+	add_child(sp)
+	sp.global_position = at
+	sp.finished.connect(sp.queue_free)
+	sp.play()
+
+
 ## Runs on every peer.
 func _apply_siren(on: bool) -> void:
 	siren_on = on

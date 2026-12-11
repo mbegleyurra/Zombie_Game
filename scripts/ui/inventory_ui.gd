@@ -850,8 +850,8 @@ func _set_hover(i: int, mp: Vector2) -> void:
 	if i != _hover_i:
 		_hover_i = i
 		_style_items()
-	if i < 0:
-		_tooltip.visible = false
+	if i < 0 or (_menu != null and _menu.visible):
+		_tooltip.visible = false   # (no tooltip under an open context menu: the menu would cover it)
 		return
 	_tip_label.text = describe(i)
 	_tooltip.visible = true
@@ -904,6 +904,7 @@ func open_context(i: int, global_pos: Vector2) -> void:
 			_menu.add_item("Deconstruct", 6)
 	_menu.add_item("Drop", 4)
 	_menu.reset_size()
+	_tooltip.visible = false
 	_menu.position = Vector2i(global_pos) + Vector2i(get_window().position if get_window() != null else Vector2i.ZERO)
 	_menu.popup()
 
