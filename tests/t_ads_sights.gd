@@ -359,7 +359,7 @@ func _run() -> void:
 			for size in SIZES:
 				var ro := px_off(ct, fov, size, rear)
 				var fo := px_off(ct, fov, size, front)
-				var lim := MAX_PX * size.y / 720.0   # 2 px at 720p = the same angle at 1080p
+				var lim: float = MAX_PX * size.y / 720.0   # 2 px at 720p = the same angle at 1080p
 				check(ro.length() <= lim and fo.length() <= lim,
 					"[%s] ADS %dx%d fov %.0f: rear sight %.2f px, front tip %.2f px from the screen centre" % [sid, size.x, size.y, fov, ro.length(), fo.length()])
 				if fov == player.camera.fov and size == SIZES[0]:
