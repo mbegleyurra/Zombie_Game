@@ -62,7 +62,9 @@ const GunAudio := preload("res://scripts/weapons/gun_audio.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const Melee := preload("res://scripts/weapons/melee.gd")
 const START_RIG := "rig_chest"
-const START_MELEE := "melee_knife"
+const START_MELEE := "pocket_knife"   ## the only weapon a new survivor carries
+const START_POCKETS := ["food", "bandage"]
+const Characters := preload("res://scripts/player/characters.gd")   ## 1x1 items: the pockets take nothing bigger (a water bottle is 1x2)
 const HOTBAR_GUN_SLOTS := ["primary", "sling", "holster", "melee"]   ## keys 1-4
 const QUICK_KEYS := 3   ## keys 5-7
 const MED_KEYS := [KEY_8, KEY_9, KEY_0]
@@ -75,6 +77,9 @@ const ID_ALIASES := {
 }
 
 @export var start_with_loadout: bool = true
+## Playable character ("farmer" / "soldier" / "city", scripts/player/characters.gd): set by the owning peer from
+## Net.local_character() before the start kit, replicated. Decides the kit and the home spawn (respawns go there too).
+var character := ""
 @export var mouse_sensitivity: float = 0.0022
 @export var max_health: float = 100.0
 
@@ -230,6 +235,9 @@ func _ready() -> void:
 		weapons.ammo_changed.connect(_refresh_hud)
 		weapons.weapon_changed.connect(func(id: String) -> void: equipped_id = id)
 		weapons.hit_confirmed.connect(_on_hit_confirmed)
+		if character == "":
+			var net := get_node_or_null("/root/Net")
+			character = str(net.local_character()) if net != null and net.has_method("local_character") else Characters.DEFAULT
 		if start_with_loadout:
 			give_start_loadout(true)
 		_refresh_hud()
@@ -237,7 +245,7 @@ func _ready() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "equip_net", "armor_look", "hand_tool"]:
+	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "equip_net", "armor_look", "hand_tool", "character"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)
@@ -1093,52 +1101,66 @@ func _build_toast() -> void:
 	_toast_panel.add_child(_toast)
 
 
-## Starting kit (owner: "spawn the player in with every gun"): Tarkov-style loadout - M4 on the back (primary), the
-## Remington slung (sling), the M1911 in the holster, the Micro Uzi stored in the expedition backpack, a knife (melee),
-## a chest rig holding the ammo (WeaponDB.START_RESERVE of every calibre) and meds, food in the pockets.
-## first = true on the first spawn; on respawn (first = false) missing guns / pack / rig come back, every magazine is
-## refilled and each reserve is topped up to at least the starting amount (inventory is otherwise kept on death).
-## Runs on the owning peer, like every other inventory change (the inventory belongs to the multiplayer authority).
+## Starting kit. Base (owner: "starts off with no gun ... a pocket knife"): a survivor in everyday clothes - no
+## backpack - with the pocket knife (START_MELEE) in the melee slot and a can of food + a bandage in the pockets
+## (4 x 1x1). No building materials (Building.starting_stock is 0): they would fill the pockets, and building needs a
+## hammer that is found too. On top comes the chosen character's kit (owner: "choose between one of three
+## characters", scripts/player/characters.gd): Farmer - Remington 870 + 10 shells; Soldier - M4 + M1911, chest rig
+## with 60 x 5.56, 9 x 9mm and a water bottle; City - M1911 + 18 x 9mm. Guns are loaded; the first one is drawn
+## (no gun: the knife is drawn). More guns and ammo are found in the world (scripts/world/gun_loot.gd).
+## first = false (respawn): the inventory is kept as it was on death (no guns re-given, no ammo refilled); only a
+## player left without any melee weapon gets a pocket knife back, so nobody respawns empty-handed.
+## Runs on the owning peer, like every other inventory change (the inventory belongs to the multiplayer authority),
+## so every co-op player gets their own character's start.
 func give_start_loadout(first: bool) -> void:
 	var old := equipment.duplicate(true)
-	if backpack_id == "" and (equipment.get("backpack", {}) as Dictionary).is_empty():
-		equipment["backpack"] = {"id": WeaponDB.START_BACKPACK}
-	if (equipment.get("rig", {}) as Dictionary).is_empty():
-		equipment["rig"] = {"id": START_RIG}
-	if first and (equipment.get("melee", {}) as Dictionary).is_empty():
+	var gave_knife := false
+	if (equipment.get("melee", {}) as Dictionary).is_empty() and (first or not _carries_melee_weapon()):
 		equipment["melee"] = {"id": START_MELEE}
+		gave_knife = true
+	var draw_gun := ""
 	if first:
-		for id in WeaponDB.ids():   # slot order = WeaponDB order; the first (pistol) is drawn
-			weapons.give_weapon(id)
-		var kit := {"holster": "pistol", "primary": "m4", "sling": "shotgun"}
-		for s in kit:
-			if (equipment.get(s, {}) as Dictionary).is_empty() and weapons.has_weapon(kit[s]) \
-					and InventoryGrid.equipped_gun(InventoryGrid.live(self), kit[s]) == "":
-				equipment[s] = {"id": InventoryGrid.gun_key(kit[s])}
-	for cal in WeaponDB.START_RESERVE:
-		var want := int(WeaponDB.START_RESERVE[cal])
-		var have := int(inventory.get(cal, 0))
-		if have < want and InventoryGrid.can_add(self, cal, want - have):
-			inventory[cal] = want
-	if first:
-		for it in ["medkit", "water", "bandage", "bandage", "food"]:   # water lies across the rig's last two cells
-			add_item(it, 1)
-		# Starting building materials are real inventory items (the grid stacks ARE the Building materials).
-		var bld := get_node_or_null("/root/Building")
-		var mats: Dictionary = bld.starting_stock if bld != null and "starting_stock" in bld else {"planks": 20, "scrap": 10}
-		for m in mats:
-			if int(mats[m]) > 0:
-				add_item(str(m), int(mats[m]))
-	for id in WeaponDB.ids():
-		if not weapons.has_weapon(id) and InventoryGrid.can_add(self, id, 1):
-			weapons.give_weapon(id)
-	weapons.refill_all_mags()
+		var kit: Dictionary = Characters.get_data(character)
+		if str(kit.get("rig", "")) != "" and (equipment.get("rig", {}) as Dictionary).is_empty():
+			equipment["rig"] = {"id": str(kit["rig"])}
+		for g in (kit.get("guns", []) as Array):
+			var gid := str(g[0])
+			if weapons.has_weapon(gid):
+				continue
+			weapons.give_weapon(gid)
+			var slot := str(g[1])
+			if (equipment.get(slot, {}) as Dictionary).is_empty():
+				equipment[slot] = {"id": InventoryGrid.gun_key(gid)}
+			if draw_gun == "":
+				draw_gun = gid
+		if draw_gun != "":
+			weapons.refill_all_mags()
+		InventoryGrid.sync(self)
+		for it in START_POCKETS:
+			add_item(str(it), 1)
+		for cal in (kit.get("ammo", {}) as Dictionary):
+			add_item(str(cal), int(kit["ammo"][cal]))
+		for it in (kit.get("items", []) as Array):
+			add_item(str(it), 1)
 	InventoryGrid.sync(self)
-	if weapons.current_slot < 0 and not weapons.slots.is_empty():
-		var hs := str((equipment.get("holster", {}) as Dictionary).get("id", ""))
-		var idx: int = weapons._find_slot(InventoryGrid.gun_id(hs)) if hs != "" else -1
-		weapons.equip(idx if idx >= 0 else maxi(0, fallback_weapon_slot()))
 	_gear_changed(old)
+	if draw_gun != "":
+		if melee != null:
+			melee.put_away()
+		weapons.equip(weapons._find_slot(draw_gun))
+	# nothing in hand (no gun): draw the knife
+	elif (first or gave_knife) and weapons.current_slot < 0 and melee != null and not melee.is_drawn():
+		hotbar_select(4)
+
+
+## True while a melee weapon / tool is in the melee slot or anywhere in the bags.
+func _carries_melee_weapon() -> bool:
+	if not (equipment.get("melee", {}) as Dictionary).is_empty():
+		return true
+	for k in inventory:
+		if int(inventory[k]) > 0 and ItemDB.item_type(str(k)) == "melee":
+			return true
+	return false
 
 
 ## Gives a weapon (no duplicates): into a free gun slot and drawn, else stored in the backpack. Returns the slot or -1.

@@ -18,6 +18,7 @@ const LootItem = preload("res://scripts/world/loot_item.gd")
 const ModelFit = preload("res://scripts/world/model_util.gd")
 const ArmorSystem = preload("res://scripts/items/armor_system.gd")
 const ToolLoot = preload("res://scripts/world/tool_loot.gd")
+const GunLoot = preload("res://scripts/world/gun_loot.gd")
 
 
 ## kind -> [downloaded model]. All Kenney (mini-shop, mini-arcade, survival, graveyard).
@@ -130,6 +131,8 @@ func _ready() -> void:
 			roll_default_contents()
 		else:   # baked contents are fixed in the scene: rare armour and hand tools are rolled on top, the same on every peer
 			contents = contents + ArmorSystem.bonus_loot(loot_id, table, kind) + ToolLoot.bonus_for(self)
+	if not is_open:   # guns only where they would really be kept, plus the deterministic gun bonus (GunLoot)
+		contents = GunLoot.adjust_for(self, contents)
 
 
 ## Deterministic default contents from the loot table, seeded by (loot_id, table) only.

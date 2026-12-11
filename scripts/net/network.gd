@@ -39,6 +39,9 @@ var world_seed := 0
 ## the host sends its choice to every joining client (_rpc_world, just before the welcome). Scripts and tests that
 ## skip the menu get the classic world unless they pass --world=2.
 var world_id := 1
+## This peer's playable character ("farmer" / "soldier" / "city", scripts/player/characters.gd), picked on the
+## character screen after Play Solo / Host / Join (or `--character=`). "" = not chosen: local_character() falls back.
+var character := ""
 ## Peer ids currently in the game (host is always 1).
 var roster: Array[int] = []
 ## peer id -> spawned player node.
@@ -84,6 +87,15 @@ static func cmdline_world() -> int:
 
 
 # ---------------------------------------------------------------- public API
+
+## The character this peer plays: the picked one, else `--character=`, else Characters.DEFAULT.
+func local_character() -> String:
+	var C := preload("res://scripts/player/characters.gd")
+	if C.is_valid(character):
+		return character
+	var cl: String = C.cmdline()
+	return cl if cl != "" else C.DEFAULT
+
 
 func is_host() -> bool:
 	return active and multiplayer.is_server()

@@ -112,6 +112,15 @@ const ITEMS := {
 		"color": Color(0.5, 0.5, 0.52), "shape": "long", "desc": "Fixed-blade knife. Fast, short reach.",
 		"deconstruct": {"scrap": 1},
 	},
+	# The survivor's starting weapon: a folding pocket knife (own model, tools/items/make_pocket_knife.gd). Smaller and
+	# weaker than the Combat Knife: a 85 mm blade, so less damage and reach, but a quick flick of a swing.
+	"pocket_knife": {
+		"name": "Pocket Knife", "short": "P.Knife", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.12, "cells": [1, 1],
+		"damage": 25.0, "reach": 1.3, "swing": 0.36, "length": 0.19, "model": "res://assets/pocket_knife/pocket_knife.tscn",
+		"hold_pos": Vector3(0.2, -0.2, -0.38),
+		"color": Color(0.15, 0.15, 0.16), "shape": "long", "desc": "Folding pocket knife, 8 cm blade. Better than bare hands: quick, but short and light.",
+		"deconstruct": {"scrap": 1},
+	},
 	"melee_bat": {
 		"name": "Baseball Bat", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.9, "cells": [4, 1],
 		"damage": 50.0, "reach": 2.0, "swing": 0.75, "length": 0.84, "model": "res://assets/ithappy_weapons/Meshes/Assets/baseball_bat_001.glb", "material": "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres",

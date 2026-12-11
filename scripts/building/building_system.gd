@@ -82,8 +82,10 @@ var slots := {}
 var stock := {}
 ## This peer's own planks / scrap = its inventory totals (HUD readout, ghost tint, crafting / chest UI).
 var local_stock := {"planks": 0, "scrap": 0}
-## Starting materials: given as real inventory items by Player.give_start_loadout (first spawn only).
-var starting_stock := {"planks": 20, "scrap": 10}
+## Starting materials: none. Survivors start with only a pocket knife and pocket items (Player.give_start_loadout):
+## planks and scrap would fill the 1x1 pockets, and building needs a hammer that has to be found first anyway.
+## Materials come from loot, deconstruction and felling trees. (Also seeds the bare-harness ledger stock[1].)
+var starting_stock := {"planks": 0, "scrap": 0}
 ## Optional external inventory. take_hook(peer, cost: Dictionary, commit: bool) -> bool
 ## checks (commit=false) or spends (commit=true). give_hook(peer, item, n) refunds.
 var take_hook := Callable()

@@ -3,6 +3,9 @@ extends Control
 ## Command line shortcuts (after `--`): --solo, --host  or  --join=<ip[:port]>, --world=2 (Dead Acres 2) | 1 (classic)
 ## The world choice (default: the new world, Dead Acres 2) is Net.world_id; a host sends it to joining clients.
 ## Controls button opens the shared keybind help + mouse sensitivity panel (Esc / B closes it).
+## Play Solo / Host / Join first open the character screen (scripts/ui/character_select.gd: Farmer / Soldier / City)
+## and continue once a character is picked (Net.character). `--character=farmer|soldier|city` skips the screen; the
+## command-line autostarts (--solo / --host / --join) skip it too and use Net.local_character() (default City).
 
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 
@@ -19,6 +22,9 @@ var controls_panel: Control
 ## World picker: item 0 = New World (Dead Acres 2, world_id 2), item 1 = Classic World (world_id 1).
 var world_pick: OptionButton
 const WORLD_IDS := [2, 1]
+## Character screen (built on demand). Public for tests.
+var character_select: Control = null
+var _after_pick := Callable()
 
 
 func _ready() -> void:
@@ -38,22 +44,68 @@ func _ready() -> void:
 	_net.server_closed.connect(func(): _status.text = "Host closed the game")
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--solo":
-			_on_solo.call_deferred()
+			_start_solo.call_deferred()
 		elif arg == "--host":
-			_on_host.call_deferred()
+			_start_host.call_deferred()
 		elif arg.begins_with("--join="):
 			_ip.text = arg.substr(7)
-			_on_join.call_deferred()
+			_start_join.call_deferred()
+
+
+## Buttons: pick a character first (skipped when --character= was given), then start / host / join.
+func _on_solo() -> void:
+	_pick_then(_start_solo)
+
+
+func _on_host() -> void:
+	_pick_then(_start_host)
+
+
+func _on_join() -> void:
+	_pick_then(_start_join)
+
+
+func _pick_then(action: Callable) -> void:
+	var C := preload("res://scripts/player/characters.gd")
+	if C.cmdline() != "":
+		_net.character = C.cmdline()
+		action.call()
+		return
+	_after_pick = action
+	if character_select == null:
+		character_select = preload("res://scripts/ui/character_select.gd").new()
+		character_select.name = "CharacterSelect"
+		add_child(character_select)
+		character_select.picked.connect(_on_character_picked)
+		character_select.cancelled.connect(_on_character_cancelled)
+	character_select.visible = true
+	character_select.focus_default()
+
+
+func _on_character_picked(id: String) -> void:
+	_net.character = id
+	character_select.visible = false
+	_status.text = "Playing as %s" % str(preload("res://scripts/player/characters.gd").get_data(id)["name"])
+	if _after_pick.is_valid():
+		var a := _after_pick
+		_after_pick = Callable()
+		a.call()
+
+
+func _on_character_cancelled() -> void:
+	character_select.visible = false
+	_after_pick = Callable()
+	solo_btn.grab_focus()
 
 
 ## Solo = loopback-only host, so Net.active is true and building works.
-func _on_solo() -> void:
+func _start_solo() -> void:
 	if _net.host_solo() != OK:
 		return
 	_go(_net.world_seed)
 
 
-func _on_host() -> void:
+func _start_host() -> void:
 	var err: int = _net.host(Net_default_port())
 	if err != OK:
 		return
@@ -61,7 +113,7 @@ func _on_host() -> void:
 	_go(0)
 
 
-func _on_join() -> void:
+func _start_join() -> void:
 	var text := _ip.text.strip_edges()
 	var port: int = Net_default_port()
 	var addr := text
@@ -86,6 +138,8 @@ func Net_default_port() -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if character_select != null and character_select.visible:
+		return   # the character screen handles its own keys (Esc = back)
 	if event.is_action_pressed("ui_cancel") and controls_panel != null and controls_panel.visible:
 		_close_controls()
 		get_viewport().set_input_as_handled()

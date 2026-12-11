@@ -1,8 +1,8 @@
 extends Control
 ## Death screen with a Respawn button (and the R key). Owned by the Hud autoload.
 ## Shown while the local player is dead (polled, so it works for any cause of death and for every peer's own player).
-## Respawn puts the player back on a world spawn point (Net.spawn_slot_for -> world.get_spawn_point, the same points the
-## host uses for first spawn) and calls player.respawn(pos) on the owning peer; is_dead / position / health replicate
+## Respawn puts the player back at its character's home (world.character_spawn_point(player.character, slot), the same
+## point as the first spawn) and calls player.respawn(pos) on the owning peer; is_dead / position / health replicate
 ## through PlayerSync, so the other peers see it. Inventory and weapons are KEPT on death (Player.respawn does not touch
 ## them); health is restored and hunger / thirst are raised to at least 60.
 ## The mouse is freed while this screen is up and recaptured on respawn (unless the pause menu is open).
@@ -91,6 +91,10 @@ func spawn_position() -> Vector3:
 	var slot: int = int(net.spawn_slot_for(id)) if net != null and net.has_method("spawn_slot_for") else 0
 	var main := get_tree().get_first_node_in_group("main_world") if get_tree() != null else null
 	var w = main.get("world") if main != null else null
+	# back to the character's home (Farmer: the far farm, Soldier: the base, City: downtown)
+	var ch := str(_player.get("character")) if _player != null and is_instance_valid(_player) and _player.get("character") != null else ""
+	if ch != "" and w != null and is_instance_valid(w) and w.has_method("character_spawn_point"):
+		return w.character_spawn_point(ch, slot)
 	if w != null and is_instance_valid(w) and w.has_method("get_spawn_point"):
 		return w.get_spawn_point(slot)
 	if net != null and net.has_method("spawn_position_for"):

@@ -63,6 +63,7 @@ const VISUALS := {
 	# Melee: the ITHappy weapon pack's knife and bat (the game's melee slot, key 4); the axe and hammer are the Kenney
 	# survival tools that also hang on hardware-store / fire-station tool walls.
 	"melee_knife": {"models": [[ITH + "knife_001.glb", 0.3]], "material": ITH_MAT, "accent": Color(0.2, 0.2, 0.25)},
+	"pocket_knife": {"models": [["res://assets/pocket_knife/pocket_knife.tscn", 0.19]], "accent": Color(0.2, 0.2, 0.22)},
 	"melee_bat": {"models": [[ITH + "baseball_bat_001.glb", 0.6]], "material": ITH_MAT, "accent": Color(0.9, 0.75, 0.5)},
 	"melee_axe": {"models": [[SURV + "tool-axe.glb", 0.5]], "accent": Color(0.55, 0.1, 0.1)},
 	"tool_hammer": {"models": [[SURV + "tool-hammer.glb", 0.3]], "accent": Color(0.75, 0.6, 0.35)},

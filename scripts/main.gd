@@ -66,7 +66,11 @@ func _net() -> Node:
 
 func _net_spawn_position(peer_id: int) -> Vector3:
 	var net := _net()
-	return world.get_spawn_point(net.spawn_slot_for(peer_id) if net != null else peer_id % 4)
+	var slot: int = net.spawn_slot_for(peer_id) if net != null else peer_id % 4
+	# our own player starts at its character's home (other peers' players move there through their PlayerSync)
+	if net != null and peer_id == int(net.local_id()) and world.has_method("character_spawn_point"):
+		return world.character_spawn_point(net.local_character(), slot)
+	return world.get_spawn_point(slot)
 
 
 ## Zombie spawner. Present on every peer (its MultiplayerSpawner needs the same path
@@ -146,7 +150,9 @@ func build_world(p_seed: int) -> void:
 
 
 func spawn_player(slot: int = 0, peer_id: int = 1) -> Node:
-	var pos: Vector3 = world.get_spawn_point(slot)
+	var net := _net()
+	var pos: Vector3 = world.character_spawn_point(net.local_character(), slot) \
+		if net != null and world.has_method("character_spawn_point") else world.get_spawn_point(slot)
 	var node: Node = null
 	if ResourceLoader.exists(PLAYER_SCENE):
 		var packed = load(PLAYER_SCENE)
