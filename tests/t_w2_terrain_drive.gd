@@ -42,7 +42,7 @@ func _car(pos: Vector2, heading: Vector2, kind: String = "suv") -> VehicleBody3D
 
 ## Drives `car` toward `goal` along the line a->goal (lane-keeping on the line), at most `secs` seconds.
 ## Returns {dist, stall, upright_min, air}.
-func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle: float) -> Dictionary:
+func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle: float, v0: float = 0.0) -> Dictionary:
 	await _frames(20)
 	car.freeze = false
 	car.driver_id = 99
@@ -50,6 +50,8 @@ func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle
 	car.sleeping = false
 	var dir: Vector2 = (goal - a).normalized()
 	var side := Vector2(-dir.y, dir.x)
+	if v0 > 0.0:
+		car.linear_velocity = Vector3(dir.x, 0, dir.y) * v0
 	var start := Vector2(car.global_position.x, car.global_position.z)
 	var stall := 0.0
 	var worst_stall := 0.0
@@ -58,6 +60,7 @@ func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle
 	var worst_air := 0.0
 	var steps: int = int(secs * 60.0)
 	var last := start
+	var vmax := 0.0
 	for i in steps:
 		var p := Vector2(car.global_position.x, car.global_position.z)
 		if (goal - p).dot(dir) < 3.0:
@@ -71,6 +74,7 @@ func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle
 		car.throttle_in = throttle
 		await physics_frame
 		var spd: float = car.linear_velocity.length()
+		vmax = maxf(vmax, spd)
 		if i > 120 and spd < 0.8:
 			stall += 1.0 / 60.0
 			worst_stall = maxf(worst_stall, stall)
@@ -81,7 +85,7 @@ func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle
 		for w in car.get_children():
 			if w is VehicleWheel3D and (w as VehicleWheel3D).is_in_contact():
 				on_ground = true
-		if not on_ground and i > 60:
+		if not on_ground and (i > 60 or (v0 > 0.0 and i > 20)):
 			air += 1.0 / 60.0
 			worst_air = maxf(worst_air, air)
 		else:
@@ -91,7 +95,7 @@ func _drive(car: VehicleBody3D, a: Vector2, goal: Vector2, secs: float, throttle
 	car.throttle_in = 0.0
 	car.scripted = false
 	car.driver_id = 0
-	return {"dist": dist, "stall": worst_stall, "up": up_min, "air": worst_air}
+	return {"dist": dist, "stall": worst_stall, "up": up_min, "air": worst_air, "vmax": vmax}
 
 
 func _run() -> void:
@@ -115,6 +119,21 @@ func _run() -> void:
 			"car drives the %s end to end (%.0f m, stall %.1f s, upright %.2f, air %.2f s)" % [r[0], res["dist"], res["stall"], res["up"], res["air"]])
 		world.remove_child(car)
 		car.free()
+	# ring roads at the sports sedan's top speed (it reaches ~157 km/h there): the crests / sags must keep all four
+	# wheels on the road (tester run 7: 0.22-0.30 s of airtime). Launched at 42 m/s along the outer lane.
+	var ring_runs := [["east ring", Vector2(186.6, -178), Vector2(186.6, 178)], ["west ring", Vector2(-186.6, 178), Vector2(-186.6, -178)],
+		["north ring", Vector2(178, -186.6), Vector2(-178, -186.6)], ["south ring", Vector2(-178, 186.6), Vector2(178, 186.6)]]
+	for r in ring_runs:
+		var a3: Vector2 = r[1]
+		var b3: Vector2 = r[2]
+		var d3: Vector2 = (b3 - a3).normalized()
+		var car3 := _car(a3, d3, "sedan-sports")
+		var res3: Dictionary = await _drive(car3, a3, b3, 20.0, 1.0, 42.0)
+		print("INFO  sports sedan %s: %.1f m, top %.0f km/h, longest airborne %.2f s, min upright %.2f" % [r[0], res3["dist"], float(res3.get("vmax", 0.0)) * 3.6, res3["air"], res3["up"]])
+		check(float(res3["air"]) < 0.05 and float(res3["dist"]) > 300.0 and float(res3.get("vmax", 0.0)) > 40.0,
+			"sports sedan stays on the %s at top speed (%.0f km/h, airborne %.2f s)" % [r[0], float(res3.get("vmax", 0.0)) * 3.6, res3["air"]])
+		world.remove_child(car3)
+		car3.free()
 	# off-road: open farmland lines (box sweep clear of fences / trees / buildings) with the most relief
 	var space := world.get_world_3d().direct_space_state
 	var rng := RandomNumberGenerator.new()

@@ -29,8 +29,16 @@ func _initialize() -> void:
 			cut = maxf(cut, dn)
 			fill = maxf(fill, -dn)
 		var at: Vector2 = (L["a"] as Vector2) + (L["dir"] as Vector2) * (ds * gi)
-		print("LINE %-16s len %5.1f  h %.2f..%.2f  max grade %.1f %% at (%.0f, %.0f)  cut %.2f fill %.2f" % [L["name"], L["len"],
-			Array(prof).min(), Array(prof).max(), gm * 100.0, at.x, at.y, cut, fill])
+		# tightest crest (k < 0) and sag (k > 0) over a 5 m chord
+		var kc := 0.0
+		var ksg := 0.0
+		var m: int = maxi(1, int(round(float(OS.get_environment("CHORD") if OS.get_environment("CHORD") != "" else "5") / ds)))
+		for i in range(m, prof.size() - m):
+			var k: float = (prof[i - m] + prof[i + m] - 2.0 * prof[i]) / pow(ds * m, 2.0)
+			kc = minf(kc, k)
+			ksg = maxf(ksg, k)
+		print("LINE %-16s len %5.1f  h %.2f..%.2f  max grade %.1f %% at (%.0f, %.0f)  cut %.2f fill %.2f  crest R %.0f m  sag R %.0f m" % [L["name"], L["len"],
+			Array(prof).min(), Array(prof).max(), gm * 100.0, at.x, at.y, cut, fill, 1.0 / maxf(-kc, 1e-5), 1.0 / maxf(ksg, 1e-5)])
 		if want.has(str(L["name"])):
 			for i in range(0, prof.size(), 5):
 				var p2: Vector2 = (L["a"] as Vector2) + (L["dir"] as Vector2) * (ds * i)

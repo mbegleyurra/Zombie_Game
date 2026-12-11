@@ -28,6 +28,15 @@ const COUNTRY_CORE := 6.0        # country road: 3.5 m lanes + 2.5 m gravel shou
 const FARM_ROAD_CORE := 4.6
 const CDS_CORE := 5.0
 const PLATEAU := 7.0             # junction plateau half length on each road
+const RING_PLATEAU := 6.0        # ring junction plateau half length (longer free spans = gentler vertical curves)
+const SUB_SWELL := 5.2           # amplitude of the suburban long-wave swell (noise ~+-0.5 -> about +-2.6 m)
+const RING_NODE_MAX := 2.3       # ring junction heights (corners: RING_CORNER_MAX); cont roads must climb them at <= 6 %
+const RING_CORNER_MAX := 3.0
+const RING_NODE_STEP := 1.3      # max height difference of neighbouring ring junctions (vertical curve radius >= 400 m)
+## Vertical curvature limits (1 / min crest-sag radius): fast roads keep a car on the ground at ~160 km/h
+## (v^2 * k < g needs R > 200 m; 400 m leaves margin), town streets are slower.
+const K_FAST := 1.0 / 400.0
+const K_TOWN := 1.0 / 140.0
 ## Squares the generator builds as level corner lots at h = 0 (ball field, trailer park) with their streets.
 const FLAT_SQUARES := [Rect2(120.0, -185.0, 65.0, 65.0), Rect2(120.0, 120.0, 65.0, 65.0)]
 ## Creek valley (dry creek bed with a trickle) crossing the east country road and the orchard road.
@@ -38,9 +47,11 @@ var gen
 var n_hills := FastNoiseLite.new()
 var n_med := FastNoiseLite.new()
 var n_bump := FastNoiseLite.new()
+var n_sub := FastNoiseLite.new()   # long-wavelength swell across the suburbs (streets climb / dip <= 6 %)
 var lines: Array = []            # {name, a, b, dir, len, core, ds, prof: PackedFloat32Array, kind}
 var line_by: Dictionary = {}
 var nodes: Dictionary = {}       # Vector2i -> ring junction height
+var held_nodes: Dictionary = {}  # ring junctions the neighbour smoothing must not move (cul-de-sac avenues)
 var cons: Array = []             # recorded constraints
 var recording := false
 var solved := false
@@ -61,11 +72,24 @@ func _init() -> void:
 	n_bump.seed = 1312
 	n_bump.frequency = 0.07
 	n_bump.fractal_octaves = 1
+	n_sub.seed = 9031
+	n_sub.frequency = 0.0042
+	n_sub.fractal_octaves = 1
+	_creek_init()
 
 
 # ------------------------------------------------------------------ natural ground
 
 func natural(x: float, z: float) -> float:
+	var h: float = _natural_base(x, z)
+	if x > 185.0 and not _bed.is_empty():
+		var cs: Vector2 = creek_closest(x, z)
+		if cs.x < CH_TOP + 9.0:
+			h = minf(h, channel_h(cs.x, cs.y))
+	return h
+
+
+func _natural_base(x: float, z: float) -> float:
 	var m: float = maxf(absf(x), absf(z))
 	if m <= 128.0:
 		return 0.0
@@ -74,7 +98,7 @@ func natural(x: float, z: float) -> float:
 	var bump: float = n_bump.get_noise_2d(x, z)
 	var a_sub: float = smoothstep(128.0, 168.0, m)
 	var a_farm: float = smoothstep(186.0, 236.0, m)
-	var sub: float = 1.3 * hills + 0.6 * med + 0.14 * bump
+	var sub: float = SUB_SWELL * n_sub.get_noise_2d(x, z) + 1.1 * hills + 0.6 * med + 0.14 * bump
 	var farm: float = 3.9 * hills + 1.5 * med + 0.5 * bump + 1.8 * smoothstep(190.0, 300.0, m) + ridge(x, z)
 	var h: float = a_sub * lerpf(sub, farm, a_farm) + creek_depth(x, z) * smoothstep(186.0, 200.0, m)
 	return h * (1.0 - flat_mask(x, z))
@@ -88,21 +112,317 @@ func ridge(x: float, z: float) -> float:
 
 
 func creek_dist(x: float, z: float) -> float:
+	return creek_dist_s(x, z).x
+
+
+## (distance to the raw CREEK polyline, station along it)
+func creek_dist_s(x: float, z: float) -> Vector2:
 	var p := Vector2(x, z)
 	var best := INF
+	var bs := 0.0
+	var acc := 0.0
 	for i in CREEK.size() - 1:
-		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, CREEK[i], CREEK[i + 1])))
-	return best
+		var a: Vector2 = CREEK[i]
+		var b: Vector2 = CREEK[i + 1]
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, a, b)
+		var d: float = p.distance_to(q)
+		if d < best:
+			best = d
+			bs = acc + a.distance_to(q)
+		acc += a.distance_to(b)
+	return Vector2(best, bs)
 
 
-## Valley: broad 3.2 m deep swale with a narrow bed in the bottom.
+## Valley: broad 3.2 m deep swale (the creek channel is cut into its floor, see channel_h).
 func creek_depth(x: float, z: float) -> float:
 	if x < 180.0:
 		return 0.0
-	var d: float = creek_dist(x, z)
-	if d > 45.0:
+	var ds: Vector2 = creek_dist_s(x, z)
+	var d: float = ds.x
+	if d > 60.0:
 		return 0.0
-	return -3.2 * exp(-d * d / (2.0 * 10.5 * 10.5)) - 0.45 * exp(-d * d / (2.0 * 1.6 * 1.6))
+	var h: float = -3.2 * exp(-d * d / (2.0 * 10.5 * 10.5))   # the channel itself is carved by natural() / _carve_creek
+	if not _vextra.is_empty():
+		# the valley floor is lowered where it would rise downstream, as a broad trough (no trench)
+		var f: float = clampf(ds.y / 2.0, 0.0, float(_vextra.size() - 1) - 0.001)
+		var i: int = int(f)
+		h -= lerpf(_vextra[i], _vextra[i + 1], f - float(i)) * exp(-d * d / (2.0 * 17.0 * 17.0))
+	return h
+
+
+
+## ---- creek channel: a carved bed (CH_BED half width) with sloped earthen banks up to CH_TOP, CH_DEPTH deep, on
+## a bed profile that only falls downstream (water never runs uphill). Built in _creek_init from the valley
+## ground (_natural_base) along the CREEK polyline at 2 m stations.
+const CH_DEPTH := 1.05
+const CH_BED := 0.9
+const CH_TOP := 3.4
+const CH_SIDE := 0.45            # slope of the ground beyond the bank top where the bed lies deeper (cuts)
+const WATER_D := 0.32            # water depth over the bed
+const HW_TOP := 1.9              # culvert headwall top above the bed
+var _cum := PackedFloat32Array()  # cumulative length at each CREEK vertex
+var _bed := PackedFloat32Array()  # bed height every 2 m along the creek
+var _vextra := PackedFloat32Array()   # valley lowering every 2 m along the RAW polyline (monotone floor)
+var creek_len := 0.0
+var _cpts := PackedVector2Array()  # meandering creek centreline, ~0.5 m points
+var _chash: Dictionary = {}       # Vector2i (16 m cell) -> segment indices
+var culverts: Array = []          # {c, d, s, line, t: [upstream, downstream] headwall distances, bed}
+
+
+func _creek_init() -> void:
+	# valley floor along the raw polyline: lower it where it would climb downstream (running minimum in the
+	# direction that needs least), spread as a broad trough by creek_depth
+	_vextra.clear()
+	var rc := PackedFloat32Array([0.0])
+	for i in CREEK.size() - 1:
+		rc.append(rc[i] + (CREEK[i] as Vector2).distance_to(CREEK[i + 1]))
+	var nr: int = int(ceil(rc[rc.size() - 1] / 2.0)) + 1
+	var fl := PackedFloat32Array()
+	fl.resize(nr)
+	for k in nr:
+		var sk: float = minf(float(k) * 2.0, rc[rc.size() - 1])
+		var seg := 0
+		while seg < CREEK.size() - 2 and sk > rc[seg + 1]:
+			seg += 1
+		var pp: Vector2 = (CREEK[seg] as Vector2).lerp(CREEK[seg + 1], clampf((sk - rc[seg]) / maxf(rc[seg + 1] - rc[seg], 0.001), 0.0, 1.0))
+		fl[k] = _natural_base(pp.x, pp.y)
+	var f1 := fl.duplicate()
+	var f2 := fl.duplicate()
+	for k in range(1, nr):
+		f1[k] = minf(f1[k], f1[k - 1])
+	for k in range(nr - 2, -1, -1):
+		f2[k] = minf(f2[k], f2[k + 1])
+	var c1 := 0.0
+	var c2 := 0.0
+	for k in nr:
+		c1 += fl[k] - f1[k]
+		c2 += fl[k] - f2[k]
+	var mono: PackedFloat32Array = f1 if c1 <= c2 else f2
+	var ex := PackedFloat32Array()
+	ex.resize(nr)
+	for k in nr:
+		ex[k] = fl[k] - mono[k]
+	for _r in 3:
+		ex = _blur(ex, 8)
+	_vextra = ex
+	stats["creek_valley_lowered_max"] = snappedf(Array(ex).max(), 0.01)
+	# meandering centreline: the CREEK polyline every 2 m with a lateral wander of up to ~4 m (two sine waves)
+	var raw_cum := PackedFloat32Array([0.0])
+	for i in CREEK.size() - 1:
+		raw_cum.append(raw_cum[i] + (CREEK[i] as Vector2).distance_to(CREEK[i + 1]))
+	var raw_len: float = raw_cum[raw_cum.size() - 1]
+	_cpts.clear()
+	var sr := 0.0
+	while sr <= raw_len + 0.01:
+		var seg := 0
+		while seg < CREEK.size() - 2 and sr > raw_cum[seg + 1]:
+			seg += 1
+		var a: Vector2 = CREEK[seg]
+		var b: Vector2 = CREEK[seg + 1]
+		var tt: float = clampf((sr - raw_cum[seg]) / maxf(raw_cum[seg + 1] - raw_cum[seg], 0.001), 0.0, 1.0)
+		# smooth the corners: blend the direction of neighbouring segments near the vertices
+		var p: Vector2 = a.lerp(b, tt)
+		var dirr: Vector2 = (b - a).normalized()
+		var side := Vector2(-dirr.y, dirr.x)
+		var fade: float = smoothstep(0.0, 30.0, sr) * smoothstep(0.0, 30.0, raw_len - sr)
+		var off: float = (2.6 * sin(sr / 23.0) + 1.3 * sin(sr / 9.3 + 1.3)) * fade
+		_cpts.append(p + side * off)
+		sr += 2.0
+	# chaikin-smooth the polyline corners twice (keeps the ends)
+	for _pass in 2:
+		var sm := PackedVector2Array([_cpts[0]])
+		for i in _cpts.size() - 1:
+			sm.append(_cpts[i].lerp(_cpts[i + 1], 0.25))
+			sm.append(_cpts[i].lerp(_cpts[i + 1], 0.75))
+		sm.append(_cpts[_cpts.size() - 1])
+		_cpts = sm
+	_cum.clear()
+	_cum.append(0.0)
+	for i in _cpts.size() - 1:
+		_cum.append(_cum[i] + _cpts[i].distance_to(_cpts[i + 1]))
+	creek_len = _cum[_cum.size() - 1]
+	# spatial hash of the segments (16 m cells, each segment registered in every cell within 16 m of it)
+	_chash.clear()
+	for i in _cpts.size() - 1:
+		var lo: Vector2 = _cpts[i].min(_cpts[i + 1]) - Vector2(16, 16)
+		var hi: Vector2 = _cpts[i].max(_cpts[i + 1]) + Vector2(16, 16)
+		for cx in range(int(floor(lo.x / 16.0)), int(floor(hi.x / 16.0)) + 1):
+			for cz in range(int(floor(lo.y / 16.0)), int(floor(hi.y / 16.0)) + 1):
+				var key := Vector2i(cx, cz)
+				if not _chash.has(key):
+					_chash[key] = PackedInt32Array()
+				var arr: PackedInt32Array = _chash[key]
+				arr.append(i)
+				_chash[key] = arr
+	var n: int = int(ceil(creek_len / 2.0)) + 1
+	var v := PackedFloat32Array()
+	v.resize(n)
+	for k in n:
+		var p: Vector2 = creek_point(minf(float(k) * 2.0, creek_len))
+		v[k] = _natural_base(p.x, p.y)
+	# running minimum in the direction that cuts least, then a monotone-preserving blur
+	var fwd := v.duplicate()
+	var bwd := v.duplicate()
+	for k in range(1, n):
+		fwd[k] = minf(fwd[k], fwd[k - 1])
+	for k in range(n - 2, -1, -1):
+		bwd[k] = minf(bwd[k], bwd[k + 1])
+	var cut_f := 0.0
+	var cut_b := 0.0
+	for k in n:
+		cut_f += v[k] - fwd[k]
+		cut_b += v[k] - bwd[k]
+	var b: PackedFloat32Array = fwd if cut_f <= cut_b else bwd
+	for _r in 3:
+		b = _blur(b, 4)
+	for k in n:
+		b[k] -= CH_DEPTH
+	_bed = b
+	stats["creek_bed"] = [snappedf(b[0], 0.01), snappedf(b[n - 1], 0.01), "fwd" if cut_f <= cut_b else "bwd"]
+
+
+func creek_point(s: float) -> Vector2:
+	var sc: float = clampf(s, 0.0, creek_len)
+	var lo := 0
+	var hi: int = _cum.size() - 1
+	while hi - lo > 1:
+		var mid: int = (lo + hi) >> 1
+		if _cum[mid] <= sc:
+			lo = mid
+		else:
+			hi = mid
+	var t: float = clampf((sc - _cum[lo]) / maxf(_cum[hi] - _cum[lo], 0.0001), 0.0, 1.0)
+	return _cpts[lo].lerp(_cpts[hi], t)
+
+
+func creek_pts() -> PackedVector2Array:
+	return _cpts
+
+
+func creek_dir(s: float) -> Vector2:
+	return (creek_point(minf(s + 1.0, creek_len)) - creek_point(maxf(s - 1.0, 0.0))).normalized()
+
+
+## (distance to the creek centreline, station along it); (INF, 0) farther than 16 m.
+func creek_closest(x: float, z: float) -> Vector2:
+	var p := Vector2(x, z)
+	var key := Vector2i(int(floor(x / 16.0)), int(floor(z / 16.0)))
+	if not _chash.has(key):
+		return Vector2(INF, 0.0)
+	var best := INF
+	var bs := 0.0
+	for i in (_chash[key] as PackedInt32Array):
+		var a: Vector2 = _cpts[i]
+		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, a, _cpts[i + 1])
+		var d: float = p.distance_to(q)
+		if d < best:
+			best = d
+			bs = _cum[i] + a.distance_to(q)
+	return Vector2(best, bs)
+
+
+func bed_h(s: float) -> float:
+	var f: float = clampf(s / 2.0, 0.0, float(_bed.size() - 1) - 0.001)
+	var i: int = int(f)
+	return lerpf(_bed[i], _bed[i + 1], f - float(i))
+
+
+func water_h(s: float) -> float:
+	return bed_h(s) + WATER_D
+
+
+## Channel surface at distance d from the centreline, station s: flat bed, smooth bank up to CH_TOP, then a
+## CH_SIDE slope (only matters where the bed was cut below the valley floor).
+func channel_h(d: float, s: float) -> float:
+	return bed_h(s) + CH_DEPTH * smoothstep(CH_BED, CH_TOP, d) + maxf(d - CH_TOP, 0.0) * CH_SIDE
+
+
+## Inside a culvert (between its two headwalls, under the road fill)?
+func in_culvert(p: Vector2, margin: float = 0.0) -> bool:
+	for cv in culverts:
+		var c: Vector2 = cv["c"]
+		var d: Vector2 = cv["d"]
+		var along: float = (p - c).dot(d)
+		var lat: float = absf((p - c).cross(d))
+		var t: Array = cv["t"]
+		if lat < 9.0 and along > -float(t[0]) - margin and along < float(t[1]) + margin:
+			return true
+	return false
+
+
+## Road crossings of the creek: where each road line cuts the polyline (box culverts go there).
+func _creek_crossings() -> void:
+	culverts.clear()
+	for i in _cpts.size() - 1:
+		var a: Vector2 = _cpts[i]
+		var b: Vector2 = _cpts[i + 1]
+		for L in lines:
+			var hit = Geometry2D.segment_intersects_segment(a, b, L["a"], L["b"])
+			if hit == null:
+				continue
+			var dup := false
+			for cv in culverts:
+				if (cv["c"] as Vector2).distance_to(hit) < 4.0:
+					dup = true
+			if not dup:
+				var sh: float = _cum[i] + a.distance_to(hit)
+				culverts.append({"c": hit, "d": (b - a).normalized(), "s": sh, "line": L["name"], "core": float(L["core"]), "t": [12.0, 12.0], "bed": bed_h(sh)})
+
+
+## After the grade solve: put each culvert's headwalls where the road fill has come down to HW_TOP over the bed
+## (so the fill slope meets the top of the headwall), then carve the channel everywhere outside the culverts.
+func _carve_creek() -> void:
+	for cv in culverts:
+		var c: Vector2 = cv["c"]
+		var d: Vector2 = cv["d"]
+		var t: Array = [0.0, 0.0]
+		for k in 2:
+			var sg: float = -1.0 if k == 0 else 1.0
+			var tt: float = float(cv["core"]) + 1.0
+			while tt < 30.0:
+				var q: Vector2 = c + d * sg * tt
+				var cs: Vector2 = creek_closest(q.x, q.y)
+				if sample(q.x, q.y) - bed_h(cs.y) <= HW_TOP:
+					break
+				tt += 0.25
+			t[k] = tt
+		cv["t"] = t
+	var carved := 0
+	for j in NV:
+		var z: float = -HALF + float(j) * STEP
+		for i in NV:
+			var x: float = -HALF + float(i) * STEP
+			if x < 185.0:
+				continue
+			var cs2: Vector2 = creek_closest(x, z)
+			if cs2.x > CH_TOP + 9.0:
+				continue
+			var p := Vector2(x, z)
+			if in_culvert(p) or core_dist(p) < 0.5:
+				continue
+			var hc: float = channel_h(cs2.x, cs2.y)
+			var k2: int = j * NV + i
+			if hc < grid[k2]:
+				grid[k2] = hc
+				carved += 1
+	stats["creek_carved_vertices"] = carved
+	# headwall faces: the first point out from the road where the carved ground is down at the bed, so nothing
+	# covers the opening (the grid's last fill row stands up to one cell behind the face, under the culvert top slab)
+	for cv in culverts:
+		var c: Vector2 = cv["c"]
+		var d: Vector2 = cv["d"]
+		var face: Array = [0.0, 0.0]
+		for k in 2:
+			var sg: float = -1.0 if k == 0 else 1.0
+			var tt: float = float(cv["t"][k]) - 2.0
+			while tt < float(cv["t"][k]) + 4.0:
+				var q: Vector2 = c + d * sg * tt
+				if sample(q.x, q.y) <= bed_h(creek_closest(q.x, q.y).y) + 0.12:
+					break
+				tt += 0.1
+			face[k] = tt
+		cv["face"] = face
+	stats["culverts"] = culverts.map(func(cv): return [str(cv["line"]), snappedf(float(cv["face"][0]), 0.1), snappedf(float(cv["face"][1]), 0.1)])
 
 
 func flat_mask(x: float, z: float) -> float:
@@ -157,23 +477,30 @@ func setup(g) -> void:
 					t += natural(q.x + o.x, q.y + o.y)
 				t /= 9.0
 				var corner: bool = absf(q.x) > R - 1.0 and absf(q.y) > R - 1.0
-				t = clampf(t, -2.0, 2.0) if corner else clampf(t, -1.3, 1.3)
+				t = clampf(t, -RING_CORNER_MAX, RING_CORNER_MAX) if corner else clampf(t, -RING_NODE_MAX, RING_NODE_MAX)
 				nodes[key] = t
+	# the avenues with a cul-de-sac T halfway along keep their ring end gentle (the T is a level plateau)
+	for c0 in Rural.CUL_DE_SACS:
+		var vert0: bool = str(c0["band"]) == "w" or str(c0["band"]) == "e"
+		var kc := Vector2i(int(signf(float(c0["x"])) * R), int(c0["entry"])) if vert0 else Vector2i(int(c0["entry"]), int(signf(float(c0["x"])) * R))
+		if nodes.has(kc):
+			nodes[kc] = clampf(float(nodes[kc]), -1.1, 1.1)
+			held_nodes[kc] = true
 	for sq in FLAT_SQUARES:
 		var r: Rect2 = sq
 		for key in nodes.keys():
 			if Rect2(r.position - Vector2(1, 1), r.size + Vector2(2, 2)).has_point(Vector2(key)):
 				nodes[key] = 0.0
-	# neighbouring ring junctions (60-65 m apart) differ by <= 1.8 m
-	for _it in 12:
+	# neighbouring ring junctions (60-65 m apart) differ by <= RING_NODE_STEP
+	for _it in 40:
 		for s in [-1.0, 1.0]:
 			for i in stops.size() - 1:
 				for horiz in [true, false]:
 					var ka := Vector2i(int(stops[i]), int(s * R)) if horiz else Vector2i(int(s * R), int(stops[i]))
 					var kb := Vector2i(int(stops[i + 1]), int(s * R)) if horiz else Vector2i(int(s * R), int(stops[i + 1]))
 					var d: float = float(nodes[kb]) - float(nodes[ka])
-					if absf(d) > 1.8:
-						var fix: float = (absf(d) - 1.8) * 0.5 * signf(d)
+					if absf(d) > RING_NODE_STEP:
+						var fix: float = (absf(d) - RING_NODE_STEP) * 0.5 * signf(d)
 						if not _forced(ka):
 							nodes[ka] = float(nodes[ka]) + fix
 						if not _forced(kb):
@@ -189,7 +516,7 @@ func setup(g) -> void:
 			for p in stops:
 				var key := Vector2i(int(p), int(s * R)) if horiz else Vector2i(int(s * R), int(p))
 				var sp: float = float(p) + R
-				pins.append([sp - PLATEAU, sp + PLATEAU, float(nodes[key])])
+				pins.append([sp - RING_PLATEAU, sp + RING_PLATEAU, float(nodes[key])])
 			L["prof"] = _profile(L, pins)
 	# suburban continuations of the avenues (city edge -> ring)
 	for Lc in city:
@@ -252,18 +579,23 @@ func setup(g) -> void:
 		var hc: float = 0.0
 		if not host.is_empty():
 			var sa: float = (a5 - (host["a"] as Vector2)).dot(host["dir"])
-			hc = line_h(host, a5)
+			# the T plateau sits on the straight line between the avenue's ends: both halves climb evenly
+			var hp: PackedFloat32Array = host["prof"]
+			hc = lerpf(hp[0], hp[hp.size() - 1], clampf(sa / float(host["len"]), 0.0, 1.0))
 			(host["pins"] as Array).append([sa - 6.0, sa + 6.0, hc])
 			host["prof"] = _profile(host, host["pins"])
 		var L5 := _add_line("cds_" + str(c["band"]), a5, b5, CDS_CORE, "suburb")
-		var p5 := _profile(L5, [[0.0, 6.0, hc]])
-		var hb: float = p5[p5.size() - 1]
-		L5["prof"] = _profile(L5, [[0.0, 6.0, hc], [float(L5["len"]) - 9.0, float(L5["len"]), hb]])
+		# a short dead-end street: level with its T (its four lots share one graded level)
+		var hb: float = hc
+		L5["prof"] = _profile(L5, [[0.0, float(L5["len"]), hc]])
 		L5["bulb"] = [b5, 7.5 + 1.0, hb]
+	_creek_crossings()
 	_road_stats()
 
 
 func _forced(key: Vector2i) -> bool:
+	if held_nodes.has(key):
+		return true
 	for sq in FLAT_SQUARES:
 		var r: Rect2 = sq
 		if Rect2(r.position - Vector2(1, 1), r.size + Vector2(2, 2)).has_point(Vector2(key)):
@@ -336,7 +668,131 @@ func _profile_once(L: Dictionary, pins: Array, glim: PackedFloat32Array, scale: 
 			var d: float = maxf(maxf(float(pin[0]) - s3, s3 - float(pin[1])), 0.0)
 			if d < T:
 				t[i] = lerpf(t[i], float(pin[2]), 1.0 - smoothstep(0.0, T, d))
+	# vertical curves: limit the profile's curvature (crest / sag radius) with the junction plateaus held level
+	var nm: String = L["name"]
+	var kmax: float = K_FAST if (nm.begins_with("ring") or nm.begins_with("country") or nm == "farm_road") else K_TOWN
+	t = _curv_limit(t, fixed, ds, kmax)
 	return t
+
+
+## Vertical-curve limiter: rebuilds every free stretch of the profile from second differences clamped to
+## kmax * ds^2 (crest / sag radius >= 1 / kmax). A stretch between two fixed (plateau) stations keeps the target's
+## shape as far as the limit allows and is corrected to meet both ends with their grades (two linear constraints,
+## least-norm correction over the unsaturated stations; the limit is relaxed only if the ends cannot be met). An
+## open-ended stretch (road end at the map edge) tracks the target with a critically damped, curvature-bounded
+## follower, so it never drifts off. Fixed stations never move.
+static func _curv_limit(t: PackedFloat32Array, fixed: PackedByteArray, ds: float, kmax: float) -> PackedFloat32Array:
+	var n := t.size()
+	var out := t.duplicate()
+	var lim: float = kmax * ds * ds
+	var i := 0
+	while i < n:
+		if fixed[i] != 0:
+			i += 1
+			continue
+		var j := i
+		while j < n and fixed[j] == 0:
+			j += 1
+		if i > 0 and j < n:
+			_seg_two(out, t, i - 1, j, lim)
+		elif i > 0:
+			_seg_track(out, t, i - 1, n - 1, 1, lim)
+		elif j < n:
+			_seg_track(out, t, j, 0, -1, lim)
+		i = j
+	return out
+
+
+static func _seg_two(out: PackedFloat32Array, t: PackedFloat32Array, a: int, b: int, lim0: float) -> void:
+	var n := out.size()
+	var g_a: float = out[a] - out[a - 1] if a > 0 else 0.0
+	var g_b: float = out[b + 1] - out[b] if b < n - 1 else 0.0
+	var dh: float = out[b] - out[a]
+	var m: int = b - a + 1
+	var ct := PackedFloat32Array()
+	ct.resize(m)
+	for k in m:
+		var q: int = a + k
+		ct[k] = t[mini(q + 1, n - 1)] + t[maxi(q - 1, 0)] - 2.0 * t[q]
+	var c := PackedFloat32Array()
+	c.resize(m)
+	var lim: float = lim0
+	for _try in 12:
+		# infeasible ends: first flatten the target's own bumps in this stretch, only then relax the limit
+		if _try > 0 and _try <= 5:
+			for k in m:
+				ct[k] *= 0.5
+		elif _try > 5:
+			lim *= 1.15
+		for k in m:
+			c[k] = clampf(ct[k], -lim, lim)
+		var ok := false
+		for _it in 60:
+			var s1 := 0.0
+			var s2 := 0.0
+			for k in m:
+				s1 += c[k]
+				s2 += c[k] * float(b - (a + k))
+			var r1: float = (g_b - g_a) - s1
+			var r2: float = dh - float(b - a) * g_a - s2
+			if absf(r1) < 1e-7 and absf(r2) < 1e-5:
+				ok = true
+				break
+			# least-norm correction delta_k = l1 + l2 * v_k over the stations not pinned at the limit
+			var A := 0.0
+			var B := 0.0
+			var C := 0.0
+			for k in m:
+				var v: float = float(b - (a + k))
+				if absf(c[k]) < lim * 0.999:
+					A += 1.0
+					B += v
+					C += v * v
+			var det: float = A * C - B * B
+			if A < 2.0 or absf(det) < 1e-9:
+				break
+			var l1: float = (r1 * C - r2 * B) / det
+			var l2: float = (A * r2 - B * r1) / det
+			var moved := false
+			for k in m:
+				if absf(c[k]) < lim * 0.999:
+					var nc: float = clampf(c[k] + l1 + l2 * float(b - (a + k)), -lim, lim)
+					moved = moved or absf(nc - c[k]) > 1e-9
+					c[k] = nc
+			if not moved:
+				# everything that could move is saturated: release the stations pushed back inward
+				for k in m:
+					if absf(c[k]) >= lim * 0.999:
+						var want: float = c[k] + l1 + l2 * float(b - (a + k))
+						if absf(want) < absf(c[k]):
+							c[k] = want
+		if ok:
+			break
+	var d: float = g_a
+	var h: float = out[a]
+	for k in range(0, m - 1):
+		d += c[k]
+		h += d
+		if a + k + 1 < b:
+			out[a + k + 1] = h
+
+
+static func _seg_track(out: PackedFloat32Array, t: PackedFloat32Array, a: int, e: int, dir: int, lim: float) -> void:
+	var n := out.size()
+	var prev: int = a - dir
+	var d: float = out[a] - out[prev] if prev >= 0 and prev < n else 0.0
+	var h: float = out[a]
+	var w := 0.06
+	var k: int = a + dir
+	while (dir > 0 and k <= e) or (dir < 0 and k >= e):
+		var tp: float = t[k - dir]
+		var dt: float = t[k] - tp
+		var err: float = t[k] - (h + d)
+		var c: float = clampf(w * w * err + 2.0 * w * (dt - d), -lim, lim)
+		d += c
+		h += d
+		out[k] = h
+		k += dir
 
 
 static func _blur(t: PackedFloat32Array, r: int) -> PackedFloat32Array:
@@ -406,7 +862,8 @@ func core_dist(p: Vector2) -> float:
 	return best
 
 
-## Distance from p to the nearest building pad laid so far whose level differs from h (negative inside it).
+## Room from p to the nearest building pad laid so far whose level differs from h (negative inside it), less
+## 1.3 m per metre of level difference for the bank between them.
 func pad_room(p: Vector2, h: float) -> float:
 	var best := INF
 	for q in pads_seen:
@@ -422,7 +879,8 @@ func pad_room(p: Vector2, h: float) -> float:
 		var ox: float = absf(u) - hh.x
 		var oz: float = absf(v) - hh.y
 		var d: float = sqrt(maxf(ox, 0.0) * maxf(ox, 0.0) + maxf(oz, 0.0) * maxf(oz, 0.0)) if (ox > 0.0 or oz > 0.0) else maxf(ox, oz)
-		best = minf(best, d)
+		# a neighbour on another level needs room for the bank between the pads (lots stepping down a street)
+		best = minf(best, d - 1.3 * absf(float(q["h"]) - h))
 	return best
 
 
@@ -503,6 +961,18 @@ func farm_site(fi: int, f: Dictionary, fr: Dictionary, ext: Rect2) -> float:
 	var hm: float = mean_natural(c, half, yaw)
 	var room: float = maxf(0.15, 0.07 * F.distance_to(s))
 	var h: float = clampf(hm, h_road - room, h_road + room)
+	# another road running past the yard (e.g. the ring road beside the orchard): leave room for a bank to it
+	for k in 24:
+		var u: float = (float(k % 6) / 5.0 * 2.0 - 1.0) * (half.x + 2.0)
+		var v: float = (float(k / 6) / 3.0 * 2.0 - 1.0) * (half.y + 2.0)
+		if absf(u) < half.x + 1.9 and absf(v) < half.y + 1.9:
+			continue
+		var q: Vector2 = c + Vector2(cos(yaw) * u + sin(yaw) * v, -sin(yaw) * u + cos(yaw) * v)
+		var cd: float = core_dist(q)
+		if cd < 10.0 and q.distance_to(s) > 14.0:
+			var hs: float = street_h(q)
+			var allow: float = 0.15 + 0.3 * maxf(cd, 0.0)
+			h = clampf(h, hs - allow, hs + allow)
 	add_level(c, half, yaw, h, 1, 3.0, 5.0)
 	add_street_ramp(s, F, 6.0, h)
 	stats["farm_%d" % fi] = [snappedf(h, 0.01), snappedf(hm, 0.01), snappedf(h_road, 0.01)]
@@ -557,6 +1027,8 @@ func solve() -> void:
 			cores += 1
 		else:
 			grid[k] = (W0 * _base[k] + _swh[k]) / (W0 + _sw[k])
+	solved = true   # sample() reads the grid from here on (headwall search)
+	_carve_creek()
 	# no ground above a floor next to its walls: free ground within one grid cell (2.9 m) of a building footprint is
 	# kept at most 5 cm over the pad (cut sides get a little swale at the wall instead of soil against the siding)
 	var capped := 0
@@ -574,16 +1046,21 @@ func solve() -> void:
 		for j in range(rg[2], rg[3] + 1):
 			for i in range(rg[0], rg[1] + 1):
 				var k2: int = j * NV + i
-				if _cp[k2] >= 1 or grid[k2] <= cap:
+				if _cp[k2] >= 2 or grid[k2] <= cap:
 					continue
 				var dx: float = -HALF + float(i) * STEP - fc.x
 				var dz: float = -HALF + float(j) * STEP - fc.y
 				var u: float = dx * cs - dz * sn
 				var v: float = dx * sn + dz * cs
 				if absf(u) <= fh.x + 2.9 and absf(v) <= fh.y + 2.9:
-					grid[k2] = cap
-					capped += 1
+					# (this includes the fringe of a neighbouring higher pad: beside that neighbour the ground may sit up
+					# to 0.55 m lower, its foundation band covers the drop; _relax_cliffs then smooths the step)
+					var nv: float = cap if _cp[k2] < 1 else maxf(cap, _ch[k2] - 0.55)
+					if nv < grid[k2]:
+						grid[k2] = nv
+						capped += 1
 	stats["capped_vertices"] = capped
+	stats["cliff_relaxed"] = _relax_cliffs()
 	solved = true
 	stats["solve_ms"] = Time.get_ticks_msec() - t0
 	stats["constraints"] = cons.size()
@@ -592,6 +1069,51 @@ func solve() -> void:
 	_swh = PackedFloat32Array()
 	_cp = PackedInt32Array()
 	_ch = PackedFloat32Array()
+
+
+## Where two level pads on different levels end up one grid cell apart (lots stepping down a street), lower the
+## higher pad's fringe (never within 0.45 m of a building, never a road / ramp core) until no step between
+## neighbouring vertices exceeds 1.15 m (30 deg over a cell).
+func _relax_cliffs() -> int:
+	var prot := PackedByteArray()
+	prot.resize(NV * NV)
+	for c in cons:
+		var fp: Array = c.get("fp", [])
+		if fp.is_empty():
+			continue
+		var fc: Vector2 = fp[0]
+		var fh: Vector2 = fp[1]
+		var yaw: float = c["yaw"]
+		var rg: Array = _range(fc - Vector2(1, 1) * (fh.length() + 1.0), fc + Vector2(1, 1) * (fh.length() + 1.0))
+		for j in range(rg[2], rg[3] + 1):
+			for i in range(rg[0], rg[1] + 1):
+				var dx: float = -HALF + float(i) * STEP - fc.x
+				var dz: float = -HALF + float(j) * STEP - fc.y
+				var u: float = absf(dx * cos(yaw) - dz * sin(yaw))
+				var v: float = absf(dx * sin(yaw) + dz * cos(yaw))
+				if u <= fh.x + 0.45 and v <= fh.y + 0.45:
+					prot[j * NV + i] = 1
+	var moved := 0
+	var lim := 1.15
+	for _it in 4:
+		var any := false
+		for j in range(1, NV - 1):
+			for i in range(1, NV - 1):
+				var k: int = j * NV + i
+				if prot[k] == 1 or _cp[k] >= 2:
+					continue
+				var x: float = -HALF + float(i) * STEP
+				var z: float = -HALF + float(j) * STEP
+				if maxf(absf(x), absf(z)) <= DOWNTOWN or (x > 185.0 and in_culvert(Vector2(x, z), 4.0)):
+					continue
+				var lo: float = minf(minf(grid[k - 1], grid[k + 1]), minf(grid[k - NV], grid[k + NV]))
+				if grid[k] - lo > lim:
+					grid[k] = lo + lim
+					moved += 1
+					any = true
+		if not any:
+			break
+	return moved
 
 
 ## Grid index range covering a world rect.
