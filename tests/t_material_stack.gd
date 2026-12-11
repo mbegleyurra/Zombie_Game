@@ -299,6 +299,8 @@ func _run() -> void:
 	player.position = Vector3(0, 0.1, 5)
 	check(net.host(PORT, 4245) == OK, "Net.host ok (port %d)" % PORT)
 	net.players[1] = player
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	B.give("planks", 500)
 	B.give("scrap", 500)

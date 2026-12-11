@@ -23,6 +23,7 @@ var _swing_t := -1.0
 var _swing_len := 0.6
 var _hit_done := false
 var _draw_t := 0.0
+var _rest := REST_POS   ## per item: ItemDB "hold_pos" (tools sit lower and farther out than a knife)
 
 
 func setup(p: Node) -> void:
@@ -49,8 +50,9 @@ func draw(id: String) -> void:
 	_model = ModelUtil.load_fit(path, length) if path != "" else null
 	if _model != null and str(d.get("material", "")) != "":
 		preload("res://scripts/world/pickup_visuals.gd").apply_material(_model, str(d["material"]))
+	_rest = d.get("hold_pos", REST_POS) as Vector3
 	if _model != null:
-		_model.rotation_degrees = Vector3(-60.0, 15.0, 0.0)   # blade up and forward, handle in the lower right
+		_model.rotation_degrees = d.get("hold_rot", Vector3(-60.0, 15.0, 0.0)) as Vector3   # blade up and forward, handle in the lower right
 		for mi in _model.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_model)
@@ -110,7 +112,7 @@ func _process(delta: float) -> void:
 		else:
 			k = sin(f * PI)
 	# swing: wind back up-right, then cut down-left across the view
-	position = REST_POS + Vector3(-0.22 * k, 0.08 * k - 0.15 * (_draw_t / 0.25), -0.12 * k)
+	position = _rest + Vector3(-0.22 * k, 0.08 * k - 0.15 * (_draw_t / 0.25), -0.12 * k)
 	rotation_degrees = Vector3(-50.0 * k, 25.0 * k, 35.0 * k)
 
 

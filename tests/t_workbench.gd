@@ -55,6 +55,8 @@ func _run() -> void:
 	await _frames(5)
 	check(net.host(17931, 4242) == OK, "Net.host ok")
 	net.players[1] = player
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	var B = building
 	var rejected := [""]
@@ -131,7 +133,7 @@ func _run() -> void:
 	rejected[0] = ""
 	B.request_place("workbench", Vector4i(1, 0, 0, B.SLOT_BENCH))
 	await _frames(2)
-	check(rejected[0] == "Not enough materials", "second bench without materials rejected (%s)" % rejected[0])
+	check(rejected[0].begins_with("Not enough materials"), "second bench without materials rejected (%s)" % rejected[0])
 
 	# remove: refund, then crafting is closed again
 	var p1: int = int(B.local_stock["planks"])
@@ -139,8 +141,8 @@ func _run() -> void:
 	B.request_remove(pid)
 	await _frames(3)
 	check(not B.pieces.has(pid), "workbench removed")
-	check(int(B.local_stock["planks"]) == p1 + int(int(cost["planks"]) * 0.5) and int(B.local_stock["scrap"]) == s1 + int(int(cost["scrap"]) * 0.5),
-		"remove refunds half cost")
+	check(int(B.local_stock["planks"]) == p1 + int(cost["planks"]) and int(B.local_stock["scrap"]) == s1 + int(cost["scrap"]),
+		"remove refunds the full cost")
 	rejected[0] = ""
 	B.request_craft("ammo_9mm")
 	await _frames(2)

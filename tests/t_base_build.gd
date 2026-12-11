@@ -67,6 +67,8 @@ func _run() -> void:
 	await _frames(5)
 	check(net.host(17933, 4244) == OK, "Net.host ok")
 	net.players[1] = player
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	var B = building
 	B.give("planks", 500)

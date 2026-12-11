@@ -4,7 +4,7 @@ extends SceneTree
 ##   - the client spawns with 20 planks / 10 scrap as inventory items; the host's mirror (Building.stock[id]) matches
 ##   - a wall placed by the client takes 4 real planks out of the CLIENT's grid (host's own planks untouched)
 ##   - with 3 planks left the host rejects a wall ("Not enough materials"), nothing is taken
-##   - removing the wall refunds 2 real planks into the client's grid
+##   - removing the wall refunds its full 4 real planks into the client's grid
 ##   - client drop / pickup loop: inventory and host mirror unchanged
 ##   - chest: the client deposits 50 real planks (grid -50, host chest +50) and withdraws them again
 ## Run: godot --headless --path . --script res://tests/t_build_inv_mp.gd            (host; launches the client itself)
@@ -98,24 +98,24 @@ func _host() -> void:
 		check(walls == 1, "host has the client's wall (%d)" % walls)
 		check(me.count_item("planks") == 20, "host's own planks untouched (%d)" % me.count_item("planks"))
 		await _wait_for(func() -> bool: return reports.has("reject") or reports.has("fail"), 30000)
-		check(str(reports.get("reject", "")).contains("Not enough materials") and str(reports.get("reject", "")).ends_with("=3"),
+		check(str(reports.get("reject", "")).contains("Not enough materials - need 4 planks (have 3)") and str(reports.get("reject", "")).ends_with("=3"),
 			"host rejected a wall the client's 3 planks cannot pay for (%s)" % str(reports.get("reject", reports.get("fail", "no report"))))
 		await _wait_for(func() -> bool: return reports.has("refund") or reports.has("fail"), 30000)
-		check(str(reports.get("refund", "")).ends_with("=5"), "removing the wall refunded 2 real planks (%s)" % str(reports.get("refund", reports.get("fail", "no report"))))
+		check(str(reports.get("refund", "")).ends_with("=7"), "removing the wall refunded all 4 real planks (%s)" % str(reports.get("refund", reports.get("fail", "no report"))))
 		await _wait_for(func() -> bool: return reports.has("loop") or reports.has("fail"), 40000)
 		check(str(reports.get("loop", "")).contains("ok"), "client drop / pickup loop keeps its totals (%s)" % str(reports.get("loop", reports.get("fail", "no report"))))
-		check(_mirror(cid, "planks") == 5, "host mirror after the loop: %d" % _mirror(cid, "planks"))
+		check(_mirror(cid, "planks") == 7, "host mirror after the loop: %d" % _mirror(cid, "planks"))
 		await _wait_for(func() -> bool: return reports.has("deposit") or reports.has("fail"), 40000)
 		var chest := 0
 		for id in B.pieces:
 			if str(B.pieces[id]["kind"]) == "chest":
 				chest = int(id)
-		check(chest != 0 and str(reports.get("deposit", "")).ends_with("chest=50 grid=49"), "client deposited 50 planks out of its grid (%s)" % str(reports.get("deposit", reports.get("fail", "no report"))))
+		check(chest != 0 and str(reports.get("deposit", "")).ends_with("chest=50 grid=51"), "client deposited 50 planks out of its grid (%s)" % str(reports.get("deposit", reports.get("fail", "no report"))))
 		await _wait_for(func() -> bool: return reports.has("withdraw") or reports.has("fail"), 40000)
-		check(str(reports.get("withdraw", "")).ends_with("chest=0 grid=99"), "client withdrew 50 real planks back (%s)" % str(reports.get("withdraw", reports.get("fail", "no report"))))
+		check(str(reports.get("withdraw", "")).ends_with("chest=0 grid=101"), "client withdrew 50 real planks back (%s)" % str(reports.get("withdraw", reports.get("fail", "no report"))))
 		check(chest != 0 and B.base.chest_count(chest, "planks") == 0, "host chest empty again (%d)" % (B.base.chest_count(chest, "planks") if chest != 0 else -1))
-		var m2: bool = await _wait_for(func() -> bool: return _mirror(cid, "planks") == 99, 10000)
-		check(m2, "host mirror follows the client's inventory (99 = %d)" % _mirror(cid, "planks"))
+		var m2: bool = await _wait_for(func() -> bool: return _mirror(cid, "planks") == 101, 10000)
+		check(m2, "host mirror follows the client's inventory (101 = %d)" % _mirror(cid, "planks"))
 		await create_timer(1.0).timeout
 	if pid > 0 and OS.is_process_running(pid):
 		OS.kill(pid)
@@ -134,6 +134,8 @@ func _client() -> void:
 		quit(1)
 		return
 	var me = net.get_local_player()
+	me.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7); not a building material
+	me.draw_tool("tool_hammer")
 	var rejected := [""]
 	B.build_rejected.connect(func(r: String) -> void: rejected[0] = r)
 	await _wait_for(func() -> bool: return me.count_item("planks") == 20 and int(B.local_stock["planks"]) == 20, 15000)
@@ -153,10 +155,10 @@ func _client() -> void:
 	await _wait_for(func() -> bool: return rejected[0] != "", 8000)
 	await create_timer(0.5).timeout
 	net.report("reject:%s planks=%d" % [rejected[0], me.count_item("planks")])
-	# remove the wall: half the cost (2) comes back as real planks
+	# remove the wall: the full cost (4) comes back as real planks
 	var wid: int = int(B.slots.get(wall_key, 0))
 	B.request_remove(wid)
-	await _wait_for(func() -> bool: return me.count_item("planks") == 5, 8000)
+	await _wait_for(func() -> bool: return me.count_item("planks") == 7, 8000)
 	net.report("refund:planks=%d" % me.count_item("planks"))
 	# drop / pick up loop
 	var loop_ok := true
@@ -176,10 +178,10 @@ func _client() -> void:
 		var mid: int = me.count_item("planks")
 		var got: bool = pile != null and pile.interact(me)
 		await create_timer(0.3).timeout
-		loop_ok = loop_ok and bool(r.get("ok", false)) and mid == 0 and got and me.count_item("planks") == 5 and int(B.local_stock["planks"]) == 5
+		loop_ok = loop_ok and bool(r.get("ok", false)) and mid == 0 and got and me.count_item("planks") == 7 and int(B.local_stock["planks"]) == 7
 	await create_timer(1.0).timeout
 	net.report("loop:%s planks=%d" % ["ok" if loop_ok else "bad", me.count_item("planks")])
-	await create_timer(2.0).timeout   # the host reads its mirror (5) now
+	await create_timer(2.0).timeout   # the host reads its mirror (7) now
 	# chest: get more planks (local grant = inventory items), build a chest, deposit 50, withdraw 50
 	B.give("planks", 100)
 	B.give("scrap", 10)
@@ -188,15 +190,15 @@ func _client() -> void:
 	B.request_place("chest", chest_key)
 	var placed: bool = await _wait_for(func() -> bool: return B.slots.has(chest_key), 8000)
 	var cid: int = int(B.slots.get(chest_key, 0))
-	await _wait_for(func() -> bool: return me.count_item("planks") == 99, 8000)   # 105 - 6
+	await _wait_for(func() -> bool: return me.count_item("planks") == 101, 8000)   # 107 - 6
 	await create_timer(1.0).timeout
 	B.base.request_deposit(cid, "planks", 32)
 	await create_timer(0.3).timeout
 	B.base.request_deposit(cid, "planks", 18)
-	await _wait_for(func() -> bool: return B.base.chest_count(cid, "planks") == 50 and me.count_item("planks") == 49, 8000)
+	await _wait_for(func() -> bool: return B.base.chest_count(cid, "planks") == 50 and me.count_item("planks") == 51, 8000)
 	net.report("deposit:placed=%s chest=%d grid=%d" % [str(placed), B.base.chest_count(cid, "planks"), me.count_item("planks")])
 	B.base.request_withdraw(cid, "planks", 50)
-	await _wait_for(func() -> bool: return B.base.chest_count(cid, "planks") == 0 and me.count_item("planks") == 99, 8000)
+	await _wait_for(func() -> bool: return B.base.chest_count(cid, "planks") == 0 and me.count_item("planks") == 101, 8000)
 	net.report("withdraw:chest=%d grid=%d" % [B.base.chest_count(cid, "planks"), me.count_item("planks")])
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 8000:

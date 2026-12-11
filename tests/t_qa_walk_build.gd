@@ -78,6 +78,8 @@ func _run() -> void:
 	await _frames(5)
 	check(net.host(17951, 4251) == OK, "Net.host ok")
 	net.players[1] = player
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "real Player has captured mouse (input is live)")
 	B.give("planks", 900)
@@ -194,6 +196,8 @@ func _run() -> void:
 	base.chests[cid] = {"planks": 12, "scrap": 24}
 	await _frames(10)
 	check(bool(base.asms[aid]["working"]) and base.chest_total(cid) == 0, "second weapon cycle started; chest empty")
+	player.draw_tool("tool_hammer")   # the withdrawn shotgun was drawn; taking a piece down needs the hammer in hand
+	await _frames(2)
 	B.request_remove(cid)
 	await _frames(3)
 	print("  mid-cycle chest removal: chest present=%s, rejected='%s', status='%s'" % [str(B.pieces.has(cid)), rejected[0], str(base.asms[aid]["status"])])

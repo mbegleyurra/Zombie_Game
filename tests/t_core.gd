@@ -287,6 +287,8 @@ func _test_building_and_loot() -> void:
 	var err: int = net.host(17888, 4242)
 	check(err == OK, "Net.host ok")
 	net.players[1] = player   # building materials are the local player's inventory items
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	var B = building
 	check(int(B.stock.get(1, {}).get("planks", 0)) == 20 and player.count_item("planks") == 20,
@@ -326,14 +328,14 @@ func _test_building_and_loot() -> void:
 	B.request_remove(pid)
 	await _frames(3)
 	check(not B.pieces.has(pid) and B.slots.is_empty() == false, "wall removed, slot freed")
-	check(int(B.local_stock["planks"]) == planks_before + 2, "remove refunds half cost (planks %d -> %d)" % [planks_before, int(B.local_stock["planks"])])
+	check(int(B.local_stock["planks"]) == planks_before + 4, "remove refunds the full cost (planks %d -> %d)" % [planks_before, int(B.local_stock["planks"])])
 	# exhaust materials (the player is registered now, so stay within reach: spend the planks, then try one more wall)
 	rejected[0] = ""
 	player.remove_item("planks", player.count_item("planks") - 3)
 	await _frames(1)
 	B.request_place("wall", Vector4i(2, 0, 0, 1))
 	await _frames(3)
-	check(rejected[0] == "Not enough materials", "placing without materials rejected (%s)" % rejected[0])
+	check(rejected[0].begins_with("Not enough materials"), "placing without materials rejected (%s)" % rejected[0])
 	# zombies vs building (server API exists; does any zombie code call it?)
 	var zsrc := FileAccess.get_file_as_string("res://scripts/zombies/zombie.gd")
 	check(zsrc.contains("damage_piece"), "zombie.gd attacks building pieces (Building.damage_piece)")

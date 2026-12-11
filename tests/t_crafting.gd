@@ -126,6 +126,8 @@ func _test_end_to_end() -> void:
 		player.weapons.remove_weapon(gid)
 	check(net.host(17932, 4243) == OK, "Net.host ok")
 	net.players[1] = player
+	player.add_item("tool_hammer", 1)   # building needs the hammer in hand (Round 7)
+	player.draw_tool("tool_hammer")
 	await _frames(3)
 	var B = building
 	_set_mats(200, 200)

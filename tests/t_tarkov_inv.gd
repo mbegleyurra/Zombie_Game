@@ -199,8 +199,9 @@ func _run() -> void:
 		if InvGrid.entry_at(InvGrid.live(p), "pockets", x, 0) < 0:
 			free_x = x
 			break
+	var moved: int = int(p.grids["rig"][bi]["count"])   # bandages stack (10): the whole stack moves
 	r = InvGrid.move(p, {"from": "grid", "c": "rig", "i": bi}, {"to": "grid", "c": "pockets", "x": free_x, "y": 0, "rot": false})
-	check(bool(r["ok"]) and _count_in(p, "pockets", "bandage") == b0 + 1, "bandage rig -> pockets cell %d" % free_x)
+	check(bool(r["ok"]) and _count_in(p, "pockets", "bandage") == b0 + moved, "bandage stack (%d) rig -> pockets cell %d" % [moved, free_x])
 	var food_n: int = p.count_item("food")
 	var fi := _entry_idx(p, "pockets", "food")
 	r = InvGrid.move(p, {"from": "grid", "c": "pockets", "i": fi}, {"to": "grid", "c": "backpack", "x": -1})
