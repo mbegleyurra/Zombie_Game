@@ -1,7 +1,7 @@
 extends Control
 ## Workbench crafting overlay. Opened by Building when the player presses E at a workbench.
 ## Lists every recipe in scripts/world/recipes.gd with its cost; a row is greyed out while the
-## player's planks/scrap (Building.local_stock) cannot pay for it. Pressing Craft only sends a
+## player's inventory planks/scrap (Building.local_stock) cannot pay for it. Pressing Craft only sends a
 ## request: the host takes the materials and hands the result over (Building.request_craft).
 ## E or Esc closes it. Closing hands the mouse back to the game.
 

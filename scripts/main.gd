@@ -77,29 +77,57 @@ func _add_spawner() -> void:
 	add_child(spawner)
 
 
-## Loot pickups call this (via ItemDB.give_to) so planks/scrap feed the building stock.
+## Legacy hook: hands planks / scrap to the LOCAL player as real inventory items (Building.give). Pickups no longer
+## call this: the picked-up stack itself is the building material.
 func give_materials(item: String, n: int) -> void:
 	var net := _net()
 	if net == null or not net.active or n <= 0:
 		return
-	if multiplayer.is_server():
-		var b := get_node_or_null("/root/Building")
-		if b != null:
-			b.give(1, item, n)
-	else:
-		while n > 0:   # the host accepts at most one full stack per message
-			var part := mini(n, ItemDB.MATERIAL_STACK)
-			_rpc_give_materials.rpc_id(1, item, part)
-			n -= part
+	var b := get_node_or_null("/root/Building")
+	if b != null:
+		b.give(item, n)
+
+
+## World pickups taken on this peer (whole or partly) are mirrored on every other peer, so the same pile cannot be
+## picked up twice and a partial pickup leaves the same remainder everywhere. Dropped items (ids >= DYN_LOOT_BASE)
+## exist only on the dropping peer and are not mirrored.
+const DYN_LOOT_BASE := 1000000
+
+
+func _wire_loot_sync() -> void:
+	if world == null:
+		return
+	if world.has_signal("loot_picked_up") and not world.loot_picked_up.is_connected(_on_loot_picked):
+		world.loot_picked_up.connect(_on_loot_picked)
+	if world.has_signal("loot_count_changed") and not world.loot_count_changed.is_connected(_on_loot_count):
+		world.loot_count_changed.connect(_on_loot_count)
+
+
+func _on_loot_picked(loot_id: int, _by) -> void:
+	_send_loot_count(loot_id, "", 0)
+
+
+func _on_loot_count(loot_id: int, count: int, _by) -> void:
+	var n = world.get_loot(loot_id) if world.has_method("get_loot") else null
+	_send_loot_count(loot_id, str(n.get("item_id")) if n != null else "", count)
+
+
+func _send_loot_count(loot_id: int, item_id: String, count: int) -> void:
+	var net := _net()
+	if loot_id < 0 or loot_id >= DYN_LOOT_BASE or net == null or not net.active or multiplayer.get_peers().is_empty():
+		return
+	_rpc_loot_count.rpc(loot_id, item_id, count)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_give_materials(item: String, n: int) -> void:
-	if not multiplayer.is_server() or (item != "planks" and item != "scrap"):
+func _rpc_loot_count(loot_id: int, item_id: String, count: int) -> void:
+	if world == null or loot_id < 0 or loot_id >= DYN_LOOT_BASE:
 		return
-	var b := get_node_or_null("/root/Building")
-	if b != null:
-		b.give(multiplayer.get_remote_sender_id(), item, clampi(n, 1, ItemDB.MATERIAL_STACK))
+	if count <= 0:
+		if world.has_method("apply_loot_removed"):
+			world.apply_loot_removed(loot_id)
+	elif world.has_method("apply_loot_count"):
+		world.apply_loot_count(loot_id, item_id, count)
 
 
 func build_world(p_seed: int) -> void:
@@ -114,6 +142,7 @@ func build_world(p_seed: int) -> void:
 		world.baked_scene = world.WORLD2_SCENE
 	add_child(world)
 	world.build(world_seed)
+	_wire_loot_sync()
 
 
 func spawn_player(slot: int = 0, peer_id: int = 1) -> Node:

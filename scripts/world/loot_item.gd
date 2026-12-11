@@ -6,6 +6,7 @@ extends StaticBody3D
 ## Collision layer is ITEM_LAYER (bit 4, value 8) so items never block movement but ray casts can hit them.
 
 signal picked_up(item, by)
+signal count_changed(item, by)   ## partial pickup: some units taken, `count` is what is left
 
 const ItemDB = preload("res://scripts/world/item_db.gd")
 const ModelUtil = preload("res://scripts/world/model_util.gd")
@@ -53,11 +54,28 @@ func interact(by = null) -> bool:
 		st["id"] = item_id
 		if not bool(by.add_item_state(st, count)):
 			return false
-	elif by != null and not ItemDB.give_to(by, item_id, count):
-		return false
+	elif by != null:
+		# Partial pickup: fill existing stacks / free cells with what fits, leave the rest lying here.
+		var fit: int = ItemDB.fit_count(by, item_id, count)
+		if fit > 0 and fit < count and ItemDB.give_to(by, item_id, fit):
+			set_count(count - fit)
+			if by.has_method("notice_msg"):
+				by.notice_msg("Took %d %s - no room for the other %d" % [fit, ItemDB.item_name(item_id), count])
+			count_changed.emit(self, by)
+			return true
+		if not ItemDB.give_to(by, item_id, count):
+			return false
 	picked_up.emit(self, by)
 	queue_free()
 	return true
+
+
+## Sets how many units lie here (partial pickups, network sync); 0 or less removes the pickup.
+func set_count(n: int) -> void:
+	if n <= 0:
+		queue_free()
+		return
+	count = n
 
 
 func _process(delta: float) -> void:

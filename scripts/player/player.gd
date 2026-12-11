@@ -108,6 +108,7 @@ var melee: Node3D = null
 var _gear_timer: float = 0.0
 var armor_look: String = "|"   ## worn "helmet_id|armor_id" (ArmorSystem.look_of), replicated so remote peers draw it
 var _toast: Label
+var _toast_panel: PanelContainer   ## dark backing of the toast (centred row under the interact prompt)
 var _toast_gen: int = 0
 
 var third_person: bool = false   ## local view only (not replicated); toggled with the toggle_camera action (V)
@@ -679,7 +680,7 @@ func try_add(id: String, n: int = 1) -> bool:
 
 
 ## Breaks `units` of an item (ItemDB id, weapon id or ammo key) down into planks and scrap, which land in the
-## inventory and the Building stock like a pickup. Returns {ok, reason, item, removed, yield: {material: n}}.
+## inventory (they are the building materials). Returns {ok, reason, item, removed, yield: {material: n}}.
 func deconstruct_item(id: String, units: int = 1) -> Dictionary:
 	var r: Dictionary = InventoryGrid.deconstruct(self, id, units)
 	if not bool(r["ok"]):
@@ -986,18 +987,59 @@ func notice_msg(text: String) -> void:
 	if _hud == null or text == "":
 		return
 	if _toast == null:
-		_toast = _make_label(text, Control.PRESET_CENTER_TOP, 28)
-		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_toast.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
-		_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_toast.position.y = 110.0
+		_build_toast()
 	_toast.text = text
-	_toast.visible = true
+	# Long messages wrap at TOAST_MAX_W so the toast never runs into the ammo panel (bottom right) or the minimap.
+	var tw: float = _toast.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _toast.get_theme_font_size("font_size")).x
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tw > TOAST_MAX_W else TextServer.AUTOWRAP_OFF
+	_toast.custom_minimum_size = Vector2(TOAST_MAX_W if tw > TOAST_MAX_W else 0.0, 0.0)
+	_toast_panel.visible = true
 	_toast_gen += 1
 	var gen := _toast_gen
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
-		if gen == _toast_gen and is_instance_valid(_toast):
-			_toast.visible = false)
+		if gen == _toast_gen and is_instance_valid(_toast_panel):
+			_toast_panel.visible = false)
+
+
+const TOAST_MAX_W := 500.0
+
+
+## Toast row: full screen width, anchored to the vertical centre ~108 px under the crosshair (right below the interact
+## prompt row at +48..+100, above the build readout / hotbar), so the dark panel is centred at any window size whatever the text length. (A CENTER_TOP
+## preset label with grow-both stayed pinned to the left edge, under the health panel, once its text changed.)
+func _build_toast() -> void:
+	var row := HBoxContainer.new()
+	row.name = "ToastRow"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.anchor_left = 0.0
+	row.anchor_right = 1.0
+	row.anchor_top = 0.5
+	row.anchor_bottom = 0.5
+	row.offset_top = 108.0
+	row.offset_bottom = 200.0
+	_hud.add_child(row)
+	_toast_panel = PanelContainer.new()
+	_toast_panel.name = "Toast"
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.65)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	_toast_panel.add_theme_stylebox_override("panel", sb)
+	row.add_child(_toast_panel)
+	_toast = Label.new()
+	_toast.add_theme_font_size_override("font_size", 26)
+	_toast.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3))
+	_toast.add_theme_color_override("font_outline_color", Color.BLACK)
+	_toast.add_theme_constant_override("outline_size", 5)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.add_child(_toast)
 
 
 ## Starting kit (owner: "spawn the player in with every gun"): Tarkov-style loadout - M4 on the back (primary), the
@@ -1030,6 +1072,12 @@ func give_start_loadout(first: bool) -> void:
 	if first:
 		for it in ["medkit", "water", "bandage", "bandage", "food"]:   # water lies across the rig's last two cells
 			add_item(it, 1)
+		# Starting building materials are real inventory items (the grid stacks ARE the Building materials).
+		var bld := get_node_or_null("/root/Building")
+		var mats: Dictionary = bld.starting_stock if bld != null and "starting_stock" in bld else {"planks": 20, "scrap": 10}
+		for m in mats:
+			if int(mats[m]) > 0:
+				add_item(str(m), int(mats[m]))
 	for id in WeaponDB.ids():
 		if not weapons.has_weapon(id) and InventoryGrid.can_add(self, id, 1):
 			weapons.give_weapon(id)

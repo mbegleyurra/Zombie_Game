@@ -122,7 +122,7 @@ func refresh() -> void:
 	progress = null
 	var b := _building()
 	var stock: Dictionary = b.local_stock if b != null else {}
-	_stock_label.text = "You carry: Planks %d    Scrap %d" % [int(stock.get("planks", 0)), int(stock.get("scrap", 0))]
+	_stock_label.text = "In your inventory: Planks %d    Scrap %d" % [int(stock.get("planks", 0)), int(stock.get("scrap", 0))]
 	var bs := _base()
 	if bs == null:
 		return
@@ -154,9 +154,9 @@ func _build_chest(bs: Node, stock: Dictionary) -> void:
 	for item in ["planks", "scrap"]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		row.add_child(_label("Deposit %s (carrying %d)" % [item, int(stock.get(item, 0))], FONT_BODY, Color.WHITE, 360))
+		row.add_child(_label("Deposit %s (you have %d)" % [ItemDB.item_name(item), int(stock.get(item, 0))], FONT_BODY, Color.WHITE, 360))
 		var ten := _btn("+10", func() -> void: bs.request_deposit(piece_id, item, 10))
-		var all := _btn("+ all", func() -> void: bs.request_deposit(piece_id, item, int(stock.get(item, 0))))
+		var all := _btn("+ all", func() -> void: _send_all(func(k: int) -> void: bs.request_deposit(piece_id, item, k), int(stock.get(item, 0)), int(bs.CHEST_CAP) - int(bs.chest_total(piece_id))))
 		ten.disabled = int(stock.get(item, 0)) <= 0
 		all.disabled = ten.disabled
 		row.add_child(ten)
@@ -180,11 +180,22 @@ func _build_chest(bs: Node, stock: Dictionary) -> void:
 			var text := "Take all" if n == have and have > 10 else "Take %d" % n
 			if n == have and have <= 10 and n != 1 and n != 10:
 				text = "Take all"
-			var btn := _btn(text, func() -> void: bs.request_withdraw(piece_id, String(item), n))
+			var btn := _btn(text, func() -> void: _send_all(func(k: int) -> void: bs.request_withdraw(piece_id, String(item), k), n, n))
 			row.add_child(btn)
 			var key := "%s:%s" % [item, "all" if n == have else str(n)]
 			take_buttons[key] = btn
 		_list.add_child(row)
+
+
+## Moves `total` units (capped at `room`) as one request per full stack: the host takes at most
+## BaseSystem.MAX_MOVE (one 100-stack) per request.
+func _send_all(send: Callable, total: int, room: int) -> void:
+	var left := mini(total, maxi(room, 0))
+	var step: int = ItemDB.MATERIAL_STACK
+	while left > 0:
+		var k := mini(left, step)
+		send.call(k)
+		left -= k
 
 
 func _build_assembler(bs: Node) -> void:

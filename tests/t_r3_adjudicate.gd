@@ -3,7 +3,8 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/t_r3_adjudicate.gd
 ## A: reproduce the t_core setup (player + host Net, but NO node in group "main_world").
 ## B: Building.give called directly works.
-## C: same pickup with the real main.tscn present feeds Building.stock.
+## C: (inventory = building materials) once the player is Net's local player, Building.stock[1] IS its inventory
+##    planks / scrap, so the same pickup raises it; main.tscn no longer runs a separate feed.
 
 var fails := 0
 
@@ -73,19 +74,23 @@ func _run() -> void:
 	root.add_child(main)
 	await _frames(10)
 	check(get_first_node_in_group("main_world") == main, "C: main.tscn registers itself in group main_world")
+	net.players[1] = player   # Building reads the LOCAL player's inventory
+	await _frames(2)
+	check(_stock(B) == player.count_item("planks"), "C: Building.stock[1] = the local player's inventory planks (%d / %d)" % [_stock(B), player.count_item("planks")])
+	var s2b := _stock(B)
 	var it2 = LootItem.create("planks", 5, 7002)
 	root.add_child(it2)
 	it2.interact(player)
 	await _frames(2)
 	var s3 := _stock(B)
-	check(s3 == s2 + 5, "C: with main_world present the same pickup feeds Building.stock (%d -> %d)" % [s2, s3])
+	check(s3 == s2b + 5 and s3 == player.count_item("planks"), "C: the picked-up planks are usable building material (%d -> %d)" % [s2b, s3])
 	var it3 = LootItem.create("scrap", 3, 7003)
 	root.add_child(it3)
 	var sc0 := int(B.stock.get(1, {}).get("scrap", 0))
 	it3.interact(player)
 	await _frames(2)
 	var sc1 := int(B.stock.get(1, {}).get("scrap", 0))
-	check(sc1 == sc0 + 3, "C: scrap pickup feeds Building.stock (%d -> %d)" % [sc0, sc1])
+	check(sc1 == sc0 + 3 and sc1 == player.count_item("scrap"), "C: scrap pickup is usable building material (%d -> %d)" % [sc0, sc1])
 	print("RESULT  failures=%d" % fails)
 	net.leave()
 	quit(1 if fails > 0 else 0)

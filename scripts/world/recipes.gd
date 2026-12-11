@@ -1,5 +1,5 @@
 extends RefCounted
-## Workbench recipes. Everything is paid for in planks and scrap (the Building stock).
+## Workbench recipes. Everything is paid for in planks and scrap items from the inventory (Building._take).
 ## Usage: const Recipes = preload("res://scripts/world/recipes.gd")
 ##        Recipes.all(), Recipes.get_recipe("ammo_556"), Recipes.can_afford(recipe, {"planks": 9, "scrap": 4})
 ##

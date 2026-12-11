@@ -4,7 +4,8 @@ extends Node
 ##   chests: piece id -> {item id: count}      (materials in, products out)
 ##   asms:   piece id -> {recipe, enabled, working, elapsed, duration, status, produced}
 ## Clients send requests (set recipe, pause, deposit, withdraw); the host validates reach, materials and
-## space, changes the state and broadcasts it. Late joiners get a full snapshot on connect. Clients only
+## space, changes the state and broadcasts it. Deposits take real planks / scrap stacks out of the player's inventory
+## (Building._take); withdrawals put real stacks back into it (_deliver_local / _rpc_deliver). Late joiners get a full snapshot on connect. Clients only
 ## advance `elapsed` locally so the progress bar moves between host updates.
 ##
 ## An assembler works from the nearest chest within LINK_RANGE: it takes the recipe's cost out of the
@@ -419,9 +420,9 @@ func _server_withdraw(peer: int, cid: int, item: String, n: int) -> void:
 	if n <= 0:
 		return
 	_chest_sync(cid)
-	if item == "planks" or item == "scrap":
-		_b.give(item, n, peer)
-	elif peer == 1:
+	# Everything (planks / scrap included) goes into the withdrawing player's real inventory grid; what does not
+	# fit stays in the chest ("Inventory full").
+	if peer == 1:
 		if not _deliver_local(item, n):
 			_chest_add(cid, item, n)
 			_chest_sync(cid)

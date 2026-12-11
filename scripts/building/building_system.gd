@@ -63,10 +63,15 @@ const COL_SCRAP := Color(0.45, 0.47, 0.5)
 var pieces := {}
 ## slot key (Vector4i) -> piece id
 var slots := {}
-## Server only: peer id -> {planks, scrap}
+## Building materials ARE inventory items: the planks / scrap stacks in each player's grid are the only source.
+## Server only: peer id -> {planks, scrap}, a MIRROR of that peer's inventory totals (host: read from its own player;
+## clients: reported by _rpc_report_stock whenever their totals change). The host validates costs against it, then
+## tells the owning peer to remove the real items (_rpc_spend) / add refunds (_rpc_grant); the client re-reports.
+## Without a local player node (bare headless harnesses) the host keeps stock[1] as a plain ledger instead.
 var stock := {}
-## This peer's own materials (mirrored from the server) for HUD/ghost.
+## This peer's own planks / scrap = its inventory totals (HUD readout, ghost tint, crafting / chest UI).
 var local_stock := {"planks": 0, "scrap": 0}
+## Starting materials: given as real inventory items by Player.give_start_loadout (first spawn only).
 var starting_stock := {"planks": 20, "scrap": 10}
 ## Optional external inventory. take_hook(peer, cost: Dictionary, commit: bool) -> bool
 ## checks (commit=false) or spends (commit=true). give_hook(peer, item, n) refunds.
@@ -92,6 +97,8 @@ var _ghost_bad_mat: StandardMaterial3D
 var _mats := {}
 var _prompt := ""
 var _craft_ui: Control = null
+var _inv_player: Node = null     ## local player whose inventory_changed we listen to
+var _reported := {}              ## client: last totals sent to the host
 
 
 func _ready() -> void:
@@ -191,9 +198,9 @@ func damage_piece(id: int, amount: float) -> void:
 		_rpc_remove.rpc(id)
 
 
-## Loot pickups call this on the picking peer: Building.give("planks", 3).
-## Clients ask the host to credit them; only planks/scrap count.
-## Legacy server form give(peer, item, n) still works (main.gd uses it).
+## Hands planks / scrap to a player as real inventory items: give("planks", 3) on any peer adds them to the local
+## player's grid (what does not fit is dropped at its feet). Host form give(item, n, peer) / give(peer, item, n) routes
+## to that peer (refunds, chest withdrawals). Only planks/scrap count.
 func give(a, b, c = 0) -> void:
 	var item: String
 	var n: int
@@ -208,22 +215,87 @@ func give(a, b, c = 0) -> void:
 		n = int(c)
 	if not _in_game() or n <= 0 or not (item == "planks" or item == "scrap"):
 		return
-	if not _server():
-		if peer == 0 or peer == _net.local_id():
-			while n > 0:   # one full stack per request (the host clamps each to ItemDB.MATERIAL_STACK)
-				var part := mini(n, ItemDB.MATERIAL_STACK)
-				_rpc_request_give.rpc_id(1, item, part)
-				n -= part
-		return
-	if peer == 0:
+	if peer == 0 or peer == _net.local_id():
+		if _server() and give_hook.is_valid():
+			give_hook.call(1, item, n)
+			return
+		if _grant_local(item, n):
+			return
+		if not _server():
+			return
 		peer = 1
+	if not _server():
+		return
 	if give_hook.is_valid():
 		give_hook.call(peer, item, n)
 		return
 	var s: Dictionary = stock.get(peer, {"planks": 0, "scrap": 0})
 	s[item] = int(s.get(item, 0)) + n
 	stock[peer] = s
-	_push_stock(peer)
+	if peer == 1:
+		_push_stock(1)   # ledger mode (no local player)
+	else:
+		_rpc_grant.rpc_id(peer, item, n)
+
+
+## Adds planks / scrap to the local player's inventory; what does not fit lands at its feet. False = no player.
+func _grant_local(item: String, n: int) -> bool:
+	var pl := _local_player()
+	if pl == null:
+		return false
+	var fit := ItemDB.fit_count(pl, item, n)
+	if fit > 0:
+		pl.add_item(item, fit)
+	var rest := n - fit
+	while rest > 0 and pl.has_method("drop_to_ground"):
+		var part := mini(rest, ItemDB.MATERIAL_STACK)
+		pl.drop_to_ground(item, part)
+		rest -= part
+	if n - fit > 0 and pl.has_method("notice_msg"):
+		pl.notice_msg("No room - %d %s dropped at your feet" % [n - fit, ItemDB.item_name(item)])
+	_refresh_local_stock()
+	return true
+
+
+## Removes planks / scrap from the local player's inventory (host-approved spend). False = no player.
+func _spend_local(cost: Dictionary) -> bool:
+	var pl := _local_player()
+	if pl == null:
+		return false
+	for item in cost:
+		if int(cost[item]) > 0:
+			pl.remove_item(String(item), int(cost[item]))
+	_refresh_local_stock()
+	return true
+
+
+func _local_player() -> Node:
+	if _net == null or not _net.active:
+		return null
+	var pl: Node = _net.get_local_player()
+	if pl != null and pl.has_method("count_item") and pl.has_method("remove_item"):
+		return pl
+	return null
+
+
+## This peer's planks / scrap from its inventory -> local_stock (+ stock[1] on the host, + a report to the host on
+## a client). Called on every inventory change of the local player and once per physics frame as a safety net.
+func _refresh_local_stock() -> void:
+	var pl := _local_player()
+	if pl == null:
+		return
+	if pl != _inv_player:
+		_inv_player = pl
+		if pl.has_signal("inventory_changed") and not pl.inventory_changed.is_connected(_refresh_local_stock):
+			pl.inventory_changed.connect(_refresh_local_stock)
+	var s := {"planks": int(pl.count_item("planks")), "scrap": int(pl.count_item("scrap"))}
+	if _server():
+		stock[1] = s.duplicate()
+	elif s != _reported:
+		_reported = s.duplicate()
+		_rpc_report_stock.rpc_id(1, int(s["planks"]), int(s["scrap"]))
+	if s != local_stock:
+		_set_local_stock(s)
 
 
 func clear_all() -> void:
@@ -234,6 +306,7 @@ func clear_all() -> void:
 	pieces.clear()
 	slots.clear()
 	stock.clear()
+	_reported = {}
 	base.clear()
 	_next_id = 1
 	_set_local_stock({"planks": 0, "scrap": 0})
@@ -289,6 +362,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_refresh_local_stock()
 	if not _in_game():
 		_hide_ghost()
 		_set_prompt("")
@@ -599,9 +673,14 @@ func _server_toggle(peer: int, id: int) -> void:
 	_rpc_door.rpc(id, not pieces[id]["open"])
 
 
+## Checks (commit=false) or spends (commit=true) `cost` from the peer's INVENTORY planks / scrap. Host: its own
+## player's grid directly. Remote peer: validated against the mirrored totals, then the peer is told to remove the
+## real items (it re-reports its totals afterwards).
 func _take(peer: int, cost: Dictionary, commit: bool) -> bool:
 	if take_hook.is_valid():
 		return take_hook.call(peer, cost, commit)
+	if peer == 1:
+		_refresh_local_stock()
 	var s: Dictionary = stock.get(peer, {})
 	for item in cost:
 		if int(s.get(item, 0)) < int(cost[item]):
@@ -610,18 +689,19 @@ func _take(peer: int, cost: Dictionary, commit: bool) -> bool:
 		for item in cost:
 			s[item] = int(s.get(item, 0)) - int(cost[item])
 		stock[peer] = s
-		_push_stock(peer)
+		if peer == 1:
+			if not _spend_local(cost):
+				_push_stock(1)   # ledger mode (no local player)
+		else:
+			_rpc_spend.rpc_id(peer, cost)
 	return true
 
 
+## Ledger mode only (host without a player node): show stock[1] as this peer's materials.
 func _push_stock(peer: int) -> void:
-	if take_hook.is_valid() or give_hook.is_valid():
+	if take_hook.is_valid() or give_hook.is_valid() or peer != 1 or _local_player() != null:
 		return
-	var s: Dictionary = stock.get(peer, {"planks": 0, "scrap": 0})
-	if peer == 1:
-		_set_local_stock(s)
-	else:
-		_rpc_stock.rpc_id(peer, int(s.get("planks", 0)), int(s.get("scrap", 0)))
+	_set_local_stock(stock.get(1, {"planks": 0, "scrap": 0}))
 
 
 func _set_local_stock(s: Dictionary) -> void:
@@ -630,6 +710,8 @@ func _set_local_stock(s: Dictionary) -> void:
 
 
 func _on_hosted(_port: int) -> void:
+	# The host's player gets starting_stock as inventory items (Player.give_start_loadout). Until a player node
+	# exists (or in bare harnesses that never spawn one) stock[1] is a ledger seeded with the same amounts.
 	stock[1] = starting_stock.duplicate()
 	_push_stock(1)
 
@@ -637,13 +719,13 @@ func _on_hosted(_port: int) -> void:
 func _on_player_connected(id: int) -> void:
 	if not _server():
 		return
-	stock[id] = starting_stock.duplicate()
+	stock[id] = {"planks": 0, "scrap": 0}   # filled by the client's _rpc_report_stock (its inventory totals)
 	var snapshot := []
 	for pid in pieces:
 		var info: Dictionary = pieces[pid]
 		snapshot.append([pid, info["kind"], info["key"], info["hp"], info["open"]])
 	_rpc_full_sync.rpc_id(id, snapshot)
-	_push_stock(id)
+	_rpc_request_report.rpc_id(id)
 
 
 func _on_player_left(id: int) -> void:
@@ -670,10 +752,35 @@ func _rpc_request_toggle(id: int) -> void:
 		_server_toggle(multiplayer.get_remote_sender_id(), id)
 
 
+## Client -> host: my inventory's planks / scrap totals changed.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_give(item: String, n: int) -> void:
+func _rpc_report_stock(planks: int, scrap: int) -> void:
 	if _server():
-		give(item, mini(n, ItemDB.MATERIAL_STACK), multiplayer.get_remote_sender_id())
+		stock[multiplayer.get_remote_sender_id()] = {"planks": maxi(planks, 0), "scrap": maxi(scrap, 0)}
+
+
+## Host -> joining client: send your totals (also re-sent on every change).
+@rpc("authority", "call_remote", "reliable")
+func _rpc_request_report() -> void:
+	_reported = {}
+	_refresh_local_stock()
+
+
+## Host -> paying client: the host approved a build / craft / deposit; remove these items from your inventory.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_spend(cost: Dictionary) -> void:
+	_spend_local(cost)
+	_reported = {}
+	_refresh_local_stock()
+
+
+## Host -> client: refund (removed piece) - add these planks / scrap to your inventory.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_grant(item: String, n: int) -> void:
+	if (item == "planks" or item == "scrap") and n > 0:
+		_grant_local(item, mini(n, ItemDB.MATERIAL_STACK * 10))
+		_reported = {}
+		_refresh_local_stock()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -705,11 +812,6 @@ func _rpc_full_sync(snapshot: Array) -> void:
 			_drop_piece(id)
 	for e in snapshot:
 		_add_piece(int(e[0]), String(e[1]), e[2], float(e[3]), bool(e[4]))
-
-
-@rpc("authority", "call_remote", "reliable")
-func _rpc_stock(planks: int, scrap: int) -> void:
-	_set_local_stock({"planks": planks, "scrap": scrap})
 
 
 @rpc("authority", "call_remote", "reliable")

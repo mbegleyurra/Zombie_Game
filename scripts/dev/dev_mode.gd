@@ -419,7 +419,7 @@ func _ensure_backpack(p) -> void:
 		p.inventory.erase("backpack_large")
 
 
-## ItemDB.give_to (credits Building stock etc.); when the grid is full the inventory is written directly.
+## ItemDB.give_to (planks / scrap become building materials as inventory items); when the grid is full the inventory is written directly.
 func _force_give(p, id: String, n: int) -> void:
 	if ItemDB.give_to(p, id, n):
 		return

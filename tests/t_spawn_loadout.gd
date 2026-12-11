@@ -94,6 +94,7 @@ func _run() -> void:
 	root.add_child(p)
 	await _frames(5)
 	_check_kit(p, "first spawn")
+	check(p.count_item("planks") == 20 and p.count_item("scrap") == 10, "first spawn: 20 planks + 10 scrap building materials as inventory items (%d / %d)" % [p.count_item("planks"), p.count_item("scrap")])
 	var w: WeaponController = p.weapons
 	var lay: Dictionary = InventoryGrid.layout(p)
 	var free_cells := 0
@@ -134,6 +135,7 @@ func _run() -> void:
 		s["chambered"] = false
 	p.remove_item("556", 1000)
 	p.inventory["9mm"] = 500
+	var sc_before: int = p.count_item("scrap")
 	p.add_item("scrap", 4)
 	p.take_damage(1000.0)
 	await _frames(2)
@@ -142,7 +144,7 @@ func _run() -> void:
 	await _frames(2)
 	_check_kit(p, "respawn")
 	check(p.count_item("9mm") == 500, "respawn keeps a reserve above the starting amount (9mm = %d)" % p.count_item("9mm"))
-	check(p.count_item("scrap") == 4, "respawn keeps other inventory (scrap = %d)" % p.count_item("scrap"))
+	check(p.count_item("scrap") == sc_before + 4, "respawn keeps other inventory (scrap = %d)" % p.count_item("scrap"))
 	check(p.count_item("medkit") == 1, "respawn does not hand out another medkit (%d)" % p.count_item("medkit"))
 	p.queue_free()
 	await _frames(3)

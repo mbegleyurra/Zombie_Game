@@ -1,5 +1,5 @@
 extends SceneTree
-## KayKit Resource Bits: item defs, models, loot tables, building-stock feed and world pickups.
+## KayKit Resource Bits: item defs, models, loot tables, deconstruct yields and world pickups.
 ## Run: godot --headless --path . --script res://tests/t_resources.gd -- <seed>
 
 const KR = preload("res://scripts/world/kaykit_resources.gd")
@@ -117,7 +117,7 @@ func _run() -> void:
 				gas_has = true
 	check(wh_has and gas_has, "ordinary containers also drop resources (warehouse iron, gas station fuel)")
 
-	# ---- building stock feed
+	# ---- raw resources: inventory items, converted by deconstructing
 	var main := FakeMain.new()
 	main.add_to_group("main_world")
 	root.add_child(main)
@@ -127,9 +127,11 @@ func _run() -> void:
 	IDB.give_to(pl, "wood_logs", 1)
 	IDB.give_to(pl, "planks", 2)
 	IDB.give_to(pl, "gold_ingot", 1)
-	check(int(main.mats.get("scrap", 0)) == 6 and int(main.mats.get("planks", 0)) == 5 and not main.mats.has("gold_ingot"),
-		"stock feed: 2 iron = 6 scrap, 1 log + 2 planks = 5 planks, gold adds none %s" % str(main.mats))
-	check(int(pl.got.get("iron_ingot", 0)) == 2 and int(pl.got.get("gold_ingot", 0)) == 1, "items still land in the inventory")
+	check(main.mats.is_empty(), "no separate stock credit: building materials are the inventory items themselves %s" % str(main.mats))
+	check(int(pl.got.get("iron_ingot", 0)) == 2 and int(pl.got.get("gold_ingot", 0)) == 1 and int(pl.got.get("planks", 0)) == 2
+		and int(pl.got.get("wood_logs", 0)) == 1, "items land in the inventory as themselves")
+	check(IDB.deconstruct_yield("iron_ingot") == {"scrap": 3} and IDB.deconstruct_yield("wood_logs") == {"planks": 3},
+		"FEED = deconstruct yield: iron ingot -> 3 scrap, wood logs -> 3 planks")
 	main.free()
 	pl.free()
 

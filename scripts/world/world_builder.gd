@@ -19,6 +19,7 @@ extends Node3D
 
 signal built
 signal loot_picked_up(loot_id: int, by)
+signal loot_count_changed(loot_id: int, count: int, by)   ## partial pickup left `count` units on the ground
 signal container_opened(loot_id: int, by)
 
 const BAKED_SCENE := "res://scenes/world/world_baked.tscn"
@@ -235,6 +236,8 @@ func register_loot(n) -> void:
 	loot_by_id[n.loot_id] = n
 	if n.has_signal("picked_up") and not n.picked_up.is_connected(_on_item_picked):
 		n.picked_up.connect(_on_item_picked)
+	if n.has_signal("count_changed") and not n.count_changed.is_connected(_on_item_count_changed):
+		n.count_changed.connect(_on_item_count_changed)
 	if n.has_signal("opened") and not n.opened.is_connected(_on_container_opened):
 		n.opened.connect(_on_container_opened)
 
@@ -265,6 +268,19 @@ func apply_loot_removed(id: int) -> void:
 		n.queue_free()
 
 
+## Network sync of a partial pickup elsewhere: `count` units of `item_id` are left (<= 0 removes the pickup). Ignored
+## when this peer's pickup with that id is a different item (worlds that differ per peer).
+func apply_loot_count(id: int, item_id: String, count: int) -> void:
+	var n = get_loot(id)
+	if n == null or not n.is_in_group("loot_item") or str(n.get("item_id")) != item_id:
+		return
+	if count <= 0:
+		loot_by_id.erase(id)
+		n.queue_free()
+	elif n.has_method("set_count"):
+		n.set_count(count)
+
+
 func apply_container_opened(id: int) -> void:
 	var n = get_loot(id)
 	if n != null and n.has_method("apply_open_state"):
@@ -274,6 +290,10 @@ func apply_container_opened(id: int) -> void:
 func _on_item_picked(item, by) -> void:
 	loot_by_id.erase(item.loot_id)
 	loot_picked_up.emit(item.loot_id, by)
+
+
+func _on_item_count_changed(item, by) -> void:
+	loot_count_changed.emit(item.loot_id, int(item.count), by)
 
 
 func _on_container_opened(c, by) -> void:

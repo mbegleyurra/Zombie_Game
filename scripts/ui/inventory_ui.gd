@@ -481,10 +481,11 @@ func split_slot(i: int, n: int = -1) -> bool:
 		return false
 	var src: Dictionary = _entries[i]["src"]
 	var cnt := int(_entries[i]["count"])
+	var nm := str(_entries[i]["name"])
 	if n <= 0:
 		n = int(cnt / 2.0)
 	var r: Dictionary = InvGrid.split(_p(), str(src["c"]), int(src["i"]), n)
-	status_label.text = ("Split off %d %s." % [n, str(_entries[i]["name"])]) if r["ok"] else str(r["reason"])
+	status_label.text = ("Split off %d %s." % [n, nm]) if r["ok"] else str(r["reason"])
 	refresh()
 	return bool(r["ok"])
 
@@ -492,8 +493,11 @@ func split_slot(i: int, n: int = -1) -> bool:
 func drop_item(i: int) -> bool:
 	if i < 0 or i >= _entries.size():
 		return false
+	# Read the entry before the move: _do_move refreshes _entries, so index i can be past the end afterwards.
+	var nm := str(_entries[i]["name"])
+	var cnt := int(_entries[i].get("count", 1))
 	var r := _do_move(_entries[i]["src"], {"to": "ground"})
-	status_label.text = ("Dropped %s." % str(_entries[i]["name"])) if r["ok"] else str(r["reason"])
+	status_label.text = (("Dropped %d %s." % [cnt, nm]) if cnt > 1 else ("Dropped %s." % nm)) if r["ok"] else str(r["reason"])
 	refresh()
 	return bool(r["ok"])
 

@@ -88,6 +88,17 @@ func _test_data() -> void:
 	check(Recipes.cost_text(r).contains("planks") and Recipes.cost_text(r).contains("scrap"), "cost_text names both materials (%s)" % Recipes.cost_text(r))
 
 
+## Building materials are the player's inventory items: set its planks / scrap totals directly (over-full units sit
+## in the inventory overflow, which still counts).
+func _set_mats(planks: int, scrap: int) -> void:
+	for pair in [["planks", planks], ["scrap", scrap]]:
+		if int(pair[1]) > 0:
+			player.inventory[pair[0]] = int(pair[1])
+		else:
+			player.inventory.erase(pair[0])
+	player.inventory_changed.emit()
+
+
 func _test_end_to_end() -> void:
 	net = root.get_node_or_null("Net")
 	if net == null:
@@ -117,8 +128,7 @@ func _test_end_to_end() -> void:
 	net.players[1] = player
 	await _frames(3)
 	var B = building
-	B.stock[1] = {"planks": 1000, "scrap": 1000}
-	B._push_stock(1)
+	_set_mats(200, 200)
 	B.request_place("workbench", Vector4i(0, 0, 0, B.SLOT_BENCH))
 	await _frames(3)
 	check(B.pieces.size() == 1, "bench placed for crafting")
@@ -138,8 +148,7 @@ func _test_end_to_end() -> void:
 	check(player.count_item("9mm") > 0 and player.count_item("556") > 0 and player.count_item("12ga") > 0, "crafted ammo is in the reserve")
 
 	# insufficient materials: nothing taken, nothing given
-	B.stock[1] = {"planks": 0, "scrap": 0}
-	B._push_stock(1)
+	_set_mats(0, 0)
 	var rej := [""]
 	B.build_rejected.connect(func(m: String) -> void: rej[0] = m)
 	var m0: int = player.count_item("12ga")
@@ -156,8 +165,7 @@ func _test_end_to_end() -> void:
 	check(ui.rows.size() == Recipes.all().size(), "overlay lists every recipe (%d)" % ui.rows.size())
 	check(ui.rows.all(func(r): return (r["button"] as Button).disabled), "no materials: every Craft button is disabled")
 	check(ui.is_in_group("ui_open"), "overlay joins ui_open while visible")
-	B.stock[1] = {"planks": 1000, "scrap": 1000}
-	B._push_stock(1)
+	_set_mats(200, 200)
 	await _frames(2)
 	var open_rows := 0
 	for row in ui.rows:

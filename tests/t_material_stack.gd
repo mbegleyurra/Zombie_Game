@@ -2,7 +2,8 @@ extends SceneTree
 ## Materials stack to ItemDB.MATERIAL_STACK (100) in the inventory grid: stack sizes, pickup merge (existing stacks
 ## first, then new cells), overflow to a new stack at 101, drag merge with the remainder staying, split, old over-cap
 ## stacks re-split on load, weight scaling with count, loot container both ways (merge + remainder stays in the
-## container), the UI drawing 3-digit counts, and the Building stock / chest deposit taking full 100-stacks.
+## container), the UI drawing 3-digit counts, the chest taking full 100-stacks, and building materials being the
+## inventory items themselves (drop / pickup loop keeps totals, build cost and chest move real stacks, partial pickup).
 ## Run: godot --headless --path . --script res://tests/t_material_stack.gd
 
 const LegacyKit := preload("res://tests/legacy_kit.gd")
@@ -317,13 +318,89 @@ func _run() -> void:
 	B.base.request_withdraw(cid, "planks", 100)
 	await _frames(2)
 	check(B.base.chest_count(cid, "planks") == 0 and int(B.local_stock["planks"]) == pk0, "and withdrawn in one go")
-	var sc0: int = int(B.local_stock["scrap"])
-	B._rpc_request_give("scrap", 250)   # a client's request: clamped to one stack
+	# ---------------------------------------------------------------- ONE source of truth: inventory items
+	check(int(B.local_stock["planks"]) == p.count_item("planks") and int(B.local_stock["scrap"]) == p.count_item("scrap")
+		and int(B.stock[1]["planks"]) == p.count_item("planks"), "Building stock == inventory totals (planks %d / %d)" % [int(B.local_stock["planks"]), p.count_item("planks")])
+	# build cost consumes inventory items
+	var pl_b: int = p.count_item("planks")
+	B.request_place("wall", Vector4i(3, 0, 3, B.SLOT_EDGE_X))
+	await _frames(3)
+	check(p.count_item("planks") == pl_b - int(B.DEFS["wall"]["cost"]["planks"]) and int(B.local_stock["planks"]) == p.count_item("planks"),
+		"a wall takes 4 real planks out of the inventory (%d -> %d)" % [pl_b, p.count_item("planks")])
+	# drop / pick up loop: totals never change (used to grow the stock 70 -> 120 -> 170 ...)
+	_clear_mats(p)
+	p.add_item("planks", 50)
+	await _frames(1)
+	var loop_ok := true
+	var seen: Array = []
+	for _k in 4:
+		var di: int = _idx(p, "backpack", "planks")
+		var before_loot := get_nodes_in_group("loot_item").size()
+		var mv: Dictionary = InvGrid.move(p, {"from": "grid", "c": "backpack", "i": di}, {"to": "ground"})
+		await _frames(1)
+		var dropped: Node = null
+		for n in get_nodes_in_group("loot_item"):
+			if str(n.get("item_id")) == "planks" and not n.is_queued_for_deletion():
+				dropped = n
+		var mid_inv: int = p.count_item("planks")
+		var mid_stock: int = int(B.local_stock["planks"])
+		var got: bool = dropped != null and dropped.interact(p)
+		await _frames(1)
+		seen.append("%d/%d->%d/%d" % [mid_inv, mid_stock, p.count_item("planks"), int(B.local_stock["planks"])])
+		loop_ok = loop_ok and bool(mv["ok"]) and got and mid_inv == 0 and mid_stock == 0 and before_loot >= 0 \
+			and p.count_item("planks") == 50 and int(B.local_stock["planks"]) == 50
+	check(loop_ok, "drop 50 planks / pick them up x4: inventory and Building stock stay 50 (%s)" % str(seen))
+	# chest: deposit / withdraw move real grid stacks; the chest UI's "+ all" too
+	_clear_mats(p)
+	p.add_item("scrap", 160)
+	await _frames(1)
+	B.base.request_deposit(cid, "scrap", 100)
 	await _frames(2)
-	check(int(B.local_stock["scrap"]) == sc0 + 100, "a client's stock request is clamped to one 100-stack (+%d)" % (int(B.local_stock["scrap"]) - sc0))
-	# a client's 100-plank pickup feeds the host's Building stock in full (main.gd used to clamp it to 30)
-	var sc_src := FileAccess.get_file_as_string("res://scripts/main.gd")
-	check(not sc_src.contains("clampi(n, 1, 30)") and sc_src.contains("ItemDB.MATERIAL_STACK"), "main.gd stock feed clamp is MATERIAL_STACK, not 30")
+	check(B.base.chest_count(cid, "scrap") == 100 and p.count_item("scrap") == 60 and _counts(p, "scrap") == [60],
+		"deposit 100 scrap: the chest holds 100, the grid keeps one 60 stack (%s)" % str(_counts(p, "scrap")))
+	B.base.request_withdraw(cid, "scrap", 100)
+	await _frames(2)
+	check(B.base.chest_count(cid, "scrap") == 0 and p.count_item("scrap") == 160 and _counts(p, "scrap") == [60, 100],
+		"withdraw 100 scrap: a real 100-stack back in the grid (%s)" % str(_counts(p, "scrap")))
+	B.base.open_ui(cid, "chest")
+	await _frames(1)
+	var cui: Control = B.base._ui
+	check(cui != null and cui.visible and "160" in cui._stock_label.text, "chest UI shows the inventory totals (%s)" % (cui._stock_label.text if cui != null else "-"))
+	(cui.put_buttons["scrap:all"] as Button).pressed.emit()
+	await _frames(3)
+	check(B.base.chest_count(cid, "scrap") == 160 and p.count_item("scrap") == 0 and _counts(p, "scrap").is_empty(),
+		"chest '+ all' moves all 160 grid scrap into the chest (chest %d, grid %s)" % [B.base.chest_count(cid, "scrap"), str(_counts(p, "scrap"))])
+	cui.refresh()
+	(cui.take_buttons["scrap:all"] as Button).pressed.emit()
+	await _frames(3)
+	check(B.base.chest_count(cid, "scrap") == 0 and p.count_item("scrap") == 160, "chest 'Take all' (160) returns every unit to the grid")
+	cui.close(false)
+	# partial pickup: 60 scrap in the grid, no free cell, 100 on the ground -> stack fills to 100, 60 stay down
+	_clear_mats(p)
+	p.add_item("scrap", 60)
+	var fillers := {}
+	for fid in ["fuel_can", "medkit", "bandage"]:
+		var guard := 0
+		while p.can_fit_item(fid, 1) and guard < 300:
+			p.add_item(fid, 1)
+			fillers[fid] = int(fillers.get(fid, 0)) + 1
+			guard += 1
+	check(not p.can_fit_item("planks", 1) and p.can_fit_item("scrap", 40) and not p.can_fit_item("scrap", 41), "grid full except the 60-scrap stack's 40 free units")
+	var pile3 = LootItem.create("scrap", 100, 9103)
+	root.add_child(pile3)
+	var took: bool = pile3.interact(p)
+	await _frames(1)
+	check(took and _counts(p, "scrap") == [100] and is_instance_valid(pile3) and not pile3.is_queued_for_deletion() and int(pile3.count) == 60,
+		"partial pickup: stack fills 60 -> 100, 60 stay on the ground (%s, ground %d)" % [str(_counts(p, "scrap")), int(pile3.count)])
+	check("60" in str(pile3.get_prompt()), "the pile's prompt shows the remainder (%s)" % pile3.get_prompt())
+	var none: bool = pile3.interact(p)
+	check(not none and int(pile3.count) == 60, "nothing fits now: the pile stays whole")
+	for fid in fillers:
+		p.remove_item(fid, int(fillers[fid]))
+	# source checks: no second material ledger anywhere
+	var idb_src := FileAccess.get_file_as_string("res://scripts/world/item_db.gd")
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	check(not idb_src.contains("give_materials(") and not main_src.contains("_rpc_give_materials"), "pickups no longer credit a separate stock (no give_materials feed)")
 	if net.has_method("leave"):
 		net.leave()
 	print("---- t_material_stack: %d FAIL" % fails)

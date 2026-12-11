@@ -6,7 +6,7 @@ extends RefCounted
 ## ItemDB merges this file in (has_item / get_item / all_ids / roll_table), so nothing else has to know about it:
 ##   ITEMS    new item ids (ingots, nuggets, fuel can, parts, logs, coin)
 ##   VISUALS  KayKit model overrides for existing items (planks, scrap)
-##   FEED     item -> [building stock item, units per item]; ItemDB.give_to credits Building with it
+##   FEED     item -> [material, units per item]: what it deconstructs into (wood logs -> 3 planks, ingots -> scrap)
 ##   TABLES   new loot tables (the dungeon_* ones)
 ##   EXTRA    extra [id, weight, min, max] entries appended to existing tables
 ## Stack sizes: every stackable material / valuable stacks to ItemDB.MATERIAL_STACK (ItemDB._items() enforces it, the
@@ -20,12 +20,12 @@ const DUN := "res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gl
 const ITEMS := {
 	"iron_ingot": {
 		"name": "Iron Ingot", "type": "material", "stack": 100, "weight": 0.5,
-		"color": Color(0.55, 0.57, 0.62), "shape": "box", "desc": "Refined iron. Counts as 3 scrap for building.",
+		"color": Color(0.55, 0.57, 0.62), "shape": "box", "desc": "Refined iron. Deconstruct for 3 scrap (building material).",
 		"model": RES + "Iron_Bar.gltf", "model_height": 0.13,
 	},
 	"copper_ingot": {
 		"name": "Copper Ingot", "type": "material", "stack": 100, "weight": 0.5,
-		"color": Color(0.78, 0.45, 0.25), "shape": "box", "desc": "Refined copper. Counts as 2 scrap for building.",
+		"color": Color(0.78, 0.45, 0.25), "shape": "box", "desc": "Refined copper. Deconstruct for 2 scrap (building material).",
 		"model": RES + "Copper_Bar.gltf", "model_height": 0.13,
 	},
 	"silver_ingot": {
@@ -40,12 +40,12 @@ const ITEMS := {
 	},
 	"iron_nuggets": {
 		"name": "Iron Nuggets", "type": "material", "stack": 100, "weight": 0.2,
-		"color": Color(0.5, 0.52, 0.56), "shape": "box", "desc": "Raw iron ore. Counts as 1 scrap for building.",
+		"color": Color(0.5, 0.52, 0.56), "shape": "box", "desc": "Raw iron ore. Deconstruct for 1 scrap (building material).",
 		"model": RES + "Iron_Nuggets.gltf", "model_height": 0.16,
 	},
 	"copper_nuggets": {
 		"name": "Copper Nuggets", "type": "material", "stack": 100, "weight": 0.2,
-		"color": Color(0.75, 0.42, 0.22), "shape": "box", "desc": "Raw copper ore. Counts as 1 scrap for building.",
+		"color": Color(0.75, 0.42, 0.22), "shape": "box", "desc": "Raw copper ore. Deconstruct for 1 scrap (building material).",
 		"model": RES + "Copper_Nuggets.gltf", "model_height": 0.16,
 	},
 	"silver_nuggets": {
@@ -66,12 +66,12 @@ const ITEMS := {
 	},
 	"parts": {
 		"name": "Machine Parts", "type": "material", "stack": 100, "weight": 0.6,
-		"color": Color(0.5, 0.5, 0.55), "shape": "scrap", "desc": "Cogs and spare parts. Counts as 2 scrap for building.",
+		"color": Color(0.5, 0.5, 0.55), "shape": "scrap", "desc": "Cogs and spare parts. Deconstruct for 2 scrap (building material).",
 		"model": RES + "Parts_Pile_Small.gltf", "model_height": 0.24,
 	},
 	"wood_logs": {
 		"name": "Wood Logs", "type": "material", "stack": 100, "weight": 1.2, "cells": [2, 1],
-		"color": Color(0.5, 0.34, 0.2), "shape": "long", "desc": "Cut logs. Counts as 3 planks for building.",
+		"color": Color(0.5, 0.34, 0.2), "shape": "long", "desc": "Cut logs. Deconstruct for 3 planks (building material).",
 		"model": RES + "Wood_Log_A.gltf", "model_height": 0.22,
 		"models": [[RES + "Wood_Log_A.gltf", 0.22], [RES + "Wood_Log_B.gltf", 0.22]],
 	},
@@ -94,7 +94,8 @@ const VISUALS := {
 	},
 }
 
-## Items that also feed the building stock (which only knows planks and scrap): item -> [stock item, units each].
+## Raw items that break down (inventory right-click Deconstruct) into building materials: item -> [material, units each].
+## Building costs are paid in real planks / scrap items only, so logs / ingots / parts are converted first.
 const FEED := {
 	"iron_ingot": ["scrap", 3], "copper_ingot": ["scrap", 2], "iron_nuggets": ["scrap", 1],
 	"copper_nuggets": ["scrap", 1], "parts": ["scrap", 2], "wood_logs": ["planks", 3],

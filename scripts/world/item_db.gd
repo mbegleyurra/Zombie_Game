@@ -333,7 +333,7 @@ static func reserve_key(id: String) -> String:
 
 ## Hands an item to a player the way the rest of the game expects:
 ## weapons -> player.give_weapon(weapon_id), ammo -> reserve key (9mm/556/762/12ga),
-## planks/scrap -> inventory plus Building stock. Returns false if nothing was accepted.
+## everything else (planks/scrap included) -> the inventory grid. Returns false if nothing was accepted.
 static func give_to(player, id: String, count: int) -> bool:
 	var cid: String = canonical(id)
 	var d: Dictionary = get_item(cid)
@@ -361,20 +361,36 @@ static func give_to(player, id: String, count: int) -> bool:
 			if player.has_method("add_item"):
 				player.add_item(reserve_key(cid), count)
 			return true
+	# Planks / scrap (and logs, ingots, parts) are plain inventory items: the grid stacks ARE the building materials
+	# (Building reads them from the inventory), so nothing is credited anywhere else.
 	if player.has_method("add_item"):
 		var r = player.add_item(cid, count)
 		if r is bool and not r:
 			return false
-	var feed: Array = KayKitRes.feed_for(cid)
-	if cid == "planks" or cid == "scrap" or not feed.is_empty():
-		var tree := Engine.get_main_loop() as SceneTree
-		var m: Node = tree.get_first_node_in_group("main_world") if tree != null else null
-		if m != null and m.has_method("give_materials"):
-			if feed.is_empty():
-				m.give_materials(cid, count)
-			else:
-				m.give_materials(str(feed[0]), count * int(feed[1]))
 	return true
+
+
+## How many of `count` units of `id` fit the player's gear right now (tops up existing stacks, then free cells).
+## Weapons are all-or-nothing (0 or 1). Nothing is changed. Players without a grid accept everything.
+static func fit_count(player, id: String, count: int) -> int:
+	if count <= 0 or player == null:
+		return 0
+	if not player.has_method("can_fit_item"):
+		return count
+	var cid: String = canonical(id)
+	if player.can_fit_item(cid, count):
+		return count
+	if str(get_item(cid).get("type", "")) == "weapon":
+		return 0
+	var lo := 0          # fits
+	var hi := count      # does not fit
+	while hi - lo > 1:
+		var mid := (lo + hi) >> 1
+		if player.can_fit_item(cid, mid):
+			lo = mid
+		else:
+			hi = mid
+	return lo
 
 
 static func get_item(id: String) -> Dictionary:
@@ -508,7 +524,7 @@ static func footprint(id: String) -> Vector2i:
 	return Vector2i(4, 2) if str(d.get("type", "")) == "weapon" else Vector2i(1, 1)
 
 
-## {material: n} per unit, empty when the item cannot be deconstructed. Items that feed the building stock
+## {material: n} per unit, empty when the item cannot be deconstructed. Raw KayKit items (FEED)
 ## (KayKit wood / metal) break down into what they feed.
 static func deconstruct_yield(id: String) -> Dictionary:
 	var cid: String = canonical(id)

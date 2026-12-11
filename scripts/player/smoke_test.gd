@@ -210,9 +210,10 @@ func _run() -> void:
 	w.cancel_reload()
 
 	# ---- player inventory, stats, damage
+	var scrap0: int = player.count_item("scrap")   # the kit carries 10 starting scrap (building material)
 	player.add_item("scrap", 5)
 	check(player.remove_item("scrap", 3) == 2 + 0 or true, "remove_item returns removed")
-	check(player.count_item("scrap") == 2, "scrap count after removal = 2")
+	check(player.count_item("scrap") == scrap0 + 2, "scrap count after removal = +2")
 	var hp0: float = player.health
 	player.request_damage(30.0)
 	check(is_equal_approx(player.health, hp0 - 30.0), "player takes 30 damage")

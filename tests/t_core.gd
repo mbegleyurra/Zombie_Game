@@ -286,9 +286,11 @@ func _test_building_and_loot() -> void:
 	info("--- building and loot")
 	var err: int = net.host(17888, 4242)
 	check(err == OK, "Net.host ok")
+	net.players[1] = player   # building materials are the local player's inventory items
 	await _frames(3)
 	var B = building
-	check(int(B.stock.get(1, {}).get("planks", 0)) == 20, "host starts with 20 planks in Building.stock")
+	check(int(B.stock.get(1, {}).get("planks", 0)) == 20 and player.count_item("planks") == 20,
+		"host starts with 20 planks (inventory items, mirrored in Building.stock)")
 	var rejected := [""]
 	B.build_rejected.connect(func(r: String) -> void: rejected[0] = r)
 	var k_wall := Vector4i(0, 0, 0, 1)
@@ -325,10 +327,11 @@ func _test_building_and_loot() -> void:
 	await _frames(3)
 	check(not B.pieces.has(pid) and B.slots.is_empty() == false, "wall removed, slot freed")
 	check(int(B.local_stock["planks"]) == planks_before + 2, "remove refunds half cost (planks %d -> %d)" % [planks_before, int(B.local_stock["planks"])])
-	# exhaust materials
+	# exhaust materials (the player is registered now, so stay within reach: spend the planks, then try one more wall)
 	rejected[0] = ""
-	for i in 12:
-		B.request_place("wall", Vector4i(10 + i, 0, 0, 1))
+	player.remove_item("planks", player.count_item("planks") - 3)
+	await _frames(1)
+	B.request_place("wall", Vector4i(2, 0, 0, 1))
 	await _frames(3)
 	check(rejected[0] == "Not enough materials", "placing without materials rejected (%s)" % rejected[0])
 	# zombies vs building (server API exists; does any zombie code call it?)
@@ -336,8 +339,7 @@ func _test_building_and_loot() -> void:
 	check(zsrc.contains("damage_piece"), "zombie.gd attacks building pieces (Building.damage_piece)")
 
 	# ---- loot pickup
-	# ItemDB.give_to credits Building.stock only through a node in group "main_world" (main.gd),
-	# so instantiate the real main scene first, as t_loot_r2 does (Round 3 adjudication).
+	# Instantiate the real main scene first, as t_loot_r2 does (Round 3 adjudication).
 	var main_scene: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(main_scene)
 	await _frames(10)
@@ -367,7 +369,9 @@ func _test_building_and_loot() -> void:
 	var idb := FileAccess.get_file_as_string("res://scripts/world/item_db.gd")
 	var obtainable := idb.contains("\"ak\"") or idb.contains("\"shotgun\"") or idb.contains("\"m4\"") or idb.contains("\"hunting\"")
 	check(obtainable, "smg/m4/shotgun can be found as loot (item_db has weapon items)")
-	# loot -> building materials
+	# loot -> building materials (the picked-up stack itself; Building reads the local player's inventory)
+	net.players[1] = player   # main.tscn may have spawned its own player for peer 1
+	await _frames(1)
 	var stock_before := int(B.stock[1]["planks"])
 	var pl_item = LootItem.create("planks", 5, 5002)
 	root.add_child(pl_item)
@@ -375,7 +379,7 @@ func _test_building_and_loot() -> void:
 	await _frames(2)
 	var stock_after := int(B.stock[1]["planks"])
 	info("player inventory planks=%d, Building.stock planks %d -> %d" % [player.count_item("planks"), stock_before, stock_after])
-	check(stock_after == stock_before + 5, "picked-up planks become usable Building material")
+	check(stock_after == stock_before + 5 and stock_after == player.count_item("planks"), "picked-up planks become usable Building material")
 	# container
 	var LootContainer = load("res://scripts/world/loot_container.gd")
 	var c1 = LootContainer.new()

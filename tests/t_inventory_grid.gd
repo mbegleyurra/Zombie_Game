@@ -1,6 +1,6 @@
 extends SceneTree
 ## Gear grid rules + UI: footprints, stack splitting, rejected pickups when the gear is full (HUD notice, item stays on
-## the ground), container leftovers dropping on the ground, deconstruct (yields, atomic, Building stock feed, owner-only)
+## the ground), container leftovers dropping on the ground, deconstruct (yields, atomic, no second material ledger, owner-only)
 ## and the inventory screen drawing every item at its footprint. (Tarkov-style containers: pockets 4 x 1x1, rig, backpack;
 ## the full slot / move / drag coverage lives in tests/t_tarkov_inv.gd.)
 ## Run: godot --headless --path . --script res://tests/t_inventory_grid.gd
@@ -165,7 +165,7 @@ func _run() -> void:
 	check(bool(r["ok"]) and not player.weapons.has_weapon("shotgun"), "deconstruct shotgun removes the weapon")
 	check(int((r["yield"] as Dictionary).get("scrap", 0)) == 5 and int((r["yield"] as Dictionary).get("planks", 0)) == 2, "shotgun yields 5 scrap + 2 planks")
 	check(player.count_item("scrap") == sc0 + 5 and player.count_item("planks") == pl0 + 2, "materials land in the gear")
-	check(int(feed.got.get("scrap", 0)) == 5 and int(feed.got.get("planks", 0)) == 2, "materials feed the Building stock like a pickup (%s)" % str(feed.got))
+	check(feed.got.is_empty(), "no second ledger: the yielded planks / scrap items ARE the building materials (%s)" % str(feed.got))
 	check(player.get_equipped("sling").is_empty(), "the SLING empties with the gun")
 	var a0: int = player.count_item("9mm")
 	var r_am: Dictionary = player.deconstruct_item("ammo_9mm")
