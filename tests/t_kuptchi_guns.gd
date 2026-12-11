@@ -284,7 +284,11 @@ func _test_player() -> void:
 			saw_start = saw_start or h.current_arms_anim() == "aim_start"
 		await process_frame   # (two frames: the hand BoneAttachment3D follows the skeleton pose a frame late)
 		await process_frame
-		var f: Vector3 = player.camera.to_local((w._gun.get_node("Model") as Node3D).global_transform * (w._gun.get_meta("sight_front") as Vector3))
+		# the live front sight (follows the gun bone carrying it: the 870's Fire clip leaves the Main bone a few mm off)
+		var fg: Vector3 = (w._gun.get_node("Model") as Node3D).global_transform * (w._gun.get_meta("sight_front") as Vector3)
+		if h.has_method("sight_points_global"):
+			fg = h.sight_points_global()["front"]
+		var f: Vector3 = player.camera.to_local(fg)
 		var info: Dictionary = h.sight_screen_offset(player.camera)
 		check(saw_start and h.current_arms_anim() == "idle_aim", "[%s] AimStart then the aiming cycle play (%s)" % [id, h.current_arms_anim()])
 		check(absf(f.x) < 0.002 and absf(f.y) < 0.002 and f.z < -0.1, "[%s] ADS puts the front sight on the view axis (%.4f, %.4f, %.3f m)" % [id, f.x, f.y, f.z])

@@ -18,8 +18,12 @@ extends Node3D
 ##
 ## FovScale squeezes the rig along the view axis so it reads as if drawn with VM_FOV while the world camera uses
 ## its own (wider) FOV; a point on the view axis stays on it, so ADS alignment is unaffected.
-## AdsCorrection makes ADS tell the truth: while aiming it moves/turns the rig so the gun's bore axis is parallel to
-## the view axis and the front-sight tip (GunMesh meta "sight_front") sits on it (screen centre). The correction is
+## AdsCorrection makes ADS tell the truth: while aiming it moves/turns the rig so the gun's SIGHT LINE (rear sight
+## point GunMesh meta "sight_rear" -> front sight tip "sight_front": M4 / Uzi aperture centre, M1911 notch blade tops,
+## 870 bead line) lies on the view axis: rear sight, front sight and screen centre are collinear, so the eye looks
+## through the aperture / over the notch at the post tip, and WeaponController sends every round to the point under
+## the screen centre. Both points follow the gun bones that carry them ("sight_bones"), so a gun clip that moves the
+## sights (870 Fire leaves the Main bone a few mm off, M1911 slide) cannot shift the sight picture. The correction is
 ## recomputed from the live pose every frame except during a fire_aim clip, so recoil still shows.
 ## FireTame keeps a fire clip from throwing the gun off target: the pack's Remington 870 Fire clip swings the whole
 ## gun ~43 degrees up while it pumps (muzzle at the top of the screen). While a fire / fire_aim clip plays, the rig is
@@ -66,7 +70,11 @@ var _bone_cam: int = -1
 var _skel_xf: Transform3D = Transform3D.IDENTITY   ## skeleton space -> FP_Arms root space
 var _cam_ref: Transform3D = Transform3D.IDENTITY   ## camera bone at rest, FP_Arms root space
 var _sight_front: Vector3 = Vector3.ZERO
+var _sight_rear: Vector3 = Vector3.ZERO
 var _sight_dir: Vector3 = Vector3.RIGHT   ## sight line direction in Model space (pack +X = bore)
+var _gskel: Skeleton3D                    ## the gun's own skeleton (moving parts)
+var _gskel_xf: Transform3D = Transform3D.IDENTITY   ## gun skeleton space -> Model space
+var _sight_bone: PackedInt32Array = PackedInt32Array([-1, -1])   ## gun bones carrying [front, rear]
 
 var _one: String = ""            ## arms one-shot clip playing ("" = locomotion)
 var _one_t: float = 0.0
@@ -220,14 +228,35 @@ func gun() -> Node3D:
 	return _gun
 
 
-## Screen-pixel offset of the front-sight tip from the viewport centre, and the angle (degrees) between the
-## sight line and the camera's view axis. Used by tests to prove ADS alignment.
+## Screen-pixel offset of the front-sight tip (px) and rear sight point (rear_px) from the viewport centre, and the
+## angle (degrees) between the sight line and the camera's view axis. Used by tests to prove ADS alignment.
 func sight_screen_offset(cam: Camera3D) -> Dictionary:
-	var f := _model.global_transform * _sight_front
-	var d := (_model.global_transform.basis * _sight_dir).normalized()
-	var px := cam.unproject_position(f)
+	var pts := sight_points_global()
+	var f: Vector3 = pts["front"]
+	var r: Vector3 = pts["rear"]
+	var d := (f - r).normalized()
 	var vs := cam.get_viewport().get_visible_rect().size
-	return {"px": px - vs * 0.5, "angle": rad_to_deg(d.angle_to(-cam.global_transform.basis.z)), "behind": cam.is_position_behind(f)}
+	return {"px": cam.unproject_position(f) - vs * 0.5, "rear_px": cam.unproject_position(r) - vs * 0.5,
+		"angle": rad_to_deg(d.angle_to(-cam.global_transform.basis.z)), "behind": cam.is_position_behind(f)}
+
+
+## World positions of the front sight tip and the rear sight point as the gun is posed right now.
+func sight_points_global() -> Dictionary:
+	var lp := _sight_points_model()
+	return {"front": _model.global_transform * lp[0], "rear": _model.global_transform * lp[1]}
+
+
+## [front, rear] sight points in Model space, moved with the gun bones that carry them (their pose vs. rest).
+func _sight_points_model() -> Array:
+	var out := [_sight_front, _sight_rear]
+	if _gskel == null:
+		return out
+	for i in 2:
+		var b := _sight_bone[i]
+		if b >= 0:
+			var delta := _gskel_xf * _gskel.get_bone_global_pose(b) * _gskel.get_bone_global_rest(b).affine_inverse() * _gskel_xf.affine_inverse()
+			out[i] = delta * (out[i] as Vector3)
+	return out
 
 
 ## Steps both animation players and the clip state machine. _process calls this; tests call it directly.
@@ -280,6 +309,19 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 	_model = gun.get_node_or_null("Model") as Node3D
 	_sight_front = gun.get_meta("sight_front", Vector3.ZERO)
 	_sight_dir = gun.get_meta("sight_dir", Vector3.RIGHT)
+	_sight_rear = gun.get_meta("sight_rear", _sight_front - _sight_dir * 0.2)
+	if _model != null:
+		_gskel = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if _gskel != null:
+		_gskel_xf = Transform3D.IDENTITY
+		var gc: Node = _gskel
+		while gc != null and gc != _model:
+			if gc is Node3D:
+				_gskel_xf = (gc as Node3D).transform * _gskel_xf
+			gc = gc.get_parent()
+		var names: Array = gun.get_meta("sight_bones", ["", ""])
+		for i in 2:
+			_sight_bone[i] = _gskel.find_bone(str(names[i])) if i < names.size() and str(names[i]) != "" else -1
 	_fov = Node3D.new()
 	_fov.name = "FovScale"
 	add_child(_fov)
@@ -516,10 +558,15 @@ func _update_correction() -> void:
 		return
 	if _one != "fire_aim" or _corr_xf == Transform3D.IDENTITY:
 		var m := _model_in_corr()
-		var f := m * _sight_front
-		var d := (m.basis * _sight_dir).normalized()
-		var q := Quaternion(d, Vector3.FORWARD) if d.dot(Vector3.FORWARD) > -0.99 else Quaternion.IDENTITY
-		var b := Basis(q)
+		var pts := _sight_points_model()
+		var f := m * (pts[0] as Vector3)
+		var d := (m.basis * ((pts[0] as Vector3) - (pts[1] as Vector3))).normalized()
+		# shortest arc d -> FORWARD (Quaternion(d, FORWARD) snaps sub-0.03 degree turns to identity, which left the
+		# Uzi's aperture 0.6 px off the centre)
+		var ax := d.cross(Vector3.FORWARD)
+		var b := Basis.IDENTITY
+		if ax.length() > 1e-9 and d.dot(Vector3.FORWARD) > -0.99:
+			b = Basis(ax.normalized(), atan2(ax.length(), d.dot(Vector3.FORWARD)))
 		var f2 := b * f
 		_corr_xf = Transform3D(b, Vector3(-f2.x, -f2.y, 0.0))
 	_corr.transform = Transform3D.IDENTITY.interpolate_with(_corr_xf, w)
