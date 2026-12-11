@@ -192,15 +192,88 @@ func _terrain() -> void:
 			mi.add_child(body)
 
 
-## Vertex tint: lusher grass in town, drier farmland grass, a little bare-earth brown on steeper banks.
+## Vertex colour for the ground shader (assets/world2/terrain2.gdshader): RGB tints the grass (lush, greener in
+## hollows and along the creek, drier / yellower on rises, ridge tops and the farmland), A = bare earth weight
+## (steep banks, fresh cuts / fills along roads and pads, the creek's muddy banks). The shader adds slope-based
+## dirt / rock on top, per pixel.
+var _hblur := PackedFloat32Array()
+
+
 func _ground_tint(x: float, z: float, nrm: Vector3 = Vector3.UP) -> Color:
+	var NV: int = terrain.NV
+	if _hblur.is_empty():
+		_hblur = terrain.grid.duplicate()
+		for _pass in 2:
+			_hblur = _box2d(_hblur, NV, 6)
+	var gi: int = clampi(int(round((x + HALF) / STEP)), 0, NV - 1)
+	var gj: int = clampi(int(round((z + HALF) / STEP)), 0, NV - 1)
+	var h: float = terrain.grid[gj * NV + gi]
+	var hrel: float = h - _hblur[gj * NV + gi]
 	var v: float = 0.88 + 0.12 * terrain.n_med.get_noise_2d(x * 2.1, z * 2.1)
 	var m: float = maxf(absf(x), absf(z))
-	var c := Color(v, v, v * 0.95)
+	var lush := Color(0.86, 0.95, 0.8)
+	var dry := Color(1.1, 1.0, 0.7)
+	var k: float = clampf(hrel / 0.9, -1.0, 1.0)
+	var c := Color(1, 1, 0.95).lerp(lush if k < 0.0 else dry, absf(k) * 0.75)
 	if m > 192.0:
-		c = Color(v * 1.04, v, v * 0.82)   # drier farmland grass
-	var steep: float = clampf((1.0 - nrm.y) * 14.0, 0.0, 0.35)
-	return c.lerp(Color(0.86, 0.74, 0.58), steep)
+		c = c * Color(1.04, 1.0, 0.84)                                # drier farmland grass
+		c = c.lerp(dry, clampf((h - 3.0) / 6.0, 0.0, 0.5))            # higher = drier
+	var bare := 0.0
+	if m > 128.0:
+		var sl: float = 1.0 - nrm.y
+		bare = smoothstep(0.03, 0.1, sl) * 0.6
+		var dn: float = absf(h - terrain.natural(x, z))
+		if dn > 0.35:
+			bare = maxf(bare, smoothstep(0.02, 0.07, sl) * clampf(dn / 2.0, 0.0, 1.0) * 0.45)   # earthworks: thinner turf
+		if x > 185.0:
+			var cs: Vector2 = terrain.creek_closest(x, z)
+			if cs.x < terrain.CH_TOP:
+				bare = maxf(bare, 0.95 * (1.0 - smoothstep(1.7, 2.9, cs.x)))   # mud at the waterline, grass up the bank
+			elif cs.x < 14.0:
+				c = c.lerp(lush, 0.5 * (1.0 - smoothstep(4.0, 14.0, cs.x)))
+	return Color(c.r * v, c.g * v, c.b * v * 0.95, clampf(bare, 0.0, 1.0))
+
+
+static func _box2d(src: PackedFloat32Array, n: int, r: int) -> PackedFloat32Array:
+	var tmp := PackedFloat32Array()
+	tmp.resize(n * n)
+	var out := PackedFloat32Array()
+	out.resize(n * n)
+	for j in n:
+		var acc := 0.0
+		var cnt := 0
+		for i in range(-r, r + 1):
+			if i >= 0 and i < n:
+				acc += src[j * n + i]
+				cnt += 1
+		for i in n:
+			tmp[j * n + i] = acc / float(cnt)
+			var lo: int = i - r
+			var hi: int = i + r + 1
+			if lo >= 0:
+				acc -= src[j * n + lo]
+				cnt -= 1
+			if hi < n:
+				acc += src[j * n + hi]
+				cnt += 1
+	for i in n:
+		var acc2 := 0.0
+		var cnt2 := 0
+		for j in range(-r, r + 1):
+			if j >= 0 and j < n:
+				acc2 += tmp[j * n + i]
+				cnt2 += 1
+		for j in n:
+			out[j * n + i] = acc2 / float(cnt2)
+			var lo2: int = j - r
+			var hi2: int = j + r + 1
+			if lo2 >= 0:
+				acc2 -= tmp[lo2 * n + i]
+				cnt2 -= 1
+			if hi2 < n:
+				acc2 += tmp[hi2 * n + i]
+				cnt2 += 1
+	return out
 
 
 # ------------------------------------------------------------------ roads
@@ -596,18 +669,27 @@ func building(group: Node3D, spec: Dictionary) -> Node3D:
 	return n
 
 
-## Steps down from a ground-floor door where the ground outside its threshold slab falls more than 18 cm (a pad
-## squeezed by a street or a neighbour's lot): 35 cm treads, each rise <= 18 cm, merged into one "Steps" node.
+## Steps down from every ground-floor door whose landing (the house doorstep slab, else the threshold slab) stands
+## more than STEP_OK above the ground in front of it (a pad squeezed by a street or a neighbour's lot). Visual
+## concrete steps (risers <= 17 cm, 32 cm treads) over ONE tilted ramp collider through their nosings: the real
+## player (a capsule CharacterBody without step-up logic) climbs <= ~8 cm lips only, so every step it must climb is
+## a <= 28 deg slope instead. Merged into one "Steps" node per building.
+const STEP_OK := 0.085
+const STEP_RISE := 0.17
+const STEP_TREAD := 0.32
+
+
 func _door_steps(n: Node3D, spec: Dictionary) -> void:
 	var acc = Kit.Acc.new()
 	var cols: Array = []
 	var hw: float = float(spec["w"]) * 0.5
 	var hd: float = float(spec["d"]) * 0.5
-	var floor_top: float = Bld.FLOOR0
+	var base: float = n.transform.origin.y
 	for e in spec.get("ext_doors", []):
 		if int(e.get("f", 0)) != 0:
 			continue
 		var at: float = float(e["at"])
+		var dwid: float = float(e.get("w", 1.0))
 		var p0: Vector3
 		var nrm: Vector3
 		match str(e["side"]):
@@ -615,26 +697,82 @@ func _door_steps(n: Node3D, spec: Dictionary) -> void:
 			"back": p0 = Vector3(at, 0, -hd); nrm = Vector3(0, 0, -1)
 			"left": p0 = Vector3(-hw, 0, at); nrm = Vector3(-1, 0, 0)
 			_: p0 = Vector3(hw, 0, at); nrm = Vector3(1, 0, 0)
-		var wq: Vector3 = n.transform * (p0 + nrm * 1.9)
-		var drop: float = n.transform.origin.y + floor_top - height(wq.x, wq.z)
-		if drop <= 0.18:
-			continue
-		var k: int = int(ceil(drop / 0.18)) - 1
-		var dw: float = float(e.get("w", 1.0)) + 0.5
 		var side := Vector3(absf(nrm.z), 0, absf(nrm.x))
-		for i in k:
-			var top: float = floor_top - drop * float(i + 1) / float(k + 1)
-			var cen: Vector3 = p0 + nrm * (1.2 + 0.35 * float(i) + 0.175)
-			var size: Vector3 = side * dw + nrm.abs() * 0.35 + Vector3(0, top - (floor_top - drop - 0.3), 0)
-			var c3 := Vector3(cen.x, (top + floor_top - drop - 0.3) * 0.5, cen.z)
-			acc.box("concrete", c3, size, Basis.IDENTITY, ["-y"])
-			cols.append([c3, size, Basis.IDENTITY])
+		# landing: a collidable ground-level extra (house doorstep slab) in front of the door, else the threshold slab
+		var top: float = Bld.FLOOR0 - 0.005
+		var depth := 1.2
+		var lwid: float = dwid + 1.0
+		var has_slab := false
+		for x in spec.get("extras", []):
+			if str(x.get("t", "box")) != "box" or not x.get("col", true):
+				continue
+			var lo: Vector3 = x["lo"]
+			var hi: Vector3 = x["hi"]
+			if hi.y > Bld.FLOOR0 + 0.01 or hi.y < -0.05 or lo.y > 0.0:
+				continue
+			var q: Vector3 = p0 + nrm * 0.3
+			if q.x < lo.x or q.x > hi.x or q.z < lo.z or q.z > hi.z:
+				continue
+			var dd := 0.0
+			for k in 80:
+				var r: Vector3 = p0 + nrm * (0.05 * float(k))
+				if r.x >= lo.x - 0.001 and r.x <= hi.x + 0.001 and r.z >= lo.z - 0.001 and r.z <= hi.z + 0.001:
+					dd = 0.05 * float(k)
+			top = hi.y
+			depth = dd
+			lwid = (hi - lo).dot(side)
+			has_slab = true
+		# ground in front of the landing (lowest of three samples across the door); the run grows with the drop
+		var drop := 0.0
+		var k_r := 0
+		for _it in 4:
+			var dist: float = depth + float(maxi(k_r, 1)) * STEP_TREAD + 0.1
+			var g := INF
+			for o in [-0.5, 0.0, 0.5]:
+				var wq: Vector3 = n.transform * (p0 + nrm * dist + side * (o * dwid))
+				g = minf(g, height(wq.x, wq.z))
+			drop = base + top - g
+			k_r = int(ceil(drop / STEP_RISE))
+		if drop <= STEP_OK:
+			continue
+		var rise: float = drop / float(k_r)
+		var edge: Vector3 = p0 + nrm * depth
+		var swid: float = minf(lwid, dwid + 1.0)
+		if not has_slab:
+			# the threshold slab becomes solid (it is the top step)
+			var tc: Vector3 = p0 + nrm * (depth * 0.5) + Vector3(0, (top + (top - 0.3)) * 0.5, 0)
+			var tsz: Vector3 = side * lwid + nrm.abs() * depth + Vector3(0, 0.3, 0)
+			cols.append([tc, tsz, Basis.IDENTITY])
+		# visual treads: k_r - 1 steps between the landing and the ground, each down to the ground
+		for i in range(1, k_r):
+			var ttop: float = top - rise * float(i)
+			var bot: float = top - drop - 0.3
+			var cen: Vector3 = edge + nrm * (STEP_TREAD * (float(i) - 0.5))
+			var size: Vector3 = side * swid + nrm.abs() * STEP_TREAD + Vector3(0, ttop - bot, 0)
+			acc.box("concrete", Vector3(cen.x, (ttop + bot) * 0.5, cen.z), size, Basis.IDENTITY, ["-y"])
+		# ramp collider through the nosings: from the landing edge to the ground one tread past the last step
+		var run: float = STEP_TREAD * float(maxi(k_r - 1, 0)) + STEP_TREAD
+		var a3: Vector3 = edge + Vector3(0, top, 0)
+		var b3: Vector3 = edge + nrm * run + Vector3(0, top - drop - 0.02, 0)
+		var along: Vector3 = b3 - a3
+		var ln: float = along.length()
+		var fwd: Vector3 = along / ln
+		var up: Vector3 = fwd.cross(side).normalized()
+		if up.y < 0.0:
+			up = -up
+		var thick := 0.25
+		var basis := Basis(side, up, side.cross(up)).orthonormalized()
+		# local z of the basis = side x up (parallel to +-fwd); size along it = ramp length
+		var rc: Vector3 = (a3 + b3) * 0.5 - up * (thick * 0.5)
+		cols.append([rc, Vector3(swid, thick, ln + 0.02), basis])
 		ctx.stats["door_steps"] = int(ctx.stats.get("door_steps", 0)) + 1
-	if not acc.is_empty():
+		ctx.stats["door_step_max_drop"] = maxf(float(ctx.stats.get("door_step_max_drop", 0.0)), snappedf(drop, 0.01))
+	if not cols.is_empty():
 		var sn := Node3D.new()
 		sn.name = "Steps"
 		n.add_child(sn)
-		ctx.mesh_node(sn, "Mesh", acc, 120.0)
+		if not acc.is_empty():
+			ctx.mesh_node(sn, "Mesh", acc, 120.0)
 		ctx.collision_body(sn, "Collision", cols)
 
 

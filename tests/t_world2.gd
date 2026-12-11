@@ -630,6 +630,8 @@ func _terrain_checks() -> void:
 	var steep := 0
 	var slope_max := 0.0
 	var total := 0
+	# the creek channel (earthen banks, culvert headwalls) is checked on its own below
+	var tc = load("res://tools/worldgen2/w2_terrain.gd").new()
 	var x := -WALL
 	while x <= WALL:
 		var z := -WALL
@@ -642,12 +644,48 @@ func _terrain_checks() -> void:
 				s2 += h * h
 				n += 1
 			var sl: float = maxf(absf(t2.height_at(x + 2.0, z) - h), absf(t2.height_at(x, z + 2.0) - h)) / 2.0
-			slope_max = maxf(slope_max, sl)
-			total += 1
-			if sl > 0.27:
-				steep += 1
+			if tc.creek_closest(x, z).x > 7.5 and tc.creek_closest(x + 2.0, z + 2.0).x > 7.5:
+				slope_max = maxf(slope_max, sl)
+				total += 1
+				if sl > 0.27:
+					steep += 1
 			z += 4.0
 		x += 4.0
+	# creek: a carved channel (bed >= 0.7 m under the bank tops 4.5 m out), water surface over the bed, culverts
+	var ch_n := 0
+	var ch_bad: Array = []
+	var sc := 10.0
+	while sc < tc.creek_len - 10.0:
+		var cp: Vector2 = tc.creek_point(sc)
+		if maxf(absf(cp.x), absf(cp.y)) < WALL - 6.0:
+			var cd: Vector2 = tc.creek_dir(sc)
+			var sd := Vector2(-cd.y, cd.x)
+			var hb: float = t2.height_at(cp.x, cp.y)
+			var hl: float = t2.height_at(cp.x + sd.x * 4.5, cp.y + sd.y * 4.5)
+			var hr: float = t2.height_at(cp.x - sd.x * 4.5, cp.y - sd.y * 4.5)
+			var road := false
+			for cvn in world.find_children("Culvert_*", "Node3D", true, false):
+				var cm: MeshInstance3D = cvn.get_node_or_null("Mesh")
+				if cm != null:
+					var ab: AABB = cm.global_transform * cm.get_aabb()
+					if ab.grow(3.0).has_point(Vector3(cp.x, ab.get_center().y, cp.y)):
+						road = true
+			if not road and tc.creek_closest(cp.x, cp.y).x < 1.0:
+				var near_road: bool = false
+				var wq := PhysicsRayQueryParameters3D.create(Vector3(cp.x, hb + 30.0, cp.y), Vector3(cp.x, hb - 1.0, cp.y), 1)
+				var hit := space.intersect_ray(wq)
+				if not hit.is_empty() and (hit["position"] as Vector3).y > hb + 0.5:
+					near_road = true   # under the road fill / culvert
+				if not near_road:
+					ch_n += 1
+					if minf(hl, hr) - hb < 0.7:
+						ch_bad.append("(%.0f, %.0f) bank %.2f" % [cp.x, cp.y, minf(hl, hr) - hb])
+		sc += 6.0
+	var creek_node: Node = world.find_child("Creek", true, false)
+	var water: MeshInstance3D = creek_node.get_node_or_null("Water") if creek_node != null else null
+	var n_culv: int = world.find_children("Culvert_*", "Node3D", true, false).size()
+	check(ch_n > 40 and ch_bad.size() <= 2 and water != null and water.mesh != null and n_culv == 2,
+		"creek runs in a carved channel with banks (%d stations, %d shallow %s), water surface, %d culverts" % [ch_n, ch_bad.size(), str(ch_bad.slice(0, 4)), n_culv])
 	var mean: float = s1 / n
 	var sd: float = sqrt(maxf(s2 / n - mean * mean, 0.0))
 	print("INFO  terrain: range %.2f .. %.2f m, std dev outside downtown %.2f m, steepest %.0f %%, %.1f %% of samples over 15 deg" % [hmin, hmax, sd, slope_max * 100.0, 100.0 * steep / total])
@@ -799,7 +837,8 @@ func _terrain_checks() -> void:
 	print("INFO  buildings with the ground level (3 cm) all round 0.35 m from the walls: %d of %d" % [n_level, n_b])
 	# the rest are garages / houses with one side banked down within a metre or two (a lower neighbour's driveway):
 	# the foundation band shows there, which the pad check above bounds (never more than 0.9 m of fall)
-	check(n_level >= int(n_b * 0.75), "most buildings stand on fully level ground (%d of %d; one side banked down: %s)" % [n_level, n_b, str(not_level)])
+	# (terrain3: the suburbs got real relief - lots step with the streets - so more garages have one side banked)
+	check(n_level >= int(n_b * 0.68), "most buildings stand on fully level ground (%d of %d; one side banked down: %s)" % [n_level, n_b, str(not_level)])
 	check(doors_bad.is_empty() and n_d >= 200, "every ground-floor door opens onto the ground (threshold 0..0.25 m above it, or steps down, %d doors) %s" % [n_d, str(doors_bad.slice(0, 6))])
 	# player spawns on the ground
 	var sp_bad: Array = []

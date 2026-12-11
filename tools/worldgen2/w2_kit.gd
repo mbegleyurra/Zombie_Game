@@ -66,12 +66,15 @@ const MATS := {
 	"grass": ["grass", Color(1, 1, 1), 4.0],
 	"wheat": ["wheat", Color(1, 1, 1), 2.0],
 	"corn": ["corn", Color(1, 1, 1), 2.0],
+	"wheat_edge": ["wheat", Color(0.9, 0.86, 0.78), 2.0],
+	"corn_edge": ["corn", Color(0.85, 0.9, 0.82), 2.0],
+	"corn_row": ["corn", Color(0.8, 0.86, 0.78), 2.0, "twosided"],
 	"plowed": ["plowed", Color(1, 1, 1), 2.0],
 	"hedge": ["corn", Color(0.55, 0.75, 0.5), 2.0],
 	"road_city": ["road_city", Color(1, 1, 1), 0.0],
 	"road_suburb": ["road_suburb", Color(1, 1, 1), 0.0],
 	"road_country": ["road_country", Color(1, 1, 1), 0.0],
-	"terrain": ["grass", Color(1, 1, 1), 4.0, "vcol"],
+	"terrain": ["grass", Color(1, 1, 1), 4.0, "terrain_shader"],
 	"trim_white": ["", Color(0.93, 0.92, 0.89), 0.0],
 	"trim_dark": ["", Color(0.24, 0.19, 0.16), 0.0],
 	"trim_grey": ["", Color(0.45, 0.46, 0.48), 0.0],
@@ -112,6 +115,14 @@ static func mat(key: String) -> Material:
 		return _cache[key]
 	var path := RES + "mats/" + key + ".tres"
 	var def: Array = MATS.get(key, ["", Color.MAGENTA, 0.0])
+	var flag0: String = def[3] if def.size() > 3 else ""
+	if flag0 == "terrain_shader" or flag0 == "creek":
+		var sm := _shader_mat(key, flag0)
+		DirAccess.make_dir_recursive_absolute(RES + "mats")
+		ResourceSaver.save(sm, path)
+		var ld: Material = load(path)
+		_cache[key] = ld
+		return ld
 	var m := StandardMaterial3D.new()
 	m.resource_name = key
 	m.albedo_color = def[1]
@@ -137,6 +148,8 @@ static func mat(key: String) -> Material:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.metallic = 0.3
 			m.roughness = 0.08
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"twosided":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"water":
 			m.metallic = 0.2
@@ -175,6 +188,33 @@ static func mat(key: String) -> Material:
 	var loaded: Material = load(path)
 	_cache[key] = loaded
 	return loaded
+
+
+## Ground and creek shaders (assets/world2/*.gdshader, gl_compatibility safe).
+static func _shader_mat(key: String, flag: String) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.resource_name = key
+	if flag == "terrain_shader":
+		sm.shader = load("res://assets/world2/terrain2.gdshader")
+		sm.set_shader_parameter("grass_tex", load(TEX + "grass.png"))
+		sm.set_shader_parameter("dirt_tex", load(TEX + "dirt.png"))
+		sm.set_shader_parameter("rock_tex", load(TEX + "stone.png"))
+	else:
+		sm.shader = load("res://assets/world2/creek_water.gdshader")
+		var nz := FastNoiseLite.new()
+		nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		nz.frequency = 0.03
+		nz.fractal_octaves = 3
+		var nt := NoiseTexture2D.new()
+		nt.width = 256
+		nt.height = 256
+		nt.seamless = true
+		nt.as_normal_map = true
+		nt.bump_strength = 6.0
+		nt.noise = nz
+		nt.generate_mipmaps = true
+		sm.set_shader_parameter("ripples", nt)
+	return sm
 
 
 static func reset() -> void:

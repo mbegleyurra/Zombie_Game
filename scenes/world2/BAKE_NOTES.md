@@ -257,11 +257,59 @@ passes (deterministic RNGs, occupancy only), so nothing else moved.
   draw calls +3..6 % (street_downtown 1797 -> 1856, suburb 1346 -> 1406, farm 365 -> 369, aerial 2029 -> 2156),
   frame times within noise.
 
+## Terrain 3 (agent/terrain3, tester run 7)
+
+- **Doors**: `gen_world2._door_steps` now handles every ground-floor door (house doorstep slab or threshold slab as the
+  landing). Where the landing stands more than `STEP_OK` (8.5 cm) above the ground in front, it builds visual concrete
+  steps (risers <= 17 cm, 32 cm treads) over ONE tilted ramp collider through their nosings (<= 28 deg), and makes the
+  threshold slab solid. The real player is a capsule CharacterBody without step-up logic: it climbs lips up to ~8 cm,
+  so every step is a slope for it. Gas station: the office door lines up with the back door (you see into the shop).
+  Test: `tests/t_w2_doors_player.gd` drives the REAL player (main.tscn, real W key events, no jump) into and out of
+  every exterior door; garage / barn doors blocked by the parked vehicle use the free side lane beside it, garage side
+  doors on a narrow passage are approached along the passage. Needs captured mouse input, so run it under xvfb with the
+  dummy renderer (fast): `xvfb-run -a godot --rendering-driver dummy --audio-driver Dummy --fixed-fps 60 --path .
+  --script res://tests/t_w2_doors_player.gd [-- log.txt [name filter]]` (~14 min for all 304 doors).
+  `tests/x7_lip.gd` (tester probe) lists the biggest single step on every door approach.
+- **Roads**: vertical curves are limited per line (`_curv_limit`): ring and country roads crest / sag radius >= 400 m
+  (no airtime for the sports sedan at ~160 km/h; t_w2_terrain_drive drives all four ring sides at top speed), town
+  streets >= 140 m. A free stretch between two level junction plateaus is rebuilt from clamped second differences with
+  a least-norm correction that meets both ends; open ends track the target with a curvature-bounded follower. Ring
+  junctions up to +-2.3 m (corners 3.0, neighbours <= 1.3 m apart); the cul-de-sacs are level with their T.
+  `probe_roads2.gd` prints grade, cut / fill and the tightest crest / sag radius per line (`CHORD=1` env for 1 m).
+- **Suburb relief**: `natural()` adds a long-wave swell (`n_sub`, about +-2.6 m) across the suburbs; avenues climb to the
+  ring at up to 6 %. Lots stepping with a climbing street: each house / garage pad level is clamped to the lots graded
+  before it (+-0.08 m + 0.6 x the gap, `w2_rural` / `_rect_gap`); `pad_room` leaves 1.3 m of bank per metre of level
+  difference; the soil cap round a building may lower a higher neighbour's fringe by up to 0.55 m (its foundation band
+  covers that); `_relax_cliffs` then limits any remaining step between unprotected grid vertices to 1.15 m (30 deg).
+  Result: steepest outside the creek 58 % (t_world2 limit), 3.9 % of samples over 15 deg; 116 of 167 buildings on
+  fully level ground (t_world2 now asks >= 68 %, was 75 %: more garages have one banked side on the slopes).
+- **Ground shading**: `assets/world2/terrain2.gdshader` (ShaderMaterial, gl_compatibility): grass x vertex RGB (lusher
+  in hollows / near the creek, drier on rises, ridge tops and farmland), dirt where vertex alpha says bare (steep banks,
+  cut / fill along roads and pads, the creek's muddy margin) or the ground gets steep, rock on the steepest cuts.
+  Vertex colours from `gen_world2._ground_tint` (relative height = grid minus a 26 m box blur).
+- **Creek**: a meandering centreline (CREEK polyline + two sine waves, Chaikin-smoothed) with a carved channel
+  (`channel_h`: 0.9 m flat bed, banks to 3.4 m, 1.05 m deep) on a bed profile that only falls downstream; where the
+  valley floor would climb downstream it is lowered as a broad trough (`creek_depth`, `_vextra`). The water surface
+  (`assets/world2/creek_water.gdshader`: murky green-brown, scrolling ripple normals, mostly opaque) is level across
+  the channel, the banks hide its edges; no collider (walk in, drive over the culverts). Stones on the bed, mossy
+  boulders, reed stands and grass tufts on the banks (Quaternius Ultimate Nature CC0: Rock_2/3/5, Rock_Moss_3, Grass,
+  Grass_Short, Plant_3; recoloured, merged into one mesh per 120 m stretch). Culverts (`W2Terrain._carve_creek`,
+  `w2_rural._culvert`): the headwall stands where the road fill has come down to 1.9 m over the bed, with a real
+  1.6 x 1.2 m opening into a dark barrel, a closed end box + top slab behind it, flared wing walls, an apron and riprap.
+  The map tint shows the creek as a blue line.
+- **Fields**: wheat / corn are a continuous canopy draped over the field with a straight vertical edge all round
+  (corn rows as thin two-sided walls inside); plowed furrows taper into the soil at the ends. No more sawtooth.
+- **Map**: the baked ground tint carries a hillshade (light from the NW) - the M map and minimap show relief.
+- Probes: `tools/worldgen2/probe_slopes2.gd` (slope histogram, t_world2's metric per zone, steepest cells).
+- Renders: `tests/r_w2_terrain3.gd -- /abs/outdir` (creek, culverts, suburb climb, steep bank, fields, doors, aerials),
+  `tests/r_w2_map3.gd -- /abs/outdir` (minimap + M map through main.tscn).
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,
   overlaps, on pavement, settle), prop audit, every door walkable, stairs climbable, spawns, loot, zombies, map UI.
 - `tests/t_w2_doors.gd` — capsule walk through every door (both sides) + 4 m out of every exterior door.
+- `tests/t_w2_doors_player.gd` — the real player walks into / out of every exterior door (xvfb, see Terrain 3).
 - `tests/t_world2_select.gd` — menu default + picker, host -> client world propagation (2 processes).
 - `tests/r_world2_shots.gd` (xvfb) — aerial / landmark / street / interior / farm / edge screenshots.
 - `tests/r_world2_perf.gd` (xvfb) — node count, draw calls per viewpoint (`-- 2` or `-- 1` for the classic world).

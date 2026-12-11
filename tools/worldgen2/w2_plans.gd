@@ -395,7 +395,8 @@ static func gas_shop(name: String, pos: Vector2, yaw: float) -> Dictionary:
 		_room(0, "office", -hw, -hd, 2.0, -hd + 3.0, "office", "lino_grey"),
 		_room(0, "wc", 2.0, -hd, hw, -hd + 3.0, "public_wc", "tiles_blue", {"no_windows": true}),
 	]
-	var conns := [{"f": 0, "a": "shop", "b": "office", "w": 1.0}, {"f": 0, "a": "shop", "b": "wc", "w": 0.9}]
+	# the office door lines up with the back door: coming in from the back you see straight through into the shop
+	var conns := [{"f": 0, "a": "shop", "b": "office", "w": 1.0, "at": -4.0}, {"f": 0, "a": "shop", "b": "wc", "w": 0.9}]
 	return {
 		"name": name, "type": "gas_station", "pos": pos, "yaw": yaw, "w": w, "d": d, "floors": 1, "fh": 3.6,
 		"ext": "plaster_white", "int_wall": "paint_white", "trim": "trim_grey", "roof": "flat", "loot_table": "gas_station",

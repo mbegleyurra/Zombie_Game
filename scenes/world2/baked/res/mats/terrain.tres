@@ -1,13 +1,19 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/world2/tex/grass.png" id="1_tbq1g"]
+[ext_resource type="Shader" path="res://assets/world2/terrain2.gdshader" id="1_haecv"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/dirt.png" id="2_va0of"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/grass.png" id="3_t5gkc"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/stone.png" id="4_6tr4p"]
 
 [resource]
 resource_name = "terrain"
-vertex_color_use_as_albedo = true
-albedo_texture = ExtResource("1_tbq1g")
-roughness = 0.9
-uv1_scale = Vector3(0.25, 0.25, 0.25)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_haecv")
+shader_parameter/grass_tex = ExtResource("3_t5gkc")
+shader_parameter/dirt_tex = ExtResource("2_va0of")
+shader_parameter/rock_tex = ExtResource("4_6tr4p")
+shader_parameter/grass_span = null
+shader_parameter/dirt_span = null
+shader_parameter/rock_span = null
+shader_parameter/dirt_tint = null
+shader_parameter/rock_tint = null

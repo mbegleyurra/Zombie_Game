@@ -235,6 +235,20 @@ func _heightmap() -> void:
 				if x >= 0 and y >= 0 and x < gimg.get_width() and y < gimg.get_height():
 					var c := gimg.get_pixel(x, y)
 					gimg.set_pixel(x, y, Color(c.r, c.g, c.b, maxf(c.a, 0.6)))
+	# hillshade baked into the map tint (light from the north-west, like a printed topo map): the M map and the
+	# minimap show the relief; flat ground keeps its colour
+	var cell: float = float(ctx.GROUND_CELL)
+	var light := Vector3(-0.55, 0.62, -0.55).normalized()
+	for y in gimg.get_height():
+		for x in gimg.get_width():
+			var wx: float = -Gen.HALF + float(x) * cell
+			var wz: float = -Gen.HALF + float(y) * cell
+			var hx: float = gen.height(wx + cell, wz) - gen.height(wx - cell, wz)
+			var hz: float = gen.height(wx, wz + cell) - gen.height(wx, wz - cell)
+			var nrm := Vector3(-hx, 2.0 * cell, -hz).normalized()
+			var shade: float = clampf(1.0 + (nrm.dot(light) - Vector3.UP.dot(light)) * 1.7, 0.74, 1.2)
+			var c3 := gimg.get_pixel(x, y)
+			gimg.set_pixel(x, y, Color(minf(c3.r * shade, 1.0), minf(c3.g * shade, 1.0), minf(c3.b * shade, 1.0), c3.a))
 	# untouched pixels: grass colour with zero forest density
 	for y in gimg.get_height():
 		for x in gimg.get_width():
