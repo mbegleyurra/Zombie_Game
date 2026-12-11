@@ -9,6 +9,8 @@ extends RefCounted
 ##   FEED     item -> [building stock item, units per item]; ItemDB.give_to credits Building with it
 ##   TABLES   new loot tables (the dungeon_* ones)
 ##   EXTRA    extra [id, weight, min, max] entries appended to existing tables
+## Stack sizes: every stackable material / valuable stacks to ItemDB.MATERIAL_STACK (ItemDB._items() enforces it, the
+## 100s below are only for reading); a "stack": 1 item (the fuel can) stays unstackable.
 ## Entries whose item id does not exist in ItemDB (for example a rifle that has not been added yet) are skipped
 ## when the table is read, so a table can name future items safely.
 
@@ -17,64 +19,64 @@ const DUN := "res://assets/kaykit/dungeon/KayKit_Dungeon_Pack_1.1_FREE/Assets/gl
 
 const ITEMS := {
 	"iron_ingot": {
-		"name": "Iron Ingot", "type": "material", "stack": 30, "weight": 0.5,
+		"name": "Iron Ingot", "type": "material", "stack": 100, "weight": 0.5,
 		"color": Color(0.55, 0.57, 0.62), "shape": "box", "desc": "Refined iron. Counts as 3 scrap for building.",
 		"model": RES + "Iron_Bar.gltf", "model_height": 0.13,
 	},
 	"copper_ingot": {
-		"name": "Copper Ingot", "type": "material", "stack": 30, "weight": 0.5,
+		"name": "Copper Ingot", "type": "material", "stack": 100, "weight": 0.5,
 		"color": Color(0.78, 0.45, 0.25), "shape": "box", "desc": "Refined copper. Counts as 2 scrap for building.",
 		"model": RES + "Copper_Bar.gltf", "model_height": 0.13,
 	},
 	"silver_ingot": {
-		"name": "Silver Ingot", "type": "valuable", "stack": 30, "weight": 0.5,
+		"name": "Silver Ingot", "type": "valuable", "stack": 100, "weight": 0.5,
 		"color": Color(0.8, 0.82, 0.88), "shape": "box", "desc": "A heavy bar of silver.",
 		"model": RES + "Silver_Bar.gltf", "model_height": 0.13,
 	},
 	"gold_ingot": {
-		"name": "Gold Ingot", "type": "valuable", "stack": 30, "weight": 0.7,
+		"name": "Gold Ingot", "type": "valuable", "stack": 100, "weight": 0.7,
 		"color": Color(0.95, 0.78, 0.2), "shape": "box", "desc": "A bar of solid gold.",
 		"model": RES + "Gold_Bar.gltf", "model_height": 0.13,
 	},
 	"iron_nuggets": {
-		"name": "Iron Nuggets", "type": "material", "stack": 40, "weight": 0.2,
+		"name": "Iron Nuggets", "type": "material", "stack": 100, "weight": 0.2,
 		"color": Color(0.5, 0.52, 0.56), "shape": "box", "desc": "Raw iron ore. Counts as 1 scrap for building.",
 		"model": RES + "Iron_Nuggets.gltf", "model_height": 0.16,
 	},
 	"copper_nuggets": {
-		"name": "Copper Nuggets", "type": "material", "stack": 40, "weight": 0.2,
+		"name": "Copper Nuggets", "type": "material", "stack": 100, "weight": 0.2,
 		"color": Color(0.75, 0.42, 0.22), "shape": "box", "desc": "Raw copper ore. Counts as 1 scrap for building.",
 		"model": RES + "Copper_Nuggets.gltf", "model_height": 0.16,
 	},
 	"silver_nuggets": {
-		"name": "Silver Nuggets", "type": "valuable", "stack": 40, "weight": 0.2,
+		"name": "Silver Nuggets", "type": "valuable", "stack": 100, "weight": 0.2,
 		"color": Color(0.78, 0.8, 0.86), "shape": "box", "desc": "Raw silver.",
 		"model": RES + "Silver_Nuggets.gltf", "model_height": 0.16,
 	},
 	"gold_nuggets": {
-		"name": "Gold Nuggets", "type": "valuable", "stack": 40, "weight": 0.2,
+		"name": "Gold Nuggets", "type": "valuable", "stack": 100, "weight": 0.2,
 		"color": Color(0.92, 0.75, 0.18), "shape": "box", "desc": "Raw gold.",
 		"model": RES + "Gold_Nuggets.gltf", "model_height": 0.16,
 	},
 	"fuel_can": {
-		"name": "Fuel Can", "type": "material", "stack": 1, "weight": 4.0, "cells": [2, 2],
+		"name": "Fuel Can", "type": "material", "stack": 1,   # a 2x2 jerrycan: never stacks "weight": 4.0, "cells": [2, 2],
 		"color": Color(0.8, 0.2, 0.15), "shape": "can", "desc": "A jerrycan of fuel.",
 		"model": RES + "Fuel_A_Jerrycan.gltf", "model_height": 0.36,
 		"models": [[RES + "Fuel_A_Jerrycan.gltf", 0.36], [RES + "Fuel_B_Jerrycan.gltf", 0.36], [RES + "Fuel_C_Jerrycan.gltf", 0.36]],
 	},
 	"parts": {
-		"name": "Machine Parts", "type": "material", "stack": 30, "weight": 0.6,
+		"name": "Machine Parts", "type": "material", "stack": 100, "weight": 0.6,
 		"color": Color(0.5, 0.5, 0.55), "shape": "scrap", "desc": "Cogs and spare parts. Counts as 2 scrap for building.",
 		"model": RES + "Parts_Pile_Small.gltf", "model_height": 0.24,
 	},
 	"wood_logs": {
-		"name": "Wood Logs", "type": "material", "stack": 20, "weight": 1.2, "cells": [2, 1],
+		"name": "Wood Logs", "type": "material", "stack": 100, "weight": 1.2, "cells": [2, 1],
 		"color": Color(0.5, 0.34, 0.2), "shape": "long", "desc": "Cut logs. Counts as 3 planks for building.",
 		"model": RES + "Wood_Log_A.gltf", "model_height": 0.22,
 		"models": [[RES + "Wood_Log_A.gltf", 0.22], [RES + "Wood_Log_B.gltf", 0.22]],
 	},
 	"coin": {
-		"name": "Gold Coin", "type": "valuable", "stack": 200, "weight": 0.01,
+		"name": "Gold Coin", "type": "valuable", "stack": 100, "weight": 0.01,
 		"color": Color(0.95, 0.8, 0.25), "shape": "box", "desc": "Old dungeon coin.",
 		"model": DUN + "coin_stack_small.gltf", "model_height": 0.14,
 	},

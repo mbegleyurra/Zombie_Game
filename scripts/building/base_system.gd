@@ -24,7 +24,7 @@ const BaseUI := preload("res://scripts/building/base_ui.gd")
 const CHEST_CAP := 400          ## total items one chest holds
 const LINK_RANGE := 6.0         ## metres from an assembler to the chest it feeds from
 const CLAIM_RADIUS := 24.0      ## metres around the core that count as "the base"
-const MAX_MOVE := 100           ## items per deposit / withdraw request
+const MAX_MOVE := ItemDB.MATERIAL_STACK   ## items per deposit / withdraw request (one full stack)
 const USE_SLACK := 3.0          ## extra reach on top of Building.USE_REACH
 
 var chests := {}

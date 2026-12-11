@@ -5,6 +5,13 @@ extends RefCounted
 
 const KayKitRes = preload("res://scripts/world/kaykit_resources.gd")
 
+## Units per inventory stack of every stackable material / valuable (scrap, planks, logs, ingots, nuggets, parts, coin).
+## The one place to change it: ItemDB._items() applies it to every such item (an item defined with "stack": 1, like
+## the 2x2 fuel can, stays unstackable).
+const MATERIAL_STACK := 100
+## Item types MATERIAL_STACK applies to.
+const MATERIAL_TYPES := ["material", "valuable"]
+
 const ITEMS := {
 	# The four guns of the game (Kuptchi Retro Weapon Pack models, stats in WeaponDB).
 	"weapon_pistol": {
@@ -55,11 +62,11 @@ const ITEMS := {
 		"model": "res://assets/kenney/food/soda-bottle.glb", "model_height": 0.3,
 	},
 	"scrap": {
-		"name": "Scrap Metal", "type": "material", "stack": 30, "weight": 0.3,
+		"name": "Scrap Metal", "type": "material", "stack": MATERIAL_STACK, "weight": 0.3,
 		"color": Color(0.55, 0.55, 0.6), "shape": "scrap", "desc": "Crafting and building material.",
 	},
 	"planks": {
-		"name": "Wood Planks", "type": "material", "stack": 30, "weight": 0.6, "cells": [2, 1],
+		"name": "Wood Planks", "type": "material", "stack": MATERIAL_STACK, "weight": 0.6, "cells": [2, 1],
 		"color": Color(0.65, 0.47, 0.28), "shape": "long", "desc": "Used for building barricades.",
 	},
 	# Backpacks (type "backpack", equip_slot "backpack"): worn in the BACKPACK slot they give their own "grid": [cols, rows]
@@ -283,6 +290,13 @@ static func _items() -> Dictionary:
 				for k in (KayKitRes.VISUALS[id] as Dictionary):
 					d[k] = KayKitRes.VISUALS[id][k]
 				m[id] = d
+		for id in m:
+			var it: Dictionary = m[id]
+			if MATERIAL_TYPES.has(str(it.get("type", ""))) and int(it.get("stack", 1)) > 1 \
+					and int(it["stack"]) != MATERIAL_STACK:
+				it = it.duplicate()
+				it["stack"] = MATERIAL_STACK
+				m[id] = it
 		_items_cache = m
 	return _items_cache
 
@@ -408,6 +422,11 @@ static func ammo_item_for(caliber: String) -> String:
 		if d.get("type", "") == "ammo" and d.get("caliber", "") == caliber:
 			return str(id)
 	return ""
+
+
+## Units of an item one inventory stack holds (1 = does not stack).
+static func stack_size(id: String) -> int:
+	return maxi(1, int(get_item(id).get("stack", 99)))
 
 
 static func make_stack(id: String, count: int) -> Dictionary:
