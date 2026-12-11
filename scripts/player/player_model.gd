@@ -25,8 +25,9 @@ const BACK_BONE := "torso"
 ## shoulders and stands out behind the (big) head, where the third-person camera sees it.
 const BACK_SURFACE_Z := -0.125
 const PACK_BOTTOM_Y := 0.02
-## Hatchet worn on the left hip (torso-bone space, bone units; the body's left is +X). The survival-kit axe has its
-## handle along Y and the blade along X; the quarter turn points the blade backwards, flat against the hip.
+## Axe worn on the left hip (torso-bone space, bone units; the body's left is +X) while the player carries the Axe item
+## in the melee slot (set_hip_tool). The survival-kit axe has its handle along Y and the blade along X; the quarter turn
+## points the blade backwards, flat against the hip.
 const HIP_TOOL_MODEL := "res://assets/kenney/survival/tool-axe.glb"
 const HIP_TOOL_SIZE := Vector3(0.089, 0.20, 0.024)
 const HIP_TOOL_POS := Vector3(0.14, -0.06, -0.02)
@@ -106,6 +107,7 @@ var _pack_meshes: Array[MeshInstance3D] = []
 var _armor_look: String = "|"
 var _armor_ids: Dictionary = {}    ## slot -> worn item id
 var _armor_att: Dictionary = {}    ## slot -> BoneAttachment3D
+var _hip_tool: Node3D = null
 
 
 ## Loads this peer's survivor body, dresses it (palette, stains, gear) and sets it up for local (shadows-only) or
@@ -181,11 +183,23 @@ func _wear_hip_tool(local: bool) -> void:
 	att.bone_name = BACK_BONE
 	_skel.add_child(att)
 	att.add_child(tool)
+	_hip_tool = tool
+	tool.visible = false   # shown by set_hip_tool while the axe is carried in the melee slot
 	for n in tool.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		_meshes.append(mi)
 		if local:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+## Shows / hides the axe on the hip (Player: axe in the melee slot and not in hand).
+func set_hip_tool(on: bool) -> void:
+	if _hip_tool != null and _hip_tool.visible != on:
+		_hip_tool.visible = on
+
+
+func hip_tool_visible() -> bool:
+	return _hip_tool != null and _hip_tool.visible
 
 
 ## Swaps a body (or worn gear) mesh for its stained copy and the survivor shader, keeping the model's own palette

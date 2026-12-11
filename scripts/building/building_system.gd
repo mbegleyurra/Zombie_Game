@@ -11,9 +11,18 @@ extends Node3D
 ## The server validates every request (kind, slot, occupancy, reach, materials)
 ## and broadcasts the result by RPC. Late joiners receive a full snapshot.
 ##
-## Keys (read directly, no InputMap changes): B build mode, 1-5 / wheel select,
+## Keys (read directly, no InputMap changes): B build mode, 1-9 / 0 / wheel select, R rotate,
 ## LMB place, X or RMB remove, F open/close the door you are looking at.
-## Player/weapon code should not fire while Building.build_mode is true.
+## Player/weapon code should not fire (or reload: R) while Building.build_mode is true.
+##
+## Hammer: building needs the Hammer (ItemDB.HAMMER) in hand. B without it takes a carried hammer out (else it says
+## why and stays off); build mode switches off when the hammer leaves the hand; the host refuses placing / removing
+## for a peer whose replicated Player.hand_tool is not the hammer (bare harnesses without a player node may build).
+## Rotation: R turns the ghost (build_rot). Floors and cell-centre pieces (workbench, chest, assembler, core) turn in
+## 90 degree steps, walls / windows / barricades flip to face the other way, doors cycle facing and hinge side, stairs
+## turn their climb direction (which lives in the stair slot). A piece's rot rides along with it in _rpc_place and the
+## late-join snapshot (pieces[id]["rot"]); its colliders are children of the rotated piece, so they turn with it.
+## Removing a piece returns its FULL cost as real items to whoever took it down (overflow lands at their feet).
 
 signal piece_placed(id: int, kind: String)
 signal piece_removed(id: int)
@@ -39,6 +48,8 @@ const ItemDB := preload("res://scripts/world/item_db.gd")
 const CraftingUI := preload("res://scripts/ui/crafting_ui.gd")
 const Extras := preload("res://scripts/building/building_extras.gd")
 const BaseSystem := preload("res://scripts/building/base_system.gd")
+const WorldTools := preload("res://scripts/world/world_tools.gd")
+const NEED_HAMMER := "You need a hammer in your hand to build"
 
 const KINDS: Array[String] = ["wall", "floor", "door", "window", "barricade", "workbench", "stairs", "base_core", "chest", "assembler"]
 const DEFS := {
@@ -79,6 +90,10 @@ var take_hook := Callable()
 var give_hook := Callable()
 var build_mode := false
 var selected := 0
+## Ghost orientation step (R). Meaning per kind: see piece_yaw / rot_steps.
+var build_rot := 0
+## Trees and hung tools (scripts/world/world_tools.gd), child "WorldTools".
+var tools: Node = null
 ## Base layer (core, chests, assemblers): scripts/building/base_system.gd
 var base: Node = null
 
@@ -108,6 +123,9 @@ func _ready() -> void:
 	base = BaseSystem.new()
 	base.name = "BaseSystem"
 	add_child(base)
+	tools = WorldTools.new()
+	tools.name = "WorldTools"
+	add_child(tools)
 	if _net != null:
 		_net.hosted.connect(_on_hosted)
 		_net.player_connected.connect(_on_player_connected)
@@ -162,13 +180,41 @@ func key_yaw(key: Vector4i) -> float:
 	return PI * 0.5 if key.w == SLOT_EDGE_Z else 0.0
 
 
-func request_place(kind: String, key: Vector4i) -> void:
+## Orientations R cycles through for a kind: doors 4 (facing x hinge side), walls / windows / barricades 2 (facing),
+## everything else 4 quarter turns (stairs: climb direction).
+static func rot_steps(kind: String) -> int:
+	if kind == "door":
+		return 4
+	if kind == "wall" or kind == "window" or kind == "barricade":
+		return 2
+	return 4
+
+
+## Final yaw of a piece in slot `key` with orientation `rot`.
+func piece_yaw(key: Vector4i, rot: int) -> float:
+	var y := key_yaw(key)
+	if Extras.is_stair_slot(key.w):
+		return y   # the climb direction is the slot itself
+	if key.w == SLOT_EDGE_X or key.w == SLOT_EDGE_Z:
+		return y + PI * float(posmod(rot, 2))   # face the other way (door: hinge side is rot bit 1, see _make_piece)
+	return y + PI * 0.5 * float(posmod(rot, 4))
+
+
+## R: next orientation of the build ghost.
+func rotate_ghost(step: int = 1) -> void:
+	build_rot = posmod(build_rot + step, 4)
+
+
+func request_place(kind: String, key: Vector4i, rot: int = -1) -> void:
 	if not _in_game():
 		return
+	if rot < 0:
+		rot = build_rot
+	rot = 0 if Extras.is_stair_slot(key.w) else posmod(rot, rot_steps(kind))
 	if _net.is_host():
-		_server_place(1, kind, key)
+		_server_place(1, kind, key, rot)
 	else:
-		_rpc_request_place.rpc_id(1, kind, key)
+		_rpc_request_place.rpc_id(1, kind, key, rot)
 
 
 func request_remove(id: int) -> void:
@@ -330,7 +376,15 @@ func _input(event: InputEvent) -> void:
 		if not ke.pressed or ke.echo:
 			return
 		if ke.physical_keycode == KEY_B:
-			set_build_mode(not build_mode)
+			if build_mode:
+				set_build_mode(false)
+			elif _local_hammer_ok(true):
+				set_build_mode(true)
+			else:
+				build_rejected.emit(NEED_HAMMER)
+		elif build_mode and ke.physical_keycode == KEY_R:
+			rotate_ghost(1)
+			get_viewport().set_input_as_handled()
 		elif ke.physical_keycode == KEY_F:
 			_try_toggle_door()
 		elif ke.physical_keycode == KEY_E:
@@ -348,7 +402,8 @@ func _input(event: InputEvent) -> void:
 		match me.button_index:
 			MOUSE_BUTTON_LEFT:
 				if _ghost_valid:
-					request_place(KINDS[selected], _ghost_key)
+					request_place(KINDS[selected], _ghost_key, build_rot)
+					_swing_hammer()
 				else:
 					build_rejected.emit("Cannot place there")
 				get_viewport().set_input_as_handled()
@@ -367,16 +422,20 @@ func _physics_process(_delta: float) -> void:
 		_hide_ghost()
 		_set_prompt("")
 		return
+	if build_mode and not _local_hammer_ok(false):
+		set_build_mode(false)   # the hammer left the hand (gun drawn, tool dropped / swapped)
+		build_rejected.emit(NEED_HAMMER)
 	var hit := _aim(REACH)
 	_update_prompt(hit)
 	if not build_mode or hit.is_empty():
 		_hide_ghost()
 		return
 	var kind := KINDS[selected]
-	_ensure_ghost(kind)
 	_ghost_key = _compute_key(hit, kind)
+	var grot := 0 if Extras.is_stair_slot(_ghost_key.w) else posmod(build_rot, rot_steps(kind))
+	_ensure_ghost(kind, grot)
 	_ghost.position = key_position(_ghost_key)
-	_ghost.rotation.y = key_yaw(_ghost_key)
+	_ghost.rotation.y = piece_yaw(_ghost_key, grot)
 	_ghost.visible = true
 	_ghost_valid = not slots.has(_ghost_key) and _local_can_afford(kind)
 	var state := 1 if _ghost_valid else 0
@@ -395,6 +454,42 @@ func _try_remove() -> void:
 	var id := _aimed_piece_id(REACH)
 	if id != 0:
 		request_remove(id)
+		_swing_hammer()
+
+
+## The local player's hammer swings (look only) when a piece is placed or taken down.
+func _swing_hammer() -> void:
+	var pl := _local_player()
+	var m = pl.get("melee") if pl != null else null
+	if m != null and m.has_method("play_swing"):
+		m.play_swing()
+
+
+## True when the local player holds the hammer (or there is no player node: bare harnesses). auto_draw: a carried
+## hammer is taken out first (B pressed with a gun or another tool in hand).
+func _local_hammer_ok(auto_draw: bool) -> bool:
+	var pl: Node = _net.get_local_player() if _net != null and _net.active else null
+	if pl == null or not pl.has_method("draw_tool"):
+		return true
+	var m = pl.get("melee")
+	if m != null and str(m.get("item_id")) == ItemDB.HAMMER:
+		return true
+	if auto_draw and pl.draw_tool(ItemDB.HAMMER):
+		if pl.has_method("notice_msg"):
+			pl.notice_msg("You take out your hammer")
+		return true
+	return false
+
+
+## Host: may `peer` build / take pieces down? Its player must hold the hammer (replicated Player.hand_tool).
+func peer_has_hammer(peer: int) -> bool:
+	var pl = _net.players.get(peer) if _net != null else null
+	if pl == null or not is_instance_valid(pl) or not ("hand_tool" in pl):
+		return true   # no player node to check (headless harnesses, ledger mode)
+	var m = pl.get("melee")
+	if peer == _net.local_id() and m != null:
+		return str(m.get("item_id")) == ItemDB.HAMMER
+	return str(pl.get("hand_tool")) == ItemDB.HAMMER
 
 
 func _try_use_bench() -> void:
@@ -559,7 +654,8 @@ func _compute_key(hit: Dictionary, kind: String) -> Vector4i:
 		var sk: Vector4i = pieces[other]["key"]
 		return Extras.landing_key(sk) if kind == "floor" else Extras.chain_key(sk)
 	if DEFS[kind]["slot"] == "stair":
-		return Extras.stair_key(gx, yk, gz, hit["from"], hit["position"])
+		var sk := Extras.stair_key(gx, yk, gz, hit["from"], hit["position"])
+		return Vector4i(sk.x, sk.y, sk.z, Extras.SLOT_STAIR + posmod(sk.w - Extras.SLOT_STAIR + build_rot, 4))   # R turns it
 	if DEFS[kind]["slot"] == "bench":
 		return Vector4i(gx, yk, gz, SLOT_BENCH)
 	if DEFS[kind]["slot"] == "floor":
@@ -608,10 +704,14 @@ func _too_far(peer: int, pos: Vector3, reach: float) -> bool:
 	return false  # no player node to measure against (e.g. headless tests)
 
 
-func _server_place(peer: int, kind: String, key: Vector4i) -> void:
+func _server_place(peer: int, kind: String, key: Vector4i, rot: int = 0) -> void:
 	if not DEFS.has(kind):
 		_reject(peer, "Unknown piece")
 		return
+	if not peer_has_hammer(peer):
+		_reject(peer, NEED_HAMMER)
+		return
+	rot = 0 if Extras.is_stair_slot(key.w) else posmod(rot, rot_steps(kind))
 	var slot_kind: String = DEFS[kind]["slot"]
 	var bad_slot := false
 	if slot_kind == "floor":
@@ -645,11 +745,14 @@ func _server_place(peer: int, kind: String, key: Vector4i) -> void:
 	_take(peer, cost, true)
 	var id := _next_id
 	_next_id += 1
-	_rpc_place.rpc(id, kind, key, float(DEFS[kind]["hp"]), false)
+	_rpc_place.rpc(id, kind, key, float(DEFS[kind]["hp"]), false, rot)
 
 
 func _server_remove(peer: int, id: int) -> void:
 	if not pieces.has(id):
+		return
+	if not peer_has_hammer(peer):
+		_reject(peer, NEED_HAMMER)
 		return
 	var info: Dictionary = pieces[id]
 	if _too_far(peer, key_position(info["key"]), REACH + 4.0):
@@ -659,10 +762,53 @@ func _server_remove(peer: int, id: int) -> void:
 	if blocked != "":
 		_reject(peer, blocked)
 		return
-	var cost: Dictionary = DEFS[info["kind"]]["cost"]
+	# Taking a piece down returns everything it cost (it used to be int(cost * 0.5): 2 of a wall's 4 planks, and 0 of a
+	# single scrap, so small pieces returned nothing) as real items to whoever took it down.
+	var cost: Dictionary = (DEFS[info["kind"]]["cost"] as Dictionary).duplicate()
+	_refund(peer, cost, String(info["kind"]))
+	_rpc_dismantle.rpc(id)
+
+
+## Host: hands `cost` back to `peer` as real inventory items (overflow at their feet) with a toast naming it.
+func _refund(peer: int, cost: Dictionary, kind: String) -> void:
+	var local: bool = peer == 1 or (_net != null and peer == int(_net.local_id()))
+	if local:
+		if not give_hook.is_valid() and _local_player() != null:
+			_grant_refund(cost, kind)
+			return
+		for item in cost:
+			give(String(item), int(cost[item]), peer)   # hook / ledger mode
+		return
+	if give_hook.is_valid():
+		for item in cost:
+			give_hook.call(peer, String(item), int(cost[item]))
+		return
+	var s: Dictionary = stock.get(peer, {"planks": 0, "scrap": 0})
 	for item in cost:
-		give(item, int(int(cost[item]) * 0.5), peer)
-	_rpc_remove.rpc(id)
+		s[item] = int(s.get(item, 0)) + int(cost[item])
+	stock[peer] = s
+	_rpc_refund.rpc_id(peer, cost, kind)
+
+
+## This peer: puts a refund into the local player's inventory and says what came back.
+func _grant_refund(cost: Dictionary, kind: String) -> void:
+	var parts: Array[String] = []
+	for item in cost:
+		var n := mini(int(cost[item]), ItemDB.MATERIAL_STACK * 10)
+		if (String(item) == "planks" or String(item) == "scrap") and n > 0:
+			_grant_local(String(item), n)
+			parts.append("+%d %s" % [n, ItemDB.item_name(String(item))])
+	_reported = {}
+	_refresh_local_stock()
+	var pl := _local_player()
+	if pl != null and pl.has_method("notice_msg") and not parts.is_empty():
+		pl.notice_msg("%s taken down: %s" % [kind.replace("_", " ").capitalize(), ", ".join(parts)])
+
+
+## Host -> the peer that took a piece down: its full cost back into your inventory.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_refund(cost: Dictionary, kind: String) -> void:
+	_grant_refund(cost, kind)
 
 
 func _server_toggle(peer: int, id: int) -> void:
@@ -723,7 +869,7 @@ func _on_player_connected(id: int) -> void:
 	var snapshot := []
 	for pid in pieces:
 		var info: Dictionary = pieces[pid]
-		snapshot.append([pid, info["kind"], info["key"], info["hp"], info["open"]])
+		snapshot.append([pid, info["kind"], info["key"], info["hp"], info["open"], int(info.get("rot", 0))])
 	_rpc_full_sync.rpc_id(id, snapshot)
 	_rpc_request_report.rpc_id(id)
 
@@ -735,9 +881,9 @@ func _on_player_left(id: int) -> void:
 # ---------------------------------------------------------------------- RPCs
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_place(kind: String, key: Vector4i) -> void:
+func _rpc_request_place(kind: String, key: Vector4i, rot: int) -> void:
 	if _server():
-		_server_place(multiplayer.get_remote_sender_id(), kind, key)
+		_server_place(multiplayer.get_remote_sender_id(), kind, key, rot)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -784,12 +930,22 @@ func _rpc_grant(item: String, n: int) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_place(id: int, kind: String, key: Vector4i, hp: float, open: bool) -> void:
-	_add_piece(id, kind, key, hp, open)
+func _rpc_place(id: int, kind: String, key: Vector4i, hp: float, open: bool, rot: int) -> void:
+	_add_piece(id, kind, key, hp, open, rot)
+	if pieces.has(id) and is_instance_valid(pieces[id]["node"]):
+		WorldTools.play_sfx(self, (pieces[id]["node"] as Node3D).global_position + Vector3.UP, WorldTools.SND_HAMMER, WorldTools.HAMMER_DB)
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_remove(id: int) -> void:
+	_drop_piece(id)
+
+
+## A piece taken down with the hammer (not broken by zombies): the hammering sound, then it is gone.
+@rpc("authority", "call_local", "reliable")
+func _rpc_dismantle(id: int) -> void:
+	if pieces.has(id) and is_instance_valid(pieces[id]["node"]):
+		WorldTools.play_sfx(self, (pieces[id]["node"] as Node3D).global_position + Vector3.UP, WorldTools.SND_HAMMER, WorldTools.HAMMER_DB)
 	_drop_piece(id)
 
 
@@ -811,7 +967,7 @@ func _rpc_full_sync(snapshot: Array) -> void:
 		if not keep.has(id):
 			_drop_piece(id)
 	for e in snapshot:
-		_add_piece(int(e[0]), String(e[1]), e[2], float(e[3]), bool(e[4]))
+		_add_piece(int(e[0]), String(e[1]), e[2], float(e[3]), bool(e[4]), int(e[5]) if e.size() > 5 else 0)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -832,10 +988,10 @@ func _rpc_crafted(recipe_id: String) -> void:
 
 # --------------------------------------------------------------- piece nodes
 
-func _add_piece(id: int, kind: String, key: Vector4i, hp: float, open: bool) -> void:
+func _add_piece(id: int, kind: String, key: Vector4i, hp: float, open: bool, rot: int = 0) -> void:
 	if pieces.has(id) or not DEFS.has(kind):
 		return
-	var node := _make_piece(kind, false)
+	var node := _make_piece(kind, false, rot)
 	node.set_meta("piece_id", id)
 	node.add_to_group("building")
 	if kind == "workbench":
@@ -844,8 +1000,8 @@ func _add_piece(id: int, kind: String, key: Vector4i, hp: float, open: bool) -> 
 		node.add_to_group("breakable_" + kind)
 	add_child(node)
 	node.position = key_position(key)
-	node.rotation.y = key_yaw(key)
-	pieces[id] = {"kind": kind, "key": key, "hp": hp, "open": open, "node": node}
+	node.rotation.y = piece_yaw(key, rot)
+	pieces[id] = {"kind": kind, "key": key, "hp": hp, "open": open, "node": node, "rot": rot}
 	slots[key] = id
 	if open:
 		_apply_door(node, true, false)
@@ -867,14 +1023,14 @@ func _apply_door(node: Node3D, open: bool, animate: bool) -> void:
 	var hinge := node.get_node_or_null("Hinge") as Node3D
 	if hinge == null:
 		return
-	var target := deg_to_rad(-100.0) if open else 0.0
+	var target := deg_to_rad(-100.0) * float(node.get_meta("hinge_sign", 1.0)) if open else 0.0
 	if animate and is_inside_tree():
 		create_tween().tween_property(hinge, "rotation:y", target, 0.25)
 	else:
 		hinge.rotation.y = target
 
 
-func _make_piece(kind: String, ghost: bool) -> Node3D:
+func _make_piece(kind: String, ghost: bool, rot: int = 0) -> Node3D:
 	var root: Node3D
 	if ghost:
 		root = Node3D.new()
@@ -895,9 +1051,12 @@ func _make_piece(kind: String, ghost: bool) -> Node3D:
 			_box(root, Vector3(0.4, WALL_H, 0.2), Vector3(-0.8, half, 0), SURV + "structure-metal-wall.glb", ghost)
 			_box(root, Vector3(0.4, WALL_H, 0.2), Vector3(0.8, half, 0), SURV + "structure-metal-wall.glb", ghost)
 			_box(root, Vector3(1.2, 0.5, 0.2), Vector3(0, WALL_H - 0.25, 0), SURV + "structure-metal-wall.glb", ghost)
+			# rot bit 1: the hinge on the other jamb (the leaf mirrored, it swings the other way)
+			var hs := -1.0 if posmod(rot, 4) >= 2 else 1.0
+			root.set_meta("hinge_sign", hs)
 			var hinge := Node3D.new()
 			hinge.name = "Hinge"
-			hinge.position = Vector3(-0.6, 0, 0)
+			hinge.position = Vector3(-0.6 * hs, 0, 0)
 			root.add_child(hinge)
 			var leaf: Node3D
 			if ghost:
@@ -906,7 +1065,7 @@ func _make_piece(kind: String, ghost: bool) -> Node3D:
 				leaf = StaticBody3D.new()
 			leaf.name = "Leaf"
 			hinge.add_child(leaf)
-			_box(leaf, Vector3(1.2, 2.0, 0.1), Vector3(0.6, 1.0, 0), SURV + "metal-panel.glb", ghost)
+			_box(leaf, Vector3(1.2, 2.0, 0.1), Vector3(0.6 * hs, 1.0, 0), SURV + "metal-panel.glb", ghost)
 		"barricade":
 			_box(root, Vector3(1.9, 1.5, 0.15), Vector3(0, 0.85, 0), SURV + "fence-fortified.glb", ghost, false)
 			if not ghost:
@@ -961,13 +1120,14 @@ func _make_ghost_mat(color: Color) -> StandardMaterial3D:
 	return m
 
 
-func _ensure_ghost(kind: String) -> void:
-	if _ghost != null and _ghost_kind == kind:
+func _ensure_ghost(kind: String, rot: int = 0) -> void:
+	var gk := kind + ("|mirror" if kind == "door" and posmod(rot, 4) >= 2 else "")
+	if _ghost != null and _ghost_kind == gk:
 		return
 	if _ghost != null:
 		_ghost.queue_free()
-	_ghost = _make_piece(kind, true)
-	_ghost_kind = kind
+	_ghost = _make_piece(kind, true, rot)
+	_ghost_kind = gk
 	_tint_state = -1
 	add_child(_ghost)
 

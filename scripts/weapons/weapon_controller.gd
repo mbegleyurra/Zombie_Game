@@ -351,7 +351,7 @@ func _handle_actions(wd: WeaponData) -> void:
 	var building := _build_mode_active()
 	aiming = captured and not building and Input.is_action_pressed("aim") and state != State.RELOADING \
 		and state != State.SWITCHING and not player.is_sprinting
-	if Input.is_action_just_pressed("reload"):
+	if Input.is_action_just_pressed("reload") and not building:   # in build mode R rotates the piece
 		start_reload()
 	if not captured or building:
 		return

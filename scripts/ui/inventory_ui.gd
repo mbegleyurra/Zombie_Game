@@ -667,7 +667,7 @@ func drag_to(global_pos: Vector2) -> Dictionary:
 		if (b as SlotBox).get_global_rect().has_point(global_pos):
 			dst = {"to": "bind", "med": b.bind_med, "i": b.bind_i}
 			var t := ItemDB.item_type(str(e["item"]))
-			var ok := t == "medical" if b.bind_med else t in ["medical", "consumable"]
+			var ok := t == "medical" if b.bind_med else t in ["medical", "consumable", "melee"]
 			b.hl_on = true
 			b.hl_ok = ok
 			b.queue_redraw()
@@ -1254,7 +1254,8 @@ func _bind_box(p: Node, med: bool, q: int) -> SlotBox:
 		pic.position = Vector2(4, 4)
 		pic.size = b.custom_minimum_size - Vector2(8, 8)
 		b.add_child(pic)
-		var cnt := _label("x%d" % int(p.count_in(key)), FONT_COUNT, Color.WHITE)
+		var tool := ItemDB.item_type(ItemDB.canonical(key)) == "melee"   # a hand tool on the belt: no count
+		var cnt := _label("" if tool else "x%d" % int(p.count_in(key)), FONT_COUNT, Color.WHITE)
 		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		cnt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 		cnt.grow_horizontal = Control.GROW_DIRECTION_BEGIN

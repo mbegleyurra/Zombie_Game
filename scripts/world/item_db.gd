@@ -11,6 +11,9 @@ const KayKitRes = preload("res://scripts/world/kaykit_resources.gd")
 const MATERIAL_STACK := 100
 ## Item types MATERIAL_STACK applies to.
 const MATERIAL_TYPES := ["material", "valuable"]
+## The two hand tools: the hammer is needed in hand to build, the axe chops trees (item defs "builds" / "chops").
+const HAMMER := "tool_hammer"
+const AXE := "melee_axe"
 
 const ITEMS := {
 	# The four guns of the game (Kuptchi Retro Weapon Pack models, stats in WeaponDB).
@@ -47,17 +50,17 @@ const ITEMS := {
 		"color": Color(0.92, 0.92, 0.92), "shape": "medkit", "desc": "A first-aid case. Restores 50 health.",
 	},
 	"bandage": {
-		"name": "Bandage", "type": "medical", "stack": 1, "weight": 0.05, "heal": 15.0, "cells": [1, 1],
+		"name": "Bandage", "type": "medical", "stack": 10, "weight": 0.05, "heal": 15.0, "cells": [1, 1],
 		"color": Color(0.95, 0.92, 0.85), "shape": "box", "desc": "Sterile gauze bandage. Restores 15 health.",
 	},
 	"food": {
-		"name": "Canned Food", "type": "consumable", "stack": 1, "weight": 0.4, "hunger": 35.0,
+		"name": "Canned Food", "type": "consumable", "stack": 10, "weight": 0.4, "hunger": 35.0,
 		"color": Color(0.8, 0.55, 0.2), "shape": "can", "desc": "Restores hunger.",
 		"model": "res://assets/kenney/food/can.glb", "model_height": 0.17,
 		"models": [["res://assets/kenney/food/can.glb", 0.17], ["res://assets/kenney/food/can-small.glb", 0.07]],
 	},
 	"water": {
-		"name": "Water Bottle", "type": "consumable", "stack": 1, "weight": 0.5, "thirst": 40.0, "cells": [1, 2],
+		"name": "Water Bottle", "type": "consumable", "stack": 10, "weight": 0.5, "thirst": 40.0, "cells": [1, 2],
 		"color": Color(0.35, 0.65, 0.9), "shape": "bottle", "desc": "Restores thirst.",
 		"model": "res://assets/kenney/food/soda-bottle.glb", "model_height": 0.3,
 	},
@@ -115,11 +118,21 @@ const ITEMS := {
 		"color": Color(0.7, 0.5, 0.3), "shape": "long", "desc": "Wooden bat. Slow, heavy hits.",
 		"deconstruct": {"planks": 2},
 	},
+	# Tools (Kenney survival kit, the same axe / hammer that hang on hardware-store and fire-station tool walls and on the
+	# survivor's hip). Both sit in the melee slot (key 4) or a quick slot (5-7) and are swung like melee weapons.
+	# "chops": swinging it at a tree chops it down for planks (scripts/world/world_tools.gd). "builds": Building mode (B)
+	# only works with it in hand (scripts/building/building_system.gd).
 	"melee_axe": {
-		"name": "Hatchet", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 1.0, "cells": [3, 1],
-		"damage": 65.0, "reach": 1.8, "swing": 0.85, "length": 0.42, "model": "res://assets/ithappy_weapons/Meshes/Assets/axe_001.glb", "material": "res://assets/ithappy_weapons/Materials/WeaponsMaterial.tres",
-		"color": Color(0.6, 0.22, 0.18), "shape": "long", "desc": "A camp hatchet. Slow, deep cuts.",
+		"name": "Axe", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 1.6, "cells": [3, 1], "chops": true,
+		"damage": 65.0, "reach": 1.9, "swing": 0.85, "length": 0.62, "model": "res://assets/kenney/survival/tool-axe.glb",
+		"color": Color(0.6, 0.22, 0.18), "shape": "long", "desc": "A wood axe. Swing it at a tree to chop it down for planks; slow, deep cuts on zombies.",
 		"deconstruct": {"scrap": 2, "planks": 1},
+	},
+	"tool_hammer": {
+		"name": "Hammer", "type": "melee", "equip_slot": "melee", "stack": 1, "weight": 0.7, "cells": [2, 1], "builds": true,
+		"damage": 28.0, "reach": 1.5, "swing": 0.5, "length": 0.32, "model": "res://assets/kenney/survival/tool-hammer.glb",
+		"color": Color(0.5, 0.42, 0.35), "shape": "long", "desc": "A claw hammer. Hold it to build (B) and to take down your base pieces.",
+		"deconstruct": {"scrap": 1},
 	},
 }
 
@@ -183,7 +196,7 @@ const TABLES := {
 	"farm": {
 		"rolls": [1, 3],
 		"entries": [
-			["melee_axe", 2, 1, 1], ["melee_knife", 1.5, 1, 1], ["bandage", 4, 1, 2], 
+			["melee_axe", 2, 1, 1], ["tool_hammer", 1.5, 1, 1], ["melee_knife", 1.5, 1, 1], ["bandage", 4, 1, 2], 
 			["food", 20, 1, 2], ["water", 18, 1, 2], ["ammo_12ga", 14, 2, 6], ["scrap", 10, 1, 3],
 			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
 			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
@@ -193,7 +206,7 @@ const TABLES := {
 	"barn": {
 		"rolls": [1, 3],
 		"entries": [
-			["melee_axe", 2.5, 1, 1], ["melee_bat", 1, 1, 1], 
+			["melee_axe", 2.5, 1, 1], ["tool_hammer", 2.5, 1, 1], ["melee_bat", 1, 1, 1], 
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
 			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
 			["weapon_shotgun", 1.5, 1, 1], ["armor_tire", 0.6, 1, 1], ["helmet_scrap", 0.4, 1, 1],
@@ -202,7 +215,7 @@ const TABLES := {
 	"gas_station": {
 		"rolls": [1, 3],
 		"entries": [
-			["melee_bat", 2, 1, 1], ["bandage", 6, 1, 2], 
+			["melee_bat", 2, 1, 1], ["tool_hammer", 1, 1, 1], ["bandage", 6, 1, 2], 
 			["food", 26, 1, 3], ["water", 26, 1, 3], ["scrap", 10, 1, 3], ["ammo_9mm", 12, 6, 18],
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
 			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
@@ -233,7 +246,7 @@ const TABLES := {
 	"warehouse": {
 		"rolls": [1, 3],
 		"entries": [
-			["rig_chest", 1.5, 1, 1], ["melee_knife", 1.5, 1, 1], ["melee_axe", 1.5, 1, 1], ["melee_bat", 1.5, 1, 1], 
+			["rig_chest", 1.5, 1, 1], ["melee_knife", 1.5, 1, 1], ["melee_axe", 1.5, 1, 1], ["tool_hammer", 2, 1, 1], ["melee_bat", 1.5, 1, 1], 
 			["planks", 22, 3, 8], ["scrap", 24, 2, 6], ["food", 10, 1, 3], ["water", 8, 1, 2],
 			["ammo_12ga", 6, 2, 5], ["ammo_9mm", 6, 5, 12], ["medkit", 3, 1, 1],
 			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],

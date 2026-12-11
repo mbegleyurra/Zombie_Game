@@ -105,6 +105,10 @@ var _equip_net_seen: String = ""
 var quick_slots: Array = ["food", "water", ""]   ## keys 5-7: item keys bound like Tarkov quick slots (used from rig / pockets)
 var med_slots: Array = ["medkit", "bandage", ""] ## keys 8, 9, 0: medical items
 var melee: Node3D = null
+## Item id of the hand tool / melee weapon in hand ("" = none): melee.item_id on the owner, replicated so the host can
+## check the hammer (building) and the axe (chopping) and remote peers draw it in the body's hands.
+var hand_tool: String = ""
+var _shown_tool: String = "?"
 var _gear_timer: float = 0.0
 var armor_look: String = "|"   ## worn "helmet_id|armor_id" (ArmorSystem.look_of), replicated so remote peers draw it
 var _toast: Label
@@ -233,7 +237,7 @@ func _ready() -> void:
 
 func _setup_sync() -> void:
 	var cfg := SceneReplicationConfig.new()
-	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "equip_net", "armor_look"]:
+	for prop in ["position", "rotation", "look_pitch", "crouching", "is_dead", "health", "equipped_id", "is_sprinting", "backpack_id", "lean", "equip_net", "armor_look", "hand_tool"]:
 		var path := NodePath(".:" + prop)
 		cfg.add_property(path)
 		cfg.property_set_spawn(path, true)
@@ -353,6 +357,9 @@ func _process(delta: float) -> void:
 
 func _process_local(delta: float) -> void:
 	_update_lean(delta)
+	if melee != null and melee.is_drawn() and not carries_tool(melee.item_id):
+		melee.put_away()   # dropped / moved out of the gear while in hand
+	hand_tool = melee.item_id if melee != null and melee.is_drawn() else ""
 	armor_look = ArmorSystem.look_of(self)
 	if is_dead:
 		head.position.y = lerpf(head.position.y, 0.35, clampf(delta * 3.0, 0.0, 1.0))
@@ -603,6 +610,7 @@ func add_item(id: String, n: int = 1) -> bool:
 	inventory[id] = int(inventory.get(id, 0)) + n
 	inventory_changed.emit()
 	weapons.ammo_changed.emit()
+	_auto_bind_tool(id)
 	return true
 
 
@@ -785,8 +793,8 @@ func _gear_changed(old: Dictionary) -> void:
 	var cur := hand_gun()
 	if cur != "" and InventoryGrid.equipped_gun(InventoryGrid.live(self), cur) == "":
 		weapons.holster()   # the gun in hand went into a bag (or away): hands empty
-	if melee != null and melee.is_drawn() and str((equipment.get("melee", {}) as Dictionary).get("id", "")) != melee.item_id:
-		melee.put_away()
+	if melee != null and melee.is_drawn() and not carries_tool(melee.item_id):
+		melee.put_away()   # the drawn melee weapon / tool left the melee slot and is not carried anywhere else
 	for s in changed:
 		equipment_changed.emit(s)
 	inventory_changed.emit()
@@ -895,6 +903,10 @@ func hotbar_select(n: int) -> bool:
 ## Hotbar slot (1-4) currently in hand, 0 when nothing is drawn.
 func hotbar_active() -> int:
 	if melee != null and melee.is_drawn():
+		if str((equipment.get("melee", {}) as Dictionary).get("id", "")) != melee.item_id:
+			var q := quick_slots.find(melee.item_id)
+			if q >= 0:
+				return 5 + q
 		return 4
 	var g := hand_gun()
 	if g == "":
@@ -947,7 +959,7 @@ func bind_slot(i: int, id: String, med: bool = false) -> bool:
 		var t := ItemDB.item_type(InventoryGrid.item_id(key))
 		if med and t != "medical":
 			return false
-		if not med and not (t in ["medical", "consumable"]):
+		if not med and not (t in ["medical", "consumable", "melee"]):
 			return false
 	arr[i] = key
 	hotbar_changed.emit()
@@ -958,7 +970,43 @@ func bind_slot(i: int, id: String, med: bool = false) -> bool:
 func use_quick_slot(i: int) -> bool:
 	if i < 0 or i >= quick_slots.size() or str(quick_slots[i]) == "":
 		return false
+	if ItemDB.item_type(InventoryGrid.item_id(str(quick_slots[i]))) == "melee":
+		return draw_tool(str(quick_slots[i]))   # a hand tool on the belt: take it in hand
 	return _use_from_rig(str(quick_slots[i]))
+
+
+## True while the player carries this melee weapon / tool: in the melee slot or anywhere in the bags.
+func carries_tool(id: String) -> bool:
+	if id == "":
+		return false
+	return str((equipment.get("melee", {}) as Dictionary).get("id", "")) == id or count_item(id) > 0
+
+
+## Takes a carried melee weapon / tool (hammer, axe) in hand: the gun is put away. False when not carried.
+func draw_tool(id: String) -> bool:
+	id = normalize_id(id)
+	if is_dead or melee == null or not carries_tool(id):
+		return false
+	if melee.item_id != id:
+		weapons.holster()
+		melee.draw(id)
+		hand_tool = id
+	hotbar_changed.emit()
+	return true
+
+
+## A newly carried tool gets a free quick slot (5-7) so it can be taken in hand without opening the inventory.
+func _auto_bind_tool(id: String) -> void:
+	if ItemDB.item_type(id) != "melee" or not (bool(ItemDB.get_item(id).get("builds", false)) or bool(ItemDB.get_item(id).get("chops", false))):
+		return
+	if quick_slots.has(id) or str((equipment.get("melee", {}) as Dictionary).get("id", "")) == id:
+		return
+	for i in quick_slots.size():
+		if str(quick_slots[i]) == "":
+			quick_slots[i] = id
+			hotbar_changed.emit()
+			notice_msg("%s on your belt - press %d to take it in hand" % [ItemDB.item_name(id), i + 5])
+			return
 
 
 ## Keys 8, 9, 0: uses one of the bound medical item from the rig / pockets.
@@ -1390,7 +1438,9 @@ func _update_avatar(delta: float) -> void:
 		var spd := Vector2(velocity.x, velocity.z).length() if is_multiplayer_authority() else _remote_speed
 		if not is_multiplayer_authority() or third_person:
 			_sync_avatar_gun()
-		_model.animate(delta, spd, look_pitch, crouching, is_sprinting, is_dead, equipped_id != "", lean)
+		_model.animate(delta, spd, look_pitch, crouching, is_sprinting, is_dead, equipped_id != "" or hand_tool != "", lean)
+		# the axe hangs on the hip only while it is carried in the melee slot and not in hand
+		_model.set_hip_tool(str((equipment.get("melee", {}) as Dictionary).get("id", "")) == ItemDB.AXE and hand_tool != ItemDB.AXE)
 		_model.set_backpack(backpack_id)
 		_model.set_armor(armor_look)
 		return
@@ -1411,14 +1461,22 @@ func _update_avatar(delta: float) -> void:
 	_avatar.position.y = 0.0 if not crouching else -0.35
 
 
-## Remote peers see the gun the player has equipped.
+## Remote peers see the gun the player has equipped (or the hand tool / melee weapon when no gun is out).
 func _sync_avatar_gun() -> void:
-	if equipped_id == _shown_gun_id:
+	var tool := hand_tool if equipped_id == "" else ""
+	if equipped_id == _shown_gun_id and tool == _shown_tool:
 		return
 	_shown_gun_id = equipped_id
+	_shown_tool = tool
 	if _avatar_gun != null:
 		_avatar_gun.queue_free()
 		_avatar_gun = null
+	if tool != "" and _model != null:
+		_avatar_gun = held_tool_model(tool)
+		_model.hold(_avatar_gun)
+		if _avatar_gun == null:
+			_model.hold(null)
+		return
 	if equipped_id != "" and WeaponDB.has_weapon(equipped_id):
 		_avatar_gun = GunMesh.build(WeaponDB.get_weapon(equipped_id).model)
 		if _model != null:
@@ -1432,6 +1490,32 @@ func _sync_avatar_gun() -> void:
 		_avatar.add_child(_avatar_gun)
 	elif _model != null:
 		_model.hold(null)
+
+
+## Third-person model of a hand tool / melee weapon, built so PlayerModel.hold() places it like a gun: the holder's
+## origin is the fist and its -Z the forward aim. The handle (model +Y) leans forward-up out of the fist, the head
+## (axe blade, hammer head) on top, as when walking with a tool at the ready. Holder scale compensates GUN_SCALE.
+static func held_tool_model(id: String) -> Node3D:
+	var d: Dictionary = ItemDB.get_item(id)
+	var path := str(d.get("model", ""))
+	if path == "":
+		return null
+	var length := float(d.get("length", 0.4))
+	var m: Node3D = load("res://scripts/world/model_util.gd").load_fit(path, length)
+	if m == null:
+		return null
+	if str(d.get("material", "")) != "":
+		preload("res://scripts/world/pickup_visuals.gd").apply_material(m, str(d["material"]))
+	var holder := Node3D.new()
+	holder.name = "HeldTool"
+	var tilt := Node3D.new()
+	tilt.rotation_degrees = Vector3(-55.0, 0.0, 0.0)   # model +Y (handle) -> forward and up
+	holder.add_child(tilt)
+	tilt.add_child(m)
+	m.position = Vector3(0.0, -length * 0.18, 0.0)   # the fist closes on the lower handle, not the very end
+	var k := 1.0 / PlayerModel.GUN_SCALE
+	tilt.scale = Vector3(k, k, k)
+	return holder
 
 
 # ================================================================== HUD (minimal; the full UI lives in scenes/ui)

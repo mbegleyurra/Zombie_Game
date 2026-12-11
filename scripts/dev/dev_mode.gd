@@ -369,7 +369,7 @@ func give_ammo(n: int = 200) -> void:
 	_say("Gave %d rounds of every ammo type" % n)
 
 
-## Survival kit: medkits, food, water, building materials.
+## Survival kit: medkits, food, water, building materials and the hammer / axe.
 func give_items() -> void:
 	var p = player()
 	if p == null:
@@ -377,7 +377,10 @@ func give_items() -> void:
 	_ensure_backpack(p)
 	for pair in [["medkit", 5], ["food", 5], ["water", 5], ["planks", 50], ["scrap", 50]]:
 		_force_give(p, str(pair[0]), int(pair[1]))
-	_say("Gave medkits, food, water, planks, scrap")
+	for tool in [ItemDB.HAMMER, ItemDB.AXE]:   # building needs the hammer in hand; the axe chops trees
+		if not (p.has_method("carries_tool") and bool(p.carries_tool(tool))):
+			_force_give(p, tool, 1)
+	_say("Gave medkits, food, water, planks, scrap, hammer, axe")
 
 
 ## One of every non-weapon ItemDB item (backpacks included).

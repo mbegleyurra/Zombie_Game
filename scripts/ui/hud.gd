@@ -315,9 +315,9 @@ func _refresh_build() -> void:
 		for i in _building.KINDS.size():
 			var nm: String = _building.KINDS[i].replace("_", " ")
 			opts.append("[%s]" % nm.to_upper() if i == _building.selected else nm)
-		_build_label.text = "BUILD MODE: %s\n%s\n1-9, 0 / Wheel - Select     LMB - Place\nX / RMB - Remove     B - Exit\n%s" % [kind.to_upper(), "  ".join(opts), mats]
+		_build_label.text = "BUILD MODE: %s\n%s\n1-9, 0 / Wheel - Select     R - Rotate\nLMB - Place     X / RMB - Remove     B - Exit\n%s" % [kind.to_upper(), "  ".join(opts), mats]
 	else:
-		_build_label.text = "B - Build mode     " + mats
+		_build_label.text = "B - Build mode (hammer)     " + mats
 
 
 func _on_build_rejected(reason: String) -> void:
@@ -326,7 +326,7 @@ func _on_build_rejected(reason: String) -> void:
 
 
 ## Always-visible controls strip (toggle: F1; H is already the medkit key). Matches Player.register_inputs.
-const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-7 Hotbar\nE Interact   8 9 0 Meds   H Medkit   J Food   K Water\nI / Tab Inventory   B Build   Esc Menu   F1 Hide hints"
+const HINT_TEXT := "WASD Move   Shift Sprint   Ctrl Crouch   Space Jump\nLMB Shoot   RMB Aim   R Reload   1-7 Hotbar\nE Interact   8 9 0 Meds   H Medkit   J Food   K Water\nI / Tab Inventory   B Build (hammer)   Esc Menu   F1 Hide hints"
 const FONT_BODY := 20
 const FONT_BIG := 30
 
@@ -586,7 +586,9 @@ func hotbar_state() -> Array:
 					txt = str(int(s["mag"]) + (1 if bool(s["chambered"]) else 0))
 		else:
 			id = str(p.quick_slots[i - 4]) if i - 4 < p.quick_slots.size() else ""
-			if id != "":
+			if id != "" and ItemDB.item_type(ItemDB.canonical(id)) == "melee":
+				txt = "" if p.has_method("carries_tool") and bool(p.carries_tool(id)) else "x0"   # a tool on the belt: no count
+			elif id != "":
 				txt = "x%d" % int(p.count_in(id))
 		out.append({"id": id, "text": txt, "selected": active == i + 1})
 	for i in 3:

@@ -2,7 +2,9 @@ extends Node3D
 ## Melee weapon in first person (hotbar key 4): the ITHappy knife / bat / hatchet model held low-right in view, LMB
 ## swings it. A hit is a short shape sweep in front of the eye at the item's "reach"; zombies take the item's "damage"
 ## through the same request_hit path bullets use (host-authoritative zombie health). Child of the player's camera.
-## Owned by Player (player.melee): draw(item_id), put_away(), is_drawn(), swing() -> bool.
+## Owned by Player (player.melee): draw(item_id), put_away(), is_drawn(), swing() -> bool, play_swing() (look only).
+## Tools ride the same node: the Axe ("chops") swung into a tree asks WorldTools for a chop; the Hammer ("builds")
+## swings when a build piece is placed / taken down (Building calls play_swing).
 
 signal swung(item_id: String)
 signal hit(target: Object)
@@ -76,6 +78,14 @@ func swing() -> bool:
 	return true
 
 
+## The swing motion only, no strike (the hammer driving in nails when a piece is placed).
+func play_swing() -> void:
+	if item_id == "" or _swing_t >= 0.0:
+		return
+	_swing_t = 0.0
+	_hit_done = true
+
+
 func _process(delta: float) -> void:
 	if player == null or item_id == "":
 		return
@@ -132,6 +142,8 @@ func _strike() -> void:
 		return
 	var col: Object = instance_from_id(int(res["collider_id"]))
 	var node := col as Node
+	if bool(d.get("chops", false)) and _try_chop(node, res["point"]):
+		return
 	for _i in 3:
 		if node == null or node.has_method("request_hit") or node.has_method("request_damage"):
 			break
@@ -150,3 +162,18 @@ func _strike() -> void:
 	if player.has_method("emit_noise"):
 		player.emit_noise(hit_pos, 4.0)
 	hit.emit(node)
+
+
+## Axe into a tree: the host counts the chop (scripts/world/world_tools.gd). False when `node` is not a standing tree.
+func _try_chop(node: Node, point: Vector3) -> bool:
+	var wt := get_node_or_null("/root/Building/WorldTools")
+	if wt == null:
+		return false
+	var tree: Node3D = wt.tree_root(node)
+	if tree == null or tree.has_meta("felled"):
+		return false
+	wt.request_chop(tree, point)
+	if player.has_method("emit_noise"):
+		player.emit_noise(point, 12.0)
+	hit.emit(tree)
+	return true
