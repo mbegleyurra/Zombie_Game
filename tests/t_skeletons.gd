@@ -196,22 +196,21 @@ func _run() -> void:
 	player.respawn(Vector3(130, 0.2, 0))
 	await _frames(3)
 	check(sp.poll_markers() == 1 and far_marker.get_meta("skeleton") is SkeletonEnemy and far_marker.get_meta("skeleton").kind == SkeletonEnemy.KIND_ROGUE, "approaching the far marker spawns its rogue")
-	sp._prune_far()
+	# fixed population: nothing is ever despawned by distance any more (no _prune_far), guards included
+	check(not sp.has_method("_prune_far"), "skeleton spawner has no distance despawn")
 	await _frames(2)
 	check(is_instance_valid(ms) and not ms.is_queued_for_deletion(), "guards are not pruned by distance")
 
 	# ---- open worlds: no skeletons outdoors (owner: "remove the skeletons from the open worlds"); dungeon guards only
 	sp.kill_all()
 	await _frames(3)
-	check(not sp.open_world, "open-world skeleton spawning is off by default")
+	check(not ("open_world" in sp), "open-world skeleton spawning removed (fixed population, dungeon guards only)")
 	zsp.enabled = true
 	zsp.set_night_factor(1.0)
 	player.respawn(Vector3(0, 0.2, 0))
-	sp._timer = 0.0
 	var peak := 0
 	for _i in range(60 * 25):
 		await physics_frame
-		sp._timer = minf(sp._timer, 0.05) if _i % 30 == 0 else sp._timer
 		var outdoor := 0
 		for c in sp.container.get_children():
 			if not (c as SkeletonEnemy).guard:

@@ -260,14 +260,13 @@ func _run() -> void:
 	sp.enabled = true
 	var made = sp.spawn_zombie_at(Vector3(20, 0.1, 20), true)
 	check(made != null and sp.alive_count() >= 1, "spawn_zombie_at creates a zombie")
-	var horde_before: int = sp.alive_count()
-	sp.spawn_horde(player.global_position, 6)
-	await _frames(3)
-	check(sp.alive_count() > horde_before, "spawn_horde adds zombies out of sight (%d -> %d)" % [horde_before, sp.alive_count()])
+	# Fixed population (owner: no continuous spawning): there is no horde and the night adds nobody.
+	check(not sp.has_method("spawn_horde"), "no horde spawning API left")
+	var night_before: int = sp.alive_count()
 	for _i in range(60 * 6):
 		await physics_frame
-	print("INFO  zombies alive after 6s of night spawning = ", sp.alive_count())
-	check(sp.alive_count() > 1, "night spawner keeps populating")
+	print("INFO  zombies alive after 6s of night = ", sp.alive_count())
+	check(sp.alive_count() <= night_before and sp.spawned_total == 1, "night adds no zombies (%d -> %d)" % [night_before, sp.alive_count()])
 
 	print("RESULT  failures=", fails)
 	quit(1 if fails > 0 else 0)

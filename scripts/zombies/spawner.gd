@@ -1,56 +1,91 @@
 class_name ZombieSpawner
 extends Node
-## Horde spawner. Add ONE node with this script to the world scene (same path on
-## every peer). It joins group "spawner", and only the multiplayer server spawns.
-## Zombies are created under a child container that a MultiplayerSpawner
-## replicates to clients.
+## Zombie population. Add ONE node with this script to the world scene (main.gd creates it as Main/Spawner, same
+## path on every peer). It joins group "spawner"; only the multiplayer server creates zombies. Zombies live under a
+## child container that a MultiplayerSpawner replicates to clients.
 ##
-## Night scaling: reads a node in group "daynight" (or "day_night") that offers
-## get_night_factor() -> 0..1, a `night_factor` property, or is_night() -> bool.
-## Otherwise call set_night_factor(f) yourself.
+## FIXED POPULATION (owner: "a set number of zombies spread out throughout the map and no continuous spawning"):
+##   - Once per world load (main.gd -> on_world_ready), the server places POPULATION[world_id] zombies on the world's
+##     baked zombie spawn markers (scenes/world2/baked/markers.tscn `ZombieSpawns`, scenes/world/baked/markers.tscn),
+##     every SPREAD_CELL area getting its share of the population in proportion to its markers (the markers are
+##     spread over every zone: dense downtown, sparser in the fields), skipping every marker within
+##     SAFE_SPAWN_RADIUS of a player spawn point.
+##   - Nothing ever adds zombies afterwards: no timer, no nightfall horde, no refill, no despawn-and-replace. Killed
+##     zombies stay dead (corpse handling unchanged), so alive_count() only goes down. The only other source is an
+##     explicit spawn_zombie_at() call (dev mode F9 / dev panel, tests).
+##   - Dormancy instead of despawning (see the dormancy section): zombies within ACTIVE_DIST of a player, and any
+##     zombie that is chasing / investigating / hurt, run their full AI. Calm ones farther away FREEZE (no AI or
+##     animation, still drawn and shootable) and beyond HIDE_DIST they are also hidden and leave the physics space.
+##     They wake when a player comes within ACTIVE_DIST, when hit, or when they hear a siren / gunshot, with their
+##     position, health and lost limbs untouched. Clients run the same tiers around their own player.
+##   - Night makes zombies faster / sharper (Zombie.night_mult is updated live on every zombie); it never adds any.
 ##
-## Instancing: main.gd may `ZombieSpawner.new()` it (name it "ZombieSpawner" so the
-## MultiplayerSpawner path matches on every peer). It is inert on non-servers, but
-## clients still need the same node so replicated zombies have a parent.
+## Night factor: read from a node in group "daynight" (or "day_night") that offers get_night_factor() -> 0..1, a
+## `night_factor` property, get_darkness() or is_night(). Otherwise call set_night_factor(f) yourself.
 ##
 ## Public API:
-##   set_night_factor(f), spawn_zombie_at(pos, runner, kind=-1) -> Zombie, pick_kind(), spawn_horde(center, count),
-##   alive_count(), kill_all(), signal zombie_spawned(z), zombie_killed(z), horde_started(count)
+##   on_world_ready(world, main), populate(world) -> int, population_target(world_id) -> int,
+##   set_night_factor(f), spawn_zombie_at(pos, runner, kind=-1) -> Zombie, pick_kind(), alive_count(),
+##   is_dormant(z), is_hidden(z), tier_of(z), set_tier(z, t), dormant_count(), hidden_count(), update_dormancy(),
+##   kill_all(),
+##   signals zombie_spawned(z), zombie_killed(z), population_placed(count)
 
 signal zombie_spawned(z: Zombie)
 signal zombie_killed(z: Zombie)
-signal horde_started(count: int)
+signal population_placed(count: int)
 
 const ZOMBIE_SCENE := "res://scenes/zombies/zombie.tscn"
 const MASK_WORLD := 1
 const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 
+## ---- THE POPULATION SETTING: zombies placed at world start, per world (world_id 1 = classic, 2 = Dead Acres 2).
+## World 2 has 300 zombie markers (101 downtown, 88 suburbs, 111 farmland), the classic world 253 (4 of them are
+## inside SAFE_SPAWN_RADIUS of the spawn). Values above the usable marker count are capped to it.
+const POPULATION := {1: 200, 2: 220}
+const SAFE_SPAWN_RADIUS := 45.0   ## no zombie is placed within this many metres of any player spawn point
+const SPREAD_CELL := 60.0         ## populate(): cell size of the per-area share (see _pick_spread)
+## Night factor used for the population's variant mix (pick_kind): 0 = day mix (5 % runners), 1 = night mix.
+const POPULATION_MIX := 0.35
+## Dormancy distances (see the dormancy section): full AI only near players, so ~250 zombies cost about what the old
+## spawner's 20-40 live zombies did.
+const ACTIVE_DIST := 70.0         ## every zombie within this of a player is awake (full AI)
+const FREEZE_DIST := 85.0         ## a calm zombie farther than this from every player freezes (drawn, no AI)
+const SHOW_DIST := 135.0          ## a hidden zombie closer than this is drawn again (frozen)
+const HIDE_DIST := 150.0          ## a calm zombie farther than this is hidden and leaves the physics space
+const DORMANCY_TICK := 0.25       ## seconds between dormancy passes
+const AWAKE_SYNC_INTERVAL := 0.05 ## ZombieSync.replication_interval of an awake zombie (zombie.gd's value)
+const DORMANT_SYNC_INTERVAL := 4.0
+const REVEAL_PER_TICK := 4        ## zombies replicated per physics tick to a joining peer
+const REVEAL_WINDOW := 6          ## ... and at most this many beyond what the peer has acknowledged building
+const REVEAL_STALL_MS := 3000
+
+## Gates the start population only (false before on_world_ready -> no zombies are placed). There is no other
+## spawning left to switch off.
 @export var enabled: bool = true
-@export var base_cap: int = 8
-@export var day_cap_per_player: int = 6
-@export var night_cap_per_player: int = 20
-@export var hard_cap: int = 90
-@export var interval_day: float = 4.0
-@export var interval_night: float = 1.0
-@export var min_spawn_dist: float = 32.0
-@export var max_spawn_dist: float = 60.0
-@export var despawn_dist: float = 140.0
-@export var horde_on_nightfall: bool = true
+@export var dormancy_enabled: bool = true
+## Overrides POPULATION for this spawner when >= 0 (tests).
+@export var population_override: int = -1
 
 var night_factor: float = 0.0
 var container: Node
-var skeletons: Node   ## SkeletonSpawner child (open-world skeletons + dungeon markers)
+var skeletons: Node   ## SkeletonSpawner child (dungeon guards in the classic world)
+var populated: bool = false        ## the start population was placed (once per world load)
+var initial_population: int = 0    ## how many zombies the start population placed
+var spawned_total: int = 0         ## every zombie this spawner ever created (population + explicit spawns)
+var kills: int = 0
 var _mp_spawner: MultiplayerSpawner
 var _packed: PackedScene
-var _timer: float = 2.0
 var _night_poll: float = 0.0
-var _was_night: bool = false
-var _prune_timer: float = 0.0
-var kills: int = 0
-var _seq: int = 0                 ## deterministic round-robin counter (player choice, row cycling); no random draws
-var _cursor: Dictionary = {}      ## section -> next authored spawn row to try
-var _last_row: Array = []         ## authored row [x, z, yaw, roll, variant_seed] picked for the next spawn
+var _dorm_timer: float = 0.0
+var _seq: int = 0                 ## deterministic round-robin counter; no random draws
+var _last_row: Array = []         ## authored row [x, z, yaw, roll, variant_seed, y] for the next spawn
 var _rows: Dictionary = {}        ## section -> rows read from the baked spawn markers (cached once non-empty)
+var _reveal_queue: Dictionary = {} ## peer id -> zombies not yet replicated to that late joiner
+var _revealed: Dictionary = {}     ## peer id -> zombies revealed to it by the stream so far
+var _acked: Dictionary = {}        ## peer id -> zombies it reported built (_rpc_reveal_ack)
+var _ack_ms: Dictionary = {}       ## peer id -> time of its last acknowledgement
+var _received_total: int = 0       ## client: zombies received from the host so far
+var _ack_dirty: bool = false
 
 
 func _ready() -> void:
@@ -63,6 +98,7 @@ func _ready() -> void:
 	container = Node.new()
 	container.name = "ZombieContainer"
 	add_child(container)
+	container.child_entered_tree.connect(_on_zombie_entered)
 	_mp_spawner = MultiplayerSpawner.new()
 	_mp_spawner.name = "ZombieMP"
 	add_child(_mp_spawner)
@@ -88,17 +124,83 @@ func _gate_visibility(z: Zombie) -> void:
 		sync.set_visibility_for(id, true)
 
 
+## A late joiner gets every zombie that still exists (awake or dormant), so it sees the same remaining population.
+## Streamed nearest-first and flow-controlled: at most REVEAL_WINDOW zombies are in flight to that peer beyond what it
+## has acknowledged building (_rpc_reveal_ack), REVEAL_PER_TICK per physics tick. 200+ spawns in one burst make the
+## joiner build every zombie in one multi-second frame (and can make ENet drop the connection).
 func _on_peer_scene_ready(id: int) -> void:
 	if container == null or not multiplayer.is_server():
 		return
-	for c in container.get_children():
-		var sync := c.get_node_or_null("ZombieSync") as MultiplayerSynchronizer
-		if sync != null:
-			sync.set_visibility_for(id, true)
+	var net := get_node_or_null("/root/Net")
+	var from := Vector3.ZERO
+	var pl = net.players.get(id) if net != null and "players" in net else null
+	if pl is Node3D and is_instance_valid(pl):
+		from = (pl as Node3D).global_position
+	elif not _alive_players().is_empty():
+		from = _alive_players()[0].global_position
+	var zs: Array = container.get_children()
+	zs.sort_custom(func(a: Node, b: Node) -> bool:
+		return (a as Node3D).global_position.distance_squared_to(from) < (b as Node3D).global_position.distance_squared_to(from))
+	_reveal_queue[id] = zs
+	_revealed[id] = 0
+	_acked[id] = 0
+	_ack_ms[id] = Time.get_ticks_msec()
+
+
+func _reveal_step() -> void:
+	if _reveal_queue.is_empty():
+		return
+	var net := get_node_or_null("/root/Net")
+	var now := Time.get_ticks_msec()
+	for id in _reveal_queue.keys():
+		if net != null and "scene_ready_peers" in net and not (net.scene_ready_peers as Array).has(id):
+			_end_reveal(id)   # left again
+			continue
+		var allowed: int = int(_acked[id]) + REVEAL_WINDOW - int(_revealed[id])
+		if allowed <= 0 and now - int(_ack_ms[id]) > REVEAL_STALL_MS:
+			allowed = REVEAL_WINDOW   # no acknowledgement for a while: keep going slowly, never stall for good
+			_ack_ms[id] = now
+		var q: Array = _reveal_queue[id]
+		var n := 0
+		while not q.is_empty() and n < mini(allowed, REVEAL_PER_TICK):
+			var z = q.pop_front()
+			if not is_instance_valid(z) or (z as Node).is_queued_for_deletion():
+				continue
+			var sync := (z as Node).get_node_or_null("ZombieSync") as MultiplayerSynchronizer
+			if sync != null:
+				sync.set_visibility_for(id, true)
+				n += 1
+		_revealed[id] = int(_revealed[id]) + n
+		if q.is_empty():
+			_end_reveal(id)
+
+
+func _end_reveal(id: int) -> void:
+	_reveal_queue.erase(id)
+	_revealed.erase(id)
+	_acked.erase(id)
+	_ack_ms.erase(id)
+
+
+## Client -> host: how many zombies this peer has received (built) so far.
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_reveal_ack(total: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if _acked.has(id):
+		_acked[id] = maxi(int(_acked[id]), total)
+		_ack_ms[id] = Time.get_ticks_msec()
+
+
+## Every zombie revealed to peer `id` yet (tests).
+func revealing(id: int) -> bool:
+	return _reveal_queue.has(id)
 
 
 func set_night_factor(f: float) -> void:
 	night_factor = clampf(f, 0.0, 1.0)
+	_apply_night()
 
 
 func alive_count() -> int:
@@ -107,11 +209,12 @@ func alive_count() -> int:
 		return 0
 	for c in container.get_children():
 		var z := c as Zombie
-		if z != null and z.state_id != Zombie.State.DEAD:
+		if z != null and z.state_id != Zombie.State.DEAD and not z.is_queued_for_deletion():
 			n += 1
 	return n
 
 
+## Explicit removal of every zombie (dev mode "kill all", tests). Never refilled.
 func kill_all() -> void:
 	if container == null or not multiplayer.is_server():
 		return
@@ -121,30 +224,176 @@ func kill_all() -> void:
 		skeletons.call("kill_all")
 
 
+# ================================================================== start population
+
+## World size -> zombies to place (POPULATION, or population_override when set).
+func population_target(world_id: int) -> int:
+	if population_override >= 0:
+		return population_override
+	return int(POPULATION.get(world_id, POPULATION[1]))
+
+
+## main.gd calls this once the world exists (deferred, every peer). The server places the start population once.
+func on_world_ready(world: Node, _main: Node = null) -> void:
+	if populated or not enabled or not multiplayer.is_server() or world == null:
+		return
+	populated = true
+	# let the world's static colliders reach the physics space before the ground rays
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if is_inside_tree() and is_instance_valid(world):
+		populate(world)
+
+
+## Player spawn points of `world` (all slots).
+func _spawn_points(world: Node) -> Array:
+	var out: Array = []
+	if world != null and world.has_method("get_spawn_point"):
+		for i in 8:
+			var p: Vector3 = world.call("get_spawn_point", i)
+			if not out.has(p):
+				out.append(p)
+	return out
+
+
+## Places the start population on the baked markers; returns how many zombies it placed. Server only.
+## Deterministic: the same markers on every run (spread per area in proportion to the markers, see _pick_spread).
+func populate(world: Node) -> int:
+	if not multiplayer.is_server() or container == null:
+		return 0
+	populated = true
+	var t0 := Time.get_ticks_msec()
+	var wid: int = int(world.get("world_id")) if world != null and "world_id" in world else 1
+	var want := population_target(wid)
+	var spawns := _spawn_points(world)
+	var cands: Array = []
+	for row in spawn_rows("ZOMBIE_SPAWNS"):
+		var ok := true
+		for s in spawns:
+			if Vector2((s as Vector3).x, (s as Vector3).z).distance_to(Vector2(float(row[0]), float(row[1]))) < SAFE_SPAWN_RADIUS:
+				ok = false
+				break
+		if ok:
+			cands.append(row)
+	if want > cands.size():
+		push_warning("ZombieSpawner: population %d > %d usable markers in world %d; placing %d" % [want, cands.size(), wid, cands.size()])
+		want = cands.size()
+	var space := (world as Node3D).get_world_3d().direct_space_state if world is Node3D else null
+	var anchors := _dormancy_anchors()
+	for s in spawns:
+		anchors.append(s)
+	var made := 0
+	for row in _pick_spread(cands, want):
+		_last_row = row
+		var z := spawn_zombie_at(_ground_at(row, world, space), false, _kind_for_roll(float(row[3]), POPULATION_MIX), anchors)
+		if z != null:
+			made += 1
+	initial_population = made
+	print("[Spawner] world %d: placed a fixed population of %d zombies in %d ms (%d dormant, %d of them hidden; %d markers usable, none within %.0f m of a player spawn)" % [
+		wid, made, Time.get_ticks_msec() - t0, dormant_count(), hidden_count(), cands.size(), SAFE_SPAWN_RADIUS])
+	population_placed.emit(made)
+	return made
+
+
+## `want` rows out of `cands`, spread over the whole map in proportion to the authored marker density: the markers are
+## binned into SPREAD_CELL x SPREAD_CELL m cells, every cell gets its share of `want` (largest remainder), and each
+## cell's share is taken evenly through its markers in index order. So a district with 10 % of the markers gets 10 % of
+## the zombies, and nowhere is skipped. Deterministic (no random draws).
+func _pick_spread(cands: Array, want: int) -> Array:
+	if want >= cands.size():
+		return cands.duplicate()
+	if want <= 0:
+		return []
+	var cells := {}
+	for row in cands:
+		var key := Vector2i(floori(float(row[0]) / SPREAD_CELL), floori(float(row[1]) / SPREAD_CELL))
+		if not cells.has(key):
+			cells[key] = []
+		(cells[key] as Array).append(row)
+	var keys: Array = cells.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	var quota := {}
+	var rem: Array = []
+	var given := 0
+	for key in keys:
+		var exact := float((cells[key] as Array).size()) * float(want) / float(cands.size())
+		quota[key] = int(floor(exact))
+		given += int(quota[key])
+		rem.append([exact - floor(exact), key])
+	rem.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+	for i in want - given:
+		quota[rem[i][1]] = int(quota[rem[i][1]]) + 1
+	var out: Array = []
+	for key in keys:
+		var rows: Array = cells[key]
+		var q: int = quota[key]
+		for k in q:
+			out.append(rows[int(floor((float(k) + 0.5) * float(rows.size()) / float(q)))])
+	return out
+
+
+## Ground point for a marker row: the ground surface at the marker (terrain height, or the walkable surface just
+## below it), never the top of a fence / car / roof the marker happens to sit under, and nudged up to 2 m sideways
+## when the body would start inside a fence, wall or prop.
+func _ground_at(row: Array, world: Node, space: PhysicsDirectSpaceState3D) -> Vector3:
+	var x := float(row[0])
+	var z := float(row[1])
+	var my: float = float(row[5]) if row.size() > 5 else 0.0
+	var spot := _surface(x, z, my, world, space)
+	if space == null or _clear(spot, space):
+		return spot
+	for r in [1.0, 2.0]:
+		for k in 8:
+			var a := TAU * float(k) / 8.0
+			var c := _surface(x + cos(a) * r, z + sin(a) * r, my, world, space)
+			if _clear(c, space):
+				return c
+	return spot
+
+
+func _surface(x: float, z: float, my: float, world: Node, space: PhysicsDirectSpaceState3D) -> Vector3:
+	var base := my
+	if world != null and world.has_method("get_height"):
+		base = float(world.call("get_height", x, z))
+	if space != null:
+		# start just above the ground, so fence tops / car roofs / eaves above it are not hit
+		var res := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, base + 0.6, z), Vector3(x, base - 6.0, z), MASK_WORLD))
+		if not res.is_empty():
+			return (res["position"] as Vector3) + Vector3.UP * 0.1
+	return Vector3(x, base + 0.1, z)
+
+
+## No world collider where the zombie's body would stand.
+func _clear(spot: Vector3, space: PhysicsDirectSpaceState3D) -> bool:
+	var sh := CapsuleShape3D.new()
+	sh.radius = 0.35
+	sh.height = 1.4
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.transform = Transform3D(Basis(), spot + Vector3.UP * 1.0)
+	q.collision_mask = MASK_WORLD
+	return space.intersect_shape(q, 1).is_empty()
+
+
 # ================================================================== loop
 
 func _physics_process(delta: float) -> void:
-	if not enabled or container == null or not multiplayer.is_server():
+	if container == null:
 		return
+	_dorm_timer -= delta
+	if _dorm_timer <= 0.0:
+		_dorm_timer = DORMANCY_TICK
+		update_dormancy()
+	if not multiplayer.is_server():
+		if _ack_dirty and multiplayer.has_multiplayer_peer():
+			_ack_dirty = false
+			_rpc_reveal_ack.rpc_id(1, _received_total)
+		return
+	_reveal_step()
 	_night_poll -= delta
 	if _night_poll <= 0.0:
 		_night_poll = 1.0
 		_poll_night()
-	_prune_timer -= delta
-	if _prune_timer <= 0.0:
-		_prune_timer = 3.0
-		_prune_far()
-	_timer -= delta
-	if _timer > 0.0:
-		return
-	_timer = lerpf(interval_day, interval_night, night_factor)
-	var players := _alive_players()
-	if players.is_empty():
-		return
-	var per_player := lerpf(float(day_cap_per_player), float(night_cap_per_player), night_factor)
-	var cap := mini(int(per_player * players.size()) + base_cap, hard_cap)
-	if alive_count() < cap:
-		_try_spawn(players)
 
 
 func _poll_night() -> void:
@@ -161,14 +410,17 @@ func _poll_night() -> void:
 		elif n.has_method("is_night"):
 			night_factor = 1.0 if bool(n.call("is_night")) else 0.0
 		break
-	var is_night := night_factor > 0.6
-	if is_night and not _was_night and horde_on_nightfall:
-		var players := _alive_players()
-		if not players.is_empty():
-			var p: Player = players[_seq % players.size()]
-			_seq += 1
-			spawn_horde(p.global_position, 6 + 4 * players.size())
-	_was_night = is_night
+	_apply_night()
+
+
+## Night makes the existing zombies faster / sharper-eared / harder-hitting (Zombie.night_mult); it adds none.
+func _apply_night() -> void:
+	if container == null:
+		return
+	for c in container.get_children():
+		var z := c as Zombie
+		if z != null:
+			z.night_mult = night_factor
 
 
 func _alive_players() -> Array[Player]:
@@ -180,93 +432,214 @@ func _alive_players() -> Array[Player]:
 	return out
 
 
-func _prune_far() -> void:
-	var players := _alive_players()
-	if players.is_empty():
+# ================================================================== dormancy
+#
+# Three tiers per zombie (meta "dorm_tier"), re-evaluated every DORMANCY_TICK on every peer against that peer's
+# anchors (server: all living players; client: its own player):
+#   TIER_AWAKE   full AI / physics / animation. Every zombie within ACTIVE_DIST, and every zombie that is not calm
+#                (chasing, investigating a noise, knocked down, freshly hurt, or - on a client - being moved by the host).
+#   TIER_FROZEN  calm and FREEZE_DIST..HIDE_DIST away: process DISABLED (no AI, animation, IK, voice), still drawn
+#                where it stands and still shootable (its body + limb hitboxes stay in the physics space), synced only
+#                every DORMANT_SYNC_INTERVAL. A hit, a noise it hears, or a player within ACTIVE_DIST wakes it.
+#   TIER_HIDDEN  calm and beyond HIDE_DIST: like frozen, but not drawn and its bodies leave the physics space.
+# Nothing is ever freed or replaced: position, health, kind, lost limbs stay on the node.
+
+const TIER_AWAKE := 0
+const TIER_FROZEN := 1
+const TIER_HIDDEN := 2
+
+
+func is_dormant(z: Node) -> bool:
+	return z != null and z.process_mode == Node.PROCESS_MODE_DISABLED
+
+
+func is_hidden(z: Node) -> bool:
+	return tier_of(z) == TIER_HIDDEN
+
+
+func tier_of(z: Node) -> int:
+	if z == null or not is_dormant(z):
+		return TIER_AWAKE
+	return int(z.get_meta("dorm_tier", TIER_HIDDEN))
+
+
+func dormant_count() -> int:
+	var n := 0
+	if container != null:
+		for c in container.get_children():
+			if is_dormant(c):
+				n += 1
+	return n
+
+
+func hidden_count() -> int:
+	var n := 0
+	if container != null:
+		for c in container.get_children():
+			if is_hidden(c):
+				n += 1
+	return n
+
+
+## Positions zombies stay awake around. Server: every living player (zombies near ANY player keep their AI).
+## Client: its own living player(s) (dormancy there only saves this peer's CPU / draw calls), else the camera.
+func _dormancy_anchors() -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	var server := multiplayer.is_server()
+	for p in _alive_players():
+		if server or p.is_multiplayer_authority():
+			out.append(p.global_position)
+	if out.is_empty() and not server:
+		var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+		if cam != null:
+			out.append(cam.global_position)
+	return out
+
+
+func _min_dist_sq(pos: Vector3, anchors: Array) -> float:
+	var best := INF
+	for a in anchors:
+		best = minf(best, pos.distance_squared_to(a as Vector3))
+	return best
+
+
+## Calm = may freeze: idle or wandering and on its feet. A zombie chasing, attacking, investigating a noise or
+## knocked down finishes that first (it gives up within ~20 s once no player is near), so leaving the area never
+## freezes a chase mid-stride.
+func _calm(z: Zombie) -> bool:
+	return not z.downed and (z.state_id == Zombie.State.IDLE or z.state_id == Zombie.State.WANDER)
+
+
+## The tier a zombie should be in. `moved`: (client) the host moved it since the last pass.
+func _want_tier(z: Zombie, d2: float, cur: int, moved: bool) -> int:
+	var dead := z.state_id == Zombie.State.DEAD
+	if cur != TIER_AWAKE:
+		# disturbed while dormant: hit (health changed), alerted by Zombie.hear_noise (siren / gunshot), or moving
+		if not is_equal_approx(float(z.get_meta("dorm_hp", z.health)), z.health) or moved:
+			return TIER_AWAKE
+		if not dead and not _calm(z):
+			return TIER_AWAKE
+	if dead:
+		# corpses: drawn while anyone could see them (freed after Zombie.corpse_time as before), hidden far away
+		if cur == TIER_HIDDEN and d2 > SHOW_DIST * SHOW_DIST:
+			return TIER_HIDDEN
+		return TIER_HIDDEN if d2 > HIDE_DIST * HIDE_DIST else TIER_AWAKE
+	if not _calm(z) or moved:
+		return TIER_AWAKE
+	if d2 < ACTIVE_DIST * ACTIVE_DIST:
+		return TIER_AWAKE
+	match cur:
+		TIER_AWAKE:
+			if d2 > HIDE_DIST * HIDE_DIST:
+				return TIER_HIDDEN
+			return TIER_FROZEN if d2 > FREEZE_DIST * FREEZE_DIST else TIER_AWAKE
+		TIER_FROZEN:
+			return TIER_HIDDEN if d2 > HIDE_DIST * HIDE_DIST else TIER_FROZEN
+		_:
+			return TIER_FROZEN if d2 < SHOW_DIST * SHOW_DIST else TIER_HIDDEN
+
+
+## One dormancy pass over every zombie. No anchors (no living player yet / everyone dead): nothing changes.
+func update_dormancy() -> void:
+	if container == null or not dormancy_enabled:
 		return
+	var anchors := _dormancy_anchors()
+	if anchors.is_empty():
+		return
+	var server := multiplayer.is_server()
 	for c in container.get_children():
 		var z := c as Zombie
-		if z == null:
+		if z == null or z.is_queued_for_deletion():
 			continue
-		var near := false
-		for p in players:
-			if p.global_position.distance_to(z.global_position) < despawn_dist:
-				near = true
-				break
-		if not near:
-			z.queue_free()
+		var pos := z.global_position
+		var moved := false
+		if not server:
+			# the host owns the AI: a zombie it moves since the last pass must animate here too
+			moved = z.has_meta("dorm_pos") and (z.get_meta("dorm_pos") as Vector3).distance_squared_to(pos) > 0.0025
+			z.set_meta("dorm_pos", pos)
+		var cur := tier_of(z)
+		var want := _want_tier(z, _min_dist_sq(pos, anchors), cur, moved)
+		if want != cur:
+			set_tier(z, want)
+
+
+## Puts `z` into a dormancy tier (TIER_AWAKE / TIER_FROZEN / TIER_HIDDEN). Keeps every bit of its state.
+func set_tier(z: Zombie, t: int) -> void:
+	if z == null:
+		return
+	if t == TIER_AWAKE:
+		if not is_dormant(z):
+			return
+		if "_last_pos" in z:
+			z.set("_last_pos", z.global_position)   # no walk-speed spike from the frozen frames
+		_set_disable_mode(z, CollisionObject3D.DISABLE_MODE_REMOVE)   # the engine default again
+		z.process_mode = Node.PROCESS_MODE_INHERIT
+		z.visible = true
+		z.set_meta("dorm_tier", TIER_AWAKE)
+		_set_sync_interval(z, AWAKE_SYNC_INTERVAL)
+		return
+	z.velocity = Vector3.ZERO
+	# frozen: bodies + limb hitboxes stay in the physics space (a far shot still lands); hidden: they leave it
+	_set_disable_mode(z, CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE if t == TIER_FROZEN else CollisionObject3D.DISABLE_MODE_REMOVE)
+	z.process_mode = Node.PROCESS_MODE_DISABLED   # no _process / _physics_process / animation / voice
+	z.visible = t == TIER_FROZEN
+	z.set_meta("dorm_tier", t)
+	z.set_meta("dorm_hp", z.health)
+	_set_sync_interval(z, DORMANT_SYNC_INTERVAL)
+
+
+## Back-compat names: sleep = the tier its distance calls for (at least frozen), wake = awake.
+func sleep(z: Zombie) -> void:
+	var anchors := _dormancy_anchors()
+	var far := anchors.is_empty() or _min_dist_sq(z.global_position, anchors) > HIDE_DIST * HIDE_DIST
+	set_tier(z, TIER_HIDDEN if far else TIER_FROZEN)
+
+
+func wake(z: Zombie) -> void:
+	set_tier(z, TIER_AWAKE)
+
+
+func _set_disable_mode(z: Zombie, mode: int) -> void:
+	z.disable_mode = mode
+	for c in z.get_children():
+		if c is CollisionObject3D:
+			(c as CollisionObject3D).disable_mode = mode
+
+
+func _set_sync_interval(z: Zombie, iv: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var sync := z.get_node_or_null("ZombieSync") as MultiplayerSynchronizer
+	if sync != null:
+		sync.replication_interval = iv
+
+
+## Every peer: a zombie that arrives far from the anchors starts dormant (clients receive the whole population on
+## join; it must not run 200 animation players). Deferred: after the spawner's own setup of the node.
+func _on_zombie_entered(n: Node) -> void:
+	if n is Zombie:
+		if not multiplayer.is_server():
+			_received_total += 1
+			_ack_dirty = true
+		_settle_new.call_deferred(n)
+
+
+func _settle_new(z: Zombie) -> void:
+	if not is_instance_valid(z) or not z.is_inside_tree() or not dormancy_enabled or is_dormant(z):
+		return
+	var anchors := _dormancy_anchors()
+	if anchors.is_empty():
+		return
+	var want := _want_tier(z, _min_dist_sq(z.global_position, anchors), TIER_AWAKE, false)
+	if want != TIER_AWAKE:
+		set_tier(z, want)
 
 
 # ================================================================== spawning
 
-func _try_spawn(players: Array[Player]) -> void:
-	var p: Player = players[_seq % players.size()]
-	_seq += 1
-	for _attempt in range(8):
-		var pos = _pick_point(p, players)
-		if pos != null:
-			spawn_zombie_at(pos as Vector3, false, pick_kind())
-			return
-
-
-## Returns a ground point 32-60 m from `anchor` that no player can currently see, or null. Candidates are the baked
-## spawn markers of `section` (zombie_spawn / skeleton_spawn groups), walked from a rolling cursor (no random draws).
-## The row used is left in _last_row for the spawn that follows.
-func _pick_point(anchor: Player, players: Array[Player], section: String = "ZOMBIE_SPAWNS") -> Variant:
-	var rows: Array = spawn_rows(section)
-	if rows.is_empty():
-		return null
-	var start: int = int(_cursor.get(section, 0))
-	var space := anchor.get_world_3d().direct_space_state
-	var flat := Vector2(anchor.global_position.x, anchor.global_position.z)
-	var tested := 0
-	for k in rows.size():
-		var i: int = (start + k) % rows.size()
-		var row: Array = rows[i]
-		var d: float = Vector2(float(row[0]), float(row[1])).distance_to(flat)
-		if d < min_spawn_dist or d > max_spawn_dist:
-			continue
-		_cursor[section] = i + 1
-		tested += 1
-		var pos = _unseen_ground(float(row[0]), float(row[1]), anchor, players, space)
-		if pos != null:
-			_last_row = row
-			return pos
-		if tested >= 3:
-			return null
-	return null
-
-
-func _unseen_ground(x: float, z: float, anchor: Player, players: Array[Player], space: PhysicsDirectSpaceState3D) -> Variant:
-	var xz := Vector3(x, 0.0, z)
-	var q := PhysicsRayQueryParameters3D.create(
-		Vector3(xz.x, anchor.global_position.y + 80.0, xz.z),
-		Vector3(xz.x, anchor.global_position.y - 80.0, xz.z), MASK_WORLD)
-	var res := space.intersect_ray(q)
-	if res.is_empty():
-		return null
-	var ground: Vector3 = res["position"]
-	var spot := ground + Vector3.UP * 1.0
-	for pl in players:
-		var d := pl.global_position.distance_to(ground)
-		if d < min_spawn_dist * 0.7:
-			return null
-		if _player_can_see(pl, space, spot):
-			return null
-	return ground + Vector3.UP * 0.1
-
-
-func _player_can_see(pl: Player, space: PhysicsDirectSpaceState3D, spot: Vector3) -> bool:
-	var eye := pl.camera.global_position
-	var fwd := -pl.camera.global_transform.basis.z
-	var to := (spot - eye).normalized()
-	if fwd.dot(to) < 0.2:
-		return false   # behind / far to the side
-	var q := PhysicsRayQueryParameters3D.create(eye, spot, MASK_WORLD, [pl.get_rid()])
-	return space.intersect_ray(q).is_empty()
-
-
-## Spawn rows [x, z, yaw, roll, variant_seed] from the baked markers of `section`, in marker index order.
+## Spawn rows [x, z, yaw, roll, variant_seed, y] from the baked markers of `section`, in marker index order.
 func spawn_rows(section: String) -> Array:
 	var rows: Array = _rows.get(section, []) as Array
 	if rows.is_empty() and is_inside_tree():
@@ -275,7 +648,7 @@ func spawn_rows(section: String) -> Array:
 	return rows
 
 
-## The authored row for the next spawn: the one _pick_point just chose, else the next marker in index order.
+## The authored row for the next spawn: the one populate just chose, else the next marker in index order.
 func _row() -> Array:
 	if _last_row.is_empty():
 		var rows: Array = spawn_rows("ZOMBIE_SPAWNS")
@@ -288,12 +661,16 @@ func _row() -> Array:
 
 
 ## Variant mix from the authored row's roll (0..1), scaled by the night factor: by day mostly walkers, by
-## night many more runners, bloaters and brutes.
+## night many more runners, bloaters and brutes. (Dev-mode spawns use the current night factor.)
 func pick_kind(roll: float = -1.0) -> int:
 	var r: float = roll if roll >= 0.0 else float(_row()[3])
-	var bloater_p := 0.04 + 0.12 * night_factor
-	var brute_p := 0.02 + 0.06 * night_factor
-	var runner_p := 0.05 + 0.35 * night_factor
+	return _kind_for_roll(r, night_factor)
+
+
+func _kind_for_roll(r: float, nf: float) -> int:
+	var bloater_p := 0.04 + 0.12 * nf
+	var brute_p := 0.02 + 0.06 * nf
+	var runner_p := 0.05 + 0.35 * nf
 	if r < bloater_p:
 		return Zombie.KIND_BLOATER
 	if r < bloater_p + brute_p:
@@ -303,9 +680,10 @@ func pick_kind(roll: float = -1.0) -> int:
 	return Zombie.KIND_WALKER
 
 
-## `kind` < 0 means "walker, or runner when `runner` is true" (back-compat);
-## otherwise it is Zombie.KIND_WALKER / KIND_RUNNER / KIND_BLOATER / KIND_BRUTE.
-func spawn_zombie_at(pos: Vector3, runner: bool = false, kind: int = -1) -> Zombie:
+## Explicit spawn (start population, dev mode, tests). `kind` < 0 means "walker, or runner when `runner` is true"
+## (back-compat); otherwise Zombie.KIND_WALKER / KIND_RUNNER / KIND_BLOATER / KIND_BRUTE. `anchors` (positions):
+## when given, the zombie starts in the dormancy tier its distance to them calls for (start population).
+func spawn_zombie_at(pos: Vector3, runner: bool = false, kind: int = -1, anchors: Array = []) -> Zombie:
 	if not multiplayer.is_server() or _packed == null:
 		return null
 	var z := _packed.instantiate() as Zombie
@@ -319,38 +697,14 @@ func spawn_zombie_at(pos: Vector3, runner: bool = false, kind: int = -1) -> Zomb
 	z.rotation.y = float(row[2])
 	container.add_child(z, true)
 	_gate_visibility(z)
+	if dormancy_enabled and not anchors.is_empty():
+		var t := _want_tier(z, _min_dist_sq(pos, anchors), TIER_AWAKE, false)
+		if t != TIER_AWAKE:
+			set_tier(z, t)
 	z.died.connect(_on_zombie_died)
+	spawned_total += 1
 	zombie_spawned.emit(z)
 	return z
-
-
-func spawn_horde(center: Vector3, count: int) -> void:
-	if not multiplayer.is_server():
-		return
-	var players := _alive_players()
-	var anchor: Player = null
-	var best := INF
-	for p in players:
-		var d := p.global_position.distance_to(center)
-		if d < best:
-			best = d
-			anchor = p
-	if anchor == null:
-		return
-	var made := 0
-	for _i in range(count * 4):
-		if made >= count:
-			break
-		var pos = _pick_point(anchor, players)
-		if pos == null:
-			continue
-		var z := spawn_zombie_at(pos as Vector3, false, pick_kind())
-		if z != null:
-			z._investigate_pos = center
-			z._set_state(Zombie.State.INVESTIGATE)
-			made += 1
-	if made > 0:
-		horde_started.emit(made)
 
 
 func _on_zombie_died(z: Zombie) -> void:

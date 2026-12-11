@@ -4,13 +4,11 @@ extends Node
 ## "SkeletonSpawner" (so the node path is identical on every peer); it can also be added
 ## standalone. Only the multiplayer server spawns.
 ##
-## 1. Open world: OFF (owner: "remove the skeletons from the open worlds"). With `open_world` = true it would mix a
-##    few skeletons in with the zombies, more at night, using the parent ZombieSpawner's `enabled`, `night_factor`
-##    and out-of-sight point picker. Neither world1 nor world2 turns it on; only dungeon guards spawn.
-## 2. Dungeon markers (public API): any Node3D in group "dungeon_skeleton_spawn" with meta
-##    "type" = warrior / minion / rogue / mage gets one skeleton of that type at its position
-##    the first time a living player is within ACTIVATE_DIST (40 m). The marker is tagged with
-##    meta "skeleton_spawned"; the skeleton is a `guard` (never pruned by distance).
+## Dungeon guards only, a fixed set: any Node3D in group "dungeon_skeleton_spawn" with meta "type" = warrior /
+## minion / rogue / mage gets ONE skeleton of that type at its position the first time a living player is within
+## ACTIVATE_DIST (40 m). The marker is tagged with meta "skeleton_spawned" and never spawns again, so a killed guard
+## stays dead (the classic world's dungeon has 13 markers; Dead Acres 2 has none). There is no open-world /
+## timed / refill spawning (owner: "remove the skeletons from the open worlds", "no continuous spawning").
 ##
 ## API: spawn_skeleton_at(pos, type) -> SkeletonEnemy, poll_markers() -> int, pick_type(),
 ##      alive_count(), kill_all(), signals skeleton_spawned(s) / skeleton_killed(s)
@@ -24,27 +22,15 @@ const ACTIVATE_DIST := 40.0
 const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 
 @export var enabled: bool = true
-## Open-world skeleton spawning (outdoors among the zombies). Off: skeletons only guard the dungeon markers.
-@export var open_world: bool = false
-@export var day_cap_per_player: int = 1
-@export var night_cap_per_player: int = 3
-@export var hard_cap: int = 8
-@export var interval_day: float = 18.0
-@export var interval_night: float = 7.0
-@export var day_spawn_chance: float = 0.3
-@export var despawn_dist: float = 140.0
 
 var container: Node
 var night_factor: float = 0.0
 var kills: int = 0
 var _seq: int = 0                 ## deterministic round-robin counter; no random draws
-var _chance_acc: float = 0.5      ## spawn-chance accumulator (replaces a random roll)
 var _last_row: Array = []         ## authored row [x, z, yaw, roll, variant_seed] for the next skeleton
 var _mp_spawner: MultiplayerSpawner
 var _packed: PackedScene
-var _timer: float = 12.0
 var _marker_timer: float = 0.5
-var _prune_timer: float = 3.0
 
 
 func _ready() -> void:
@@ -107,44 +93,13 @@ func kill_all() -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled or container == null or not multiplayer.is_server():
 		return
+	var zs := get_parent()
+	if zs != null and "night_factor" in zs:
+		night_factor = float(zs.get("night_factor"))
 	_marker_timer -= delta
 	if _marker_timer <= 0.0:
 		_marker_timer = 1.0
 		poll_markers()
-	var zs := get_parent()
-	if zs != null and "night_factor" in zs:
-		night_factor = float(zs.get("night_factor"))
-	_prune_timer -= delta
-	if _prune_timer <= 0.0:
-		_prune_timer = 3.0
-		_prune_far()
-	if not open_world:
-		return   # skeletons are dungeon-only: no outdoor spawns in either world
-	_timer -= delta
-	if _timer > 0.0:
-		return
-	_timer = lerpf(interval_day, interval_night, night_factor)
-	if zs == null or not zs.has_method("_pick_point") or ("enabled" in zs and not bool(zs.get("enabled"))):
-		return   # open-world spawning needs the parent ZombieSpawner
-	_chance_acc += lerpf(day_spawn_chance, 1.0, night_factor)
-	if _chance_acc < 1.0:
-		return
-	_chance_acc -= 1.0
-	var players := _alive_players()
-	if players.is_empty():
-		return
-	var cap := mini(int(lerpf(float(day_cap_per_player), float(night_cap_per_player), night_factor) * players.size()), hard_cap)
-	if alive_count(false) >= cap:
-		return
-	var p: Player = players[_seq % players.size()]
-	_seq += 1
-	for _attempt in range(8):
-		var pos = zs.call("_pick_point", p, players, "SKELETON_SPAWNS")
-		if pos != null:
-			_last_row = zs.get("_last_row")
-			zs.set("_last_row", [])
-			spawn_skeleton_at(pos as Vector3, pick_type())
-			return
 
 
 func _alive_players() -> Array[Player]:
@@ -154,23 +109,6 @@ func _alive_players() -> Array[Player]:
 		if p != null and not p.is_dead:
 			out.append(p)
 	return out
-
-
-func _prune_far() -> void:
-	var players := _alive_players()
-	if players.is_empty():
-		return
-	for c in container.get_children():
-		var s := c as SkeletonEnemy
-		if s == null or s.guard:
-			continue
-		var near := false
-		for p in players:
-			if p.global_position.distance_to(s.global_position) < despawn_dist:
-				near = true
-				break
-		if not near:
-			s.queue_free()
 
 
 ## The authored row for the next skeleton: the one just picked, else the next skeleton_spawn marker in index order.

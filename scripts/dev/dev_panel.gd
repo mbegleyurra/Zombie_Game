@@ -116,7 +116,12 @@ func _overlay_text() -> String:
 	var dn = dev.day_night()
 	if dn != null:
 		lines.append("TIME %s%s" % [dn.get_time_string(), "  (paused)" if bool(dn.paused) else ""])
-	lines.append("ZOMBIES %d   spawning %s" % [dev.zombie_count(), "on" if dev.zombie_spawning() else "OFF"])
+	var zsp = dev.spawner()
+	if zsp != null and "initial_population" in zsp:
+		# fixed population: alive only goes down (kills); dormant = far from every player, AI asleep
+		lines.append("ZOMBIES %d alive of %d placed   dormant %d" % [dev.zombie_count(), int(zsp.initial_population), int(zsp.dormant_count())])
+	else:
+		lines.append("ZOMBIES %d" % dev.zombie_count())
 	lines.append("NODES %d   objects %d" % [int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		int(Performance.get_monitor(Performance.OBJECT_COUNT))])
 	return "\n".join(lines)

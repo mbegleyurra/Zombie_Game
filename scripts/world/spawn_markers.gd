@@ -1,6 +1,6 @@
 extends RefCounted
 ## Reads the baked spawn markers (scenes/world/baked/markers.tscn) as the row layout the spawners have always used:
-## [x, z, yaw, roll, variant_seed], ordered by the marker's meta "index" (the original authored order).
+## [x, z, yaw, roll, variant_seed, y], ordered by the marker's meta "index" (the original authored order).
 ##   "ZOMBIE_SPAWNS"   -> group "zombie_spawn"
 ##   "SKELETON_SPAWNS" -> group "skeleton_spawn"
 ## Live markers in the tree win (so editor edits to a loaded world apply). With no world loaded (headless tests on a
@@ -40,7 +40,7 @@ static func _live_rows(tree: SceneTree, group: String) -> Array:
 	for m in ms:
 		var mk := m as Node3D
 		var p := mk.global_position
-		out.append([p.x, p.z, mk.global_rotation.y, float(mk.get_meta("roll", 0.5)), int(mk.get_meta("variant_seed", 1))])
+		out.append([p.x, p.z, mk.global_rotation.y, float(mk.get_meta("roll", 0.5)), int(mk.get_meta("variant_seed", 1)), p.y])
 	return out
 
 
@@ -75,6 +75,6 @@ static func file_rows(section: String) -> Array:
 	for f in found:
 		var g: Transform3D = f[1]
 		var meta: Dictionary = f[2]
-		out.append([g.origin.x, g.origin.z, g.basis.get_euler().y, float(meta.get("roll", 0.5)), int(meta.get("variant_seed", 1))])
+		out.append([g.origin.x, g.origin.z, g.basis.get_euler().y, float(meta.get("roll", 0.5)), int(meta.get("variant_seed", 1)), g.origin.y])
 	_file_rows[section] = out
 	return out

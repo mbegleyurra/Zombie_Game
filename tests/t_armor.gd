@@ -185,21 +185,21 @@ func _night_sample(label: String, secs: float) -> void:
 		dn.set_time(0.5)
 	var zsp = get_first_node_in_group("spawner")
 	var sk = zsp.skeletons if zsp != null else null
-	check(sk != null and not sk.open_world, "%s: SkeletonSpawner present with open_world off" % label)
+	check(sk != null and not ("open_world" in sk), "%s: SkeletonSpawner present, no open-world spawning" % label)
 	zsp.enabled = true
 	zsp.set_night_factor(1.0)
 	var outdoor := 0
 	var zombies_seen := 0
+	var zombies_start: int = zsp.alive_count()
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
 		await physics_frame
 		if sk != null:
-			sk._timer = 0.0
 			for c in sk.container.get_children():
 				if not c.guard:
 					outdoor += 1
 		zombies_seen = maxi(zombies_seen, zsp.alive_count())
-	check(zombies_seen > 0, "%s: zombies still spawn at night (peak %d)" % [label, zombies_seen])
+	check(zombies_seen <= zombies_start, "%s: the night adds no zombies, fixed population (%d at dusk, peak %d)" % [label, zombies_start, zombies_seen])
 	check(outdoor == 0, "%s: no skeleton spawned outdoors over a %.0f s night sample (%d seen)" % [label, secs, outdoor])
 	zsp.enabled = false
 	zsp.kill_all()
