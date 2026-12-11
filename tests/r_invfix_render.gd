@@ -2,7 +2,7 @@ extends SceneTree
 ## Inventory-materials fix render proof (real game: main.tscn + Hud autoload + player HUD):
 ##   xvfb-run -a -s '-screen 0 1280x720x24' godot --path . --resolution 1280x720 --script res://tests/r_invfix_render.gd -- /abs/out_dir [world]
 ## 1. partial pickup: 60 scrap in the grid, no free cell, 100 on the ground -> E takes 40; the toast and the prompt
-##    ("x60" left) are on screen, toast centred under the interact prompt.  2. E again -> "No room" toast.
+##    ("x60" left) are on screen, toast centred in the upper middle (below the prompts is taken).  2. E again -> "No room" toast.
 ## 3. a storage chest built from inventory planks, 100 planks deposited: the chest UI and the HUD PLANKS readout show
 ##    the inventory totals.
 ## Prints RENDER_OK / RENDER_FAIL lines; exit code 1 on any failure.
@@ -62,13 +62,12 @@ func _check_toast(p, what: String) -> void:
 	_check(panel != null and panel.is_visible_in_tree(), "%s: toast '%s' visible" % [what, p._toast.text if p._toast != null else ""])
 	_check(r.position.x >= 0.0 and r.position.y >= 0.0 and r.end.x <= vp.x and r.end.y <= vp.y, "%s: toast %s inside the window" % [what, str(r)])
 	_check(absf(r.get_center().x - vp.x * 0.5) < 2.0, "%s: toast centred (centre x %.1f of %.1f)" % [what, r.get_center().x, vp.x * 0.5])
-	var hb: Control = root.get_node("Hud").hotbar
-	var below_prompt: bool = r.position.y >= p._prompt_panel.get_global_rect().end.y - 1.0 or not p._prompt_panel.is_visible_in_tree()
-	_check(below_prompt and (hb == null or r.end.y < hb.get_global_rect().position.y), "%s: toast below the interact prompt, above the hotbar (y %.0f-%.0f)" % [what, r.position.y, r.end.y])
+	_check(r.end.y < vp.y * 0.5 - 40.0 and r.position.y > vp.y * 0.2, "%s: toast in the upper middle, clear of the crosshair (y %.0f-%.0f)" % [what, r.position.y, r.end.y])
+	_check(not p._prompt_panel.is_visible_in_tree() or not p._prompt_panel.get_global_rect().intersects(r), "%s: toast clear of the interact prompt" % what)
 	_check(int(p._toast.get_theme_font_size("font_size")) >= 20, "%s: toast font >= 20 px" % what)
 	var hud = root.get_node("Hud")
 	var clash: Array = []
-	for nm in ["_ammo_panel", "_build_panel", "_prompt_panel"]:
+	for nm in ["_ammo_panel", "_build_panel", "_prompt_panel", "_hint_panel"]:
 		var c: Control = hud.get(nm)
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().intersects(r):
 			clash.append(nm)
@@ -144,7 +143,14 @@ func _run() -> void:
 	await _pf(3)
 	_check(B.base.chest_count(cid, "planks") == 100 and p.count_item("planks") == before - 106, "100 planks deposited from the grid (%d left)" % p.count_item("planks"))
 	_look_at(p, B.key_position(key) + Vector3(0, 0.4, 0))
-	await _pf(4)
+	await _pf(6)
+	await _frames(3)
+	p.notice_msg("No room - can't carry Wood Planks")
+	await _frames(3)
+	var hud0 = root.get_node("Hud")
+	_check(hud0._prompt_panel.is_visible_in_tree(), "Hud building prompt visible while looking at the chest (%s)" % hud0._prompt_label.text)
+	_check_toast(p, "with building prompt")
+	await _save("w%d_toast_with_building_prompt" % world_id)
 	B.base.open_ui(cid, "chest")
 	await _pf(3)
 	await _frames(3)

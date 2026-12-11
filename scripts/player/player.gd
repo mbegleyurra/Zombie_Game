@@ -1004,9 +1004,10 @@ func notice_msg(text: String) -> void:
 const TOAST_MAX_W := 500.0
 
 
-## Toast row: full screen width, anchored to the vertical centre ~108 px under the crosshair (right below the interact
-## prompt row at +48..+100, above the build readout / hotbar), so the dark panel is centred at any window size whatever the text length. (A CENTER_TOP
-## preset label with grow-both stayed pinned to the left edge, under the health panel, once its text changed.)
+## Toast row: full screen width, anchored to the vertical centre, ~110-150 px ABOVE the crosshair, so the dark panel
+## is centred at any window size whatever the text length. Below the crosshair is taken: the interact prompt (+48) and
+## the Hud's building prompt / build-message panel (+110), then the build readout and hotbar. (A CENTER_TOP preset
+## label with grow-both stayed pinned to the left edge, under the health panel, once its text changed.)
 func _build_toast() -> void:
 	var row := HBoxContainer.new()
 	row.name = "ToastRow"
@@ -1016,8 +1017,8 @@ func _build_toast() -> void:
 	row.anchor_right = 1.0
 	row.anchor_top = 0.5
 	row.anchor_bottom = 0.5
-	row.offset_top = 108.0
-	row.offset_bottom = 200.0
+	row.offset_top = -150.0
+	row.offset_bottom = -60.0
 	_hud.add_child(row)
 	_toast_panel = PanelContainer.new()
 	_toast_panel.name = "Toast"

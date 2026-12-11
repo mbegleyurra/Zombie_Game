@@ -60,7 +60,7 @@ func interact(by = null) -> bool:
 		if fit > 0 and fit < count and ItemDB.give_to(by, item_id, fit):
 			set_count(count - fit)
 			if by.has_method("notice_msg"):
-				by.notice_msg("Took %d %s - no room for the other %d" % [fit, ItemDB.item_name(item_id), count])
+				by.notice_msg("Took %d %s, %d left (no room)" % [fit, ItemDB.item_name(item_id), count])
 			count_changed.emit(self, by)
 			return true
 		if not ItemDB.give_to(by, item_id, count):
