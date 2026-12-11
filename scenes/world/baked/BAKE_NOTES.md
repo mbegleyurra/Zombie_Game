@@ -212,3 +212,12 @@ python3 tools/edits/vehicles_edit.py           # independent of the three above 
 - tests/t_r5_walk.gd: the warehouse used to be "unreachable" only because the terrain at its yard entrance is 0.4 m
   above the warehouse origin and the test capsule floated a fixed 0.2 m above the origin (inside the terrain). The
   capsule now follows the terrain where it rises above the pad; police, warehouse and church pass (all loot reachable).
+
+## Zombie population (runtime)
+
+Fixed, no respawning: at world load the host places `ZombieSpawner.POPULATION[1]` = **200** zombies on the classic
+world's 253 zombie spawn markers (`scripts/zombies/spawner.gd`, the one setting to change), each 60 m cell getting its
+share of the markers (inner ring < 100 m ~14, 100-170 m ~56, outer ~130), none within 45 m of a player spawn. Nothing
+is added later (no timer, no nightfall horde, no refill); kills are permanent; far zombies go dormant instead of being
+despawned. Dungeon skeleton guards: one per `dungeon_skeleton_spawn` marker, spawned once when a player first comes
+within 40 m, never respawned.

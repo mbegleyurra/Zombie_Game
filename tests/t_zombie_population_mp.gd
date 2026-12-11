@@ -191,6 +191,8 @@ func _host() -> void:
 	var nightfalls := 0
 	var was_night := false
 	host_prev = sp.alive_count()
+	var enet := (root.multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
+	enet.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)   # reset the counter
 	t0 = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 75000:
 		_move_host(main, hp, 1.0 / 60.0)
@@ -204,6 +206,10 @@ func _host() -> void:
 		if night and not was_night:
 			nightfalls += 1
 		was_night = night
+	var sent: float = enet.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
+	var kbps: float = sent / 1024.0 / (float(Time.get_ticks_msec() - t0) / 1000.0)
+	info("host -> 1 client upload during the cycles: %.1f KB/s (%d zombies, %d dormant)" % [kbps, sp.alive_count(), sp.dormant_count()])
+	check(kbps < 120.0, "bandwidth stays sane with the whole population (%.1f KB/s per client)" % kbps)
 	info("cycles: nightfalls %d, host alive %d, spawned_total %d -> %d, dormant %d" % [nightfalls, sp.alive_count(), made0, sp.spawned_total, sp.dormant_count()])
 	check(nightfalls >= 3, "3+ nightfalls during the co-op run (%d)" % nightfalls)
 	check(host_incr == 0 and sp.alive_count() <= target, "host: alive count never increased (%d increases, %d now, %d after kills)" % [host_incr, sp.alive_count(), target])

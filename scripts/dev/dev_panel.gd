@@ -266,7 +266,8 @@ func _build_panel() -> void:
 	zrow.add_child(_button("Spawn 1  [F9]", func() -> void: dev.spawn_zombies(1)))
 	zrow.add_child(_button("Spawn 5", func() -> void: dev.spawn_zombies(5)))
 	zrow.add_child(_button("Kill all  [F10]", func() -> void: dev.kill_all_zombies()))
-	_check("spawning", "Zombie spawning", func(on: bool) -> void: dev.set_zombie_spawning(on))
+	# fixed population: this only gates the one-time start population (nothing spawns over time any more)
+	_check("spawning", "Start population (world load)", func(on: bool) -> void: dev.set_zombie_spawning(on))
 
 	_head("Time of day")
 	var trow := _row()

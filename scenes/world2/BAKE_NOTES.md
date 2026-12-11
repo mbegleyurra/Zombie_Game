@@ -85,6 +85,12 @@ Each building is one node (`<location group>/<Name>`, or `Suburbs/House_N/House_
 
 ## Runtime notes
 
+- Zombie population (fixed, no respawning): at world load the host places `ZombieSpawner.POPULATION[2]` = **220**
+  zombies on the 300 `ZombieSpawns` markers (`scripts/zombies/spawner.gd`, the one setting to change), each 60 m cell
+  getting its share of the markers (downtown ~72, suburbs ~66, farmland incl. woods ~82), none within 45 m of a player
+  spawn. Nothing is added later (no timer, no nightfall horde, no refill); kills are permanent. Far zombies go dormant
+  (frozen beyond 85 m, hidden beyond 150 m) instead of being despawned. Move / add / delete `ZombieSpawns` markers in
+  the editor to change where they stand; the count never exceeds the usable markers.
 - Skeletons: there are no skeleton markers; `spawn_markers.gd` now reads the loaded world's markers scene
   (`use_scene`), so nothing falls back to the classic world's skeleton rows and no skeleton spawns in world2.
 - Zombie spawn markers are outdoors (sidewalks, lots, yards, farmyards, fields) because the spawner seats a zombie on

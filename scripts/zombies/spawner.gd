@@ -39,8 +39,9 @@ const MASK_WORLD := 1
 const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 
 ## ---- THE POPULATION SETTING: zombies placed at world start, per world (world_id 1 = classic, 2 = Dead Acres 2).
-## World 2 has 300 zombie markers (101 downtown, 88 suburbs, 111 farmland), the classic world 253 (4 of them are
-## inside SAFE_SPAWN_RADIUS of the spawn). Values above the usable marker count are capped to it.
+## World 2 has 300 zombie markers (299 usable: ~101 downtown, ~87 suburbs, ~111 farmland incl. woods), the classic
+## world 253 (247 usable; 6 lie inside SAFE_SPAWN_RADIUS of the spawn). Values above the usable count are capped to it.
+## Change the number here; change WHERE they stand by editing the worlds' zombie spawn markers.
 const POPULATION := {1: 200, 2: 220}
 const SAFE_SPAWN_RADIUS := 45.0   ## no zombie is placed within this many metres of any player spawn point
 const SPREAD_CELL := 60.0         ## populate(): cell size of the per-area share (see _pick_spread)
@@ -193,7 +194,7 @@ func _rpc_reveal_ack(total: int) -> void:
 		_ack_ms[id] = Time.get_ticks_msec()
 
 
-## Every zombie revealed to peer `id` yet (tests).
+## True while the population is still being streamed to peer `id` (tests).
 func revealing(id: int) -> bool:
 	return _reveal_queue.has(id)
 

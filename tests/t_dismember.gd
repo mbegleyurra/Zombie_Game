@@ -115,6 +115,9 @@ func _run() -> void:
 	zsp = ZombieSpawner.new()
 	root.add_child(zsp)
 	zsp.enabled = false
+	# fixed population: calm zombies > 85 m from every player freeze (dormancy); this test aims at zombies placed up to
+	# ~120 m from the player and drives their limbs by hand, so keep them all awake
+	zsp.dormancy_enabled = false
 	await _frames(3)
 
 	# ---- model: humanoid rig with real forearm / shin / neck bones
