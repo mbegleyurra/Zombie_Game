@@ -568,6 +568,12 @@ static func ballistic_velocity(from: Vector3, to: Vector3, speed: float, g: floa
 	return Vector3(hd.x * cos_t, tan_t * cos_t, hd.y * cos_t) * speed
 
 
+## How far the gun is raised to the eye: 0 at the hip, 1 fully aimed down sights (eases with WeaponData.ads_time).
+## The crosshair fades out with it.
+func ads_amount() -> float:
+	return _ads
+
+
 ## Current spread cone half angle in degrees for the weapon in hand (0 when unarmed); the HUD crosshair
 ## draws exactly this cone.
 func current_spread_deg() -> float:
