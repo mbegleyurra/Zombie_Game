@@ -240,7 +240,7 @@ func _w1() -> void:
 	print("INFO  felled=%s" % str(wt.felled.has(path)))
 	# side view of the fall: a free camera 12 m off to the side with a clear line to the tree
 	var cam := _side_cam(tree, spot[1])
-	await _frames(9)
+	await _frames(20)
 	await _shot("08_tree_falling")
 	Engine.time_scale = 1.0
 	var t1 := Time.get_ticks_msec()
@@ -330,7 +330,7 @@ func _w2() -> void:
 	Engine.time_scale = 0.12   # slow the fall down for the side-view frame
 	print("INFO  real-swing chop registered=%s felled=%s" % [str(hits[0] >= 1), str(wt.felled.has(path))])
 	var cam := _side_cam(tree, spot[1])
-	await _frames(9)
+	await _frames(20)
 	await _shot("22_w2_tree_falling")
 	Engine.time_scale = 1.0
 	var t1 := Time.get_ticks_msec()
