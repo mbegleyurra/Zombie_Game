@@ -147,6 +147,8 @@ func _run() -> void:
 				var need := lab.get_theme_font("font").get_string_size("100", HORIZONTAL_ALIGNMENT_LEFT, -1, lab.get_theme_font_size("font_size")).x
 				check(need <= lab.size.x and lab.get_theme_font_size("font_size") >= 15, "\"100\" fits the cell label (%.0f <= %.0f px)" % [need, lab.size.x])
 	check(shown == "100", "the cell shows the count 100")
+	var tip: String = ui.describe(si)
+	check("x100" in tip and "50.0 kg stack" in tip, "tooltip shows x100 and the stack weight (%s)" % tip.replace("\n", " | "))
 
 	# split + drag merge with remainder
 	_clear_mats(p)

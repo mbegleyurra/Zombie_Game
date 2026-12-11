@@ -384,7 +384,8 @@ func describe(i: int) -> String:
 	if str(d.get("equip_slot", "")) != "":
 		s += "  -  slot: %s" % str(SLOT_LABELS.get(str(d["equip_slot"]), d["equip_slot"])).to_lower()
 	if not d.is_empty():
-		s += "\n%s\n%.2f kg%s" % [str(d.get("desc", "")), float(d.get("weight", 0.0)), " each" if int(e["count"]) > 1 else ""]
+		s += "\n%s\n%.2f kg%s" % [str(d.get("desc", "")), float(d.get("weight", 0.0)),
+			(" each, %.1f kg stack" % (float(d.get("weight", 0.0)) * int(e["count"]))) if int(e["count"]) > 1 else ""]
 	var g := ItemDB.container_grid(iid)
 	if g != Vector2i.ZERO:
 		s += "   -   holds %dx%d" % [g.x, g.y]
