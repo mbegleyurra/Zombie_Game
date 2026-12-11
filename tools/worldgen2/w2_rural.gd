@@ -900,6 +900,12 @@ static func _fields(gen) -> void:
 				if r.randf() < 0.08:
 					continue   # meadow / fallow
 				var f2 := _fit_field(gen, f)
+				if gen.terrain.solved:
+					var f3: Rect2 = _off_banks(gen, f2)
+					if f3.size.x >= 22.0 and f3.size.y >= 18.0:
+						if f3 != f2:
+							ctx.stats["field_off_banks"] = int(ctx.stats.get("field_off_banks", 0)) + 1
+						f2 = f3
 				if f2.size.x < 22.0 or f2.size.y < 18.0:
 					ctx.stats["field_unfit"] = int(ctx.stats.get("field_unfit", 0)) + 1
 					continue
@@ -921,6 +927,44 @@ static func _fields(gen) -> void:
 							tree(gen, ctx.roots["Forest"], tp, PINES[(fi + k) % PINES.size()], r.randf_range(8.0, 11.0), r.randf() * TAU, "tree", 1.4)
 			a += sw
 	ctx.stats["fields"] = fi
+
+
+## Moves each side of a field in (<= 12 m, 1 m steps) while it runs over a steep bank (> ~15 deg: a road cut / fill,
+## a creek bank): crops and their fence stay on the field, the graded bank stays bare beside the road.
+static func _off_banks(gen, f: Rect2) -> Rect2:
+	var lo: Vector2 = f.position
+	var hi: Vector2 = f.end
+	for side in 4:
+		for _step in 12:
+			var steep := false
+			var a: Vector2 = Vector2(lo.x, lo.y) if side != 3 else Vector2(hi.x, lo.y)
+			var b: Vector2 = Vector2(hi.x, lo.y)
+			if side == 1:
+				a = Vector2(lo.x, hi.y)
+				b = Vector2(hi.x, hi.y)
+			elif side == 2:
+				b = Vector2(lo.x, hi.y)
+			elif side == 3:
+				b = Vector2(hi.x, hi.y)
+			var n: int = maxi(2, int(a.distance_to(b) / 3.0))
+			for i in n + 1:
+				var q: Vector2 = a.lerp(b, float(i) / float(n))
+				# the fence stands 1.2 m outside the crop: check there too
+				for o in [0.0, 1.2]:
+					var qo: Vector2 = q + [Vector2(0, -o), Vector2(0, o), Vector2(-o, 0), Vector2(o, 0)][side]
+					if 1.0 - (gen.terrain.normal(qo.x, qo.y) as Vector3).y > 0.034:
+						steep = true
+			if not steep:
+				break
+			if side == 0:
+				lo.y += 1.0
+			elif side == 1:
+				hi.y -= 1.0
+			elif side == 2:
+				lo.x += 1.0
+			else:
+				hi.x -= 1.0
+	return Rect2(lo, hi - lo)
 
 
 ## Trims a candidate field away from woods, farmyards, lanes and buildings (keeps the biggest piece on the far side of
@@ -1015,6 +1059,42 @@ static func _plowed_rows(gen, acc, f: Rect2, along_x: bool) -> void:
 						acc.tri("dirt", tri[0], tri[1], tri[2])
 
 
+const WHEAT_CANOPY := 0.55        # canopy surface over the soil (the stalk cards' ears stand 0.5 .. 0.92 m)
+const WHEAT_FIN_H := 0.95
+const WHEAT_ROW := 0.55            # spacing of the crossed stalk-card rows
+const WHEAT_FINS_RANGE := 85.0     # inner rows drawn within this distance (the canopy carries the look beyond)
+
+
+## Crossed rows of vertical stalk cards over the field (rows along x and along z every WHEAT_ROW), each row split into
+## <= 2 m pieces that follow the ground. The four outermost rows go to `edge_acc` (the always-drawn crop mesh: a clean,
+## straight field edge of stalks); the rest to `inner_acc` (a distance-limited mesh).
+static func _wheat_fins(gen, edge_acc, inner_acc, r: Rect2, fi: int) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 9000 + fi
+	for along_x in [true, false]:
+		var across0: float = r.position.y if along_x else r.position.x
+		var across1: float = r.end.y if along_x else r.end.x
+		var a0: float = r.position.x if along_x else r.position.y
+		var a1: float = r.end.x if along_x else r.end.y
+		var nrows: int = maxi(1, int(round((across1 - across0) / WHEAT_ROW)))
+		for k in nrows + 1:
+			var c: float = lerpf(across0, across1, float(k) / float(nrows))
+			var edge: bool = k == 0 or k == nrows
+			var acc = edge_acc if edge else inner_acc
+			var uoff: float = rr.randf() * 7.0
+			var segs: int = maxi(1, int(ceil((a1 - a0) / 2.0)))
+			for sgi in segs:
+				var s0: float = lerpf(a0, a1, float(sgi) / float(segs))
+				var s1: float = lerpf(a0, a1, float(sgi + 1) / float(segs))
+				var p0 := Vector2(s0, c) if along_x else Vector2(c, s0)
+				var p1 := Vector2(s1, c) if along_x else Vector2(c, s1)
+				var g0: float = gen.height(p0.x, p0.y) - 0.04
+				var g1: float = gen.height(p1.x, p1.y) - 0.04
+				var q := [Vector3(p0.x, g0, p0.y), Vector3(p1.x, g1, p1.y), Vector3(p1.x, g1 + WHEAT_FIN_H, p1.y), Vector3(p0.x, g0 + WHEAT_FIN_H, p0.y)]
+				var uv := [Vector2(s0 + uoff, 1.0), Vector2(s1 + uoff, 1.0), Vector2(s1 + uoff, 0.0), Vector2(s0 + uoff, 0.0)]
+				acc.quad("wheat_fin", q, uv)
+
+
 static func _field(gen, parent: Node3D, f: Rect2, crop: String, fi: int, rows_x: bool = true) -> void:
 	var ctx = gen.ctx
 	var n := node(parent, "Field_%d_%s" % [fi, crop])
@@ -1030,14 +1110,27 @@ static func _field(gen, parent: Node3D, f: Rect2, crop: String, fi: int, rows_x:
 		# its rows as thin double-sided walls, so walking in you see rows, from outside a clean wall of plants
 		var hgt: float = {"wheat": 0.75, "corn": 1.9}[crop]
 		var inner: Rect2 = f.grow(-0.5)
-		gen.terrain.drape(acc, crop, gen._rect_poly(inner), 0.04 + hgt)
-		var cs4 := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
-		var cen4: Vector2 = inner.get_center()
-		for k4 in 4:
-			var e0: Vector2 = cs4[k4]
-			var e1: Vector2 = cs4[(k4 + 1) % 4]
-			var mid4: Vector2 = (e0 + e1) * 0.5
-			gen.terrain.drape_wall(acc, crop + "_edge", e0, e1, 0.02, 0.04 + hgt, (mid4 - cen4).normalized())
+		if crop == "wheat":
+			# wheat: a lower canopy (the bulk of the crop seen from afar) under rows of alpha-cut stalk cards with
+			# ears that sway; the outer rows (the field edge) are always drawn, the inner rows near the viewer only
+			gen.terrain.drape(acc, crop, gen._rect_poly(inner.grow(-0.3)), WHEAT_CANOPY)
+			var sacc = Kit.Acc.new()
+			_wheat_fins(gen, acc, sacc, inner, fi)
+			if not ctx.planning:
+				var smi: MeshInstance3D = ctx.mesh_node(n, "Stalks", sacc, WHEAT_FINS_RANGE)
+				if smi != null:
+					smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					smi.visibility_range_end_margin = 12.0
+					smi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		else:
+			gen.terrain.drape(acc, crop, gen._rect_poly(inner), 0.04 + hgt)
+			var cs4 := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
+			var cen4: Vector2 = inner.get_center()
+			for k4 in 4:
+				var e0: Vector2 = cs4[k4]
+				var e1: Vector2 = cs4[(k4 + 1) % 4]
+				var mid4: Vector2 = (e0 + e1) * 0.5
+				gen.terrain.drape_wall(acc, crop + "_edge", e0, e1, 0.02, 0.04 + hgt, (mid4 - cen4).normalized())
 		if crop == "corn":
 			var across: float = inner.size.y if rows_x else inner.size.x
 			var rows: int = int(floor(across / 1.0))
@@ -1475,14 +1568,14 @@ static func creek(gen) -> void:
 static func _creek_build(gen, root: Node3D, lim: float) -> void:
 	var ctx = gen.ctx
 	var t = gen.terrain
-	# ---- water: 1 m stations, level across, falls with the bed; stops just inside each culvert opening
+	# ---- water: 1 m stations, level across, falls with the bed (on through the culverts)
 	var wacc = Kit.Acc.new()
 	var prev := {}
 	var s := 0.0
 	var W := 2.5
 	while s <= t.creek_len:
 		var p: Vector2 = t.creek_point(s)
-		var ok: bool = maxf(absf(p.x), absf(p.y)) < lim + 1.0 and not _in_culvert_faces(t, p, -0.3)
+		var ok: bool = maxf(absf(p.x), absf(p.y)) < lim + 1.0   # (runs on through the culvert barrels)
 		if ok:
 			var dir: Vector2 = t.creek_dir(s)
 			var sd := Vector2(-dir.y, dir.x)
@@ -1662,71 +1755,68 @@ static func _creek_merged(gen, parent: Node3D, nm: String, by_model: Dictionary,
 	return count
 
 
-## Concrete box culvert, one end per side of the road: a headwall at the face (where the carved channel meets the
-## road fill, W2Terrain._carve_creek) with a real 1.6 x 1.2 m opening into a dark barrel, flared wing walls that
-## retain the fill beside the channel, a top slab over the last grid cell of fill behind the wall, and an apron.
+## Concrete box culvert under the road: one straight barrel (1.6 x 1.2 m inside) from headwall to headwall, square to
+## the road, so you can see daylight through it. Each headwall stands flush in the 1:2 road embankment (W2Terrain.
+## _carve_creek puts its face on the grid line where the fill comes down to the headwall top), wing walls flare out
+## at 30 deg to retain the fill beside the channel, an apron and riprap protect the bed. Behind each headwall the
+## terrain has a 3-cell hole (W2Terrain.holes); a cover of terrain-shaded ground on the uncarved embankment plane
+## closes it (with a trimesh collider). Weathered grey concrete, dark stained barrel.
 static func _culvert(gen, root: Node3D, cv: Dictionary, idx: int) -> void:
 	var t = gen.terrain
 	var acc = Kit.Acc.new()
 	var cols: Array = []
+	var tris := PackedVector3Array()
 	var c: Vector2 = cv["c"]
 	var d: Vector2 = cv["d"]
 	var yaw: float = atan2(d.x, d.y)   # local +Z along the creek
-	var OW := 1.6
-	var OH := 1.2
-	var HW := 3.8
-	var TH := 0.35
+	var OW: float = t.CV_OPEN_W
+	var OH: float = t.CV_OPEN_H
+	var HX: float = t.CV_HALF
+	var TH := 0.3
+	var a_f: float = float(cv["face"][0])
+	var top: float = cv["top"]
+	var nrd: Vector2 = (t.line_by[cv["line"]]["dir"] as Vector2)
 	for k in 2:
 		var sg: float = -1.0 if k == 0 else 1.0
-		var e: Vector2 = c + d * sg * float(cv["face"][k])
+		var e: Vector2 = c + d * sg * a_f
 		var yb: float = t.bed_h(t.creek_closest(e.x, e.y).y)
-		var top: float = yb + t.HW_TOP
 		var b := Basis(Vector3.UP, yaw + (PI if sg < 0.0 else 0.0))   # local +Z = outward (face normal)
 		var o := Vector3(e.x, 0, e.y)
 		var L := func(x: float, y: float, z: float) -> Vector3: return o + b * Vector3(x, 0, z) + Vector3(0, y, 0)
 		var y0: float = yb - 0.4
-		# headwall around the opening (piers, lintel) - the wall's outer face is at local z = 0
-		var pw: float = (HW - OW) * 0.5
+		# headwall: two piers and a lintel round the opening; outer face at local z = 0
+		var pw: float = HX - OW * 0.5
 		for sx in [-1.0, 1.0]:
 			var cen: Vector3 = L.call(sx * (OW * 0.5 + pw * 0.5), (y0 + top) * 0.5, -TH * 0.5)
-			acc.box("concrete", cen, Vector3(pw, top - y0, TH), b)
+			acc.box("culvert_concrete", cen, Vector3(pw, top - y0, TH), b, ["-y"])
 			cols.append([cen, Vector3(pw, top - y0, TH), b])
 		var lc: Vector3 = L.call(0.0, (yb + OH + top) * 0.5, -TH * 0.5)
-		acc.box("concrete", lc, Vector3(OW, top - yb - OH, TH), b)
+		acc.box("culvert_concrete", lc, Vector3(OW, top - yb - OH, TH), b, ["+y"])
 		cols.append([lc, Vector3(OW, top - yb - OH, TH), b])
-		# coping strip on top
-		acc.box("concrete_dark", L.call(0.0, top + 0.04, -TH * 0.5), Vector3(HW + 0.1, 0.08, TH + 0.1), b)
-		# barrel: dark walls, roof and floor running 2.6 m back into the fill, closed by a black cap
-		var D := 2.6
-		acc.box("concrete_dark", L.call(0.0, yb - 0.05, -TH - D * 0.5), Vector3(OW, 0.1, D), b, ["-y"])
-		acc.box("concrete_dark", L.call(0.0, yb + OH + 0.1, -TH - D * 0.5), Vector3(OW + 0.4, 0.2, D), b, ["+y"])
+		# coping: a slightly proud, darker cap along the top edge
+		acc.box("culvert_stain", L.call(0.0, top + 0.03, -TH * 0.5 + 0.03), Vector3(HX * 2.0 + 0.08, 0.1, TH + 0.08), b, ["-y"])
+		# barrel half: floor, walls and roof from the headwall back to the middle of the road
+		var D: float = a_f - TH + 0.05
+		acc.box("culvert_stain", L.call(0.0, yb - 0.06, -TH - D * 0.5), Vector3(OW + 0.4, 0.12, D), b, ["-y", "-z"])
+		acc.box("culvert_stain", L.call(0.0, yb + OH + 0.1, -TH - D * 0.5), Vector3(OW + 0.4, 0.2, D), b, ["+y", "-z"])
 		for sx2 in [-1.0, 1.0]:
-			acc.box("concrete_dark", L.call(sx2 * (OW * 0.5 + 0.1), yb + OH * 0.5, -TH - D * 0.5), Vector3(0.2, OH, D), b)
-		acc.box("rubber", L.call(0.0, yb + OH * 0.5, -TH - D + 0.02), Vector3(OW, OH, 0.04), b)
-		cols.append([L.call(0.0, yb + OH * 0.5, -TH - D + 0.2), Vector3(OW, OH, 0.4), b])
-		# culvert end box behind the wall: top slab, side and back walls enclose the last grid cell of fill
-		var BD := 3.0
-		var ts: Vector3 = L.call(0.0, top - 0.12, -TH - BD * 0.5)
-		acc.box("concrete", ts, Vector3(HW, 0.24, BD), b, ["-y"])
-		cols.append([ts, Vector3(HW, 0.24, BD), b])
-		for sx4 in [-1.0, 1.0]:
-			var sw: Vector3 = L.call(sx4 * (HW * 0.5 - 0.14), (y0 + top) * 0.5, -TH - BD * 0.5)
-			acc.box("concrete", sw, Vector3(0.28, top - y0, BD), b)
-			cols.append([sw, Vector3(0.28, top - y0, BD), b])
-		var bw: Vector3 = L.call(0.0, (y0 + top) * 0.5, -TH - BD + 0.14)
-		acc.box("concrete", bw, Vector3(HW, top - y0, 0.28), b)
+			acc.box("culvert_stain", L.call(sx2 * (OW * 0.5 + 0.1), yb + OH * 0.5, -TH - D * 0.5), Vector3(0.2, OH, D), b, ["-z"])
+		# barrel walls as colliders (keep players / zombies in the barrel, out of the fill)
+		for sx5 in [-1.0, 1.0]:
+			cols.append([L.call(sx5 * (OW * 0.5 + 0.1), yb + OH * 0.5, -TH - D * 0.5), Vector3(0.2, OH, D), b])
+		cols.append([L.call(0.0, yb + OH + 0.1, -TH - D * 0.5), Vector3(OW + 0.4, 0.2, D), b])
+		cols.append([L.call(0.0, yb - 0.1, -TH - D * 0.5), Vector3(OW + 0.4, 0.2, D), b])   # barrel floor (no terrain under it)
 		# wing walls flaring out at 30 deg; the top falls from the headwall top to just above the bank top
 		for sx3 in [-1.0, 1.0]:
-			var wl := 2.8
+			var wl: float = t.CV_WING
 			var ang: float = sx3 * deg_to_rad(30.0)
 			var wb := b * Basis(Vector3.UP, ang)
-			var hinge: Vector3 = L.call(sx3 * (HW * 0.5 - 0.14), 0.0, -0.05)
+			var hinge: Vector3 = L.call(sx3 * (HX - 0.15), 0.0, -0.02)
 			var fwd: Vector3 = wb * Vector3(0, 0, 1)
-			var lat: Vector3 = wb * Vector3(1, 0, 0) * 0.14
-			var t_end: float = yb + t.CH_DEPTH + 0.2
+			var lat: Vector3 = wb * Vector3(1, 0, 0) * 0.15
+			var t_end: float = yb + t.CH_DEPTH + 0.25
 			var p0: Vector3 = hinge
 			var p1: Vector3 = hinge + fwd * wl
-			# prism with a sloped top: 4 bottom / 4 top corners
 			var B0: Vector3 = p0 - lat + Vector3(0, y0 - p0.y, 0)
 			var B1: Vector3 = p1 - lat + Vector3(0, y0 - p1.y, 0)
 			var B2: Vector3 = p1 + lat + Vector3(0, y0 - p1.y, 0)
@@ -1741,14 +1831,57 @@ static func _culvert(gen, root: Node3D, cv: Dictionary, idx: int) -> void:
 				var qc: Vector3 = ((qq[0] as Vector3) + (qq[1] as Vector3) + (qq[2] as Vector3) + (qq[3] as Vector3)) * 0.25
 				if ((qq[1] as Vector3) - (qq[0] as Vector3)).cross((qq[2] as Vector3) - (qq[0] as Vector3)).dot(qc - cen4) < 0.0:
 					qq = [qq[0], qq[3], qq[2], qq[1]]
-				acc.quad("concrete", qq)
+				acc.quad("culvert_concrete", qq)
 			var wc: Vector3 = (p0 + p1) * 0.5
 			var hmid: float = (top + t_end) * 0.5
-			cols.append([Vector3(wc.x, (hmid + y0) * 0.5, wc.z), Vector3(0.28, hmid - y0, wl), wb])
+			cols.append([Vector3(wc.x, (hmid + y0) * 0.5, wc.z), Vector3(0.3, hmid - y0, wl), wb])
 		# apron on the bed in front of the opening (under the water)
-		acc.box("concrete_dark", L.call(0.0, yb - 0.08, 1.0), Vector3(OW + 1.0, 0.16, 2.0), b, ["-y"])
-		gen.ctx.paint_rect(e, Vector2(3.8, 0.8), yaw, Color(0.6, 0.6, 0.58))
+		acc.box("culvert_stain", L.call(0.0, yb - 0.06, 1.0), Vector3(OW + 1.4, 0.12, 2.0), b, ["-y"])
+		# cover over the terrain hole behind the wall: the uncarved embankment plane, terrain-shaded
+		var pts: Array = []   # [row][col] row 0 = face line, row 1 = 2 m in; cols at l = -3, -1, 1, 3
+		for row in 2:
+			var rr: Array = []
+			for ln in [-3.0, -1.0, 1.0, 3.0]:
+				var q2: Vector2 = c + d * sg * (a_f - 2.0 * row) + nrd * ln
+				var h2: float = t.sample(q2.x, q2.y)
+				if row == 0 and absf(ln) < 2.0:
+					h2 = t.culvert_fill_h(cv, q2)   # the two face vertices carved for the opening
+				rr.append(Vector3(q2.x, h2, q2.y))
+			pts.append(rr)
+		for ci in 3:
+			var A: Vector3 = pts[0][ci]
+			var B: Vector3 = pts[0][ci + 1]
+			var C: Vector3 = pts[1][ci + 1]
+			var Dv: Vector3 = pts[1][ci]
+			for tri in [[A, B, C], [A, C, Dv]]:
+				var ta: Vector3 = tri[0]
+				var tb: Vector3 = tri[1]
+				var tc: Vector3 = tri[2]
+				if (tb - ta).cross(tc - ta).y < 0.0:
+					var tmp: Vector3 = tb
+					tb = tc
+					tc = tmp
+				var nrm: Vector3 = (tb - ta).cross(tc - ta).normalized()
+				var cen5: Vector3 = (ta + tb + tc) / 3.0
+				var tint: Color = gen._ground_tint(cen5.x, cen5.z, nrm)
+				var vn := func(v: Vector3) -> Vector3: return t.vertex_normal(int(round((v.x + t.HALF) / t.STEP)), int(round((v.z + t.HALF) / t.STEP)))
+				acc.tri_n("terrain", ta, tb, tc, vn.call(ta), vn.call(tb), vn.call(tc), tint)
+				tris.append_array([ta, tc, tb])
 	var n := node(root, "Culvert_%d" % idx)
 	n.set_meta("faces", cv["face"])
-	gen.ctx.mesh_node(n, "Mesh", acc, 260.0)
+	n.set_meta("road", str(cv["line"]))
+	n.set_meta("axis", [c, d])
+	var mi: MeshInstance3D = gen.ctx.mesh_node(n, "Mesh", acc, 260.0)
+	if mi != null:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	gen.ctx.collision_body(n, "Collision", cols)
+	if not gen.ctx.planning and tris.size() > 0:
+		var body := StaticBody3D.new()
+		body.name = "Cover"
+		var shp := ConcavePolygonShape3D.new()
+		shp.set_faces(tris)
+		var csn := CollisionShape3D.new()
+		csn.name = "Shape"
+		csn.shape = gen.ctx.save_shape(shp, "culvert")
+		body.add_child(csn)
+		n.add_child(body)

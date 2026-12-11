@@ -138,6 +138,7 @@ func _terrain() -> void:
 			var norms := PackedVector3Array()
 			var cols := PackedColorArray()
 			var uvs := PackedVector2Array()
+			var uv2s := PackedVector2Array()   # x = how deep a cut this vertex is (shader: stones on cut faces)
 			var idx := PackedInt32Array()
 			for j in cells + 1:
 				for i in cells + 1:
@@ -148,6 +149,7 @@ func _terrain() -> void:
 					norms.append(nrm)
 					cols.append(_ground_tint(x, z, nrm))
 					uvs.append(Vector2(x, z) / 4.0)
+					uv2s.append(Vector2(clampf((terrain.natural(x, z) - y) / 1.5, 0.0, 1.0) if maxf(absf(x), absf(z)) > 128.0 else 0.0, 0.0))
 					verts.append(Vector3(x - ox - CHUNK * 0.5, y, z - oz - CHUNK * 0.5))
 			for j in cells:
 				for i in cells:
@@ -155,6 +157,8 @@ func _terrain() -> void:
 					var b: int = a + 1
 					var c: int = a + cells + 1
 					var d: int = c + 1
+					if terrain.holes.has(Vector2i(gi0 + i, gj0 + j)):
+						continue   # behind a culvert headwall: its cover slab closes the hole (w2_rural._culvert)
 					# clockwise as seen from above (Godot front face); split along b-c (W2Terrain.sample matches)
 					idx.append_array([a, b, c, b, d, c])
 			var arrays := []
@@ -163,6 +167,7 @@ func _terrain() -> void:
 			arrays[Mesh.ARRAY_NORMAL] = norms
 			arrays[Mesh.ARRAY_COLOR] = cols
 			arrays[Mesh.ARRAY_TEX_UV] = uvs
+			arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 			arrays[Mesh.ARRAY_INDEX] = idx
 			var plain := ArrayMesh.new()
 			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -213,21 +218,27 @@ func _ground_tint(x: float, z: float, nrm: Vector3 = Vector3.UP) -> Color:
 	var m: float = maxf(absf(x), absf(z))
 	var lush := Color(0.86, 0.95, 0.8)
 	var dry := Color(1.1, 1.0, 0.7)
-	var k: float = clampf(hrel / 0.9, -1.0, 1.0)
-	var c := Color(1, 1, 0.95).lerp(lush if k < 0.0 else dry, absf(k) * 0.75)
+	var k: float = clampf(hrel / 0.8, -1.0, 1.0)
+	var c := Color(1, 1, 0.95).lerp(lush if k < 0.0 else dry, absf(k) * 0.85)
 	if m > 192.0:
 		c = c * Color(1.04, 1.0, 0.84)                                # drier farmland grass
 		c = c.lerp(dry, clampf((h - 3.0) / 6.0, 0.0, 0.5))            # higher = drier
 	var bare := 0.0
 	if m > 128.0:
 		var sl: float = 1.0 - nrm.y
-		bare = smoothstep(0.03, 0.1, sl) * 0.6
-		var dn: float = absf(h - terrain.natural(x, z))
-		if dn > 0.35:
-			bare = maxf(bare, smoothstep(0.02, 0.07, sl) * clampf(dn / 2.0, 0.0, 1.0) * 0.45)   # earthworks: thinner turf
+		bare = smoothstep(0.05, 0.14, sl) * 0.4
+		var dn: float = terrain.natural(x, z) - h
+		# earthworks: cut faces (road / pad cuts) are raw soil and broken stone; fills have turf back on them with
+		# worn bare patches (the shader breaks both up with noise)
+		if dn > 0.15:
+			bare = maxf(bare, smoothstep(0.15, 0.9, dn) * smoothstep(0.02, 0.08, sl) * 0.9)
+		elif dn < -0.3:
+			bare = maxf(bare, smoothstep(0.3, 1.5, -dn) * smoothstep(0.035, 0.1, sl) * 0.5)
 		if x > 185.0:
 			var cs: Vector2 = terrain.creek_closest(x, z)
-			if cs.x < terrain.CH_TOP:
+			if terrain.in_culvert(Vector2(x, z), -0.5):
+				pass   # over a culvert barrel: road embankment, no creek mud
+			elif cs.x < terrain.CH_TOP:
 				bare = maxf(bare, 0.95 * (1.0 - smoothstep(1.7, 2.9, cs.x)))   # mud at the waterline, grass up the bank
 			elif cs.x < 14.0:
 				c = c.lerp(lush, 0.5 * (1.0 - smoothstep(4.0, 14.0, cs.x)))

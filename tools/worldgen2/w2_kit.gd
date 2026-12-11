@@ -19,6 +19,8 @@ const MATS := {
 	"plaster_sand": ["plaster", Color(0.86, 0.79, 0.64), 2.0],
 	"concrete": ["concrete", Color(1, 1, 1), 4.0],
 	"concrete_dark": ["concrete", Color(0.7, 0.7, 0.72), 4.0],
+	"culvert_concrete": ["concrete", Color(0.56, 0.55, 0.51), 3.0],   # weathered, earth-stained headwalls
+	"culvert_stain": ["concrete", Color(0.34, 0.34, 0.31), 3.0],      # wet / silted barrel, coping, apron
 	"siding_white": ["siding", Color(0.97, 0.97, 0.95), 2.0],
 	"siding_blue": ["siding", Color(0.66, 0.76, 0.86), 2.0],
 	"siding_yellow": ["siding", Color(0.95, 0.87, 0.62), 2.0],
@@ -64,9 +66,10 @@ const MATS := {
 	"gravel": ["gravel", Color(1, 1, 1), 2.0],
 	"dirt": ["dirt", Color(1, 1, 1), 4.0],
 	"grass": ["grass", Color(1, 1, 1), 4.0],
-	"wheat": ["wheat", Color(1, 1, 1), 2.0],
+	"wheat": ["wheat", Color(0.86, 0.8, 0.68), 2.0],
 	"corn": ["corn", Color(1, 1, 1), 2.0],
 	"wheat_edge": ["wheat", Color(0.9, 0.86, 0.78), 2.0],
+	"wheat_fin": ["wheat_stalks", Color(1, 1, 1), 0.0, "crop_fin"],   # alpha-cut stalk cards (crop_fin.gdshader)
 	"corn_edge": ["corn", Color(0.85, 0.9, 0.82), 2.0],
 	"corn_row": ["corn", Color(0.8, 0.86, 0.78), 2.0, "twosided"],
 	"plowed": ["plowed", Color(1, 1, 1), 2.0],
@@ -116,7 +119,7 @@ static func mat(key: String) -> Material:
 	var path := RES + "mats/" + key + ".tres"
 	var def: Array = MATS.get(key, ["", Color.MAGENTA, 0.0])
 	var flag0: String = def[3] if def.size() > 3 else ""
-	if flag0 == "terrain_shader" or flag0 == "creek":
+	if flag0 == "terrain_shader" or flag0 == "creek" or flag0 == "crop_fin":
 		var sm := _shader_mat(key, flag0)
 		DirAccess.make_dir_recursive_absolute(RES + "mats")
 		ResourceSaver.save(sm, path)
@@ -194,11 +197,14 @@ static func mat(key: String) -> Material:
 static func _shader_mat(key: String, flag: String) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.resource_name = key
-	if flag == "terrain_shader":
+	if flag == "crop_fin":
+		sm.shader = load("res://assets/world2/crop_fin.gdshader")
+		sm.set_shader_parameter("stalks", load(TEX + str(MATS[key][0]) + ".png"))
+	elif flag == "terrain_shader":
 		sm.shader = load("res://assets/world2/terrain2.gdshader")
 		sm.set_shader_parameter("grass_tex", load(TEX + "grass.png"))
-		sm.set_shader_parameter("dirt_tex", load(TEX + "dirt.png"))
-		sm.set_shader_parameter("rock_tex", load(TEX + "stone.png"))
+		sm.set_shader_parameter("dirt_tex", load(TEX + "soil.png"))        # tools/worldgen2/make_ground_tex.py
+		sm.set_shader_parameter("rock_tex", load(TEX + "rock_face.png"))
 	else:
 		sm.shader = load("res://assets/world2/creek_water.gdshader")
 		var nz := FastNoiseLite.new()
@@ -257,6 +263,16 @@ class Acc:
 			s.set_color(col)
 			s.set_uv(Vector2(v.x, v.z))
 			s.add_vertex(v)
+		tris += 1
+
+	## Triangle with per-vertex normals (smooth shading that matches neighbouring terrain), counter-clockwise from the front.
+	func tri_n(key: String, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3, col := Color.WHITE) -> void:
+		var s := _s(key)
+		for k in [[a, na], [c, nc], [b, nb]]:
+			s.set_normal(k[1])
+			s.set_color(col)
+			s.set_uv(Vector2((k[0] as Vector3).x, (k[0] as Vector3).z))
+			s.add_vertex(k[0])
 		tris += 1
 
 	## Triangle with explicit UVs, counter-clockwise as seen from its front.

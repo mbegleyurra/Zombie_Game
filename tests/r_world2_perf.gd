@@ -43,6 +43,23 @@ func _run() -> void:
 			["farm", Vector3(5, 1.8, -228), Vector3(30, 3, -260)],
 			["inside_apartment", Vector3(-38, 1.7, -98.2), Vector3(-20, 1.7, -98.2)],
 			["aerial_city", Vector3(160, 120, 200), Vector3(0, 0, 0)]]
+		# a wheat field at eye level from its corner, and from 20 m up (nearest wheat field to the north road)
+		var best := INF
+		var fab := AABB()
+		for f in w.find_children("Field_*_wheat", "Node3D", true, false):
+			var cm: MeshInstance3D = f.get_node_or_null("Crop")
+			if cm != null and cm.mesh != null:
+				var ab: AABB = cm.global_transform * cm.get_aabb()
+				var dd: float = Vector2(ab.get_center().x, ab.get_center().z).distance_to(Vector2(30, -240))
+				if dd < best:
+					best = dd
+					fab = ab
+		if best < INF:
+			var fc := fab.get_center()
+			var co := Vector3(fab.position.x - 3.0, 0, fab.position.z - 3.0)
+			co.y = float(w.get_height(co.x, co.z)) + 1.7
+			views.append(["wheat_eye", co, Vector3(fc.x, float(w.get_height(fc.x, fc.z)) + 0.5, fc.z)])
+			views.append(["wheat_aerial", Vector3(fab.position.x - 15.0, fc.y + 25.0, fc.z), fc])
 	else:
 		var sp: Vector3 = w.get_spawn_point(0)
 		views = [["spawn", sp + Vector3(0, 1.0, 0), sp + Vector3(0, 1.0, -30)],

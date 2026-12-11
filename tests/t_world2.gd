@@ -686,12 +686,68 @@ func _terrain_checks() -> void:
 	var n_culv: int = world.find_children("Culvert_*", "Node3D", true, false).size()
 	check(ch_n > 40 and ch_bad.size() <= 2 and water != null and water.mesh != null and n_culv == 2,
 		"creek runs in a carved channel with banks (%d stations, %d shallow %s), water surface, %d culverts" % [ch_n, ch_bad.size(), str(ch_bad.slice(0, 4)), n_culv])
+	# culverts (tester run 8: a box standing alone in the lawn): every culvert is a barrel UNDER a road with the creek
+	# running through it - its axis crosses a road centreline, both headwalls within 12 m of it (in the embankment),
+	# the road stands >= 1.5 m over the bed there, the creek line passes through, open channel in front of each
+	# face, and the barrel is open end to end (a ray along it at mid height hits nothing); and every place where a
+	# road crosses the creek has a culvert
+	var cv_bad: Array = []
+	var cv_nodes: Array = world.find_children("Culvert_*", "Node3D", true, false)
+	for cvn in cv_nodes:
+		var ax: Array = cvn.get_meta("axis", [])
+		var fc: Array = cvn.get_meta("faces", [])
+		if ax.size() != 2 or fc.size() != 2:
+			cv_bad.append("%s: no axis / faces meta" % cvn.name)
+			continue
+		var c0: Vector2 = ax[0]
+		var dd: Vector2 = ax[1]
+		var e0: Vector2 = c0 - dd * float(fc[0])
+		var e1: Vector2 = c0 + dd * float(fc[1])
+		var bed0: float = tc.bed_h(tc.creek_closest(c0.x, c0.y).y)
+		if t2.road_distance(c0.x, c0.y) > 2.0:
+			cv_bad.append("%s: axis not under a road (%.1f m off)" % [cvn.name, t2.road_distance(c0.x, c0.y)])
+		if float(fc[0]) > 12.0 or float(fc[1]) > 12.0:
+			cv_bad.append("%s: headwall %.1f / %.1f m from the road centre" % [cvn.name, float(fc[0]), float(fc[1])])
+		if t2.height_at(c0.x, c0.y) - bed0 < 1.5:
+			cv_bad.append("%s: road only %.2f m over the bed" % [cvn.name, t2.height_at(c0.x, c0.y) - bed0])
+		if tc.creek_closest(c0.x, c0.y).x > 1.0 or tc.creek_closest(e0.x, e0.y).x > 1.0 or tc.creek_closest(e1.x, e1.y).x > 1.0:
+			cv_bad.append("%s: the creek does not run through it" % cvn.name)
+		for k in 2:
+			var e: Vector2 = e0 if k == 0 else e1
+			var o: Vector2 = e + dd * (3.0 if k == 1 else -3.0)
+			if t2.height_at(o.x, o.y) > bed0 + 0.6:
+				cv_bad.append("%s: no open channel in front of face %d (ground %.2f over the bed)" % [cvn.name, k, t2.height_at(o.x, o.y) - bed0])
+		var ya: float = tc.bed_h(tc.creek_closest(e0.x, e0.y).y) + 0.6
+		var yb2: float = tc.bed_h(tc.creek_closest(e1.x, e1.y).y) + 0.6
+		var a3 := Vector3(e0.x - dd.x * 2.0, ya, e0.y - dd.y * 2.0)
+		var b3 := Vector3(e1.x + dd.x * 2.0, yb2, e1.y + dd.y * 2.0)
+		var hit2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(a3, b3, 1))
+		if not hit2.is_empty():
+			cv_bad.append("%s: barrel blocked at %s (%s)" % [cvn.name, (hit2["position"] as Vector3).snapped(Vector3.ONE * 0.1), hit2["collider"].name])
+	var crossings := 0
+	var cpts: PackedVector2Array = tc.creek_pts()
+	for i in range(t2.road_a.size()):
+		for k in cpts.size() - 1:
+			var hit3 = Geometry2D.segment_intersects_segment(cpts[k], cpts[k + 1], t2.road_a[i], t2.road_b[i])
+			if hit3 == null or maxf(absf(hit3.x), absf(hit3.y)) > WALL:
+				continue
+			crossings += 1
+			var near := false
+			for cvn2 in cv_nodes:
+				var ax2: Array = cvn2.get_meta("axis", [])
+				if ax2.size() == 2 and (ax2[0] as Vector2).distance_to(hit3) < 3.0:
+					near = true
+			if not near:
+				cv_bad.append("road crossing at %s has no culvert" % hit3)
+	check(cv_bad.is_empty() and cv_nodes.size() == crossings and crossings > 0,
+		"every culvert runs under a road with the creek through it, open end to end; every creek-road crossing has one (%d culverts, %d crossings) %s" % [cv_nodes.size(), crossings, str(cv_bad.slice(0, 4))])
 	var mean: float = s1 / n
 	var sd: float = sqrt(maxf(s2 / n - mean * mean, 0.0))
 	print("INFO  terrain: range %.2f .. %.2f m, std dev outside downtown %.2f m, steepest %.0f %%, %.1f %% of samples over 15 deg" % [hmin, hmax, sd, slope_max * 100.0, 100.0 * steep / total])
 	check(sd > 1.0, "terrain has real relief outside downtown (std dev %.2f m > 1)" % sd)
 	check(hmax - hmin > 4.0 and hmax - hmin < 20.0, "terrain height range %.2f m (4..20: hills, no mountains)" % (hmax - hmin))
-	check(float(steep) / float(total) < 0.04 and slope_max < 0.6, "slopes mostly under 15 deg (%.1f %% steeper), no cliffs (steepest %.0f %%)" % [100.0 * steep / total, slope_max * 100.0])
+	# (< 5 %: the country roads' cut / fill banks are planar 1:2 earthworks since polish2, about 0.4 % of the map)
+	check(float(steep) / float(total) < 0.05 and slope_max < 0.6, "slopes mostly under 15 deg (%.1f %% steeper), no cliffs (steepest %.0f %%)" % [100.0 * steep / total, slope_max * 100.0])
 	var dt_level := true
 	for i in 60:
 		var q := Vector2(randf_range(-125, 125), randf_range(-125, 125))

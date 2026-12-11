@@ -1,13 +1,18 @@
 shader_type spatial;
-// Dead Acres 2 creek water (gl_compatibility safe): murky green-brown, mostly opaque, a soft sky sheen and two
-// scrolling ripple normal maps moving downstream (UV.y = metres along the creek, UV.x = across).
+// Dead Acres 2 creek water (gl_compatibility safe): murky green-brown creek water. The sky shows in it at a glance
+// (Schlick fresnel on a smooth, rippled surface reflects the scene's sky; a little extra sky tint toward grazing
+// angles so it reads as water even where the reflection probe is dim), it gets see-through over the shallow edges
+// (the muddy bed shows), and two scrolling ripple normal maps move downstream (UV.y = metres along the creek,
+// UV.x = -1 .. 1 across). Lit albedo, no emission: it darkens with the scene at dusk / night.
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
-uniform vec4 deep_col : source_color = vec4(0.07, 0.09, 0.05, 1.0);
-uniform vec4 shallow_col : source_color = vec4(0.2, 0.19, 0.12, 1.0);
+uniform vec4 deep_col : source_color = vec4(0.13, 0.145, 0.08, 1.0);
+uniform vec4 shallow_col : source_color = vec4(0.27, 0.25, 0.16, 1.0);
+uniform vec4 sky_tint : source_color = vec4(0.46, 0.5, 0.48, 1.0);
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float flow = 0.35;        // m/s downstream
-uniform float alpha_mid = 0.86;
+uniform float alpha_mid = 0.9;
+uniform float alpha_edge = 0.42;
 
 void fragment() {
 	vec2 uv = UV;
@@ -16,12 +21,14 @@ void fragment() {
 	vec3 n1 = texture(ripples, a).rgb;
 	vec3 n2 = texture(ripples, b).rgb;
 	NORMAL_MAP = normalize(mix(n1, n2, 0.5));
-	NORMAL_MAP_DEPTH = 0.4;
-	// shallower (lighter, more see-through) toward the banks: UV.x runs -1 .. 1 across the channel
-	float edge = smoothstep(0.35, 1.0, abs(uv.x));
-	ALBEDO = mix(deep_col.rgb, shallow_col.rgb, edge * 0.8);
-	ALPHA = mix(alpha_mid, 0.55, edge);
-	ROUGHNESS = 0.3;
+	NORMAL_MAP_DEPTH = 0.35;
+	float edge = smoothstep(0.3, 1.0, abs(uv.x));
+	// view-angle term on the geometric normal (stable, no sparkle): 0 looking straight down, 1 at grazing
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+	vec3 body = mix(deep_col.rgb, shallow_col.rgb, edge * 0.85);
+	ALBEDO = mix(body, sky_tint.rgb, clamp(fres * 0.32, 0.0, 0.28));
+	ALPHA = mix(alpha_mid, alpha_edge, edge) + fres * 0.08;
+	ROUGHNESS = 0.2;
 	METALLIC = 0.0;
-	SPECULAR = 0.15;
+	SPECULAR = 0.25;
 }

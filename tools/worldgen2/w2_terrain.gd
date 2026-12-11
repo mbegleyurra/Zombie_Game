@@ -40,8 +40,12 @@ const K_TOWN := 1.0 / 140.0
 ## Squares the generator builds as level corner lots at h = 0 (ball field, trailer park) with their streets.
 const FLAT_SQUARES := [Rect2(120.0, -185.0, 65.0, 65.0), Rect2(120.0, 120.0, 65.0, 65.0)]
 ## Creek valley (dry creek bed with a trickle) crossing the east country road and the orchard road.
-const CREEK := [Vector2(204, -330), Vector2(206, -200), Vector2(210, -100), Vector2(213, 0), Vector2(226, 45),
-	Vector2(262, 70), Vector2(330, 84)]
+## Each road crossing is a straight run square to the road (a box culvert runs straight under it), centred 1 m off a
+## grid line so the two grid vertices beside the culvert mouth sit in the flat creek bed (CULVERT_AT; the meander
+## fades out near them).
+const CREEK := [Vector2(204, -330), Vector2(206, -200), Vector2(210, -100), Vector2(211, -18), Vector2(211, 18),
+	Vector2(222, 47), Vector2(250, 47), Vector2(266, 68), Vector2(330, 84)]
+const CULVERT_AT := [Vector2(211, 0), Vector2(236, 47)]
 
 var gen
 var n_hills := FastNoiseLite.new()
@@ -225,6 +229,8 @@ func _creek_init() -> void:
 		var dirr: Vector2 = (b - a).normalized()
 		var side := Vector2(-dirr.y, dirr.x)
 		var fade: float = smoothstep(0.0, 30.0, sr) * smoothstep(0.0, 30.0, raw_len - sr)
+		for ca in CULVERT_AT:
+			fade *= smoothstep(16.0, 34.0, p0_dist(a.lerp(b, tt), ca))
 		var off: float = (2.6 * sin(sr / 23.0) + 1.3 * sin(sr / 9.3 + 1.3)) * fade
 		_cpts.append(p + side * off)
 		sr += 2.0
@@ -279,6 +285,10 @@ func _creek_init() -> void:
 		b[k] -= CH_DEPTH
 	_bed = b
 	stats["creek_bed"] = [snappedf(b[0], 0.01), snappedf(b[n - 1], 0.01), "fwd" if cut_f <= cut_b else "bwd"]
+
+
+static func p0_dist(p: Vector2, q: Vector2) -> float:
+	return p.distance_to(q)
 
 
 func creek_point(s: float) -> Vector2:
@@ -369,24 +379,38 @@ func _creek_crossings() -> void:
 				culverts.append({"c": hit, "d": (b - a).normalized(), "s": sh, "line": L["name"], "core": float(L["core"]), "t": [12.0, 12.0], "bed": bed_h(sh)})
 
 
-## After the grade solve: put each culvert's headwalls where the road fill has come down to HW_TOP over the bed
-## (so the fill slope meets the top of the headwall), then carve the channel everywhere outside the culverts.
+## Box culverts (w2_rural._culvert): the barrel runs straight under the road, square to it; each end is a headwall
+## set flush into the road embankment, which comes down from the shoulder at 1:EMB_SLOPE to the headwall top.
+const EMB_SLOPE := 2.0             # culvert embankment: 1 m down per 2 m out (26.6 deg), a real road fill
+const CV_OPEN_W := 1.6             # barrel opening (inside), metres
+const CV_OPEN_H := 1.2
+const CV_HALF := 3.1               # headwall half width (covers the 3 grid cells of the terrain hole behind it)
+const CV_WING := 2.8               # wing wall length (flared 30 deg)
+var holes: Dictionary = {}         # Vector2i(i, j) grid cell -> true: no terrain triangles (the culvert covers it)
+var nrm_h: Dictionary = {}         # Vector2i(i, j) -> height vertex_normal uses instead (carved culvert-mouth vertices)
+
+
+## After the grade solve: shape each road embankment over the creek (1:EMB_SLOPE fill, crisp toe), place the
+## headwalls on the grid lines where that fill has come down to the culvert top, carve the channel everywhere
+## outside the culverts, and cut the terrain hole behind each headwall (the culvert's own cover slab, built
+## from the same embankment plane, closes it).
 func _carve_creek() -> void:
+	holes.clear()
+	nrm_h.clear()
 	for cv in culverts:
+		var L: Dictionary = line_by[cv["line"]]
 		var c: Vector2 = cv["c"]
-		var d: Vector2 = cv["d"]
-		var t: Array = [0.0, 0.0]
-		for k in 2:
-			var sg: float = -1.0 if k == 0 else 1.0
-			var tt: float = float(cv["core"]) + 1.0
-			while tt < 30.0:
-				var q: Vector2 = c + d * sg * tt
-				var cs: Vector2 = creek_closest(q.x, q.y)
-				if sample(q.x, q.y) - bed_h(cs.y) <= HW_TOP:
-					break
-				tt += 0.25
-			t[k] = tt
-		cv["t"] = t
+		var bed: float = bed_h(float(cv["s"]))
+		var rh: float = line_h(L, c)
+		var core: float = cv["core"]
+		# headwall face: the last grid line out from the road where the embankment still stands over the lintel
+		var a_max: float = core + EMB_SLOPE * (rh - bed - (CV_OPEN_H + 0.45))
+		var a_f: float = maxf(floor(a_max / STEP) * STEP, ceil((core + 1.0) / STEP) * STEP)
+		cv["t"] = [a_f, a_f]
+		cv["face"] = [a_f, a_f]
+		cv["rh"] = rh
+		cv["top"] = rh - (a_f - core) / EMB_SLOPE
+		cv["bed"] = bed
 	var carved := 0
 	for j in NV:
 		var z: float = -HALF + float(j) * STEP
@@ -398,7 +422,7 @@ func _carve_creek() -> void:
 			if cs2.x > CH_TOP + 9.0:
 				continue
 			var p := Vector2(x, z)
-			if in_culvert(p) or core_dist(p) < 0.5:
+			if in_culvert(p, 0.01) or core_dist(p) < 0.5:
 				continue
 			var hc: float = channel_h(cs2.x, cs2.y)
 			var k2: int = j * NV + i
@@ -406,23 +430,65 @@ func _carve_creek() -> void:
 				grid[k2] = hc
 				carved += 1
 	stats["creek_carved_vertices"] = carved
-	# headwall faces: the first point out from the road where the carved ground is down at the bed, so nothing
-	# covers the opening (the grid's last fill row stands up to one cell behind the face, under the culvert top slab)
+	# embankments over each culvert (blended into the solved ground at the edges of the region)
 	for cv in culverts:
-		var c: Vector2 = cv["c"]
+		var L2: Dictionary = line_by[cv["line"]]
+		var c2: Vector2 = cv["c"]
 		var d: Vector2 = cv["d"]
-		var face: Array = [0.0, 0.0]
-		for k in 2:
-			var sg: float = -1.0 if k == 0 else 1.0
-			var tt: float = float(cv["t"][k]) - 2.0
-			while tt < float(cv["t"][k]) + 4.0:
-				var q: Vector2 = c + d * sg * tt
-				if sample(q.x, q.y) <= bed_h(creek_closest(q.x, q.y).y) + 0.12:
-					break
-				tt += 0.1
-			face[k] = tt
-		cv["face"] = face
-	stats["culverts"] = culverts.map(func(cv): return [str(cv["line"]), snappedf(float(cv["face"][0]), 0.1), snappedf(float(cv["face"][1]), 0.1)])
+		var n: Vector2 = L2["dir"]
+		var core2: float = cv["core"]
+		var a_f2: float = cv["face"][0]
+		var LREG := 30.0
+		var AREG: float = a_f2 + 16.0
+		var rg: Array = _range(c2 - Vector2(1, 1) * (LREG + AREG), c2 + Vector2(1, 1) * (LREG + AREG))
+		for j in range(rg[2], rg[3] + 1):
+			for i in range(rg[0], rg[1] + 1):
+				var q := Vector2(-HALF + float(i) * STEP, -HALF + float(j) * STEP)
+				var a: float = absf((q - c2).dot(d))
+				var l: float = (q - c2).dot(n)
+				if a > AREG or absf(l) > LREG or core_dist(q) < 0.5:
+					continue
+				var rh2: float = line_h(L2, c2 + n * l)
+				var off: float = maxf(a - core2, 0.0) / EMB_SLOPE
+				var nb: float = _natural_base(q.x, q.y)
+				var fill: float = clampf(nb, rh2 - off, rh2 + off)   # planar 1:2 bank between road and natural ground
+				var csq: Vector2 = creek_closest(q.x, q.y)
+				var chan: float = channel_h(csq.x, csq.y) if csq.x < CH_TOP + 9.0 else INF
+				var v: float
+				if a <= a_f2 + 0.01:
+					v = fill
+					if a > a_f2 - 0.01 and absf(l) < 2.0:
+						v = minf(fill, chan)   # the two vertices beside the opening: creek bed
+						nrm_h[Vector2i(i, j)] = fill   # shade the ground round the hole as if uncarved
+				else:
+					var wl: float = CV_HALF + (a - a_f2) * tan(deg_to_rad(30.0))
+					if a - a_f2 < CV_WING * cos(deg_to_rad(30.0)) + 0.3 and absf(l) > wl:
+						v = maxf(rh2 - off, minf(fill, chan))   # behind a wing wall: the embankment it retains
+					else:
+						v = minf(fill, chan)
+				var w: float = (1.0 - smoothstep(LREG - 12.0, LREG, absf(l))) * (1.0 - smoothstep(AREG - 7.0, AREG, a))
+				var k3: int = j * NV + i
+				grid[k3] = lerpf(grid[k3], v, w)
+		# terrain hole: the 3 cells behind each headwall, between the face row and the row 2 m in
+		for sg in [-1.0, 1.0]:
+			for ln in [-3.0, -1.0, 1.0]:
+				# cell spanning l in [ln, ln + 2] and a in [a_f - 2, a_f] (grid aligned: c sits on grid lines along d)
+				var corner: Vector2 = c2 + d * sg * (a_f2 - 1.0) + n * (ln + 1.0)
+				holes[Vector2i(int(floor((corner.x + HALF) / STEP)), int(floor((corner.y + HALF) / STEP)))] = true
+	stats["culverts"] = culverts.map(func(cv): return [str(cv["line"]), snappedf(float(cv["face"][0]), 0.1), snappedf(float(cv["top"]) - float(cv["bed"]), 0.01)])
+
+
+## Embankment height the culvert cover follows at grid vertex (i, j) (the uncarved fill: what the terrain would be
+## without the hole), for the culvert's cover slab.
+func culvert_fill_h(cv: Dictionary, q: Vector2) -> float:
+	var L: Dictionary = line_by[cv["line"]]
+	var c: Vector2 = cv["c"]
+	var n: Vector2 = L["dir"]
+	var a: float = absf((q - c).dot(cv["d"]))
+	var l: float = (q - c).dot(n)
+	var rh: float = line_h(L, c + n * l)
+	var off: float = maxf(a - float(cv["core"]), 0.0) / EMB_SLOPE
+	return clampf(_natural_base(q.x, q.y), rh - off, rh + off)
 
 
 func flat_mask(x: float, z: float) -> float:
@@ -989,6 +1055,7 @@ func add_street_ramp(s: Vector2, e: Vector2, w: float, h_e: float) -> void:
 # ------------------------------------------------------------------ solve
 
 var _sw := PackedFloat32Array()
+var _swr := PackedFloat32Array()   # share of _sw from country roads (the planar-bank pass)
 var _swh := PackedFloat32Array()
 var _cp := PackedInt32Array()
 var _ch := PackedFloat32Array()
@@ -999,6 +1066,8 @@ func solve() -> void:
 	var t0 := Time.get_ticks_msec()
 	var nn: int = NV * NV
 	_sw.resize(nn)
+	_swr.resize(nn)
+	_swr.fill(0.0)
 	_swh.resize(nn)
 	_cp.resize(nn)
 	_ch.resize(nn)
@@ -1027,6 +1096,7 @@ func solve() -> void:
 			cores += 1
 		else:
 			grid[k] = (W0 * _base[k] + _swh[k]) / (W0 + _sw[k])
+	stats["country_banks"] = _country_banks()
 	solved = true   # sample() reads the grid from here on (headwall search)
 	_carve_creek()
 	# no ground above a floor next to its walls: free ground within one grid cell (2.9 m) of a building footprint is
@@ -1066,9 +1136,51 @@ func solve() -> void:
 	stats["constraints"] = cons.size()
 	stats["core_vertices"] = cores
 	_sw = PackedFloat32Array()
+	_swr = PackedFloat32Array()
 	_swh = PackedFloat32Array()
 	_cp = PackedInt32Array()
 	_ch = PackedFloat32Array()
+
+
+## Country roads get real earthworks: where the ground is shaped by a country road alone (no pad, lane or street
+## blending in), the soft Shepard bank becomes a planar 1:BANK_SLOPE cut / fill bank between the road core and the
+## natural ground, with a crisp top / toe (what a grader leaves; the shader shows its bare soil and stones).
+const BANK_SLOPE := 2.0
+
+
+func _country_banks() -> int:
+	var cl: Array = []
+	for L in lines:
+		if str(L.get("kind", "")) == "country":
+			cl.append(L)
+	var moved := 0
+	for j in NV:
+		for i in NV:
+			var k: int = j * NV + i
+			if _cp[k] >= 0 or _swr[k] <= 0.0:
+				continue
+			var share: float = _swr[k] / maxf(_sw[k], 1e-6)
+			var w: float = smoothstep(0.7, 0.98, share)
+			if w <= 0.0:
+				continue
+			var p := Vector2(-HALF + float(i) * STEP, -HALF + float(j) * STEP)
+			var best := INF
+			var env := 0.0
+			for L in cl:
+				var rel: Vector2 = p - (L["a"] as Vector2)
+				var sv: float = rel.dot(L["dir"])
+				var dl: float = maxf(absf(rel.cross(L["dir"])) - float(L["core"]), 0.0)
+				var de: float = maxf(maxf(-sv, sv - float(L["len"])), 0.0)
+				var dd: float = sqrt(dl * dl + de * de)
+				if dd < best:
+					best = dd
+					var rh: float = line_h(L, p)
+					env = clampf(_base[k], rh - dd / BANK_SLOPE, rh + dd / BANK_SLOPE)
+			var nv: float = lerpf(grid[k], env, w)
+			if absf(nv - grid[k]) > 0.01:
+				moved += 1
+			grid[k] = nv
+	return moved
 
 
 ## Where two level pads on different levels end up one grid cell apart (lots stepping down a street), lower the
@@ -1162,6 +1274,7 @@ func _raster_line(L: Dictionary) -> void:
 	var ext: float = L.get("ext", 0.0)
 	var prof: PackedFloat32Array = L["prof"]
 	var ds: float = L["ds"]
+	var country: bool = str(L.get("kind", "")) == "country"
 	var hmin := INF
 	var hmax := -INF
 	for v in prof:
@@ -1186,7 +1299,10 @@ func _raster_line(L: Dictionary) -> void:
 			var f: float = sc / ds
 			var ii: int = mini(int(f), prof.size() - 2)
 			var h: float = lerpf(prof[ii], prof[ii + 1], f - float(ii))
+			var sw0: float = _sw[j * NV + i]
 			_accum(j * NV + i, d, h, 3, 4.0, 5.0)
+			if country:
+				_swr[j * NV + i] += _sw[j * NV + i] - sw0
 
 
 func _raster(c: Dictionary) -> void:
@@ -1289,7 +1405,11 @@ func normal(x: float, z: float) -> Vector3:
 
 ## Smooth vertex normal of grid vertex (i, j) (central differences).
 func vertex_normal(i: int, j: int) -> Vector3:
-	return Vector3(vertex(i - 1, j) - vertex(i + 1, j), 2.0 * STEP, vertex(i, j - 1) - vertex(i, j + 1)).normalized()
+	return Vector3(_vn(i - 1, j) - _vn(i + 1, j), 2.0 * STEP, _vn(i, j - 1) - _vn(i, j + 1)).normalized()
+
+
+func _vn(i: int, j: int) -> float:
+	return float(nrm_h.get(Vector2i(i, j), vertex(i, j)))
 
 
 # ------------------------------------------------------------------ draping

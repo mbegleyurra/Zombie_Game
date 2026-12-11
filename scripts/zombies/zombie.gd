@@ -1410,7 +1410,11 @@ func _can_see(p: Player, d: float) -> bool:
 		if fwd.normalized().dot(to.normalized()) < cos(deg_to_rad(sight_fov_deg * 0.5)):
 			return false
 	var from := global_position + Vector3.UP * (0.4 if _crawling else 1.6)
-	var q := PhysicsRayQueryParameters3D.create(from, p.global_position + Vector3.UP * 1.4, MASK_WORLD, [get_rid()])
+	var ex: Array[RID] = [get_rid()]
+	var car = p.get("vehicle")
+	if car is CollisionObject3D and is_instance_valid(car):
+		ex.append((car as CollisionObject3D).get_rid())   # a driver is seen through the car's windows
+	var q := PhysicsRayQueryParameters3D.create(from, p.global_position + Vector3.UP * 1.4, MASK_WORLD, ex)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -1571,11 +1575,18 @@ func _do_chase(delta: float) -> void:
 		_set_state(State.INVESTIGATE)
 		return
 	var tp := _target.global_position
-	var flat := tp - global_position
-	flat.y = 0.0
-	if flat.length() < attack_range * 0.9 and absf(tp.y - global_position.y) < (1.0 if _crawling else 1.6):
-		_set_state(State.ATTACK)
-		return
+	var car := _target_car()
+	if car != null:
+		# the target sits in a closed car: go for the car body (nearest point of its hull), not the seat inside it
+		if _car_gap(car) < attack_range * 0.45:
+			_set_state(State.ATTACK)
+			return
+	else:
+		var flat := tp - global_position
+		flat.y = 0.0
+		if flat.length() < attack_range * 0.9 and absf(tp.y - global_position.y) < (1.0 if _crawling else 1.6):
+			_set_state(State.ATTACK)
+			return
 	if _attack_blocking_piece(tp, delta):
 		return
 	var spd := (runner_speed if runner else chase_speed) * _speed_mult()
@@ -1591,6 +1602,12 @@ func _do_attack(delta: float) -> void:
 	var to := _target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
+	var car := _target_car()
+	if car != null:
+		# seated in a car: swing at the bodywork (the occupant is out of reach; the car takes the blows)
+		to = _car_point(car) - global_position
+		to.y = 0.0
+		dist = _car_gap(car) + attack_range * 0.5
 	_face(to, 10.0 if not _crawling else 4.0, delta)
 	velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
@@ -1600,7 +1617,10 @@ func _do_attack(delta: float) -> void:
 			_attack_wind = false
 			winding = false
 			_attack_cool = attack_interval
-			if dist < attack_range * 1.3 and absf(_target.global_position.y - global_position.y) < (1.0 if _crawling else 1.6):
+			if car != null:
+				if dist < attack_range * 1.3 and car.has_method("zombie_hit"):
+					car.call("zombie_hit", _car_point(car))
+			elif dist < attack_range * 1.3 and absf(_target.global_position.y - global_position.y) < (1.0 if _crawling else 1.6):
 				_target.request_damage(attack_damage * (1.0 + 0.3 * night_mult), false, 0)
 		return
 	if dist > attack_range * 1.3:
@@ -1611,6 +1631,34 @@ func _do_attack(delta: float) -> void:
 		_attack_wind = true
 		_attack_timer = wind_up_time
 		winding = true
+
+
+## The car the target sits in (a closed vehicle protects its occupant from zombie melee), or null on foot.
+func _target_car() -> Node3D:
+	if _target == null or not is_instance_valid(_target):
+		return null
+	var v = _target.get("vehicle")
+	if v is Node3D and is_instance_valid(v):
+		return v
+	return null
+
+
+## Nearest point of the car's box hull (vehicle `size`, car-local, centred over the ground) at the zombie's height.
+func _car_point(car: Node3D) -> Vector3:
+	var sz: Vector3 = car.get("size") if car.get("size") is Vector3 else Vector3(1.8, 1.4, 4.0)
+	var lp: Vector3 = car.to_local(global_position)
+	lp.x = clampf(lp.x, -sz.x * 0.45, sz.x * 0.45)   # the chassis collider is 0.9 x 0.95 of the model size
+	lp.z = clampf(lp.z, -sz.z * 0.475, sz.z * 0.475)
+	var wp: Vector3 = car.to_global(lp)
+	wp.y = global_position.y
+	return wp
+
+
+## Horizontal gap from the zombie's centre to the car's hull (0 = touching / inside the box).
+func _car_gap(car: Node3D) -> float:
+	var d := _car_point(car) - global_position
+	d.y = 0.0
+	return d.length()
 
 
 func _speed_mult() -> float:
