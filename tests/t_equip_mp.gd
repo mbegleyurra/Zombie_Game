@@ -4,6 +4,7 @@ extends SceneTree
 ## client puts on a helmet and drops its primary, the host sees both. Armor / helmet are test-only dummy defs.
 ## Run: godot --headless --path . --script res://tests/t_equip_mp.gd            (host; launches the client itself)
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const PORT := 17931
 const SEED := 77
@@ -78,6 +79,7 @@ func _host() -> void:
 	if ok:
 		await create_timer(1.5).timeout
 		var me = net.players[1]
+		FullKit.apply(me)   # the old kit's backpack (backpack_id replication check) and primary gun
 		var other_id := 0
 		for id in net.players:
 			if id != 1:
@@ -112,6 +114,7 @@ func _client() -> void:
 		quit(1)
 		return
 	var me = net.players[net.local_id()]
+	FullKit.apply(me)   # the old kit: a primary gun to drop (see below)
 	var host_p = net.players[1]
 	var got: bool = await _wait_for(func() -> bool:
 		return str(host_p.get_equipped("armor").get("id", "")) == "test_vest" and is_equal_approx(float(host_p.get_equipped("armor").get("durability", -1)), 33.0), 20000)

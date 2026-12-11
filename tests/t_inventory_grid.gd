@@ -80,7 +80,7 @@ func _run() -> void:
 	player.name = "1"
 	player.position = Vector3(0, 0.2, 0)
 	root.add_child(player)
-	check(player.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawn loadout carries every gun %s" % str(player.weapons.weapon_ids()))
+	check(player.weapons.weapon_ids() == ["pistol"], "default (City) spawn loadout carries just the pistol %s" % str(player.weapons.weapon_ids()))
 	LegacyKit.apply(player)
 	await _frames(5)
 	player.notice.connect(func(t: String) -> void: notices.append(t))

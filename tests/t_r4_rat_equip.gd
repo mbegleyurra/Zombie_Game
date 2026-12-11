@@ -41,7 +41,7 @@ func _run() -> void:
 	var p = net.players.get(1)
 	check(p != null, "player spawned")
 	if p != null:
-		check(p.weapons.weapon_ids() == WeaponDB.GUN_IDS, "spawns carrying every gun %s" % str(p.weapons.weapon_ids()))
+		check(p.weapons.weapon_ids() == ["pistol"], "the default (City) player spawns with just the pistol %s" % str(p.weapons.weapon_ids()))
 		LegacyKit.apply(p)
 	if p == null:
 		print("RESULT  failures=%d" % fails)

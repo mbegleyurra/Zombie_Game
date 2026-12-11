@@ -13,12 +13,18 @@ static func apply(p) -> void:
 	var old: Dictionary = p.equipment.duplicate(true)
 	if p.melee != null:
 		p.melee.put_away()
+	# start from nothing (the character kit goes), then build the old kit in the old order
+	for g in (p.weapons.weapon_ids() as Array).duplicate():
+		p.weapons.remove_weapon(str(g))
+	p.inventory = {}
+	p.grids.clear()
+	for s in (p.equipment as Dictionary).keys():
+		p.equipment[s] = {}
+	InventoryGrid.sync(p)
 	p.equipment["backpack"] = {"id": WeaponDB.START_BACKPACK}
 	p.equipment["rig"] = {"id": "rig_chest"}
 	p.equipment["melee"] = {"id": "melee_knife"}
-	p.remove_item("pocket_knife", p.count_item("pocket_knife"))
-	for it in ["food", "bandage"]:   # the new start's pocket items: re-added below in the old kit's order
-		p.remove_item(it, p.count_item(it))
+	InventoryGrid.sync(p)
 	for id in WeaponDB.ids():
 		p.weapons.give_weapon(id)
 	var kit := {"holster": "pistol", "primary": "m4", "sling": "shotgun"}

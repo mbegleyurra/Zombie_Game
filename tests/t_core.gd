@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/t_core.gd
 ## Does not edit game code. Uses Net/Building autoloads (or creates them if absent).
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 var fails := 0
 var net: Node
 var building: Node
@@ -80,7 +81,9 @@ func _run() -> void:
 	check(player.health == 100.0 and not player.is_dead, "player starts alive with 100 hp")
 	check(player.camera != null and player.camera.current, "player camera is current")
 	w = player.weapons
-	check(w != null and w.has_weapon("pistol"), "player has starting pistol")
+	check(w != null and w.has_weapon("pistol"), "player has starting pistol (default City character)")
+	# the weapon, reload and building checks below were written for the old every-gun kit (reserves, 20 planks)
+	FullKit.apply(player)
 
 	# movement probe
 	var p0: Vector3 = player.global_position

@@ -148,7 +148,8 @@ func _real_session() -> void:
 		return
 	await _frames(3)
 	check(not ui.visible, "no death screen while alive in a real session")
-	var spawn: Vector3 = main.world.get_spawn_point(net.spawn_slot_for(net.local_id()))
+	# respawns return to the character's home (Farmer / Soldier / City), the same point as the first spawn
+	var spawn: Vector3 = main.world.character_spawn_point(str(p.character), net.spawn_slot_for(net.local_id()))
 	p.add_item("scrap", 3)
 	var inv_before: Dictionary = p.inventory.duplicate()
 	p._hurt(1000.0)
@@ -159,7 +160,7 @@ func _real_session() -> void:
 	p.global_position = Vector3(100, 50, 100)
 	ui.button.pressed.emit()
 	check(not p.is_dead and p.health == p.max_health, "Respawn revives the owning peer's player")
-	check(p.global_position.distance_to(spawn) < 0.01, "respawn lands on the world spawn point %s" % str(spawn))
+	check(p.global_position.distance_to(spawn) < 0.01, "respawn lands on the character's home spawn %s" % str(spawn))
 	check(p.inventory == inv_before, "inventory kept in the real session")
 	await _frames(2)
 	check(not ui.visible and not hud.is_ui_open(), "screen closed")

@@ -600,6 +600,8 @@ func add_item(id: String, n: int = 1) -> bool:
 		return true
 	id = normalize_id(id)
 	if not InventoryGrid.can_add(self, id, n):
+		if _equip_melee_pickup(id, n):
+			return true
 		inventory_rejected(id)
 		return false
 	if WeaponDB.has_weapon(id):
@@ -1151,6 +1153,31 @@ func give_start_loadout(first: bool) -> void:
 	# nothing in hand (no gun): draw the knife
 	elif (first or gave_knife) and weapons.current_slot < 0 and melee != null and not melee.is_drawn():
 		hotbar_select(4)
+
+
+## A melee weapon / tool picked up with no room for it in the bags (a new survivor has only pockets) goes into the
+## melee slot, carried on the belt (key 4); the item that was there (the 1x1 pocket knife) moves into a free pocket.
+## False when the old one fits nowhere either (then the pickup is refused as before).
+func _equip_melee_pickup(id: String, n: int) -> bool:
+	if n != 1 or ItemDB.item_type(id) != "melee" or ItemDB.equip_slot(id) != "melee":
+		return false
+	var cur := str((equipment.get("melee", {}) as Dictionary).get("id", ""))
+	if cur != "" and not InventoryGrid.can_add(self, cur, 1):
+		return false
+	var old := equipment.duplicate(true)
+	var was_drawn: bool = melee != null and melee.is_drawn() and melee.item_id == cur
+	equipment["melee"] = {"id": id}
+	if cur != "":
+		inventory[cur] = int(inventory.get(cur, 0)) + 1
+	InventoryGrid.sync(self)
+	_gear_changed(old)
+	if was_drawn:
+		melee.put_away()
+		melee.draw(id)
+	inventory_changed.emit()
+	if cur != "":
+		notice_msg("%s on the belt (4), %s in your pocket" % [ItemDB.item_name(id), ItemDB.item_name(cur)])
+	return true
 
 
 ## True while a melee weapon / tool is in the melee slot or anywhere in the bags.

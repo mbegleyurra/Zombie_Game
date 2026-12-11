@@ -25,7 +25,7 @@ func _initialize() -> void:
 	_handle()
 	var mesh := ArrayMesh.new()
 	# blade satin steel: moderately metallic so it stays bright without a reflection probe (the open worlds have none)
-	var mats := {"blade": _mat(Color(0.8, 0.82, 0.84), 0.55, 0.3), "scales": _mat(Color(0.07, 0.075, 0.08), 0.0, 0.75),
+	var mats := {"blade": _mat(Color(0.78, 0.79, 0.8), 0.35, 0.42), "scales": _mat(Color(0.08, 0.08, 0.08), 0.0, 0.9),
 		"steel": _mat(Color(0.62, 0.63, 0.65), 0.85, 0.35)}
 	for s in ["blade", "scales", "steel"]:
 		var st: SurfaceTool = _st[s]
@@ -54,7 +54,7 @@ func _mat(c: Color, metal: float, rough: float) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.metallic = metal
 	m.roughness = rough
-	m.metallic_specular = 0.6
+	m.metallic_specular = 0.6 if metal > 0.0 else 0.25   # matte G10 scales: no sky-blue sheen
 	return m
 
 

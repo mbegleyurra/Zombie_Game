@@ -5,6 +5,7 @@ extends SceneTree
 ## so contrast over the 3D world and outline rendering are not checked).
 ## Run: godot --headless --path . --script res://tests/t_ui_readable.gd
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const MIN_BODY := 20
 const MIN_HEAD := 32
@@ -160,6 +161,7 @@ func _run() -> void:
 		print("RESULT  failures=%d" % fails)
 		quit(1)
 		return
+	FullKit.apply(p)   # the hotbar / inventory readability checks below were written for the old every-gun kit
 	await process_frame
 	await process_frame
 	check(hud.visible, "Hud visible during play")

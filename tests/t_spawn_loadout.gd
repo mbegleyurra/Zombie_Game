@@ -109,6 +109,11 @@ func _run() -> void:
 			p.weapons._unhandled_input(_key(KEY_3))
 			await _frames(1)
 			check(p.hand_gun() == "pistol", "key 3 draws the holstered pistol again")
+			# pockets only: a picked-up hammer (2x1) goes on the belt (melee slot), the pocket knife into a pocket
+			check(p.add_item("tool_hammer", 1), "pockets-only survivor can pick up a hammer")
+			check(p.get_equipped("melee").get("id", "") == "tool_hammer" and p.count_item("pocket_knife") == 1 and bool(InventoryGrid.layout(p)["ok"]),
+				"the hammer takes the melee slot, the pocket knife moves into a pocket (melee %s, knives %d)" % [str(p.get_equipped("melee")), p.count_item("pocket_knife")])
+			check(not p.add_item("melee_axe", 1), "an axe is then refused: the hammer on the belt fits nowhere else (no backpack)")
 		if c == "farmer":
 			# ---- respawn: inventory kept, nothing re-given or refilled
 			var w: WeaponController = p.weapons

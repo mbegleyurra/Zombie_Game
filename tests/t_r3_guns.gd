@@ -4,6 +4,7 @@ extends SceneTree
 ## real-flow planks feed Building.stock; guns exist in generated worlds.
 ## Run: godot --headless --path . --script res://tests/t_r3_guns.gd
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 var fails := 0
 
 
@@ -98,6 +99,7 @@ func _run() -> void:
 		print("RESULT  failures=%d" % fails)
 		quit(1)
 		return
+	FullKit.apply(p)   # pickups / hotbar / planks below assume the old every-gun kit (backpack room, reserves)
 	var sp = get_first_node_in_group("spawner")
 	if sp != null:
 		sp.enabled = false

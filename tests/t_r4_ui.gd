@@ -51,6 +51,14 @@ func _press_escape() -> void:
 	await process_frame
 
 
+## Solo / Host / Join open the character screen first (scripts/ui/character_select.gd): pick the default card.
+func _pick(menu: Node) -> void:
+	var cs = menu.get("character_select")
+	check(cs != null and cs.visible and not net.active, "the button opens the character screen first (no session yet)")
+	if cs != null and cs.visible:
+		cs.picked.emit("city")
+
+
 func _load_menu() -> Node:
 	var menu: Node = (load("res://scenes/ui/menu.tscn") as PackedScene).instantiate()
 	root.add_child(menu)
@@ -77,6 +85,7 @@ func _run() -> void:
 	# ---- Join button (no server on this port: only the button path is checked)
 	menu._ip.text = "127.0.0.1:17999"
 	menu.join_btn.pressed.emit()
+	_pick(menu)
 	check(net.active and not net.is_host(), "Join button starts a client session")
 	check(menu._status.text.begins_with("Connecting to 127.0.0.1:17999"), "Join parses ip:port (%s)" % menu._status.text)
 	net.leave()
@@ -84,6 +93,7 @@ func _run() -> void:
 
 	# ---- Play Solo button
 	menu.solo_btn.pressed.emit()
+	_pick(menu)
 	check(net.active and net.is_host(), "Play Solo button starts a loopback host")
 	var in_game: bool = await _wait_for(func() -> bool: return _scene_path() == "res://scenes/main.tscn" and net.players.size() == 1, 30.0)
 	check(in_game, "Play Solo loads main.tscn with one player (scene %s, players %d)" % [_scene_path(), net.players.size()])
@@ -103,6 +113,10 @@ func _run() -> void:
 	check(not hud.is_paused(), "Resume button closes the pause menu")
 
 	# ---- Disconnect button, with a building piece present to prove state is cleared
+	# players start with no building materials now (Building.starting_stock = 0): hand the solo player some planks
+	var lp = net.get_local_player()
+	if lp != null:
+		lp.add_item("planks", 10)
 	building.request_place("floor", Vector4i(0, 0, 0, 0))
 	check(building.pieces.size() == 1, "solo can place a piece (%d)" % building.pieces.size())
 	hud.open_pause()
@@ -119,6 +133,7 @@ func _run() -> void:
 	check(menu != null and menu.get("host_btn") != null, "menu is back and usable")
 	if menu != null and menu.get("host_btn") != null:
 		menu.host_btn.pressed.emit()
+		_pick(menu)
 		check(net.active and net.is_host() and net.roster == [1], "Host Game button starts a host (roster %s)" % str(net.roster))
 		var hosted: bool = await _wait_for(func() -> bool: return _scene_path() == "res://scenes/main.tscn" and net.players.size() == 1, 30.0)
 		check(hosted, "Host Game loads main.tscn with the host player")
