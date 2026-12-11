@@ -405,7 +405,7 @@ func _input(event: InputEvent) -> void:
 					request_place(KINDS[selected], _ghost_key, build_rot)
 					_swing_hammer()
 				else:
-					build_rejected.emit("Cannot place there")
+					build_rejected.emit(place_problem(KINDS[selected], _ghost_key))
 				get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_RIGHT:
 				_try_remove()
@@ -678,6 +678,31 @@ func _compute_key(hit: Dictionary, kind: String) -> Vector4i:
 			return Vector4i(gx + 1, yk, gz, SLOT_EDGE_Z)
 
 
+## Why `kind` cannot go into slot `key` for this peer, in words ("Occupied", "Not enough materials - need 4 planks
+## (have 2)", "You need a hammer in your hand to build", a placement rule); "Cannot place there" when nothing specific.
+func place_problem(kind: String, key: Vector4i) -> String:
+	if not _local_hammer_ok(false):
+		return NEED_HAMMER
+	if slots.has(key):
+		return "Occupied"
+	var why := Extras.validate(self, kind, key)
+	if why != "":
+		return why
+	if not _local_can_afford(kind):
+		return shortfall_text(DEFS[kind]["cost"], local_stock)
+	return "Cannot place there"
+
+
+## "Not enough materials - need 4 planks (have 2)" for the first material `have` lacks ("" when it covers `cost`).
+static func shortfall_text(cost: Dictionary, have: Dictionary) -> String:
+	for item in cost:
+		var h := int(have.get(item, 0))
+		if h < int(cost[item]):
+			var nm := "planks" if String(item) == "planks" else ("scrap" if String(item) == "scrap" else ItemDB.item_name(String(item)))
+			return "Not enough materials - need %d %s (have %d)" % [int(cost[item]), nm, h]
+	return ""
+
+
 func _local_can_afford(kind: String) -> bool:
 	if take_hook.is_valid():
 		return true
@@ -740,7 +765,8 @@ func _server_place(peer: int, kind: String, key: Vector4i, rot: int = 0) -> void
 		return
 	var cost: Dictionary = DEFS[kind]["cost"]
 	if not _take(peer, cost, false):
-		_reject(peer, "Not enough materials")
+		var short := shortfall_text(cost, stock.get(peer, {})) if not take_hook.is_valid() else ""
+		_reject(peer, short if short != "" else "Not enough materials")
 		return
 	_take(peer, cost, true)
 	var id := _next_id
@@ -866,12 +892,17 @@ func _on_player_connected(id: int) -> void:
 	if not _server():
 		return
 	stock[id] = {"planks": 0, "scrap": 0}   # filled by the client's _rpc_report_stock (its inventory totals)
-	var snapshot := []
+	_rpc_full_sync.rpc_id(id, snapshot())
+	_rpc_request_report.rpc_id(id)
+
+
+## Every piece as [id, kind, key, hp, open, rot] (what a late joiner receives in _rpc_full_sync).
+func snapshot() -> Array:
+	var out := []
 	for pid in pieces:
 		var info: Dictionary = pieces[pid]
-		snapshot.append([pid, info["kind"], info["key"], info["hp"], info["open"], int(info.get("rot", 0))])
-	_rpc_full_sync.rpc_id(id, snapshot)
-	_rpc_request_report.rpc_id(id)
+		out.append([pid, info["kind"], info["key"], info["hp"], info["open"], int(info.get("rot", 0))])
+	return out
 
 
 func _on_player_left(id: int) -> void:

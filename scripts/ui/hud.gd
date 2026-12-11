@@ -232,9 +232,21 @@ func _input(event: InputEvent) -> void:
 			close_pause(true)
 	elif _loot_panel.visible:
 		hide_loot()
+	elif close_overlay():
+		pass   # Esc on an open chest / assembler / base / workbench window closes that window, and only that
 	else:
 		open_pause()
 	get_viewport().set_input_as_handled()
+
+
+## Closes an open building overlay (storage chest, assembler, base overview, workbench crafting: group "esc_closes").
+## True when one was open. Esc must not open the pause menu behind it (tester run 8, D1).
+func close_overlay() -> bool:
+	for n in get_tree().get_nodes_in_group("esc_closes"):
+		if n is CanvasItem and (n as CanvasItem).visible and n.is_in_group("ui_open") and n.has_method("close"):
+			n.close()
+			return true
+	return false
 
 
 func apply_state(st: Dictionary) -> void:
@@ -320,7 +332,12 @@ func _refresh_build() -> void:
 		_build_label.text = "B - Build mode (hammer)     " + mats
 
 
+## Build rejections show in the player's centred toast above the crosshair (clear of the build panel, the prompt and
+## the hotbar), like every other short message; without a local player (bare harnesses) in the message panel.
 func _on_build_rejected(reason: String) -> void:
+	if _player != null and is_instance_valid(_player) and _player.has_method("notice_msg"):
+		_player.notice_msg(reason)
+		return
 	set_prompt(reason, "buildmsg")
 	get_tree().create_timer(2.0).timeout.connect(func(): set_prompt("", "buildmsg"))
 
