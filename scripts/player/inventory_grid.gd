@@ -23,6 +23,8 @@ extends RefCounted
 ##   sync(p), layout(p) -> {containers: {c: {cols, rows, entries}}, equipment, overflow}
 ##   can_add(p, id, n) -> bool, free_gun_slot(p, weapon_id) -> String
 ##   move(p, src, dst) -> {ok, reason}      (see move() for the src / dst shapes; also check_move)
+##   split(p, c, i, n[, dst_c, x, y, rot]) -> {ok, reason}  (n units of a stack into a new stack)
+##   merge_loot(list, id, n) - add to a loot list topping up stacks first (stack caps: ItemDB.stack_size)
 ##   deconstruct(p, id, units) -> {ok, reason, item, removed, yield}
 ## Multiplayer: the gear belongs to the owning peer (multiplayer authority), like the inventory always did.
 
@@ -84,7 +86,7 @@ static func footprint(key: String, rot: bool = false) -> Vector2i:
 static func stack_cap(key: String) -> int:
 	if is_gun_key(key):
 		return 1
-	return maxi(1, int(ItemDB.get_item(item_id(key)).get("stack", 99)))
+	return ItemDB.stack_size(item_id(key))   # materials / valuables: ItemDB.MATERIAL_STACK
 
 
 static func default_state(key: String) -> Dictionary:
@@ -375,6 +377,8 @@ static func sync_st(st: Dictionary) -> int:
 		var occ := PackedByteArray()
 		occ.resize(sz.x * sz.y)
 		for e in (grids[c] as Array):
+			if int(e["count"]) > stack_cap(str(e["key"])):   # older / bigger stack than the cap: the rest is re-placed below
+				e["count"] = stack_cap(str(e["key"]))
 			var fp := footprint(str(e["key"]), bool(e["rot"]))
 			if accepts(c, str(e["key"])) and _free(occ, sz, int(e["x"]), int(e["y"]), fp) and int(e["count"]) > 0:
 				for yy in range(int(e["y"]), int(e["y"]) + fp.y):
@@ -512,6 +516,46 @@ static func move(p, src: Dictionary, dst: Dictionary) -> Dictionary:
 	return {"ok": true, "reason": str(r.get("note", ""))}
 
 
+## Splits n units off the stack at grids[c][i] into a new stack: at cell (x, y) of container dst_c when given (must be
+## free), else the first free spot in the same container, then any other container. The counts do not change.
+## Returns {ok, reason}.
+static func split(p, c: String, i: int, n: int, dst_c: String = "", x: int = -1, y: int = -1, rot: bool = false) -> Dictionary:
+	if p == null or not is_instance_valid(p) or p.get("grids") == null:
+		return _fail("No player.")
+	if p.has_method("is_multiplayer_authority") and p.is_inside_tree() and not p.is_multiplayer_authority():
+		return _fail("Only the owning peer can move its gear.")
+	var st := live(p)
+	sync_st(st)
+	var es: Array = (st["grids"] as Dictionary).get(c, [])
+	if i < 0 or i >= es.size():
+		return _fail("Nothing there.")
+	var e: Dictionary = es[i]
+	var key := str(e["key"])
+	if n <= 0 or n >= int(e["count"]):
+		return _fail("Pick fewer than %d to split." % int(e["count"]))
+	var spot := {}
+	var tc := dst_c
+	if dst_c != "" and x >= 0:
+		if not active_containers(st).has(dst_c) or not fits_at(st, dst_c, key, x, y, rot):
+			return _fail("Doesn't fit there.")
+		spot = {"x": x, "y": y, "rot": rot}
+	else:
+		for cc in [c] + priority(key):
+			if active_containers(st).has(cc):
+				spot = find_spot(st, cc, key)
+				if not spot.is_empty():
+					tc = cc
+					break
+	if spot.is_empty():
+		return _fail("No room to split the stack.")
+	e["count"] = int(e["count"]) - n
+	_entries(st, tc).append({"key": key, "count": n, "x": int(spot["x"]), "y": int(spot["y"]), "rot": bool(spot["rot"]),
+		"state": (e["state"] as Dictionary).duplicate(true)})
+	if p.has_signal("inventory_changed"):
+		p.emit_signal("inventory_changed")
+	return {"ok": true, "reason": ""}
+
+
 static func check_move(p, src: Dictionary, dst: Dictionary) -> Dictionary:
 	var r := _simulate(p, src, dst)
 	return {"ok": bool(r["ok"]), "reason": str(r["reason"])}
@@ -614,7 +658,10 @@ static func _simulate(p, src: Dictionary, dst: Dictionary) -> Dictionary:
 					_give_units(st, {"key": key, "count": add, "state": {}})
 					var rest := int(it["count"]) - add
 					if rest > 0:   # what does not fit the stack goes back where it came from
-						if not _put_back(st, hole, {"key": key, "count": rest, "state": {}}):
+						if str(src.get("from", "")) == "loot":
+							(st["loot"] as Array).insert(mini(int(src.get("i", 0)), (st["loot"] as Array).size()),
+								{"id": item_id(key), "count": rest})
+						elif not _put_back(st, hole, {"key": key, "count": rest, "state": {}}):
 							return _fail("No room.")
 				else:
 					if x < 0:
@@ -663,10 +710,7 @@ static func _simulate(p, src: Dictionary, dst: Dictionary) -> Dictionary:
 		"loot":
 			if not (st["loot"] is Array):
 				return _fail("No container open.")
-			var d := (it["state"] as Dictionary).duplicate(true)
-			d["id"] = item_id(key)
-			d["count"] = int(it["count"])
-			st["loot"].append(d)
+			merge_loot(st["loot"], item_id(key), int(it["count"]), it["state"])
 			var gsz: Vector2i = ln.call("grid_size") if ln.has_method("grid_size") else Vector2i(8, 8)
 			if not loot_fits(st["loot"], gsz):
 				return _fail("The container is full.")
@@ -692,6 +736,27 @@ static func _simulate(p, src: Dictionary, dst: Dictionary) -> Dictionary:
 
 static func _cname(c: String) -> String:
 	return {"pockets": "pockets", "rig": "rig", "backpack": "backpack"}.get(c, c)
+
+
+## Adds n of item id to a loot list ([{id, count, ...state}]) like a pickup: tops up existing plain stacks of the same
+## item first (up to its stack cap), then appends new stacks of at most the cap.
+static func merge_loot(items: Array, id: String, n: int, state: Dictionary = {}) -> void:
+	var cap := stack_cap(key_of(id))
+	if cap > 1 and state.is_empty():
+		for d in items:
+			if n <= 0:
+				break
+			if str(d.get("id", "")) == id and d.size() <= 2 and int(d.get("count", 1)) < cap:
+				var add := mini(n, cap - int(d.get("count", 1)))
+				d["count"] = int(d.get("count", 1)) + add
+				n -= add
+	while n > 0:
+		var take := mini(n, cap)
+		var d := state.duplicate(true)
+		d["id"] = id
+		d["count"] = take
+		items.append(d)
+		n -= take
 
 
 ## A loot list ([{id, count}]) auto-packs into a gsz grid.

@@ -11,7 +11,8 @@ extends Control
 ## top-left, the stack count bottom-right and a durability bar when the item has one. Hovering shows a tooltip.
 ## Mouse: drag & drop between any grid / slot / the container (green = fits, red = refused), R rotates while
 ## dragging, drop outside the panel = drop on the ground; double-click = use / equip / take off; Ctrl+click = quick
-## move to / from the open container; right-click = context menu (Use, Equip, Unequip, Drop, Inspect, Bind, ...).
+## move to / from the open container; right-click = context menu (Use, Equip, Unequip, Drop, Inspect, Split stack, Bind, ...).
+## Stacks: dropping a stack on the same item merges up to its cap (materials ItemDB.MATERIAL_STACK), the rest stays.
 ## Delete deconstructs the hovered item into planks / scrap.
 
 signal opened
@@ -473,6 +474,20 @@ func quick_move(i: int) -> bool:
 	return bool(r["ok"])
 
 
+## Splits half of a grid stack (rounded down) into a new stack in the first free spot.
+func split_slot(i: int, n: int = -1) -> bool:
+	if i < 0 or i >= _entries.size() or str(_entries[i]["src"]["from"]) != "grid" or _p() == null:
+		return false
+	var src: Dictionary = _entries[i]["src"]
+	var cnt := int(_entries[i]["count"])
+	if n <= 0:
+		n = int(cnt / 2.0)
+	var r: Dictionary = InvGrid.split(_p(), str(src["c"]), int(src["i"]), n)
+	status_label.text = ("Split off %d %s." % [n, str(_entries[i]["name"])]) if r["ok"] else str(r["reason"])
+	refresh()
+	return bool(r["ok"])
+
+
 func drop_item(i: int) -> bool:
 	if i < 0 or i >= _entries.size():
 		return false
@@ -871,6 +886,8 @@ func open_context(i: int, global_pos: Vector2) -> void:
 	if from != "loot" and loot_container() != null:
 		_menu.add_item("Put in %s" % _loot_title(), 11)
 	_menu.add_item("Inspect", 5)
+	if from == "grid" and int(e["count"]) > 1:
+		_menu.add_item("Split stack (half)", 7)
 	if from != "loot":
 		if t in ["medical", "consumable"]:
 			for q in 3:
@@ -902,6 +919,8 @@ func _on_menu(id: int) -> void:
 			status_label.text = str(e["name"])
 		6:
 			deconstruct_slot(i)
+		7:
+			split_slot(i)
 		11:
 			quick_move(i)
 		20, 21, 22:

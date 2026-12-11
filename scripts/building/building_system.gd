@@ -35,6 +35,7 @@ const SLOT_EDGE_Z := 2
 const SLOT_BENCH := 3   ## workbench on the cell centre; shares the cell with a floor piece
 
 const Recipes := preload("res://scripts/world/recipes.gd")
+const ItemDB := preload("res://scripts/world/item_db.gd")
 const CraftingUI := preload("res://scripts/ui/crafting_ui.gd")
 const Extras := preload("res://scripts/building/building_extras.gd")
 const BaseSystem := preload("res://scripts/building/base_system.gd")
@@ -209,7 +210,10 @@ func give(a, b, c = 0) -> void:
 		return
 	if not _server():
 		if peer == 0 or peer == _net.local_id():
-			_rpc_request_give.rpc_id(1, item, n)
+			while n > 0:   # one full stack per request (the host clamps each to ItemDB.MATERIAL_STACK)
+				var part := mini(n, ItemDB.MATERIAL_STACK)
+				_rpc_request_give.rpc_id(1, item, part)
+				n -= part
 		return
 	if peer == 0:
 		peer = 1
@@ -669,7 +673,7 @@ func _rpc_request_toggle(id: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_request_give(item: String, n: int) -> void:
 	if _server():
-		give(item, mini(n, 100), multiplayer.get_remote_sender_id())
+		give(item, mini(n, ItemDB.MATERIAL_STACK), multiplayer.get_remote_sender_id())
 
 
 @rpc("authority", "call_local", "reliable")

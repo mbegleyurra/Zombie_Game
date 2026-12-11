@@ -16,6 +16,7 @@ const PLAYER_SCENE := "res://scenes/player/player.tscn"
 const FallbackCamera = preload("res://scripts/world/fallback_camera.gd")
 const SPAWNER_SCRIPT := "res://scripts/zombies/spawner.gd"
 const SOLO_SEED := 20260101
+const ItemDB := preload("res://scripts/world/item_db.gd")
 
 @export var world_seed: int = 20260101
 @export var spawn_local_player: bool = true
@@ -86,7 +87,10 @@ func give_materials(item: String, n: int) -> void:
 		if b != null:
 			b.give(1, item, n)
 	else:
-		_rpc_give_materials.rpc_id(1, item, n)
+		while n > 0:   # the host accepts at most one full stack per message
+			var part := mini(n, ItemDB.MATERIAL_STACK)
+			_rpc_give_materials.rpc_id(1, item, part)
+			n -= part
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -95,7 +99,7 @@ func _rpc_give_materials(item: String, n: int) -> void:
 		return
 	var b := get_node_or_null("/root/Building")
 	if b != null:
-		b.give(multiplayer.get_remote_sender_id(), item, clampi(n, 1, 30))
+		b.give(multiplayer.get_remote_sender_id(), item, clampi(n, 1, ItemDB.MATERIAL_STACK))
 
 
 func build_world(p_seed: int) -> void:
