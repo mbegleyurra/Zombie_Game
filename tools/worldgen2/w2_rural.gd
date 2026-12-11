@@ -64,26 +64,6 @@ static func farm_frame(gen, f: Dictionary) -> Dictionary:
 	return {"o": o, "inward": inward, "F": F, "yaw": yaw0 + float(f["skew"]), "yaw0": yaw0}
 
 
-static func setup_flats(gen) -> void:
-	for f in FARMS:
-		var fr := farm_frame(gen, f)
-		var ext: Rect2 = FARM_EXT[int(f["v"])]
-		var lo := Vector2(INF, INF)
-		var hi := Vector2(-INF, -INF)
-		for cu in [ext.position.x, ext.end.x]:
-			for cv in [ext.position.y, ext.end.y]:
-				var p: Vector2 = gen.lp(fr["F"], fr["yaw"], cu, cv)
-				lo = lo.min(p)
-				hi = hi.max(p)
-		for p in [fr["o"], fr["F"]]:
-			lo = lo.min(p - Vector2(4, 4))
-			hi = hi.max(p + Vector2(4, 4))
-		gen.flats.append([lo.x - 2.0, lo.y - 2.0, hi.x + 2.0, hi.y + 2.0, 18.0])
-	var a: Vector2 = FARM_ROAD[0]
-	var b: Vector2 = FARM_ROAD[1]
-	gen.flats.append([minf(a.x, b.x) - 4.0, minf(a.y, b.y) - 4.0, maxf(a.x, b.x) + 4.0, maxf(a.y, b.y) + 4.0, 14.0])
-
-
 ## Gravel-and-tar county road to the orchard farm (called from the generator's road pass).
 static func farm_road(gen) -> void:
 	var a: Vector2 = FARM_ROAD[0]
@@ -177,25 +157,37 @@ static func _rail_span(gen, acc, cols: Array, a: Vector2, b: Vector2, hgt: float
 	cols.append([Vector3(c.x, ymid + hgt * 0.5, c.y), Vector3(0.2, hgt + 0.6, length), basis])
 
 
-## Solid board privacy fence (backyards), 1.7 m.
+## Solid board privacy fence (backyards), 1.7 m: 2.4 m panels racked to follow the ground, posts at each joint.
 static func panel_fence(gen, acc, cols: Array, a0: Vector2, b0: Vector2, mat: String = "boards_white") -> void:
 	for sp in gen.ctx.fence_spans(a0, b0):
-		_panel_span(acc, cols, sp[0], sp[1], mat)
+		_panel_span(gen, acc, cols, sp[0], sp[1], mat)
 
 
-static func _panel_span(acc, cols: Array, a: Vector2, b: Vector2, mat: String) -> void:
+static func _panel_span(gen, acc, cols: Array, a: Vector2, b: Vector2, mat: String) -> void:
 	var length := a.distance_to(b)
 	if length < 0.3:
 		return
 	var dir := (b - a) / length
 	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
-	var c := (a + b) * 0.5
-	acc.box(mat, Vector3(c.x, 0.85, c.y), Vector3(0.06, 1.7, length), basis)
 	var n: int = maxi(1, int(ceil(length / 2.4)))
+	for i in n:
+		var p0: Vector2 = a + dir * (length * float(i) / float(n))
+		var p1: Vector2 = a + dir * (length * float(i + 1) / float(n))
+		var y0: float = gen.height(p0.x, p0.y)
+		var y1: float = gen.height(p1.x, p1.y)
+		var seg: float = p0.distance_to(p1)
+		var rb := basis * Basis(Vector3.RIGHT, -atan2(y1 - y0, seg))
+		var m := (p0 + p1) * 0.5
+		acc.box(mat, Vector3(m.x, (y0 + y1) * 0.5 + 0.85, m.y), Vector3(0.06, 1.7, sqrt(seg * seg + (y1 - y0) * (y1 - y0))), rb)
 	for i in n + 1:
 		var p: Vector2 = a + dir * (length * float(i) / float(n))
-		acc.box("trim_dark", Vector3(p.x, 0.9, p.y), Vector3(0.12, 1.8, 0.12), basis)
-	cols.append([Vector3(c.x, 0.9, c.y), Vector3(0.15, 1.8, length), basis])
+		var y: float = gen.height(p.x, p.y)
+		acc.box("trim_dark", Vector3(p.x, y + 0.85, p.y), Vector3(0.12, 1.9, 0.12), basis)
+	var c := (a + b) * 0.5
+	var ya: float = gen.height(a.x, a.y)
+	var yb: float = gen.height(b.x, b.y)
+	var tilt := Basis(Vector3.RIGHT, -atan2(yb - ya, length))
+	cols.append([Vector3(c.x, (ya + yb) * 0.5 + 0.9, c.y), Vector3(0.15, 2.0, length), basis * tilt])
 
 
 static func node(parent: Node3D, name: String) -> Node3D:
@@ -301,7 +293,7 @@ static func suburbs(gen) -> void:
 ## (the interiors library parks a car in it, baked drivable) with a driveway to the kerb, front walk, lawn, backyard
 ## fences and trees. front = lot centre on the street edge; lot_half = half the lot width along the street.
 static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: float, row: String, kerb: float, lot_half: float,
-		r: RandomNumberGenerator, hi: int, force_plan: int) -> void:
+		r: RandomNumberGenerator, hi: int, force_plan: int, force_h: float = NAN) -> void:
 	var ctx = gen.ctx
 	var forest: Node3D = ctx.roots["Forest"]
 	var plan: int = force_plan if force_plan >= 0 else r.randi_range(0, 2)
@@ -329,12 +321,37 @@ static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: flo
 	g.name = "House_%d" % hi
 	g.set_meta("location_type", "house")
 	root.add_child(g)
-	gen.building(g, spec)
-	# garage + driveway (the car is the garage's: baked drivable from the interiors library's parked car)
 	var gv: float = -(5.5 + 3.5) - (r.randf() * 1.5 if lot_half >= 11.0 else 0.0)
 	var gspec: Dictionary = Plans.garage("Garage", gen.lp(front, yaw, gu, gv), yaw, ext, roof)
-	gen.building(g, gspec)
 	var g_front: float = gv + 3.5
+	# graded lot: house + garage share one level pad a little above the street (the natural ground's lean, within
+	# what a short driveway can climb), the driveway ramps from the street verge up to the garage pad
+	var verge: float = 0.3 if kerb >= 2.0 else 0.5
+	var mouth: Vector2 = gen.lp(front, yaw, gu, -verge)
+	var h_street: float = gen.terrain.street_h(gen.lp(front, yaw, gu, verge))
+	var c_lot: Vector2 = gen.lp(front, yaw, 0.0, hv)
+	var h_nat: float = gen.terrain.mean_natural(c_lot, Vector2(lot_half, d * 0.5 + 2.0), yaw)
+	var ramp_len: float = -g_front - gen.PAD_MARGIN - verge
+	var h_pad: float = clampf(h_nat, h_street - 0.05, h_street + minf(0.4, 0.11 * ramp_len))
+	h_pad = maxf(h_pad, h_street + 0.08)
+	if not is_nan(force_h):
+		h_pad = force_h   # narrow lots sharing one graded level (cul-de-sac; the soil cap keeps walls clear)
+	# a side street running past the house / garage within a few metres must not stand above the floors
+	for bs in [[spec["pos"], Vector2(w, d)], [gspec["pos"], Vector2(4.6, 7.0)]]:
+		for k in 16:
+			var ang: float = TAU * float(k) / 16.0
+			var q: Vector2 = (bs[0] as Vector2) + Vector2(cos(ang), sin(ang)) * ((bs[1] as Vector2).length() * 0.5 + 3.5)
+			if is_nan(force_h) and gen.terrain.core_dist(q) < 0.0:
+				h_pad = maxf(h_pad, gen.terrain.street_h(q) + 0.02)
+	gen.site_h = h_pad
+	spec["pad_min"] = 1.5
+	gspec["pad_min"] = 1.0   # the garage stands near the lot edge: keep its pad inside the lot
+	if gside < 0.0:
+		gspec = Plans.mirror_x(gspec)   # its side door opens toward the house, not over the lot line
+	gen.building(g, spec)
+	gen.building(g, gspec)
+	gen.site_h = NAN
+	gen.terrain.add_street_ramp(mouth, gen.lp(front, yaw, gu, g_front + gen.PAD_MARGIN), 4.4, h_pad)
 	var dlen: float = -g_front + kerb
 	var dpos: Vector2 = gen.lp(front, yaw, gu, g_front + dlen * 0.5 - 0.0)
 	gen.pad(g, "Driveway", dpos, Vector2(3.4, dlen), yaw, "concrete", true)
@@ -344,6 +361,7 @@ static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: flo
 	var wlen: float = setback - (2.0 if bool(opts["porch"]) else 1.6)
 	var wpos: Vector2 = gen.lp(front, yaw, door_u, -wlen * 0.5)
 	gen.pad(g, "Walk", wpos, Vector2(1.2, wlen), yaw, "sidewalk", false)
+	g.set_meta("pad_h", h_pad)
 	ctx.occ_add(wpos, Vector2(0.6, wlen * 0.5), yaw, "pad")
 	# lawn record (zombies / trees may use it), backyard fences
 	ctx.occ_add(gen.lp(front, yaw, 0.0, -depth * 0.5), Vector2(lot_half, depth * 0.5), yaw, "lawn")
@@ -394,11 +412,12 @@ static func _cul_de_sac(gen, root: Node3D, yards: Node3D, c: Dictionary, r: Rand
 	for i in n:
 		var a0 := TAU * float(i) / n
 		var a1 := TAU * float(i + 1) / n
-		acc.tri("asphalt", Vector3(bc.x, 0.024, bc.y), Vector3(bc.x + cos(a1) * bulb_r, 0.024, bc.y + sin(a1) * bulb_r), Vector3(bc.x + cos(a0) * bulb_r, 0.024, bc.y + sin(a0) * bulb_r))
+		acc.tri("asphalt", Vector3(0, 0.024, 0), Vector3(cos(a1) * bulb_r, 0.024, sin(a1) * bulb_r), Vector3(cos(a0) * bulb_r, 0.024, sin(a0) * bulb_r))
 	# planted island in the middle of the circle
-	acc.cylinder("concrete", bc.x, bc.y, 0.0, 0.16, 2.2, 20, false)
-	acc.cylinder("grass", bc.x, bc.y, 0.0, 0.17, 2.0, 20, true)
+	acc.cylinder("concrete", 0, 0, 0.0, 0.16, 2.2, 20, false)
+	acc.cylinder("grass", 0, 0, 0.0, 0.17, 2.0, 20, true)
 	var bn := node(roads, "CulDeSacCircle_%s" % c["band"])
+	bn.position = Vector3(bc.x, gen.height(bc.x, bc.y), bc.y)   # the turning circle is a level plateau
 	var mi: MeshInstance3D = ctx.mesh_node(bn, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gen._seg(bc, bc, bulb_r, "suburb")
@@ -409,12 +428,28 @@ static func _cul_de_sac(gen, root: Node3D, yards: Node3D, c: Dictionary, r: Rand
 	gen._lamp(ctx.roots["StreetLights"], (Vector2(sx + hw + 0.8, entry + dir * 14.0) if vertical else Vector2(entry + dir * 14.0, sx + hw + 0.8)),
 		Vector2(-1, 0) if vertical else Vector2(0, -1), 900 + hi)
 	var sign_p := Vector2(sx - hw - 0.8, entry + dir * 2.0) if vertical else Vector2(entry + dir * 2.0, sx - hw - 0.8)
-	ctx.place(ctx.roots["Signs"], K + "city-kit-roads/road-sign-street.glb", Vector3(sign_p.x, 0.0, sign_p.y), 0.0,
+	ctx.place(ctx.roots["Signs"], K + "city-kit-roads/road-sign-street.glb", Vector3(sign_p.x, gen.height(sign_p.x, sign_p.y), sign_p.y), 0.0,
 		{"h": 2.6, "col": "box", "col_size": Vector3(0.2, 2.6, 0.2), "name": "StreetSign_%s" % c["name"].replace(" ", ""), "occ": "street"})
-	# four lots: two each side of the straight part
+	# four lots: two each side of the straight part, on one common level (the narrow lots' houses and garages stand
+	# half a metre apart across the lot lines): the street's level + 15 cm, leaning with the ground up to 25 cm more
+	var h_cds: float = gen.terrain.street_h(bc) + 0.15
+	var nat := 0.0
+	for side2 in [-1.0, 1.0]:
+		for k2 in 2:
+			var al: float = entry + dir * (11.5 + 18.0 * float(k2))
+			var fq := Vector2(sx + side2 * (hw + 10.0), al) if vertical else Vector2(al, sx + side2 * (hw + 10.0))
+			nat += gen.terrain.natural(fq.x, fq.y) * 0.25
+	h_cds = clampf(nat, h_cds, h_cds + 0.25)
+	# never below the street in front of any of the four lots (+12 cm): driveways always fall away from the garages
+	for side3 in [-1.0, 1.0]:
+		for k3 in 2:
+			var al3: float = entry + dir * (11.5 + 18.0 * float(k3))
+			for off in [-4.0, 0.0, 4.0]:
+				var sq := Vector2(sx + side3 * hw, al3 + off) if vertical else Vector2(al3 + off, sx + side3 * hw)
+				h_cds = maxf(h_cds, gen.terrain.street_h(sq) + 0.12)
 	for side in [-1.0, 1.0]:
 		for k in 2:
-			var along: float = entry + dir * (10.0 + 18.0 * float(k))
+			var along: float = entry + dir * (11.5 + 18.0 * float(k))   # first lot clear of the avenue sidewalk
 			var front: Vector2
 			var yaw: float
 			if vertical:
@@ -423,7 +458,7 @@ static func _cul_de_sac(gen, root: Node3D, yards: Node3D, c: Dictionary, r: Rand
 			else:
 				front = Vector2(along, sx + side * (hw + 1.0))
 				yaw = PI if side > 0 else 0.0
-			house_lot(gen, root, yards, front, yaw, "inner", 1.0, 9.0, r, hi, 1)
+			house_lot(gen, root, yards, front, yaw, "inner", 1.0, 9.0, r, hi, 1, h_cds)
 			hi += 1
 	return hi
 
@@ -439,7 +474,7 @@ static func _park(gen, r: Rect2, name: String) -> void:
 	var i := 0
 	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var b: Vector2 = c + q * Vector2(3.0, 3.0)
-		gen.ctx.place(g, K + "graveyard/bench.glb", Vector3(b.x + q.x * 2.0, 0.0, b.y), 0.0 if q.y > 0 else PI,
+		gen.ctx.place(g, K + "graveyard/bench.glb", Vector3(b.x + q.x * 2.0, gen.height(b.x + q.x * 2.0, b.y), b.y), 0.0 if q.y > 0 else PI,
 			{"h": 0.9, "col": "box", "occ": "prop", "name": "Bench_%d" % i})
 		i += 1
 		for k in 3:
@@ -455,7 +490,7 @@ static func _spawn_park(gen, r: Rect2) -> void:
 	gen.pad(g, "Path", Vector2(c.x, r.position.y + 4.0), Vector2(r.size.x - 4.0, 2.4), 0.0, "sidewalk", false)
 	ctx.occ_add(Vector2(c.x, r.position.y + 4.0), Vector2((r.size.x - 4.0) * 0.5, 1.2), 0.0, "pad")
 	for i in 3:
-		gen.ctx.place(g, K + "graveyard/bench.glb", Vector3(c.x - 12.0 + 12.0 * i, 0.0, r.position.y + 6.2), PI,
+		gen.ctx.place(g, K + "graveyard/bench.glb", Vector3(c.x - 12.0 + 12.0 * i, gen.height(c.x - 12.0 + 12.0 * i, r.position.y + 6.2), r.position.y + 6.2), PI,
 			{"h": 0.9, "col": "box", "occ": "prop", "name": "Bench_%d" % i})
 	for k in 10:
 		var t: float = float(k) / 10.0
@@ -475,6 +510,8 @@ static func _spawn_park(gen, r: Rect2) -> void:
 static func _ball_field(gen, sq: Rect2) -> void:
 	var ctx = gen.ctx
 	var g: Node3D = gen.location("ballfield", "Ridgeway Ball Field", sq.get_center(), 24.0)
+	gen.terrain.add_level(sq.get_center(), sq.size * 0.5 + Vector2(1, 1), 0.0, 0.0)   # graded level square
+	gen.site_h = 0.0
 	var H := Vector2(sq.position.x + 11.0, sq.end.y - 11.0)     # home plate (city corner); field opens to the NE
 	var acc = Kit.Acc.new()
 	var cols: Array = []
@@ -516,6 +553,7 @@ static func _ball_field(gen, sq: Rect2) -> void:
 		_bleacher(gen, g, bl[0], float(bl[1]))
 	# concession stand behind the backstop, counter facing the field
 	gen.building(g, Plans.kiosk("Concession", H - D * 9.5, atan2(D.x, D.y), "SNACKS", "kiosk", "grocery"))
+	gen.site_h = NAN
 	# gravel car park in the far (north-east) corner outside the fence
 	var cp := Vector2(sq.end.x - 9.0, sq.position.y + 7.0)
 	var lotp: Node3D = gen.pad(g, "Parking", cp, Vector2(16.0, 12.0), 0.0, "gravel")
@@ -570,6 +608,7 @@ static func _bleacher(gen, g: Node3D, c: Vector2, yaw: float) -> void:
 static func _trailer_park(gen, sq: Rect2, r: RandomNumberGenerator) -> void:
 	var ctx = gen.ctx
 	var g: Node3D = gen.location("trailer_park", "Pine Hollow Trailer Park", sq.get_center(), 24.0)
+	gen.terrain.add_level(sq.get_center(), sq.size * 0.5 + Vector2(1, 1), 0.0, 0.0)   # graded level square
 	var lx: float = sq.get_center().x + 1.0
 	gen.pad(g, "Lane", Vector2(lx, (sq.position.y - 2.0 + sq.end.y - 4.0) * 0.5), Vector2(6.0, sq.size.y - 2.0), 0.0, "gravel", true)
 	ctx.occ_add(Vector2(lx, sq.get_center().y), Vector2(3.0, sq.size.y * 0.5), 0.0, "pad")
@@ -586,7 +625,9 @@ static func _trailer_park(gen, sq: Rect2, r: RandomNumberGenerator) -> void:
 			var spec: Dictionary = Plans.trailer("Trailer_%d" % i, Vector2(cx, zz), yaw, cols[i % cols.size()])
 			var t := node(g, "Lot_%d" % i)
 			t.set_meta("location_type", "trailer")
+			gen.site_h = 0.0
 			gen.building(t, spec)
+			gen.site_h = NAN
 			# car on the trailer's door side, parked along it at the end away from the door (door zone stays clear)
 			var cv: float = 4.7 if zz < cz else -4.7
 			var away: float = 3.6 if yaw == 0.0 else -3.6
@@ -677,6 +718,10 @@ static func _farmstead(gen, f: Dictionary, fi: int) -> void:
 	var c: Vector2 = gen.lp(F, yaw, ext.get_center().x, ext.get_center().y)
 	var g: Node3D = gen.location("farm", str(f["name"]), c, 30.0)
 	var L := func(u: float, w: float) -> Vector2: return gen.lp(F, yaw, u, w)
+	# the farmstead is graded level (yard, buildings, bins) close to its road; the lane ramps up / down to it
+	var h_farm: float = gen.terrain.farm_site(fi, f, fr, ext)
+	gen.site_h = h_farm
+	g.set_meta("pad_h", h_farm)
 	# gravel lane from the road edge to the farmstead (along the road normal), then the yard
 	var lane_len: float = float(f["lane"]) + 2.0
 	var lane_c: Vector2 = o + inward * (lane_len * 0.5 - 0.5)
@@ -766,6 +811,7 @@ static func _farmstead(gen, f: Dictionary, fi: int) -> void:
 	ctx.mesh_node(fn, "Mesh", facc, 200.0)
 	ctx.collision_body(fn, "Collision", cols)
 	ctx.occ_add(c, ext.size * 0.5, yaw, "farmyard")
+	gen.site_h = NAN
 	var k := 0
 	for t in trees:
 		var tp: Vector2 = L.call(float(t[0]), float(t[1]))
@@ -871,18 +917,8 @@ static func _field(gen, parent: Node3D, f: Rect2, crop: String, fi: int, rows_x:
 	var n := node(parent, "Field_%d_%s" % [fi, crop])
 	var acc = Kit.Acc.new()
 	var base_mat := "plowed" if crop != "pasture" else "grass"
-	var step := 4.0
-	var nx: int = maxi(1, int(ceil(f.size.x / step)))
-	var nz: int = maxi(1, int(ceil(f.size.y / step)))
-	for i in nx:
-		for j in nz:
-			var x0: float = f.position.x + f.size.x * float(i) / nx
-			var x1: float = f.position.x + f.size.x * float(i + 1) / nx
-			var z0: float = f.position.y + f.size.y * float(j) / nz
-			var z1: float = f.position.y + f.size.y * float(j + 1) / nz
-			var off := 0.04
-			acc.quad(base_mat, [Vector3(x0, gen.height(x0, z1) + off, z1), Vector3(x1, gen.height(x1, z1) + off, z1),
-				Vector3(x1, gen.height(x1, z0) + off, z0), Vector3(x0, gen.height(x0, z0) + off, z0)])
+	# the field follows the rolling ground: its soil layer is the terrain's own triangles lifted 4 cm
+	gen.terrain.drape(acc, base_mat, gen._rect_poly(f), 0.04)
 	if crop != "pasture":
 		var along_x: bool = rows_x
 		var spacing: float = {"wheat": 0.9, "corn": 1.0, "plowed": 0.8}[crop]
@@ -892,7 +928,7 @@ static func _field(gen, parent: Node3D, f: Rect2, crop: String, fi: int, rows_x:
 		var across: float = f.size.y if along_x else f.size.x
 		var rows: int = int(floor((across - 1.0) / spacing))
 		var length: float = f.size.x if along_x else f.size.y
-		var segs: int = maxi(1, int(ceil(length / 6.0)))
+		var segs: int = maxi(1, int(ceil(length / 3.0)))
 		for k in rows:
 			var t: float = 0.5 + spacing * (k + 0.5)
 			for sgi in segs:
@@ -1298,3 +1334,110 @@ static func warehouse_yard(gen, g: Node3D, L: Rect2) -> void:
 		var p2 := Vector2(wx + 0.8 + i * 1.7, dock_z + 1.4)
 		ctx.place(g, KR + "Pallet_Wood_Covered_A.gltf", Vector3(p2.x, 0.03, p2.y), 0.0, {"h": 0.21, "col": "box", "occ": "prop", "name": "Pallet_%d" % i})
 	gen.ctx.place(g, K + "city-kit-roads/dumpster.glb", Vector3(L.position.x + 9.0, 0.03, L.end.y - 2.0), 0.0, {"h": 1.4, "col": "box", "occ": "prop", "name": "Dumpster"})
+
+# ------------------------------------------------------------------ creek
+
+## The creek bed of the east valley (W2Terrain.CREEK) as short occupancy strips, so fields stop at its banks
+## (call before the fields are laid out).
+static func creek_occ(gen) -> void:
+	var pts: Array = gen.terrain.CREEK
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var n: int = maxi(1, int(ceil(a.distance_to(b) / 8.0)))
+		var d: Vector2 = (b - a).normalized()
+		for k in n:
+			var c: Vector2 = a.lerp(b, (float(k) + 0.5) / float(n))
+			gen.ctx.occ_add(c, Vector2(3.0, a.distance_to(b) / float(n) * 0.5 + 0.5), atan2(d.x, d.y), "creek")
+
+
+## Creek: a thin ribbon of water in the bed (only where the bed is natural ground, not under the road fills), concrete
+## box culverts with headwalls where the east road and the orchard road cross it on their embankments, willows on
+## the banks.
+static func creek(gen) -> void:
+	var ctx = gen.ctx
+	var t = gen.terrain
+	var pts: Array = t.CREEK
+	var root := node(ctx.roots["Props"], "Creek")
+	var wacc = Kit.Acc.new()
+	var crossings: Array = []
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var d: Vector2 = (b - a).normalized()
+		var side := Vector2(-d.y, d.x)
+		var n: int = maxi(1, int(ceil(a.distance_to(b) / 3.0)))
+		for k in n:
+			var p0: Vector2 = a.lerp(b, float(k) / float(n))
+			var p1: Vector2 = a.lerp(b, float(k + 1) / float(n))
+			var m: Vector2 = (p0 + p1) * 0.5
+			if maxf(absf(m.x), absf(m.y)) > gen.HALF - 2.0:
+				continue
+			if gen.height(m.x, m.y) - t.natural(m.x, m.y) > 0.2 or gen.road_edge_dist(m.x, m.y) < 3.0:
+				continue
+			var e0: Vector2 = p0 - d * 0.15
+			var e1: Vector2 = p1 + d * 0.15
+			t.drape(wacc, "creek_water", PackedVector2Array([e0 - side * 0.45, e1 - side * 0.45, e1 + side * 0.45, e0 + side * 0.45]), 0.05)
+		# road crossings of this creek segment
+		for L in t.lines:
+			var hit = Geometry2D.segment_intersects_segment(a, b, L["a"], L["b"])
+			if hit != null:
+				var dup := false
+				for cr0 in crossings:
+					if (cr0[0] as Vector2).distance_to(hit) < 4.0:
+						dup = true
+				if not dup:
+					crossings.append([hit, d, L])
+	var wm: MeshInstance3D = ctx.mesh_node(root, "Water", wacc, 260.0)
+	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ci := 0
+	for cr in crossings:
+		_culvert(gen, root, cr[0], cr[1], ci)
+		ci += 1
+	ctx.stats["culverts"] = ci
+	# willows and a few alders along the banks
+	var r := RandomNumberGenerator.new()
+	r.seed = 2718
+	var forest: Node3D = ctx.roots["Forest"]
+	for i in pts.size() - 1:
+		var a2: Vector2 = pts[i]
+		var b2: Vector2 = pts[i + 1]
+		var d2: Vector2 = (b2 - a2).normalized()
+		var sd := Vector2(-d2.y, d2.x)
+		var s := r.randf_range(4.0, 14.0)
+		while s < a2.distance_to(b2):
+			var q: Vector2 = a2 + d2 * s + sd * (r.randf_range(4.5, 7.0) * (1.0 if r.randf() < 0.5 else -1.0))
+			if maxf(absf(q.x), absf(q.y)) < gen.WALL - 8.0 and gen.road_edge_dist(q.x, q.y) > 6.0:
+				var model: String = WILLOWS[r.randi() % WILLOWS.size()] if r.randf() < 0.7 else TREES[r.randi() % TREES.size()]
+				tree(gen, forest, q, model, r.randf_range(7.0, 10.0), r.randf() * TAU, "tree", 1.5)
+			s += r.randf_range(14.0, 30.0)
+
+
+## Concrete box culvert under a road embankment at crossing point c (creek direction d): a headwall with a dark
+## opening at each end, standing on the bed where the fill meets the natural ground, and a short apron.
+static func _culvert(gen, root: Node3D, c: Vector2, d: Vector2, idx: int) -> void:
+	var t = gen.terrain
+	var acc = Kit.Acc.new()
+	var cols: Array = []
+	var yaw: float = atan2(d.x, d.y)   # local +Z along the creek
+	for sgn in [-1.0, 1.0]:
+		var tt := 4.0
+		while tt < 30.0:
+			var q: Vector2 = c + d * sgn * tt
+			if gen.height(q.x, q.y) - t.natural(q.x, q.y) < 0.35:
+				break
+			tt += 0.5
+		var e: Vector2 = c + d * float(sgn) * tt
+		var yb: float = t.natural(e.x, e.y)
+		var b := Basis(Vector3.UP, yaw)
+		var face: Vector3 = Vector3(d.x, 0, d.y) * float(sgn)
+		var cen := Vector3(e.x, yb + 0.6, e.y)
+		# headwall 3.0 x 1.9 x 0.3, opening 1.5 x 1.0 drawn as a dark recess on its outer face
+		acc.box("concrete", cen - face * 0.15, Vector3(3.0, 1.9, 0.3), b)
+		acc.box("rubber", cen + Vector3(0, -0.15, 0) + face * 0.005, Vector3(1.5, 1.0, 0.02), b)
+		acc.box("concrete_dark", Vector3(e.x, yb - 0.32, e.y) + face * 0.9, Vector3(2.2, 0.12, 1.8), b)
+		cols.append([cen - face * 0.15, Vector3(3.0, 1.9, 0.3), b])
+		gen.ctx.paint_rect(e, Vector2(3.0, 0.6), yaw, Color(0.6, 0.6, 0.58))
+	var n := node(root, "Culvert_%d" % idx)
+	gen.ctx.mesh_node(n, "Mesh", acc, 220.0)
+	gen.ctx.collision_body(n, "Collision", cols)

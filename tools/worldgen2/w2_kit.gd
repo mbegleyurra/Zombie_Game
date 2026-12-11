@@ -84,6 +84,7 @@ const MATS := {
 	"sign_green": ["", Color(0.1, 0.4, 0.22), 0.0],
 	"sign_white": ["", Color(0.95, 0.95, 0.95), 0.0],
 	"water": ["", Color(0.25, 0.4, 0.48), 0.0, "water"],
+	"creek_water": ["", Color(0.16, 0.22, 0.2), 0.0, "creek"],
 	"glass": ["", Color(0.52, 0.66, 0.74, 0.38), 0.0, "glass"],
 	"silo": ["corrugated", Color(0.82, 0.84, 0.86), 1.0],
 	"hay": ["wheat", Color(1.0, 0.95, 0.75), 1.0],
@@ -140,6 +141,11 @@ static func mat(key: String) -> Material:
 		"water":
 			m.metallic = 0.2
 			m.roughness = 0.1
+		"creek":
+			# shallow murky trickle: dark, a soft sheen, no mirror (the sky must not turn it bright blue)
+			m.metallic = 0.0
+			m.roughness = 0.8
+			m.metallic_specular = 0.2
 		"emit":
 			m.emission_enabled = true
 			m.emission = def[1]
@@ -211,6 +217,17 @@ class Acc:
 			s.set_color(col)
 			s.set_uv(Vector2(v.x, v.z))
 			s.add_vertex(v)
+		tris += 1
+
+	## Triangle with explicit UVs, counter-clockwise as seen from its front.
+	func tri_uv(key: String, a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, col := Color.WHITE) -> void:
+		var s := _s(key)
+		var n: Vector3 = (b - a).cross(c - a).normalized()
+		for k in [[a, ua], [c, uc], [b, ub]]:
+			s.set_normal(n)
+			s.set_color(col)
+			s.set_uv(k[1])
+			s.add_vertex(k[0])
 		tris += 1
 
 	## Box centred at c, size sz, oriented by basis b. skip: faces to leave out ("-y" bottom etc.).

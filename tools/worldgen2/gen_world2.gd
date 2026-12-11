@@ -13,6 +13,7 @@ const Ctx = preload("res://tools/worldgen2/w2_ctx.gd")
 const Plans = preload("res://tools/worldgen2/w2_plans.gd")
 const Bld = preload("res://tools/worldgen2/w2_building.gd")
 const Rural = preload("res://tools/worldgen2/w2_rural.gd")
+const Terrain = preload("res://tools/worldgen2/w2_terrain.gd")
 const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
 
 const HALF := 320.0
@@ -29,23 +30,54 @@ const K := "res://assets/kenney/"
 const KF := "res://assets/kaykit/forest/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/"
 
 var ctx
-var noise := FastNoiseLite.new()
-var noise2 := FastNoiseLite.new()
-var flats: Array = []          # [x0, z0, x1, z1, blend] rectangles forced flat (h = 0) in the farmland
+var terrain                    # W2Terrain: natural ground, road profiles, pads -> the graded heightfield
+var planning := false          # first pass: lay the world out only to record the pads / ramps the ground needs
+var site_h := NAN              # level of the pad the next buildings stand on (house lot, farmstead, corner square)
 var road_segs: Array = []      # [ax, az, bx, bz, half_width, type]
 var loc_id: int = 0
 var spawn_center := Vector2.ZERO
 var car_count: int = 0
+const PAD_MARGIN := 2.0        # level ground kept round every building (doors open onto it)
 
 
+## Two passes over the same deterministic layout: the planning pass records every building pad, farmstead, driveway
+## and lane; the terrain designer then grades the ground for them (and for the road profiles), and the real pass
+## builds everything on that ground.
 func generate():
+	terrain = Terrain.new()
+	terrain.setup(self)
+	planning = true
+	terrain.recording = true
+	_layout()
+	for n in ["Terrain", "Roads", "Buildings", "Vegetation", "Props", "Vehicles", "Markers"]:
+		(ctx.roots[n] as Node).free()
+	terrain.recording = false
+	terrain.solve()
+	print("[W2] terrain: %d constraints, solved in %d ms, road max grade %.1f %%, max cut %.2f m, max fill %.2f m" % [
+		terrain.cons.size(), int(terrain.stats.get("solve_ms", 0)), float(terrain.stats["road_max_grade"]) * 100.0,
+		float(terrain.stats["road_max_cut"]), float(terrain.stats["road_max_fill"])])
+	planning = false
+	_layout()
+	_terrain()
+	_zombie_spawns()
+	_markers()
+	for k in terrain.stats:
+		ctx.stats["terrain_" + str(k)] = terrain.stats[k]
+	return ctx
+
+
+func _layout() -> void:
 	ctx = Ctx.new()
-	noise.seed = 4242
-	noise.frequency = 0.0065
-	noise.fractal_octaves = 3
-	noise2.seed = 777
-	noise2.frequency = 0.03
+	ctx.planning = planning
 	ctx.height_fn = Callable(self, "height")
+	road_segs = []
+	terrain.pads_seen = []
+	loc_id = 0
+	spawn_center = Vector2.ZERO
+	car_count = 0
+	site_h = NAN
+	lens_acc = Kit.Acc.new()
+	pool_acc = Kit.Acc.new()
 	for n in ["Terrain", "Roads", "Buildings", "Vegetation", "Props", "Vehicles", "Markers"]:
 		var r := Node3D.new()
 		r.name = n
@@ -63,46 +95,28 @@ func generate():
 		g.name = n
 		ctx.roots["Props"].add_child(g)
 		ctx.roots[n] = g
-	Rural.setup_flats(self)
 	_roads()
 	_city_sidewalks()
 	_city_blocks()
 	Rural.suburbs(self)
+	Rural.creek_occ(self)
 	Rural.farms(self)
 	_street_furniture()
 	Rural.woods(self)
+	Rural.creek(self)
 	_boundary()
-	_terrain()
-	_zombie_spawns()
-	_markers()
-	return ctx
 
 
 # ------------------------------------------------------------------ terrain
 
-## Ground height: exactly 0 in the city and suburbs (|x|, |z| <= 192), gentle rolling farmland outside
-## (+-2.5 m), flattened along country roads, farm lanes and farmsteads.
+## Ground height: the graded heightfield (tools/worldgen2/w2_terrain.gd) on the terrain mesh's own triangles, so
+## anything placed with it sits exactly on the baked ground. Downtown is level at 0; roads follow their profiles.
 func height(x: float, z: float) -> float:
-	var m: float = maxf(absf(x), absf(z))
-	if m <= 192.0:
-		return 0.0
-	var t: float = smoothstep(192.0, 222.0, m)
-	# country roads along x = 0 and z = 0
-	var dr := INF
-	if absf(z) > 185.0:
-		dr = minf(dr, absf(x))
-	if absf(x) > 185.0:
-		dr = minf(dr, absf(z))
-	t *= smoothstep(COUNTRY + 3.0, COUNTRY + 16.0, dr)
-	for f in flats:
-		var dx: float = maxf(maxf(float(f[0]) - x, x - float(f[2])), 0.0)
-		var dz: float = maxf(maxf(float(f[1]) - z, z - float(f[3])), 0.0)
-		var d: float = sqrt(dx * dx + dz * dz)
-		t *= smoothstep(0.0, float(f[4]), d)
-		if t <= 0.0:
-			return 0.0
-	var n: float = noise.get_noise_2d(x, z) * 2.4 + noise2.get_noise_2d(x, z) * 0.35 + 0.5
-	return n * t
+	return terrain.sample(x, z)
+
+
+static func in_downtown(p: Vector2, margin: float = 0.0) -> bool:
+	return maxf(absf(p.x), absf(p.y)) <= Terrain.DOWNTOWN - margin
 
 
 const CHUNK := 64.0
@@ -118,32 +132,47 @@ func _terrain() -> void:
 		for cx in n_chunks:
 			var ox: float = -HALF + float(cx) * CHUNK
 			var oz: float = -HALF + float(cz) * CHUNK
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var gi0: int = cx * cells
+			var gj0: int = cz * cells
+			var verts := PackedVector3Array()
+			var norms := PackedVector3Array()
+			var cols := PackedColorArray()
+			var uvs := PackedVector2Array()
+			var idx := PackedInt32Array()
 			for j in cells + 1:
 				for i in cells + 1:
 					var x: float = ox + float(i) * STEP
 					var z: float = oz + float(j) * STEP
-					var y: float = height(x, z)
-					var nrm := _normal(x, z)
-					st.set_normal(nrm)
-					st.set_color(_ground_tint(x, z))
-					st.set_uv(Vector2(x, z) / 4.0)
-					st.add_vertex(Vector3(x - ox - CHUNK * 0.5, y, z - oz - CHUNK * 0.5))
+					var y: float = terrain.vertex(gi0 + i, gj0 + j)
+					var nrm: Vector3 = terrain.vertex_normal(gi0 + i, gj0 + j)
+					norms.append(nrm)
+					cols.append(_ground_tint(x, z, nrm))
+					uvs.append(Vector2(x, z) / 4.0)
+					verts.append(Vector3(x - ox - CHUNK * 0.5, y, z - oz - CHUNK * 0.5))
 			for j in cells:
 				for i in cells:
 					var a: int = j * (cells + 1) + i
 					var b: int = a + 1
 					var c: int = a + cells + 1
 					var d: int = c + 1
-					# clockwise as seen from above (Godot front face)
-					st.add_index(a)
-					st.add_index(b)
-					st.add_index(c)
-					st.add_index(b)
-					st.add_index(d)
-					st.add_index(c)
-			var mesh := st.commit()
+					# clockwise as seen from above (Godot front face); split along b-c (W2Terrain.sample matches)
+					idx.append_array([a, b, c, b, d, c])
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			arrays[Mesh.ARRAY_NORMAL] = norms
+			arrays[Mesh.ARRAY_COLOR] = cols
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
+			arrays[Mesh.ARRAY_INDEX] = idx
+			var plain := ArrayMesh.new()
+			plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			# LODs for distant chunks (same vertices, simplified index lists)
+			var im := ImporterMesh.new()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, mat)
+			im.generate_lods(25.0, 60.0, [])
+			var mesh: ArrayMesh = im.get_mesh()
+			if mesh == null or mesh.get_surface_count() == 0:
+				mesh = plain
 			mesh.surface_set_material(0, mat)
 			var mi := MeshInstance3D.new()
 			mi.name = "Chunk_%d_%d" % [cx, cz]
@@ -154,7 +183,7 @@ func _terrain() -> void:
 			body.name = "Collision"
 			var cs := CollisionShape3D.new()
 			cs.name = "Shape"
-			var shape: Shape3D = mesh.create_trimesh_shape()
+			var shape: Shape3D = plain.create_trimesh_shape()
 			DirAccess.make_dir_recursive_absolute(Ctx.RES + "shapes")
 			var sp: String = Ctx.RES + "shapes/terrain_%d_%d.res" % [cx, cz]
 			ResourceSaver.save(shape, sp, ResourceSaver.FLAG_COMPRESS)
@@ -163,18 +192,15 @@ func _terrain() -> void:
 			mi.add_child(body)
 
 
-func _normal(x: float, z: float) -> Vector3:
-	var e := 1.0
-	return Vector3(height(x - e, z) - height(x + e, z), 2.0 * e, height(x, z - e) - height(x, z + e)).normalized()
-
-
-func _ground_tint(x: float, z: float) -> Color:
-	var v: float = 0.88 + 0.12 * noise2.get_noise_2d(x * 0.7, z * 0.7)
+## Vertex tint: lusher grass in town, drier farmland grass, a little bare-earth brown on steeper banks.
+func _ground_tint(x: float, z: float, nrm: Vector3 = Vector3.UP) -> Color:
+	var v: float = 0.88 + 0.12 * terrain.n_med.get_noise_2d(x * 2.1, z * 2.1)
 	var m: float = maxf(absf(x), absf(z))
 	var c := Color(v, v, v * 0.95)
 	if m > 192.0:
 		c = Color(v * 1.04, v, v * 0.82)   # drier farmland grass
-	return c
+	var steep: float = clampf((1.0 - nrm.y) * 14.0, 0.0, 0.35)
+	return c.lerp(Color(0.86, 0.74, 0.58), steep)
 
 
 # ------------------------------------------------------------------ roads
@@ -183,33 +209,27 @@ func _seg(a: Vector2, b: Vector2, hw: float, type: String) -> void:
 	road_segs.append([a.x, a.y, b.x, b.y, hw, type])
 
 
-## Axis-aligned road piece from a to b (centreline), half width hw, UV-mapped texture.
+## Axis-aligned road piece from a to b (centreline), half width hw, UV-mapped texture, draped on the graded ground
+## (the road's own longitudinal profile; level across). Downtown the ground is level, so it is a flat strip there.
 func _road_piece(parent: Node3D, name: String, a: Vector2, b: Vector2, hw: float, mat: String, span: float) -> void:
 	var acc = Kit.Acc.new()
 	var along_x: bool = absf(b.y - a.y) < 0.01
-	var length: float = absf(b.x - a.x) if along_x else absf(b.y - a.y)
 	var c := (a + b) * 0.5
-	var y := 0.025
-	var p: Array
-	if along_x:
-		var x0: float = minf(a.x, b.x) - c.x
-		var x1: float = maxf(a.x, b.x) - c.x
-		p = [Vector3(x0, y, hw), Vector3(x1, y, hw), Vector3(x1, y, -hw), Vector3(x0, y, -hw)]
-		var v0: float = minf(a.x, b.x) / span
-		var v1: float = maxf(a.x, b.x) / span
-		acc.quad(mat, p, [Vector2(1, v0), Vector2(1, v1), Vector2(0, v1), Vector2(0, v0)])
-	else:
-		var z0: float = minf(a.y, b.y) - c.y
-		var z1: float = maxf(a.y, b.y) - c.y
-		p = [Vector3(-hw, y, z1), Vector3(hw, y, z1), Vector3(hw, y, z0), Vector3(-hw, y, z0)]
-		var v0: float = minf(a.y, b.y) / span
-		var v1: float = maxf(a.y, b.y) / span
-		acc.quad(mat, p, [Vector2(0, v1), Vector2(1, v1), Vector2(1, v0), Vector2(0, v0)])
-	var _l := length
 	var node := Node3D.new()
 	node.name = name
 	node.position = Vector3(c.x, 0, c.y)
 	parent.add_child(node)
+	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y))
+	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y))
+	var poly: PackedVector2Array
+	var uv: Callable
+	if along_x:
+		poly = PackedVector2Array([Vector2(lo.x, c.y - hw), Vector2(hi.x, c.y - hw), Vector2(hi.x, c.y + hw), Vector2(lo.x, c.y + hw)])
+		uv = func(x: float, z: float) -> Vector2: return Vector2((z - c.y + hw) / (2.0 * hw), x / span)
+	else:
+		poly = PackedVector2Array([Vector2(c.x - hw, lo.y), Vector2(c.x + hw, lo.y), Vector2(c.x + hw, hi.y), Vector2(c.x - hw, hi.y)])
+		uv = func(x: float, z: float) -> Vector2: return Vector2((x - c.x + hw) / (2.0 * hw), z / span)
+	terrain.drape(acc, mat, poly, 0.025, Vector3(c.x, 0, c.y), uv)
 	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -236,7 +256,7 @@ func _junction(parent: Node3D, name: String, c: Vector2, half: float, crosswalks
 		_paint_rect(acc, s0, s1, y2)
 	var node := Node3D.new()
 	node.name = name
-	node.position = Vector3(c.x, 0, c.y)
+	node.position = Vector3(c.x, height(c.x, c.y), c.y)   # junctions sit on their level plateau
 	parent.add_child(node)
 	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -385,7 +405,12 @@ func _sidewalk_ring(parent: Node3D, name: String, x0: float, z0: float, x1: floa
 
 
 ## Straight sidewalk strip (kerb on the side facing the road: kerb_axis/kerb_sign say where the road is).
+## Outside downtown the strip follows its street's profile: top, kerb and faces draped on the graded ground
+## (level across), collision as short tilted boxes.
 func _sidewalk_strip(parent: Node3D, name: String, r: Rect2, kerb_axis: String, kerb_sign: float, hgt: float = SIDEWALK_H, collide: bool = true) -> void:
+	if not in_downtown(r.get_center()) or not in_downtown(r.position) or not in_downtown(r.end):
+		_sidewalk_strip_graded(parent, name, r, kerb_axis, kerb_sign, hgt, collide)
+		return
 	var acc = Kit.Acc.new()
 	acc.aabb("sidewalk", Vector3(r.position.x, -0.1, r.position.y), Vector3(r.end.x, hgt, r.end.y), ["-y"])
 	var kw := 0.2
@@ -403,6 +428,88 @@ func _sidewalk_strip(parent: Node3D, name: String, r: Rect2, kerb_axis: String, 
 	if collide:
 		ctx.collision_body(node, "Collision", [[Vector3(r.get_center().x, (hgt - 0.1) * 0.5, r.get_center().y), Vector3(r.size.x, hgt + 0.1, r.size.y), Basis.IDENTITY]])
 	ctx.paint_rect(r.get_center(), r.size, 0.0, Color(0.62, 0.61, 0.58))
+
+
+func _sidewalk_strip_graded(parent: Node3D, name: String, r: Rect2, kerb_axis: String, kerb_sign: float, hgt: float, collide: bool) -> void:
+	var node := Node3D.new()
+	node.name = name
+	parent.add_child(node)
+	ctx.paint_rect(r.get_center(), r.size, 0.0, Color(0.62, 0.61, 0.58))
+	if planning:
+		return
+	var acc = Kit.Acc.new()
+	var kw := 0.2
+	var along_x: bool = kerb_axis == "z"
+	# kerb strip (road side) and walking surface
+	var kr: Rect2
+	var wr: Rect2
+	if along_x:
+		var zk: float = r.position.y if kerb_sign > 0 else r.end.y - kw
+		kr = Rect2(r.position.x, zk, r.size.x, kw)
+		wr = Rect2(r.position.x, r.position.y + (kw if kerb_sign > 0 else 0.0), r.size.x, r.size.y - kw)
+	else:
+		var xk: float = r.position.x if kerb_sign > 0 else r.end.x - kw
+		kr = Rect2(xk, r.position.y, kw, r.size.y)
+		wr = Rect2(r.position.x + (kw if kerb_sign > 0 else 0.0), r.position.y, r.size.x - kw, r.size.y)
+	terrain.drape(acc, "sidewalk", _rect_poly(wr), hgt)
+	terrain.drape(acc, "concrete", _rect_poly(kr), hgt + 0.004)
+	# faces: kerb face toward the road, back edge toward the lawn, both ends
+	var rp := _rect_poly(r)   # (x0,z0) (x1,z0) (x1,z1) (x0,z1)
+	var road_dir := Vector2(0, -1) if along_x and kerb_sign > 0 else Vector2(0, 1) if along_x else Vector2(-1, 0) if kerb_sign > 0 else Vector2(1, 0)
+	var edges := [[rp[0], rp[1], Vector2(0, -1)], [rp[2], rp[3], Vector2(0, 1)], [rp[3], rp[0], Vector2(-1, 0)], [rp[1], rp[2], Vector2(1, 0)]]
+	for e in edges:
+		var face: Vector2 = e[2]
+		var top: float = hgt + (0.004 if face == road_dir else 0.0)
+		terrain.drape_wall(acc, "concrete" if face == road_dir else "sidewalk", e[0], e[1], -0.06, top, face)
+	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if collide:
+		ctx.collision_body(node, "Collision", _graded_boxes(r, along_x, -0.1, hgt))
+
+
+## Collision for a strip that follows the ground along its length: boxes of <= 6 m, each tilted to the ground
+## between its ends (level across).
+func _graded_boxes(r: Rect2, along_x: bool, y0: float, y1: float) -> Array:
+	var cols: Array = []
+	var length: float = r.size.x if along_x else r.size.y
+	var n: int = maxi(1, int(ceil(length / 6.0)))
+	for k in n:
+		var t0: float = float(k) / float(n)
+		var t1: float = float(k + 1) / float(n)
+		var p0: Vector2
+		var p1: Vector2
+		if along_x:
+			p0 = Vector2(lerpf(r.position.x, r.end.x, t0), r.get_center().y)
+			p1 = Vector2(lerpf(r.position.x, r.end.x, t1), r.get_center().y)
+		else:
+			p0 = Vector2(r.get_center().x, lerpf(r.position.y, r.end.y, t0))
+			p1 = Vector2(r.get_center().x, lerpf(r.position.y, r.end.y, t1))
+		var h0: float = height(p0.x, p0.y)
+		var h1: float = height(p1.x, p1.y)
+		var seg: float = p0.distance_to(p1)
+		var tilt: float = atan2(h1 - h0, seg)
+		var b: Basis
+		if along_x:
+			b = Basis(Vector3(0, 0, 1), tilt)
+		else:
+			b = Basis(Vector3(1, 0, 0), -tilt)
+		var mid := (p0 + p1) * 0.5
+		var w: float = r.size.y if along_x else r.size.x
+		var size := Vector3(sqrt(seg * seg + (h1 - h0) * (h1 - h0)) + 0.02, y1 - y0, w) if along_x else Vector3(w, y1 - y0, sqrt(seg * seg + (h1 - h0) * (h1 - h0)) + 0.02)
+		cols.append([Vector3(mid.x, (h0 + h1) * 0.5 + (y0 + y1) * 0.5, mid.y), size, b])
+	return cols
+
+
+static func _rect_poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+## Corners of an oriented rectangle (world XZ) for draping.
+static func _obb_poly(c: Vector2, size: Vector2, yaw: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		out.append(lp(c, yaw, q.x * size.x * 0.5, q.y * size.y * 0.5))
+	return out
 
 
 # ------------------------------------------------------------------ city blocks
@@ -429,12 +536,57 @@ func location(type: String, name: String, pos: Vector2, radius: float) -> Node3D
 
 ## Builds a spec into `group`, registers its footprint (occupancy, map) and returns the node.
 func building(group: Node3D, spec: Dictionary) -> Node3D:
-	var n: Node3D = Bld.build(ctx, spec)
-	group.add_child(n)
 	var p: Vector2 = spec["pos"]
 	var yaw: float = float(spec.get("yaw", 0.0))
 	var w: float = float(spec["w"])
 	var d: float = float(spec["d"])
+	# level pad: the site's level (house lot, farmstead, corner square), 0 downtown, else the mean natural ground;
+	# the ground is graded level PAD_MARGIN round the footprint so every door opens onto it
+	var half := Vector2(w, d) * 0.5
+	var dt: bool = true
+	for q in _obb_poly(p, Vector2(w, d), yaw):
+		dt = dt and in_downtown(q)
+	var h: float = 0.0
+	if not is_nan(site_h):
+		h = site_h
+	elif not dt:
+		h = terrain.mean_natural(p, half, yaw)
+	if not dt:
+		# pad = footprint + PAD_MARGIN on every side with a ground-floor door, spec pad_min (default PAD_MARGIN)
+		# on the others (buildings near a lot edge keep their pad inside the lot)
+		var mn: float = float(spec.get("pad_min", PAD_MARGIN))
+		var m := {"front": mn, "back": mn, "left": mn, "right": mn}
+		for e in spec.get("ext_doors", []):
+			if int(e.get("f", 0)) == 0:
+				m[str(e["side"])] = maxf(float(m.get(str(e["side"]), mn)), PAD_MARGIN)
+		# a pad never reaches into a street's core: shrink that side's margin to keep 0.4 m of bank before the verge
+		var sides := {"front": [Vector2(0, 1), Vector2(1, 0), half.y, half.x], "back": [Vector2(0, -1), Vector2(1, 0), half.y, half.x],
+			"left": [Vector2(-1, 0), Vector2(0, 1), half.x, half.y], "right": [Vector2(1, 0), Vector2(0, 1), half.x, half.y]}
+		for sd in sides:
+			var info: Array = sides[sd]
+			var nrm: Vector2 = info[0]
+			var tan: Vector2 = info[1]
+			var room := INF
+			for k in 5:
+				var tt: float = (float(k) / 4.0 * 2.0 - 1.0) * float(info[3])
+				var edge: Vector2 = nrm * float(info[2]) + tan * tt
+				var wp: Vector2 = lp(p, yaw, edge.x, edge.y)
+				room = minf(room, minf(terrain.core_dist(wp), terrain.pad_room(wp, h) - 0.2))
+			m[sd] = clampf(minf(float(m[sd]), room - 0.4), 0.4, float(m[sd]))
+		var off_u: float = (float(m["right"]) - float(m["left"])) * 0.5
+		var off_v: float = (float(m["front"]) - float(m["back"])) * 0.5
+		var pc: Vector2 = lp(p, yaw, off_u, off_v)
+		var ph := half + Vector2((float(m["left"]) + float(m["right"])) * 0.5, (float(m["front"]) + float(m["back"])) * 0.5)
+		terrain.add_level(pc, ph, yaw, h, 1, 3.0, 5.0, [p, half])
+		terrain.pads_seen.append({"c": pc, "half": ph, "yaw": yaw, "h": h})
+		spec["plinth"] = true   # concrete foundation band down to 1 m below the floor (shows where the ground falls away)
+	spec["base_y"] = float(spec.get("base_y", 0.0)) + h
+	spec["pad_h"] = h
+	var n: Node3D = Bld.build(ctx, spec)
+	n.set_meta("pad_h", h)
+	group.add_child(n)
+	if not dt and not planning:
+		_door_steps(n, spec)
 	ctx.occ_add(p, Vector2(w, d) * 0.5 + Vector2(0.3, 0.3), yaw, "building")
 	var tall: float = Bld.top_y(spec)
 	_door_zones(spec)
@@ -442,6 +594,48 @@ func building(group: Node3D, spec: Dictionary) -> Node3D:
 	ctx.paint_rect(p, Vector2(w, d), yaw, Color(0.5, 0.42, 0.38) if tall <= 9.0 else Color(0.6, 0.6, 0.64))
 	ctx.stats["buildings"] = int(ctx.stats.get("buildings", 0)) + 1
 	return n
+
+
+## Steps down from a ground-floor door where the ground outside its threshold slab falls more than 18 cm (a pad
+## squeezed by a street or a neighbour's lot): 35 cm treads, each rise <= 18 cm, merged into one "Steps" node.
+func _door_steps(n: Node3D, spec: Dictionary) -> void:
+	var acc = Kit.Acc.new()
+	var cols: Array = []
+	var hw: float = float(spec["w"]) * 0.5
+	var hd: float = float(spec["d"]) * 0.5
+	var floor_top: float = Bld.FLOOR0
+	for e in spec.get("ext_doors", []):
+		if int(e.get("f", 0)) != 0:
+			continue
+		var at: float = float(e["at"])
+		var p0: Vector3
+		var nrm: Vector3
+		match str(e["side"]):
+			"front": p0 = Vector3(at, 0, hd); nrm = Vector3(0, 0, 1)
+			"back": p0 = Vector3(at, 0, -hd); nrm = Vector3(0, 0, -1)
+			"left": p0 = Vector3(-hw, 0, at); nrm = Vector3(-1, 0, 0)
+			_: p0 = Vector3(hw, 0, at); nrm = Vector3(1, 0, 0)
+		var wq: Vector3 = n.transform * (p0 + nrm * 1.9)
+		var drop: float = n.transform.origin.y + floor_top - height(wq.x, wq.z)
+		if drop <= 0.18:
+			continue
+		var k: int = int(ceil(drop / 0.18)) - 1
+		var dw: float = float(e.get("w", 1.0)) + 0.5
+		var side := Vector3(absf(nrm.z), 0, absf(nrm.x))
+		for i in k:
+			var top: float = floor_top - drop * float(i + 1) / float(k + 1)
+			var cen: Vector3 = p0 + nrm * (1.2 + 0.35 * float(i) + 0.175)
+			var size: Vector3 = side * dw + nrm.abs() * 0.35 + Vector3(0, top - (floor_top - drop - 0.3), 0)
+			var c3 := Vector3(cen.x, (top + floor_top - drop - 0.3) * 0.5, cen.z)
+			acc.box("concrete", c3, size, Basis.IDENTITY, ["-y"])
+			cols.append([c3, size, Basis.IDENTITY])
+		ctx.stats["door_steps"] = int(ctx.stats.get("door_steps", 0)) + 1
+	if not acc.is_empty():
+		var sn := Node3D.new()
+		sn.name = "Steps"
+		n.add_child(sn)
+		ctx.mesh_node(sn, "Mesh", acc, 120.0)
+		ctx.collision_body(sn, "Collision", cols)
 
 
 const DOOR_ZONE_DEPTH := 4.5   # m kept free of parked cars, trees and props in front of every exterior door
@@ -481,20 +675,55 @@ static func lp(c: Vector2, yaw: float, u: float, v: float) -> Vector2:
 	return c + Vector2(cos(yaw) * u + sin(yaw) * v, -sin(yaw) * u + cos(yaw) * v)
 
 
-## Flat paved pad (asphalt / concrete / gravel) with optional collision, 3 cm proud of the ground.
+## Paved pad (asphalt / concrete / gravel) with optional collision, 3 cm proud of the ground. On level ground (a
+## graded pad) it is a flat slab whose node sits at the pad height (bays / lines are pad-local); elsewhere (driveway
+## and lane ramps, paths over a lawn) it is draped on the ground with trimesh collision.
 func pad(parent: Node3D, name: String, c: Vector2, size: Vector2, yaw: float, mat: String, collide: bool = true, top: float = 0.03) -> Node3D:
 	var node := Node3D.new()
 	node.name = name
-	node.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, 0, c.y))
-	parent.add_child(node)
-	var acc = Kit.Acc.new()
-	acc.aabb(mat, Vector3(-size.x * 0.5, -0.12, -size.y * 0.5), Vector3(size.x * 0.5, top, size.y * 0.5), ["-y"])
-	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if collide:
-		ctx.collision_body(node, "Collision", [[Vector3(0, -0.045, 0), Vector3(size.x, 0.15, size.y), Basis.IDENTITY]])
 	var col := Color(0.3, 0.3, 0.31) if mat == "asphalt" else Color(0.6, 0.6, 0.58)
 	ctx.paint_rect(c, size, yaw, col)
+	var poly := _obb_poly(c, size, yaw)
+	var hs: Array = [height(c.x, c.y)]
+	for k in 4:
+		hs.append(height(poly[k].x, poly[k].y))
+		var m: Vector2 = (poly[k] + poly[(k + 1) % 4]) * 0.5
+		hs.append(height(m.x, m.y))
+	var level: bool = hs.max() - hs.min() < 0.004
+	if planning or level:
+		node.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(c.x, float(hs[0]) if level else 0.0, c.y))
+		parent.add_child(node)
+		if planning:
+			return node
+		var acc = Kit.Acc.new()
+		acc.aabb(mat, Vector3(-size.x * 0.5, -0.12, -size.y * 0.5), Vector3(size.x * 0.5, top, size.y * 0.5), ["-y"])
+		var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if collide:
+			ctx.collision_body(node, "Collision", [[Vector3(0, -0.045, 0), Vector3(size.x, 0.15, size.y), Basis.IDENTITY]])
+		return node
+	node.position = Vector3(c.x, 0, c.y)
+	node.set_meta("yaw", yaw)
+	node.set_meta("graded", true)
+	parent.add_child(node)
+	var acc2 = Kit.Acc.new()
+	var o := Vector3(c.x, 0, c.y)
+	terrain.drape(acc2, mat, poly, top, o)
+	for k in 4:
+		var a: Vector2 = poly[k]
+		var b: Vector2 = poly[(k + 1) % 4]
+		var e: Vector2 = b - a
+		terrain.drape_wall(acc2, mat, a, b, -0.06, top, Vector2(e.y, -e.x), o)
+	var mi2: MeshInstance3D = ctx.mesh_node(node, "Surface", acc2, 0.0)
+	mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if collide and mi2.mesh != null:
+		var body := StaticBody3D.new()
+		body.name = "Collision"
+		var cs := CollisionShape3D.new()
+		cs.name = "Shape"
+		cs.shape = ctx.save_shape(mi2.mesh.create_trimesh_shape(), "pad")
+		body.add_child(cs)
+		node.add_child(body)
 	return node
 
 
@@ -525,7 +754,10 @@ func car(kind: String, p: Vector2, yaw: float, pad_tags: Array = []) -> bool:
 		ctx.car_rejects.append("%s at (%.1f, %.1f): %s" % [kind, p.x, p.y, hit])
 		return false
 	ctx.occ.append(rect)
-	var y: float = height(p.x, p.y) + 0.06
+	var y: float = height(p.x, p.y)
+	for q in _obb_poly(p, Vector2(size.x, size.z), yaw):
+		y = maxf(y, height(q.x, q.y))
+	y += 0.06
 	ctx.vehicles.append({"kind": kind, "pos": Vector3(p.x, y, p.y), "yaw": yaw})
 	return true
 
@@ -819,14 +1051,14 @@ func _street_furniture() -> void:
 			var heading := Vector2(0, s)
 			var right := Vector2(-heading.y, heading.x)
 			var p: Vector2 = c1 - heading * (SW + 1.2) + right * (SW + 1.0)
-			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, 0.0, p.y), yaw_to(heading) + PI,
+			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
 				{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
 			si += 1
 			var c2 := Vector2(s * RING, float(L))
 			heading = Vector2(s, 0)
 			right = Vector2(-heading.y, heading.x)
 			p = c2 - heading * (SW + 1.2) + right * (SW + 1.0)
-			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, 0.0, p.y), yaw_to(heading) + PI,
+			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
 				{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
 			si += 1
 	# wooden utility poles with a cross-arm and three wires along each country road (one merged line per road)
@@ -880,7 +1112,8 @@ func _street_furniture() -> void:
 ## few lamps nearest the camera.
 func _lamp(parent: Node3D, p: Vector2, to_road: Vector2, i: int) -> void:
 	var yaw: float = atan2(-to_road.x, -to_road.y)
-	var w: Node3D = ctx.place(parent, K + "city-kit-roads/light-square.glb", Vector3(p.x, SIDEWALK_H, p.y), yaw,
+	var base_y: float = height(p.x, p.y) + (SIDEWALK_H if in_downtown(p) else 0.06)
+	var w: Node3D = ctx.place(parent, K + "city-kit-roads/light-square.glb", Vector3(p.x, base_y, p.y), yaw,
 		{"h": 7.0, "col": "box", "col_size": Vector3(0.3, 7.0, 0.3), "col_off": Vector3(0, 0, 0.0), "name": "Lamp_%d" % i, "occ": "street", "vis": 260.0})
 	if w == null:
 		return
@@ -891,8 +1124,9 @@ func _lamp(parent: Node3D, p: Vector2, to_road: Vector2, i: int) -> void:
 	lens_acc.box("lamp_lens", head + Vector3(0, -0.06, 0), Vector3(0.32, 0.05, 0.62), b)
 	var pc := Vector2(head.x, head.z)
 	var r := 5.5
-	pool_acc.quad("lamp_pool", [Vector3(pc.x - r, 0.11, pc.y + r), Vector3(pc.x + r, 0.11, pc.y + r), Vector3(pc.x + r, 0.11, pc.y - r), Vector3(pc.x - r, 0.11, pc.y - r)],
-		[Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	# light pool draped on the ground under the lamp head (11 cm up, over kerbs and sidewalk)
+	terrain.drape(pool_acc, "lamp_pool", PackedVector2Array([Vector2(pc.x - r, pc.y - r), Vector2(pc.x + r, pc.y - r), Vector2(pc.x + r, pc.y + r), Vector2(pc.x - r, pc.y + r)]),
+		0.11, Vector3.ZERO, func(x: float, z: float) -> Vector2: return Vector2((x - pc.x + r) / (2.0 * r), (z - pc.y + r) / (2.0 * r)))
 	var sl := SpotLight3D.new()
 	sl.name = "Light"
 	sl.position = head_local + Vector3(0, -0.15, 0)

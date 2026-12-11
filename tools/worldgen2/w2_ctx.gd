@@ -14,6 +14,8 @@ const RES := "res://scenes/world2/baked/res/"
 
 var roots: Dictionary = {}       # name -> Node3D sub-scene root
 var height_fn: Callable          # (x, z) -> float
+var planning := false            # generator planning pass: layout + occupancy only (no meshes, models, furniture)
+var shape_count: int = 0
 var interiors: Script = null     # Interiors2 when the library exists
 var mesh_count: int = 0
 var shape_cache: Dictionary = {}
@@ -74,6 +76,8 @@ func h(x: float, z: float) -> float:
 # ------------------------------------------------------------------ meshes / collision
 
 func save_mesh(mesh: Mesh, prefix: String = "mesh") -> Mesh:
+	if planning:
+		return mesh
 	DirAccess.make_dir_recursive_absolute(RES + "meshes")
 	var p := RES + "meshes/%s_%04d.res" % [prefix, mesh_count]
 	mesh_count += 1
@@ -82,6 +86,11 @@ func save_mesh(mesh: Mesh, prefix: String = "mesh") -> Mesh:
 
 
 func mesh_node(parent: Node3D, name: String, acc, vis_end: float = 0.0) -> MeshInstance3D:
+	if planning:
+		var dummy := MeshInstance3D.new()
+		dummy.name = name
+		parent.add_child(dummy)
+		return dummy
 	if acc.is_empty():
 		return null
 	var mi := MeshInstance3D.new()
@@ -93,6 +102,17 @@ func mesh_node(parent: Node3D, name: String, acc, vis_end: float = 0.0) -> MeshI
 	parent.add_child(mi)
 	stats["tris"] = int(stats.get("tris", 0)) + int(acc.tris)
 	return mi
+
+
+## Saves a (trimesh) collision shape under baked/res/shapes/ and returns the loaded resource.
+func save_shape(shape: Shape3D, prefix: String = "shape") -> Shape3D:
+	if planning:
+		return shape
+	DirAccess.make_dir_recursive_absolute(RES + "shapes")
+	var p := RES + "shapes/%s_%04d.res" % [prefix, shape_count]
+	shape_count += 1
+	ResourceSaver.save(shape, p, ResourceSaver.FLAG_COMPRESS)
+	return load(p)
 
 
 func box_shape(size: Vector3) -> BoxShape3D:
@@ -165,6 +185,10 @@ func place(parent: Node3D, path: String, pos: Vector3, yaw: float, opts: Diction
 	var wrap := Node3D.new()
 	wrap.name = str(opts.get("name", path.get_file().get_basename().capitalize().replace(" ", "")))
 	wrap.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	if planning:
+		wrap.set_meta("size", size)
+		parent.add_child(wrap)
+		return wrap
 	var ps := load(path) as PackedScene
 	var inst: Node3D = ps.instantiate()
 	inst.scale = sc

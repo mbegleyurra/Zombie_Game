@@ -74,14 +74,14 @@ Each building is one node (`<location group>/<Name>`, or `Suburbs/House_N/House_
 | File | Contents |
 |---|---|
 | `world2.tscn` | Root `World` (meta world_id = 2): instances the 7 sub-scenes + `DayNight` (time 9:00, fog_scale 1.35). |
-| `baked/terrain.tscn` | `Terrain` (script `scripts/world2/terrain2.gd`): 100 `Chunk_X_Z` (64 m, 2 m grid) with trimesh colliders. Flat (h = 0) inside +-192, gentle farmland relief (range ~3.4 m, max grade ~17 %). |
-| `baked/roads.tscn` | `Road_NNN` (UV-mapped city / suburban / country textures) and `Junction_NNN` (crosswalks + stop lines in the city). No collision (terrain under them). |
+| `baked/terrain.tscn` | `Terrain` (script `scripts/world2/terrain2.gd`): 100 `Chunk_X_Z` (64 m, 2 m grid, generated LODs) with trimesh colliders made from the same triangles. Graded relief (see "Terrain" below): downtown level at 0, roads on their own smooth profiles, buildings on level pads, rolling farmland (about -3 .. +9 m). |
+| `baked/roads.tscn` | `Road_NNN` (UV-mapped city / suburban / country textures, draped 2.5 cm over the graded ground) and `Junction_NNN` (on their level plateaus; crosswalks + stop lines in the city). No collision (the terrain under them is the road bed). |
 | `baked/buildings.tscn` | Location groups `<type>_<id>` (meta loc_id / location_type / location_name) holding buildings + site work (car parks with bay lines, aprons, forecourt, graveyard, yards); `Suburbs/House_N`; `Downtown_N`. |
 | `baked/vegetation.tscn` | `KayKitForest`: trees (meta kind = "tree", trunk collider) and bushes. Read by the map. |
 | `baked/props.tscn` | `Sidewalks`, `StreetLights` (lamps + power lines), `TrafficLights`, `Signs`, `Yards` (fences), `Fields`, `Boundary` (walls, barriers). |
 | `baked/vehicles.tscn` | `Vehicles/Car_N`: drivable `VehicleBody3D` + `vehicle.gd` (exported `kind`), group `vehicles`, same node setup as the classic `vehicles.tscn`. |
 | `baked/markers.tscn` | `PlayerSpawns` (8, group player_spawn), `Locations` (group location: id/type/name/radius), `ZombieSpawns` (300, group zombie_spawn: index/roll/variant_seed), `VehicleSpawns`, `LootContainers` (loot_container.gd, baked contents, meta location / w2_table), `GroundLoot` (loot_item.gd). Root meta: roads, spawn_center, hand_footprints (map), footprints_exact, world_id, boundary. No skeleton markers. |
-| `baked/res/` | meshes/, shapes/ (terrain trimesh), mats/, heightmap.res (321 x 321, 2 m cells, origin -320), groundmap.res (map tint), bake_manifest.json (counts). |
+| `baked/res/` | meshes/, shapes/ (terrain + sloped-pad trimesh), mats/, heightmap.res (321 x 321, 2 m cells, origin -320; `terrain2.gd height_at` interpolates it on the mesh's own triangles), groundmap.res (map tint), bake_manifest.json (counts, `terrain_*` stats). |
 
 ## Runtime notes
 
@@ -206,6 +206,56 @@ kinds, Kenney Furniture Kit + merged-box prims). Integration in `tools/worldgen2
 - ROAD CLOSED lettering is sized to fit the board face (2.2 m of text on the 2.44 m face).
 - Interior metals no longer mirror the sky: prims cap metallic at 0.2 / roughness >= 0.55, w2 "metal" mats 0.2 / 0.6,
   pack materials with metallic > 0.2 (Kenney carpetBlue 0.5) get a non-metal override (`Interiors2._unshine`).
+
+## Terrain (agent/terrain2)
+
+Generator: `tools/worldgen2/w2_terrain.gd` (W2Terrain). The bake lays the world out twice: a **planning pass**
+(`gen.planning`, no meshes / models / furniture) records every pad and ramp the ground has to be graded for, then
+`W2Terrain.solve()` grades the heightfield and the real pass builds everything on it. Layout is identical in both
+passes (deterministic RNGs, occupancy only), so nothing else moved.
+
+- **Natural ground** `natural(x, z)`: 0 downtown (|x|, |z| <= 128), mild undulation in the suburbs (about +-1.5 m),
+  rolling farmland hills (3 noise layers, +-4 m, small 0.3-0.5 m bumps, rising ~1.8 m toward the edge), an east-west
+  ridge across the south farmland (+4.6 m, the south road cuts through it) and a creek valley (-3.2 m swale + bed)
+  crossing the east road and the orchard road (both on fill with box culverts). The two corner squares with the ball
+  field and the trailer park (and their streets) are level at 0.
+- **Roads**: every road is a straight line with its own longitudinal profile at 1 m stations (`W2Terrain.lines`):
+  natural ground averaged across the road, slope-limited, three box blurs (smooth vertical curves), then re-blended
+  onto level plateaus (+-7 m) at every junction; the limiter tightens until the final grade is <= 6.2 %. No crossfall.
+  Ring junction heights come from the smoothed ground (+-1.3 m, corners +-2 m, neighbours <= 1.8 m apart). The
+  country roads keep <= 2 % along the frontage of farms with short lanes; the orchard road is a level T.
+  The road **core** (carriageway + sidewalks + 0.3 m verge; country 2.5 m shoulder) is exactly at the profile.
+- **Pads** (`add_level`): every building outside downtown gets a level pad = footprint + 2 m on sides with a
+  ground-floor door, `pad_min` elsewhere (house 1.5, garage 1.0), shrunk to stay 0.4 m clear of street cores.
+  House + garage share the lot's level (`gen.site_h`): the natural ground's lean, 8-40 cm above the street, so the
+  driveway (`add_street_ramp`, start edge follows the road's grade) stays under ~11 %. Garages on the left of a lot
+  are mirrored so the side door faces the house. Farmsteads are one level core (yard + buildings) within 7 % of a
+  lane ramp from the road shoulder. Cul-de-sac bulbs are level discs; the first cul-de-sac lots moved 1.5 m off
+  the avenue sidewalk (a garage used to clip it).
+- **Solve**: inside a core the ground is the constraint height (roads > ramps > pads > downtown). Outside, an
+  inverse-distance (Shepard) blend of nearby constraints and the natural ground; each bank is
+  `B = max(Bmin, 5 * |dh|)` wide, so cuts / fills slope at most ~19 deg (no cliffs).
+- **Draping**: `W2Terrain.drape()` clips the terrain's own triangles to a polygon and lifts them (roads 2.5 cm,
+  pads 3 cm, sidewalks 6 cm, fields 4 cm, lamp pools 11 cm), so a surface never dips under or floats over the
+  ground; `drape_wall()` builds kerbs / skirts through the grid and diagonal crossings. Graded sidewalks collide as
+  <= 6 m tilted boxes; sloped pads (driveways, lanes) get a trimesh collider. Level pads stay flat slabs at the pad
+  height (bays / lines are pad-local).
+- **Placement**: everything uses `gen.height()` = the solved grid on the mesh triangles (trees, props, fences, cars
+  at the highest ground under their footprint + 6 cm, zombie / player spawns, lamps, signs, culverts).
+- Probes: `tools/worldgen2/probe_roads2.gd [-- line names]` (per-road grade / cut / fill, profile tables),
+  `probe_terrain2.gd -- out.png` (stats + hillshade), `probe_pad2.gd -- House_9 Garage` (ground round a building).
+- Tests: `tests/t_world2.gd` terrain block (relief std dev / range / slopes, downtown level, road grade / bumps /
+  crossfall on every centreline, road vertices on the ground, sidewalk probes, building pads level, door thresholds,
+  parked cars resting on the ground, outdoor props / trees / spawns on the terrain); `tests/t_w2_terrain_drive.gd`
+  (SUV drives all four country roads incl. the ridge cut and creek fill, and two off-road hill lines);
+  `tests/r_w2_terrain.gd -- /abs/outdir` (xvfb renders).
+
+- Results at bake time: range -3.25 .. 9.32 m inside the wall, std dev 1.69 m outside downtown, slopes <5 deg 68 %,
+  5-10 21 %, 10-15 8 %, >15 2.5 % (field / ditch banks); roads max grade 6.0 %, max bump 0.011 m / 2 m, crossfall 0;
+  max cut / fill 2.7 m (ridge / creek); 131 of 167 buildings dead level all round, the rest have one side banked
+  down beside a lower neighbour (foundation band shows, <= 0.9 m); 8 doors got steps. Perf (r_world2_perf, xvfb):
+  draw calls +3..6 % (street_downtown 1797 -> 1856, suburb 1346 -> 1406, farm 365 -> 369, aerial 2029 -> 2156),
+  frame times within noise.
 
 ## Verify
 

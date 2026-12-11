@@ -59,6 +59,15 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	_roof(B)
 	for e in spec.get("extras", []):
 		_extra(B, e)
+	if spec.get("plinth", false):
+		# foundation band just proud of the walls, from the floor down to 1 m below it: where the graded ground falls
+		# away from a pad the building shows a concrete foundation, never a gap under its walls
+		var hw: float = float(spec["w"]) * 0.5 + 0.03
+		var hd: float = float(spec["d"]) * 0.5 + 0.03
+		shell.aabb("concrete_dark", Vector3(-hw, -1.0, hd - 0.06), Vector3(hw, 0.0, hd), ["+y", "-y"])
+		shell.aabb("concrete_dark", Vector3(-hw, -1.0, -hd), Vector3(hw, 0.0, -hd + 0.06), ["+y", "-y"])
+		shell.aabb("concrete_dark", Vector3(-hw, -1.0, -hd), Vector3(-hw + 0.06, 0.0, hd), ["+y", "-y"])
+		shell.aabb("concrete_dark", Vector3(hw - 0.06, -1.0, -hd), Vector3(hw, 0.0, hd), ["+y", "-y"])
 	_fixtures(B)
 	ctx.mesh_node(root, "Shell", shell, 0.0)
 	ctx.mesh_node(root, "Interior", inter, float(spec.get("interior_range", 110.0)))
@@ -83,7 +92,8 @@ static func build(ctx, spec: Dictionary) -> Node3D:
 	if spec.has("label"):
 		_label(root, spec, spec["label"])
 	_light_nodes(ctx, root, B)
-	_furnish(ctx, root, B)
+	if not ctx.planning:
+		_furnish(ctx, root, B)
 	return root
 
 

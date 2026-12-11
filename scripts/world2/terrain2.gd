@@ -69,7 +69,9 @@ func has_height(x: float, z: float) -> bool:
 	return fx >= 0.0 and fz >= 0.0 and fx <= float(size - 1) and fz <= float(size - 1)
 
 
-## Bilinear heightmap sample; NAN outside the baked grid.
+## Heightmap sample on the terrain mesh's own triangles (each 2 m cell split along its (x+1, z)-(x, z+1) diagonal,
+## like the baked Chunk meshes and their collision), so a height query lands exactly on the visible / solid ground.
+## NAN outside the baked grid.
 func height_at(x: float, z: float) -> float:
 	if not has_height(x, z):
 		return NAN
@@ -83,7 +85,9 @@ func height_at(x: float, z: float) -> float:
 	var h10: float = _h[j * size + i + 1]
 	var h01: float = _h[(j + 1) * size + i]
 	var h11: float = _h[(j + 1) * size + i + 1]
-	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+	if tx + tz <= 1.0:
+		return h00 + (h10 - h00) * tx + (h01 - h00) * tz
+	return h11 + (h01 - h11) * (1.0 - tx) + (h10 - h11) * (1.0 - tz)
 
 
 func normal_at(x: float, z: float) -> Vector3:

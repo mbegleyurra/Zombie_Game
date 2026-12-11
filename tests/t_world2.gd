@@ -112,7 +112,11 @@ func _run() -> void:
 					1: inside = Vector3(t, hgt, WALL - 6.0); outside = Vector3(t, hgt, WALL + 10.0)
 					2: inside = Vector3(-WALL + 6.0, hgt, t); outside = Vector3(-WALL - 10.0, hgt, t)
 					_: inside = Vector3(WALL - 6.0, hgt, t); outside = Vector3(WALL + 10.0, hgt, t)
-				var g: float = world.get_height(inside.x, inside.z)
+				# rays clear the (now rolling) ground between the two ends: start hgt over the highest ground on the way
+				var g: float = -INF
+				for k2 in 9:
+					var q2: Vector3 = inside.lerp(outside, float(k2) / 8.0)
+					g = maxf(g, world.get_height(clampf(q2.x, -319.0, 319.0), clampf(q2.z, -319.0, 319.0)))
 				inside.y += g
 				outside.y += g
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(inside, outside, 1))
@@ -160,30 +164,8 @@ func _run() -> void:
 	car.free()
 	await _frames(2)
 
-	# ---- terrain
-	var t2 = world.terrain
-	var hmin := INF
-	var hmax := -INF
-	var slope := 0.0
-	var x := -WALL
-	while x <= WALL:
-		var z := -WALL
-		while z <= WALL:
-			var h: float = t2.height_at(x, z)
-			hmin = minf(hmin, h)
-			hmax = maxf(hmax, h)
-			slope = maxf(slope, absf(t2.height_at(x + 2.0, z) - h) / 2.0)
-			slope = maxf(slope, absf(t2.height_at(x, z + 2.0) - h) / 2.0)
-			z += 4.0
-		x += 4.0
-	check(hmax - hmin < 6.0, "no mountains: terrain height range %.2f m (< 6)" % (hmax - hmin))
-	check(slope < 0.25, "gentle terrain: steepest grade %.1f %% (< 25 %%)" % (slope * 100.0))
-	var city_flat := true
-	for i in 50:
-		var q := Vector2(randf_range(-190, 190), randf_range(-190, 190))
-		if absf(t2.height_at(q.x, q.y)) > 0.001:
-			city_flat = false
-	check(city_flat, "city + suburbs are flat (h = 0)")
+	# ---- terrain: realistic relief, graded roads, level pads (scripts/world2/terrain2.gd heightmap = mesh triangles)
+	await _terrain_checks()
 
 	# ---- cars
 	var cars: Array = []
@@ -265,11 +247,34 @@ func _run() -> void:
 		var on_ground: bool = not hit2.is_empty()
 		var col_name: String = str((hit2["collider"] as Node).name) if on_ground else ""
 		var parent_name: String = str((hit2["collider"] as Node).get_parent().name) if on_ground else ""
-		var paved: bool = parent_name in ["Parking", "Driveway", "Apron", "AmbulanceBay", "Forecourt", "Yard", "Alley", "StaffParking", "SideLane", "Lane", "LaneX", "CarPad"] or c.global_position.y < 0.2 and _on_road(Vector2(o.x, o.z)) \
+		var paved: bool = parent_name in ["Parking", "Driveway", "Apron", "AmbulanceBay", "Forecourt", "Yard", "Alley", "StaffParking", "SideLane", "Lane", "LaneX", "CarPad"] or _on_road(Vector2(o.x, o.z)) \
 			or (c as Node).has_meta("indoor")
 		if not paved and not str(c.kind).begins_with("tractor"):
 			lawn.append("%s:%s(%s/%s)" % [c.name, c.kind, parent_name, col_name])
 	check(lawn.is_empty(), "every car stands on a road, lot, driveway or yard (tractors excepted) %s" % str(lawn))
+	# parked cars were baked resting on the ground: the baked spot (VehicleSpawns marker) is 3-10 cm over the highest
+	# ground under the car's footprint corners and centre (no corner in the ground, none hanging in the air)
+	var car_gap: Array = []
+	var vsp: Node = world.markers.get_node_or_null("VehicleSpawns") if world.markers != null else null
+	if vsp == null:
+		for nn in world.find_children("VehicleSpawns", "Node3D", true, false):
+			vsp = nn
+	var n_vs := 0
+	for c in cars:
+		if (c as Node).has_meta("indoor") or vsp == null:
+			continue
+		var mk: Node3D = vsp.get_node_or_null(String(c.name)) as Node3D
+		if mk == null:
+			continue
+		n_vs += 1
+		var mx := Transform3D(Basis(Vector3.UP, mk.rotation.y), mk.global_position)
+		var gmax: float = world.get_height(mk.global_position.x, mk.global_position.z)
+		for q in _corners(mx, Vector2((c as VehicleBody3D).size.x, (c as VehicleBody3D).size.z) * 0.5):
+			gmax = maxf(gmax, world.get_height(q.x, q.y))
+		var gap: float = mk.global_position.y - gmax
+		if gap < 0.02 or gap > 0.12:
+			car_gap.append("%s(%s gap %.2f)" % [c.name, c.kind, gap])
+	check(car_gap.is_empty() and n_vs >= 50, "every outdoor car was parked resting on the ground (%d: 3-10 cm over its highest corner) %s" % [n_vs, str(car_gap.slice(0, 8))])
 	await _frames(200)
 	var tipped: Array = []
 	for c in cars:
@@ -362,6 +367,32 @@ func _run() -> void:
 	print("INFO  props checked: %d (+%d interior clutter nested in furniture)" % [checked, lib_skipped])
 	check(floating.size() <= 2, "no floating props (%d) %s" % [floating.size(), str(floating.slice(0, 12))])
 	check(clipping.size() <= 2, "no prop clips into walls / other props (%d) %s" % [clipping.size(), str(clipping.slice(0, 12))])
+	# outdoor props / trees on the new terrain: base within 0.1 m of the ground under it (trees are sunk 0.1 m)
+	var off_ground: Array = []
+	var outdoor := 0
+	for n in nodes:
+		if not (n is Node3D) or not n.has_meta("size") or n is VehicleBody3D or n.has_meta("piece"):
+			continue
+		var inside := false
+		var up2: Node = n.get_parent()
+		while up2 != null and up2 != world:
+			if up2.has_meta("rooms") or up2.has_meta("piece"):
+				inside = true
+				break
+			up2 = up2.get_parent()
+		if inside or str(world.get_path_to(n)).begins_with("Markers"):
+			continue   # loot visuals / containers lie in buildings (their own checks)
+		outdoor += 1
+		var gp2: Vector3 = (n as Node3D).global_position
+		var nb2: Node = n.get_node_or_null("Body")
+		var ex2: Array = [(nb2 as CollisionObject3D).get_rid()] if nb2 is CollisionObject3D else []
+		var dn2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(gp2 + Vector3(0, 0.4, 0), gp2 + Vector3(0, -3.0, 0), 1, ex2))
+		var gy: float = (dn2["position"] as Vector3).y if not dn2.is_empty() else world.get_height(gp2.x, gp2.z)
+		var gap2: float = gp2.y - gy
+		var is_tree: bool = str(n.get_meta("kind", "")) in ["tree", "bush"]
+		if (is_tree and (gap2 < -0.2 or gap2 > 0.02)) or (not is_tree and absf(gap2) > 0.1):
+			off_ground.append("%s(%.2f)" % [world.get_path_to(n), gap2])
+	check(off_ground.size() <= 2, "outdoor props and trees sit on the terrain, no floating / buried (%d of %d) %s" % [off_ground.size(), outdoor, str(off_ground.slice(0, 10))])
 
 	# ---- doors: walk in through every exterior door
 	var blocked: Array = []
@@ -503,6 +534,13 @@ func _run() -> void:
 			var m2: float = maxf(absf(float(r[0])), absf(float(r[1])))
 			zones["city" if m2 < 126.0 else ("suburb" if m2 < 190.0 else "farm")] += 1
 		check(int(zones["city"]) > 40 and int(zones["suburb"]) > 30 and int(zones["farm"]) > 20, "zombie spawns in city, suburbs and farmland %s" % str(zones))
+	var zoff: Array = []
+	for z in get_nodes_in_group("zombie_spawn"):
+		if world.is_ancestor_of(z):
+			var zp: Vector3 = (z as Node3D).global_position
+			if absf(zp.y - world.get_height(zp.x, zp.z)) > 0.1:
+				zoff.append(String(z.name))
+	check(zoff.is_empty(), "zombie spawn markers lie on the terrain %s" % str(zoff.slice(0, 8)))
 
 	# ---- interior lighting (no camera light in play: ceiling fixtures + Lights2 manager)
 	var lm: Node = world.get_node_or_null("Lights2")
@@ -578,6 +616,200 @@ func _run() -> void:
 
 	print("RESULT  t_world2 failures=%d" % fails)
 	quit(1 if fails > 0 else 0)
+
+
+func _terrain_checks() -> void:
+	var t2 = world.terrain
+	var space := world.get_world_3d().direct_space_state
+	# relief: non-trivial outside downtown, level downtown, mostly gentle slopes, no cliffs
+	var hmin := INF
+	var hmax := -INF
+	var s1 := 0.0
+	var s2 := 0.0
+	var n := 0
+	var steep := 0
+	var slope_max := 0.0
+	var total := 0
+	var x := -WALL
+	while x <= WALL:
+		var z := -WALL
+		while z <= WALL:
+			var h: float = t2.height_at(x, z)
+			hmin = minf(hmin, h)
+			hmax = maxf(hmax, h)
+			if maxf(absf(x), absf(z)) > 135.0:
+				s1 += h
+				s2 += h * h
+				n += 1
+			var sl: float = maxf(absf(t2.height_at(x + 2.0, z) - h), absf(t2.height_at(x, z + 2.0) - h)) / 2.0
+			slope_max = maxf(slope_max, sl)
+			total += 1
+			if sl > 0.27:
+				steep += 1
+			z += 4.0
+		x += 4.0
+	var mean: float = s1 / n
+	var sd: float = sqrt(maxf(s2 / n - mean * mean, 0.0))
+	print("INFO  terrain: range %.2f .. %.2f m, std dev outside downtown %.2f m, steepest %.0f %%, %.1f %% of samples over 15 deg" % [hmin, hmax, sd, slope_max * 100.0, 100.0 * steep / total])
+	check(sd > 1.0, "terrain has real relief outside downtown (std dev %.2f m > 1)" % sd)
+	check(hmax - hmin > 4.0 and hmax - hmin < 20.0, "terrain height range %.2f m (4..20: hills, no mountains)" % (hmax - hmin))
+	check(float(steep) / float(total) < 0.04 and slope_max < 0.6, "slopes mostly under 15 deg (%.1f %% steeper), no cliffs (steepest %.0f %%)" % [100.0 * steep / total, slope_max * 100.0])
+	var dt_level := true
+	for i in 60:
+		var q := Vector2(randf_range(-125, 125), randf_range(-125, 125))
+		if absf(t2.height_at(q.x, q.y)) > 0.001:
+			dt_level = false
+	check(dt_level, "downtown is level (h = 0)")
+	# roads: smooth longitudinal profile, no bumps, no crossfall, along every centreline
+	var gmax := 0.0
+	var bump := 0.0
+	var cross := 0.0
+	var gat := Vector2.ZERO
+	var bat := Vector2.ZERO
+	var samples := 0
+	for r in world.markers.get_meta("roads", []):
+		var a := Vector2(float(r[0]), float(r[1]))
+		var b := Vector2(float(r[2]), float(r[3]))
+		var length: float = a.distance_to(b)
+		if length < 2.0:
+			continue
+		var dir: Vector2 = (b - a) / length
+		var side := Vector2(-dir.y, dir.x)
+		var s := 1.0
+		while s < length - 1.0:
+			var c: Vector2 = a + dir * s
+			if maxf(absf(c.x), absf(c.y)) < WALL - 1.0:
+				var hm: float = t2.height_at(c.x - dir.x, c.y - dir.y)
+				var h0: float = t2.height_at(c.x, c.y)
+				var hp: float = t2.height_at(c.x + dir.x, c.y + dir.y)
+				var g: float = absf(hp - hm) / 2.0
+				if g > gmax:
+					gmax = g
+					gat = c
+				var bm: float = absf(h0 - (hm + hp) * 0.5)
+				if bm > bump:
+					bump = bm
+					bat = c
+				cross = maxf(cross, absf(t2.height_at(c.x + side.x * 2.4, c.y + side.y * 2.4) - t2.height_at(c.x - side.x * 2.4, c.y - side.y * 2.4)) / 4.8)
+				samples += 1
+			s += 1.0
+	print("INFO  roads: %d centreline samples, max grade %.1f %% at %s, max bump %.3f m at %s, max crossfall %.2f %%" % [samples, gmax * 100.0, gat, bump, bat, cross * 100.0])
+	check(gmax < 0.07, "road grades <= 7 %% everywhere (max %.1f %% at %s)" % [gmax * 100.0, gat])
+	check(bump < 0.05, "roads have no bumps (max deviation over 2 m %.3f m < 0.05)" % bump)
+	check(cross < 0.01, "roads are level across (max crossfall %.2f %%)" % (cross * 100.0))
+	# road surfaces and sidewalks lie on the graded ground: no terrain above them, no floating
+	var road_bad: Array = []
+	var road_verts := 0
+	for rn in world.find_children("*", "Node3D", true, false):
+		var nm := String(rn.name)
+		if not (nm.begins_with("Road_") or nm == "FarmRoad" or nm.begins_with("CulDeSac_") or nm.begins_with("Junction_")):
+			continue
+		var mi: MeshInstance3D = rn.get_node_or_null("Surface") as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf: Transform3D = mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			for v in (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var wv: Vector3 = xf * v
+				var dy: float = wv.y - t2.height_at(wv.x, wv.z)
+				road_verts += 1
+				if dy < 0.015 or dy > (0.04 if not nm.begins_with("Junction_") else 0.045):
+					road_bad.append("%s %s dy %.3f" % [nm, wv.snapped(Vector3.ONE * 0.1), dy])
+	check(road_bad.is_empty() and road_verts > 5000, "road surfaces lie 2.5 cm over the graded ground, no terrain above them (%d vertices) %s" % [road_verts, str(road_bad.slice(0, 5))])
+	var sw_bad: Array = []
+	var sw_n := 0
+	for sn in world.find_children("Sub_*", "Node3D", true, false):
+		var col: Node = sn.get_node_or_null("Collision")
+		var smi: MeshInstance3D = sn.get_node_or_null("Surface") as MeshInstance3D
+		if col == null or smi == null or smi.mesh == null:
+			continue
+		var bb: AABB = smi.global_transform * smi.mesh.get_aabb()
+		for k in 6:
+			var px: float = lerpf(bb.position.x + 0.4, bb.end.x - 0.4, (float(k) + 0.5) / 6.0)
+			var pz: float = lerpf(bb.position.z + 0.4, bb.end.z - 0.4, (float(k) + 0.5) / 6.0)
+			var gh: float = t2.height_at(px, pz)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(px, gh + 2.0, pz), Vector3(px, gh - 1.0, pz), 1))
+			sw_n += 1
+			if hit.is_empty() or hit["collider"] != col or absf((hit["position"] as Vector3).y - gh - 0.06) > 0.03:
+				sw_bad.append("%s (%.1f, %.1f) %s" % [sn.name, px, pz, "none" if hit.is_empty() else "%s dy %.3f" % [str((hit["collider"] as Node).get_parent().name), (hit["position"] as Vector3).y - gh]])
+	check(sw_bad.size() <= 2 and sw_n > 300, "suburban sidewalks follow their street: walkable top 6 cm over the ground, no terrain through them (%d probes) %s" % [sw_n, str(sw_bad.slice(0, 5))])
+	# every building on a level pad; ground at its doors meets the threshold
+	var pads_bad: Array = []
+	var doors_bad: Array = []
+	var n_b := 0
+	var n_d := 0
+	var n_level := 0
+	var not_level: Array = []
+	for bnode in world.find_children("*", "Node3D", true, false):
+		if not bnode.has_meta("footprint") or not bnode.has_meta("pad_h"):
+			continue
+		n_b += 1
+		var ph: float = float(bnode.get_meta("pad_h"))
+		var fp: Vector2 = bnode.get_meta("footprint")
+		var bx: Transform3D = (bnode as Node3D).global_transform
+		# under the footprint: level (soil never pokes through the 6 cm floor slab); round the walls: no soil above the
+		# floor, and never lower than the 1 m foundation band (plinth) reaches
+		var worst := 0.0
+		var bad_k := ""
+		for k in 25:
+			var lq0 := Vector3((float(k % 5) / 4.0 * 2.0 - 1.0) * (fp.x * 0.5 - 0.3), 0, (float(k / 5) / 4.0 * 2.0 - 1.0) * (fp.y * 0.5 - 0.3))
+			var wq0: Vector3 = bx * lq0
+			var dh0: float = t2.height_at(wq0.x, wq0.z) - ph
+			if dh0 > 0.06:
+				worst = maxf(worst, dh0)
+				bad_k = "soil through the floor"
+		for k in 16:
+			var side_k: int = k % 4
+			var tt: float = (float(k / 4) + 0.5) / 4.0 * 2.0 - 1.0
+			var lq: Vector3
+			match side_k:
+				0: lq = Vector3(tt * fp.x * 0.5, 0, fp.y * 0.5 + 0.35)
+				1: lq = Vector3(tt * fp.x * 0.5, 0, -fp.y * 0.5 - 0.35)
+				2: lq = Vector3(fp.x * 0.5 + 0.35, 0, tt * fp.y * 0.5)
+				_: lq = Vector3(-fp.x * 0.5 - 0.35, 0, tt * fp.y * 0.5)
+			var wq: Vector3 = bx * lq
+			var dh: float = t2.height_at(wq.x, wq.z) - ph
+			if dh > 0.08 or (dh < -0.9 and ph > 0.001):
+				worst = maxf(worst, absf(dh))
+				bad_k = "soil above the floor" if dh > 0 else "below the foundation"
+		var ring_ok := true
+		for k in 16:
+			var tt2: float = (float(k / 4) + 0.5) / 4.0 * 2.0 - 1.0
+			var lq2: Vector3 = [Vector3(tt2 * fp.x * 0.5, 0, fp.y * 0.5 + 0.35), Vector3(tt2 * fp.x * 0.5, 0, -fp.y * 0.5 - 0.35),
+				Vector3(fp.x * 0.5 + 0.35, 0, tt2 * fp.y * 0.5), Vector3(-fp.x * 0.5 - 0.35, 0, tt2 * fp.y * 0.5)][k % 4]
+			var wq2: Vector3 = bx * lq2
+			if absf(t2.height_at(wq2.x, wq2.z) - ph) > 0.03:
+				ring_ok = false
+		if ring_ok:
+			n_level += 1
+		else:
+			not_level.append("%s/%s" % [bnode.get_parent().name, bnode.name])
+		if bad_k != "":
+			pads_bad.append("%s/%s (%s %.2f)" % [bnode.get_parent().name, bnode.name, bad_k, worst])
+		var has_steps: bool = bnode.get_node_or_null("Steps") != null
+		for e in bnode.get_meta("entrances", []):
+			var op: Vector3 = e[0]
+			if op.y - bx.origin.y > 0.5:
+				continue   # upper-floor door
+			n_d += 1
+			var gap: float = op.y - t2.height_at(op.x, op.z)
+			if gap < -0.02 or gap > (0.9 if has_steps else 0.25):
+				doors_bad.append("%s/%s %.2f" % [bnode.get_parent().name, bnode.name, gap])
+	check(pads_bad.is_empty() and n_b >= 150, "every building stands on a level pad: no soil through its floor or above it at the walls, foundation band covers any fall (%d buildings) %s" % [n_b, str(pads_bad.slice(0, 6))])
+	print("INFO  buildings with the ground level (3 cm) all round 0.35 m from the walls: %d of %d" % [n_level, n_b])
+	# the rest are garages / houses with one side banked down within a metre or two (a lower neighbour's driveway):
+	# the foundation band shows there, which the pad check above bounds (never more than 0.9 m of fall)
+	check(n_level >= int(n_b * 0.75), "most buildings stand on fully level ground (%d of %d; one side banked down: %s)" % [n_level, n_b, str(not_level)])
+	check(doors_bad.is_empty() and n_d >= 200, "every ground-floor door opens onto the ground (threshold 0..0.25 m above it, or steps down, %d doors) %s" % [n_d, str(doors_bad.slice(0, 6))])
+	# player spawns on the ground
+	var sp_bad: Array = []
+	for m in get_nodes_in_group("player_spawn"):
+		if world.is_ancestor_of(m):
+			var mp: Vector3 = (m as Node3D).global_position
+			if absf(mp.y - t2.height_at(mp.x, mp.z) - 0.8) > 0.05:
+				sp_bad.append(String(m.name))
+	check(sp_bad.is_empty(), "player spawns 0.8 m over the terrain %s" % str(sp_bad))
+	await physics_frame
 
 
 func _on_road(p: Vector2) -> bool:
