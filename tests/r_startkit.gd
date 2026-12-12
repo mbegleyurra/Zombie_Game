@@ -109,9 +109,9 @@ func _run() -> void:
 			var fwd: Vector3 = -p.global_transform.basis.z
 			var right: Vector3 = p.global_transform.basis.x
 			# from the front-right, at hand height, looking at the right hand
-			c2.global_position = p.global_position + Vector3(0, 1.0, 0) + fwd * 1.0 + right * 0.9
-			c2.look_at(p.global_position + Vector3(0, 0.85, 0) + fwd * 0.3 + right * 0.2)
-			c2.fov = 45.0
+			c2.global_position = p.global_position + Vector3(0, 1.2, 0) + fwd * 1.9 + right * 1.5
+			c2.look_at(p.global_position + Vector3(0, 0.75, 0) + right * 0.15)
+			c2.fov = 40.0
 			c2.current = true
 			for _i in 10:
 				await physics_frame

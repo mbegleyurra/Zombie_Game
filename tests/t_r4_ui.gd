@@ -113,10 +113,6 @@ func _run() -> void:
 	check(not hud.is_paused(), "Resume button closes the pause menu")
 
 	# ---- Disconnect button, with a building piece present to prove state is cleared
-	# players start with no building materials now (Building.starting_stock = 0): hand the solo player some planks
-	var lp = net.get_local_player()
-	if lp != null:
-		lp.add_item("planks", 10)
 	building.request_place("floor", Vector4i(0, 0, 0, 0))
 	check(building.pieces.size() == 1, "solo can place a piece (%d)" % building.pieces.size())
 	hud.open_pause()
