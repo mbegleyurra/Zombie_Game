@@ -82,6 +82,7 @@ func _run() -> void:
 	p.position = Vector3(0, 0.1, 0)
 	root.add_child(p)
 	await _frames(10)
+	p.hotbar_select(4)   # the default (City) player starts with the pistol drawn: take the pocket knife
 	for id in ["pocket_knife", "melee_knife"]:
 		if id != "pocket_knife":
 			p.melee.put_away()
