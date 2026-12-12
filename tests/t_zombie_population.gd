@@ -248,6 +248,11 @@ func _world(w: int) -> void:
 	var phys_n := 0
 	var night_mult_ok := true
 	var night_alive_at_fall: Array = []
+	# the player now spawns at its character's home (not at the route start): stand on the route start for a
+	# dormancy pass first, or the frame-0 sample sees zombies there that had no chance to wake yet
+	_place_player(_ground((route[0] as Vector2).x, (route[0] as Vector2).y))
+	for _i in 30:
+		await physics_frame
 	var dormant_start := {}
 	for z in _zombies():
 		if sp.is_dormant(z):

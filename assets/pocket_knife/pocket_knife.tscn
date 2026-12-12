@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/pocket_knife/pocket_knife_mesh.res" id="1_ipt8t"]
+
+[node name="PocketKnife" type="Node3D" unique_id=1621463881]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=569876853]
+mesh = ExtResource("1_ipt8t")

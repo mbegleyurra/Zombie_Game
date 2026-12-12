@@ -93,7 +93,7 @@ func _run() -> void:
 	root.add_child(player)
 	await _frames(10)
 	var w = player.weapons
-	check(w.has_weapon("m4"), "player spawns carrying the rifle")
+	check(w.weapon_ids() == ["pistol"], "the default (City) player spawns with just the pistol (%s)" % str(w.weapon_ids()))
 	LegacyKit.apply(player)   # back to the small kit (pistol only) for the pickup checks
 	w.remove_weapon("m4")
 	check(not w.has_weapon("m4"), "dropped for the pickup test")

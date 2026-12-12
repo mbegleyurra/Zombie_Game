@@ -12,6 +12,7 @@ extends SceneTree
 ##   which can be taken with E); a hammer within reach of the spawn
 ## Run: godot --headless --path . --script res://tests/t_tools_axe_hammer.gd -- 1     (and -- 2)
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const WorldTools := preload("res://scripts/world/world_tools.gd")
 
@@ -78,6 +79,7 @@ func _run() -> void:
 	if p == null or world == null:
 		quit(1)
 		return
+	FullKit.apply(p)   # the quick-slot / build checks below were written for the old kit (backpack, pistol, planks)
 	var sp = get_first_node_in_group("spawner")
 	if sp != null:
 		sp.enabled = false

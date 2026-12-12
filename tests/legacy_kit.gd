@@ -1,15 +1,17 @@
 extends RefCounted
 ## Test helper: strips a freshly spawned player back to the pre-polish starting kit (pistol + 90 rounds 9mm, medkit,
-## food, water). Players now spawn with every gun, a chest rig, the expedition backpack and a knife
-## (Player.give_start_loadout); tests of pickups, backpacks, crafting and grid packing that were written against the
-## small kit call LegacyKit.apply(player) right after the player is ready. The rig and backpack stay worn (Tarkov-style
-## gear has no grid without them) and the pistol stays in the holster; primary and sling are free.
+## food, water). Players now spawn with only a pocket knife (Player.give_start_loadout); tests of pickups, backpacks,
+## crafting and grid packing that were written against the small kit call LegacyKit.apply(player) right after the
+## player is ready. It starts from the old every-gun kit (tests/full_kit.gd), so the chest rig, expedition backpack and
+## combat knife are worn as before (Tarkov-style gear has no grid without them) and the pistol stays in the holster;
+## primary and sling are free.
 ## Usage: const LegacyKit := preload("res://tests/legacy_kit.gd") ... LegacyKit.apply(player)
 
 const InventoryGrid := preload("res://scripts/player/inventory_grid.gd")
 
 
 static func apply(p) -> void:
+	preload("res://tests/full_kit.gd").apply(p)
 	var w = p.weapons
 	for id in (w.weapon_ids() as Array).duplicate():
 		if str(id) != "pistol":

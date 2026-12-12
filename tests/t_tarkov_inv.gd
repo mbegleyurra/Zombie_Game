@@ -6,6 +6,7 @@ extends SceneTree
 ## Armor and helmet use test-only dummy defs (the real armor items come from another branch).
 ## Run: godot --headless --path . --script res://tests/t_tarkov_inv.gd
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const InvGrid := preload("res://scripts/player/inventory_grid.gd")
 const ItemIcons := preload("res://scripts/ui/item_icons.gd")
@@ -78,6 +79,7 @@ func _spawn(peer: String) -> Player:
 	p.name = peer
 	p.position = Vector3(0, 0.2, 0)
 	root.add_child(p)
+	FullKit.apply(p)   # the layout / move checks below were written for the old every-gun kit
 	return p
 
 

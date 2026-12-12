@@ -1393,7 +1393,7 @@ func _update_space(p: Node) -> void:
 	space_label.text = "Space %d / %d cells     Weight %.1f kg" % [used, total, kg]
 
 
-func _link(p: Node, on: bool) -> void:
+func _link(p, on: bool) -> void:   # untyped: a player freed by leaving a game must not raise here
 	if p == null or not is_instance_valid(p):
 		return
 	var sources: Array = [[p, "inventory_changed"], [p, "equipment_changed"], [p, "hotbar_changed"]]

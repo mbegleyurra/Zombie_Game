@@ -254,6 +254,10 @@ func _spawn_points(world: Node) -> Array:
 			var p: Vector3 = world.call("get_spawn_point", i)
 			if not out.has(p):
 				out.append(p)
+	if world != null and world.has_method("character_spawn_points"):   # every playable character's home spawn
+		for p in world.call("character_spawn_points"):
+			if not out.has(p):
+				out.append(p)
 	return out
 
 

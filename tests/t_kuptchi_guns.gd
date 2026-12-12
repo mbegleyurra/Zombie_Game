@@ -4,9 +4,10 @@ extends SceneTree
 ## Checks: WeaponDB / ItemDB / recipes / loot list only those guns, every model loads from assets/kuptchi_weapons,
 ## magazine sizes match the models, fire + reload (incl. shotgun per-shell) work, a gunfire AudioStreamPlayer plays
 ## on every shot for the shooter and an AudioStreamPlayer3D for other peers, loot never yields a removed gun, the
-## player spawns with all four, the arms clips cover draw / hide / fire / reload / ADS and ADS lines the sights up.
+## (test kit) player carries all four, the arms clips cover draw / hide / fire / reload / ADS and ADS lines the sights up.
 ## Run: godot --headless --path . --script res://tests/t_kuptchi_guns.gd
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 const ItemDB = preload("res://scripts/world/item_db.gd")
 const Recipes = preload("res://scripts/world/recipes.gd")
 const PickupVisuals = preload("res://scripts/world/pickup_visuals.gd")
@@ -227,12 +228,14 @@ func _test_player() -> void:
 	var player = _player("1", Vector3(0, 0.2, 0))
 	await _frames(10)
 	var w: WeaponController = player.weapons
-	check(w.weapon_ids() == ["pistol", "smg", "m4", "shotgun"], "player spawns with all four guns %s" % str(w.weapon_ids()))
-	check(w.weapon_data().id == "pistol", "the pistol is in hand at spawn")
-	check(player.count_item("9mm") > 0 and player.count_item("556") > 0 and player.count_item("12ga") > 0, "spawn reserve has ammo for every gun")
+	check(w.weapon_ids() == ["pistol"] and w.weapon_data().id == "pistol", "the default (City) player spawns with the pistol in hand %s" % str(w.weapon_ids()))
+	# the old every-gun kit (players now start with their character's kit) for the per-gun checks below
+	FullKit.apply(player)
+	check(w.weapon_ids() == ["pistol", "smg", "m4", "shotgun"], "full test kit: all four guns %s" % str(w.weapon_ids()))
+	check(player.count_item("9mm") > 0 and player.count_item("556") > 0 and player.count_item("12ga") > 0, "full test kit: ammo for every gun")
 	for id in GUNS:
 		var s: Dictionary = w.slots[w._find_slot(id)]
-		check(int(s["mag"]) + (1 if bool(s["chambered"]) else 0) == WeaponDB.get_weapon(id).mag_size, "%s spawns loaded with a full magazine" % id)
+		check(int(s["mag"]) + (1 if bool(s["chambered"]) else 0) == WeaponDB.get_weapon(id).mag_size, "%s loaded with a full magazine" % id)
 	var h: Node3D = w._hands
 	check(h != null and h.current_arms_anim() == "draw", "equip plays the arms Draw clip")
 

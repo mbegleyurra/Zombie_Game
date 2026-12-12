@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless smoke test for player / weapons / zombies / spawner.
 ## Run: godot --headless --path . --script res://scripts/player/smoke_test.gd
 
+const FullKit := preload("res://tests/full_kit.gd")   ## the old every-gun kit (players now start with their character kit)
 var fails: int = 0
 
 
@@ -40,8 +41,10 @@ func _run() -> void:
 	await _frames(10)
 	check(player.is_multiplayer_authority(), "player owns authority for peer 1")
 	check(player.camera.current, "authority camera is current")
-	check(player.weapons.has_weapon("pistol"), "starting pistol present")
-	check(player.count_item("9mm") == 90, "starting 9mm reserve = 90")
+	check(player.weapons.has_weapon("pistol"), "starting pistol present (default City character)")
+	check(player.count_item("9mm") == 18, "City starting 9mm reserve = 18 (two spare magazines)")
+	# the weapon, reload and inventory checks below were written for the old every-gun kit (reserves, medkit, rig, pack)
+	FullKit.apply(player)
 	check(InputMap.has_action("fire") and InputMap.has_action("move_forward") and InputMap.has_action("slot_5"), "input actions registered in code")
 
 	# ---- weapon data

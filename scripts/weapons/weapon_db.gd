@@ -13,17 +13,18 @@ static var _cache: Dictionary = {}
 
 ## Picking up a gun you already own hands over this many magazines of its ammo (was 1).
 const DUP_PICKUP_MAGS := 2
-## Rounds in the reserve the player starts with for the starting pistol (was 45).
+## 9mm reserve of the old pistol starting kit (players now start with no gun; tests/legacy_kit.gd still uses it).
 const START_RESERVE_9MM := 90
-## Every gun id, in slot order (the player spawns with all of them).
+## Every gun id, in slot order. Players start with none of them: guns are found in the world.
 const GUN_IDS := ["pistol", "smg", "m4", "shotgun"]
 ## Ammo item each gun feeds from (WeaponData.caliber values that exist).
 const CALIBERS := ["9mm", "556", "12ga"]
-## Starting reserve of every calibre (players spawn with every gun): about three magazines each, one grid stack each.
+## A full kit's reserve of every calibre (about three magazines each, one grid stack each): the old every-gun spawn
+## kit, now only used by test kits (tests/full_kit.gd). Players start with no ammo.
 const START_RESERVE := {
 	"9mm": START_RESERVE_9MM, "556": 120, "12ga": 24,
 }
-## Worn from the first spawn so the whole arsenal fits the grid (16 x 6 cells).
+## Backpack of the test full kit (tests/full_kit.gd): the whole arsenal fits its grid. Players start without a pack.
 const START_BACKPACK := "backpack_large"
 
 
