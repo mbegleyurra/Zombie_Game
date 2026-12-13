@@ -479,7 +479,10 @@ func _run() -> void:
 				break
 	check(unsafe.is_empty(), "player spawns are clear, grounded and >= 25 m from zombie spawns %s" % str(unsafe))
 	if p != null:
-		check((p as Node3D).global_position.distance_to((spawns[0] as Node3D).global_position) < 30.0, "local player spawned at the world2 spawn park")
+		# players start at their character's home (scripts/world/character_spawns.gd), not the old spawn park
+		var ch: String = str(p.get("character")) if p.get("character") != null else "suburbs"
+		var home: Vector3 = (load("res://scripts/world/character_spawns.gd")).point(world, ch, 0)
+		check((p as Node3D).global_position.distance_to(home) < 30.0, "local player spawned at its character home (%s, %.1f m off)" % [ch, (p as Node3D).global_position.distance_to(home)])
 
 	# ---- loot
 	var containers := get_nodes_in_group("loot_container").filter(func(c): return world.is_ancestor_of(c))
