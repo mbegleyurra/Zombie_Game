@@ -1,1139 +1,2643 @@
 [gd_scene format=3]
 
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_000_0000.res" id="1_lp7yf"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_001_0001.res" id="2_6mhy5"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_002_0002.res" id="3_uyc82"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_003_0003.res" id="4_v81lf"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_004_0004.res" id="5_ni8w1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_005_0005.res" id="6_nmraa"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_006_0006.res" id="7_t5kbj"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_007_0007.res" id="8_iacba"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_008_0008.res" id="9_xgkll"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_009_0009.res" id="10_d2hfo"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_010_0010.res" id="11_rlwfo"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_011_0011.res" id="12_6vnsm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_012_0012.res" id="13_bwxje"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_013_0013.res" id="14_gb2p4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_014_0014.res" id="15_mu5j7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_015_0015.res" id="16_50bu1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_016_0016.res" id="17_551yh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_017_0017.res" id="18_4mlxj"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_018_0018.res" id="19_b3oo8"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_019_0019.res" id="20_2slld"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_020_0020.res" id="21_xtvai"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_021_0021.res" id="22_5cuh8"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_022_0022.res" id="23_d4af2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_023_0023.res" id="24_j3i06"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_024_0024.res" id="25_tbfjl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_025_0025.res" id="26_j2bj4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_026_0026.res" id="27_fw5dh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_027_0027.res" id="28_vsckb"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_028_0028.res" id="29_vif7a"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_029_0029.res" id="30_0fpxn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_030_0030.res" id="31_88qdk"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_031_0031.res" id="32_f41cd"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_032_0032.res" id="33_xvcig"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_033_0033.res" id="34_xvxlj"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_034_0034.res" id="35_tq7gv"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_035_0035.res" id="36_30mbg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_036_0036.res" id="37_y121e"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_037_0037.res" id="38_3vicn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_038_0038.res" id="39_2xw36"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_039_0039.res" id="40_857xg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_000_0040.res" id="41_fvh2x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_001_0041.res" id="42_kjm3m"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_002_0042.res" id="43_iseeo"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_003_0043.res" id="44_3qyxw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_004_0044.res" id="45_15fkx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_005_0045.res" id="46_vwp7v"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_006_0046.res" id="47_x3goc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_007_0047.res" id="48_5ub5e"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_008_0048.res" id="49_ljgqn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_009_0049.res" id="50_hefmx"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_010_0050.res" id="51_ln7iu"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_011_0051.res" id="52_bposs"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_012_0052.res" id="53_vfifc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_013_0053.res" id="54_2j7ja"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_014_0054.res" id="55_qbl3h"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_015_0055.res" id="56_rgi1j"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_016_0056.res" id="57_ijtty"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_017_0057.res" id="58_0w1cm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_018_0058.res" id="59_3w71x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_019_0059.res" id="60_xwvij"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_020_0060.res" id="61_34kbe"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_021_0061.res" id="62_xoego"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_022_0062.res" id="63_ufri0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_023_0063.res" id="64_ow4eh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_024_0064.res" id="65_sjihi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_040_0065.res" id="66_vhofg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_041_0066.res" id="67_illca"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_042_0067.res" id="68_wv71s"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_043_0068.res" id="69_3gwwc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_044_0069.res" id="70_2b0av"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_045_0070.res" id="71_4s0v4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_046_0071.res" id="72_outey"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_047_0072.res" id="73_g4fdi"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_048_0073.res" id="74_13uph"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_049_0074.res" id="75_pyje8"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_050_0075.res" id="76_m1mq0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_051_0076.res" id="77_rn38x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_052_0077.res" id="78_gpwov"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_053_0078.res" id="79_c8g5h"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_054_0079.res" id="80_qfwnm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_055_0080.res" id="81_f5hby"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_056_0081.res" id="82_ap68c"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_057_0082.res" id="83_ci5m6"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_058_0083.res" id="84_xjh8d"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_059_0084.res" id="85_hboww"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_060_0085.res" id="86_pbvky"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_061_0086.res" id="87_8n4v0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_062_0087.res" id="88_326hf"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_063_0088.res" id="89_psubv"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_064_0089.res" id="90_20ssy"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_065_0090.res" id="91_1vpnn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_066_0091.res" id="92_ribjw"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_067_0092.res" id="93_k6r8q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_068_0093.res" id="94_772yq"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_069_0094.res" id="95_dds1x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_070_0095.res" id="96_po33x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_071_0096.res" id="97_6svn3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_025_0097.res" id="98_25sax"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_026_0098.res" id="99_g124p"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_027_0099.res" id="100_ghqdl"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_028_0100.res" id="101_qq8bs"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_029_0101.res" id="102_2bi57"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_030_0102.res" id="103_8smh4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_031_0103.res" id="104_eugb0"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_032_0104.res" id="105_e0u5i"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_033_0105.res" id="106_tkmsr"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_034_0106.res" id="107_x4rf4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_035_0107.res" id="108_6in6i"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_036_0108.res" id="109_mx7d2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_072_0109.res" id="110_8vnpm"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_073_0110.res" id="111_oofop"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_074_0111.res" id="112_advde"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_075_0112.res" id="113_uodyn"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_076_0113.res" id="114_cefs2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_077_0114.res" id="115_yakb4"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_078_0115.res" id="116_wf5g2"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_079_0116.res" id="117_ufaae"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_080_0117.res" id="118_7ct3m"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_081_0118.res" id="119_u1cal"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_082_0119.res" id="120_dtqn7"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_083_0120.res" id="121_8283q"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_037_0121.res" id="122_e05qc"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_038_0122.res" id="123_7uwr3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_039_0123.res" id="124_lf6f1"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_040_0124.res" id="125_5aesh"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_041_0125.res" id="126_wc20x"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_042_0126.res" id="127_viryk"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_043_0127.res" id="128_hac4y"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_044_0128.res" id="129_xsvir"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_045_0129.res" id="130_025ex"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_046_0130.res" id="131_kkshp"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_047_0131.res" id="132_ab52v"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_048_0132.res" id="133_c432d"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_084_0133.res" id="134_yboil"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_085_0134.res" id="135_s4jl6"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_086_0135.res" id="136_nkmly"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_087_0136.res" id="137_pt6xg"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/farmroad_0137.res" id="138_3p7o3"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_w_0898.res" id="139_f6uvt"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_w_0899.res" id="140_h2sph"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_e_0938.res" id="141_de1sd"]
-[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_e_0939.res" id="142_75wrx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_000_0000.res" id="1_8arj6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_001_0001.res" id="2_8wogy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_002_0002.res" id="3_bh7l6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_003_0003.res" id="4_v5p8h"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_004_0004.res" id="5_vb5j4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_005_0005.res" id="6_gwkga"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_006_0006.res" id="7_ws083"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_007_0007.res" id="8_t78sm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_008_0008.res" id="9_1subt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_009_0009.res" id="10_t6aqb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_010_0010.res" id="11_3i5y3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_011_0011.res" id="12_7ia1c"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_012_0012.res" id="13_cp4c5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_013_0013.res" id="14_se3qn"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_014_0014.res" id="15_iwxli"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_015_0015.res" id="16_1h6tc"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_016_0016.res" id="17_68rrw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_017_0017.res" id="18_xfoyo"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_018_0018.res" id="19_7y0ai"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_019_0019.res" id="20_7lue6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_020_0020.res" id="21_645mh"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_021_0021.res" id="22_bsrju"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_022_0022.res" id="23_el0w7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_023_0023.res" id="24_85skk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_024_0024.res" id="25_uomx8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_025_0025.res" id="26_v7kkx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_026_0026.res" id="27_csii5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_027_0027.res" id="28_c5n2d"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_028_0028.res" id="29_4uwin"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_029_0029.res" id="30_4nsid"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_030_0030.res" id="31_hclmb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_031_0031.res" id="32_fahit"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_032_0032.res" id="33_o3jwm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_033_0033.res" id="34_06rv1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_034_0034.res" id="35_by8c7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_035_0035.res" id="36_f3yko"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_036_0036.res" id="37_78clc"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_037_0037.res" id="38_suj7v"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_038_0038.res" id="39_r8uby"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_039_0039.res" id="40_pvps5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_040_0040.res" id="41_6xpp3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_041_0041.res" id="42_deu87"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_042_0042.res" id="43_8gt6q"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_043_0043.res" id="44_wktq3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_044_0044.res" id="45_u4uww"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_045_0045.res" id="46_u3u7o"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_046_0046.res" id="47_4ew50"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_047_0047.res" id="48_yuvos"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_048_0048.res" id="49_qrdqw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_049_0049.res" id="50_0dc4o"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_050_0050.res" id="51_dycml"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_051_0051.res" id="52_nx66w"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_052_0052.res" id="53_oknbu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_053_0053.res" id="54_ecyk3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_054_0054.res" id="55_t1y1h"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_055_0055.res" id="56_0mt5u"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_056_0056.res" id="57_m88pf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_057_0057.res" id="58_busrw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_058_0058.res" id="59_gp85k"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_059_0059.res" id="60_kpdcw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_060_0060.res" id="61_8op2i"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_061_0061.res" id="62_kao1i"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_062_0062.res" id="63_detqo"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_063_0063.res" id="64_hb7t8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_064_0064.res" id="65_b4ucf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_065_0065.res" id="66_dym3h"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_066_0066.res" id="67_sajrk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_067_0067.res" id="68_elaia"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_068_0068.res" id="69_a560q"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_069_0069.res" id="70_jy84e"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_070_0070.res" id="71_dywbw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_071_0071.res" id="72_b7vws"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_072_0072.res" id="73_lwjyx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_073_0073.res" id="74_pyhop"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_074_0074.res" id="75_q5flu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_075_0075.res" id="76_ie43r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_076_0076.res" id="77_4m7g2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_077_0077.res" id="78_h8bjt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_078_0078.res" id="79_wtcfh"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_079_0079.res" id="80_2c3vv"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_080_0080.res" id="81_1wqgp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_081_0081.res" id="82_xpmrg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_082_0082.res" id="83_ehpjs"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_083_0083.res" id="84_iil55"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_000_0084.res" id="85_rjgpu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_001_0085.res" id="86_32r38"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_002_0086.res" id="87_qa52b"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_003_0087.res" id="88_midsc"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_004_0088.res" id="89_6smbq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_005_0089.res" id="90_mhoaa"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_006_0090.res" id="91_vjmtm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_007_0091.res" id="92_1w33l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_008_0092.res" id="93_cukmy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_009_0093.res" id="94_36db8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_010_0094.res" id="95_114n2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_011_0095.res" id="96_r1rne"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_012_0096.res" id="97_nvviy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_013_0097.res" id="98_tnvy4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_014_0098.res" id="99_tq16i"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_015_0099.res" id="100_bpvo7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_016_0100.res" id="101_si4ss"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_017_0101.res" id="102_dtnu8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_018_0102.res" id="103_ogjob"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_019_0103.res" id="104_417q7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_020_0104.res" id="105_tmhg7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_021_0105.res" id="106_eoxex"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_022_0106.res" id="107_a1h4o"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_023_0107.res" id="108_elhhi"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_024_0108.res" id="109_ipchm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_025_0109.res" id="110_kgqp7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_026_0110.res" id="111_wl4o8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_027_0111.res" id="112_6j6wm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_028_0112.res" id="113_afcko"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_029_0113.res" id="114_lh3w3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_030_0114.res" id="115_tteqb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_031_0115.res" id="116_mh54e"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_032_0116.res" id="117_hpk6l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_033_0117.res" id="118_ywwjq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_034_0118.res" id="119_3jcaa"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_035_0119.res" id="120_dnirm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_036_0120.res" id="121_uc37r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_037_0121.res" id="122_53lqe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_038_0122.res" id="123_smuqe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_039_0123.res" id="124_24qhs"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_040_0124.res" id="125_bjbgg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_041_0125.res" id="126_2m7ys"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_042_0126.res" id="127_1t2qx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_043_0127.res" id="128_5ynx4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_044_0128.res" id="129_scmib"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_045_0129.res" id="130_oyfdr"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_046_0130.res" id="131_smgyy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_047_0131.res" id="132_67k63"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_048_0132.res" id="133_embfh"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_084_0133.res" id="134_bagn5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_085_0134.res" id="135_0efsf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_086_0135.res" id="136_w2oe8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_087_0136.res" id="137_ruk3m"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_088_0137.res" id="138_2ixsg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_089_0138.res" id="139_1eao0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_090_0139.res" id="140_v5gxl"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_091_0140.res" id="141_0vcqe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_092_0141.res" id="142_w16ow"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_093_0142.res" id="143_x583q"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_094_0143.res" id="144_y3x5n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_095_0144.res" id="145_2tp22"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_096_0145.res" id="146_3lm6h"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_097_0146.res" id="147_okycg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_098_0147.res" id="148_ohpc6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_099_0148.res" id="149_8j17r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_100_0149.res" id="150_bheug"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_101_0150.res" id="151_ahl22"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_102_0151.res" id="152_ko3e6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_103_0152.res" id="153_0pgs1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_104_0153.res" id="154_glkve"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_105_0154.res" id="155_ht7w5"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_106_0155.res" id="156_srcvg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_107_0156.res" id="157_yo5ni"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_108_0157.res" id="158_mqnkf"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_109_0158.res" id="159_3yg1m"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_110_0159.res" id="160_g7td0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_111_0160.res" id="161_olvxl"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_112_0161.res" id="162_y80yq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_113_0162.res" id="163_erj6o"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_114_0163.res" id="164_31gew"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_115_0164.res" id="165_a0amj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_116_0165.res" id="166_joeru"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_117_0166.res" id="167_p5kwx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_118_0167.res" id="168_jr5ct"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_119_0168.res" id="169_jg42c"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_120_0169.res" id="170_x3nli"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_121_0170.res" id="171_xvwmu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_122_0171.res" id="172_fe1sr"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_123_0172.res" id="173_vobf4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_124_0173.res" id="174_rfjdq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_125_0174.res" id="175_2mub7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_126_0175.res" id="176_xnem3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_127_0176.res" id="177_nht5j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_128_0177.res" id="178_s4mm0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_129_0178.res" id="179_wgces"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_130_0179.res" id="180_u1dca"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_131_0180.res" id="181_i2wq7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_132_0181.res" id="182_ib35r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_133_0182.res" id="183_tmqdm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_134_0183.res" id="184_io807"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_135_0184.res" id="185_w3oea"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_136_0185.res" id="186_nvdae"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_137_0186.res" id="187_3hoa1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_138_0187.res" id="188_kpyat"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_139_0188.res" id="189_56xur"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_140_0189.res" id="190_ehrnk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_141_0190.res" id="191_qxol4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_142_0191.res" id="192_5yf23"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_143_0192.res" id="193_ymdle"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_144_0193.res" id="194_smm1x"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_145_0194.res" id="195_nqufh"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_146_0195.res" id="196_ra0d6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_147_0196.res" id="197_aj0hi"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_148_0197.res" id="198_08840"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_149_0198.res" id="199_qp6lj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_150_0199.res" id="200_32brb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_151_0200.res" id="201_fi8c8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_152_0201.res" id="202_5fuhd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_153_0202.res" id="203_qo0ko"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_154_0203.res" id="204_ow4fs"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_155_0204.res" id="205_oif05"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_049_0205.res" id="206_sjj6f"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_050_0206.res" id="207_q47oq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_051_0207.res" id="208_mavf3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_052_0208.res" id="209_x4b0a"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_053_0209.res" id="210_4qtrq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_054_0210.res" id="211_nlvsx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_055_0211.res" id="212_jjmcy"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_056_0212.res" id="213_g2cqg"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_057_0213.res" id="214_okhkt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_058_0214.res" id="215_0twy2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_059_0215.res" id="216_hdhet"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_060_0216.res" id="217_4eg1j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_061_0217.res" id="218_wwqjt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_062_0218.res" id="219_jrnrd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_063_0219.res" id="220_24a2p"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_064_0220.res" id="221_1ct61"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_156_0221.res" id="222_hd47q"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_157_0222.res" id="223_ca11d"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_158_0223.res" id="224_17020"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_159_0224.res" id="225_kdlbm"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_160_0225.res" id="226_t1rch"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_161_0226.res" id="227_1evsk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_162_0227.res" id="228_46pls"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_163_0228.res" id="229_gflrk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_164_0229.res" id="230_im5jw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_165_0230.res" id="231_o5hjn"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_166_0231.res" id="232_23j6w"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_167_0232.res" id="233_8t2lq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_168_0233.res" id="234_0m7y0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_169_0234.res" id="235_w7iow"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_170_0235.res" id="236_bqlag"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_171_0236.res" id="237_iecbp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_065_0237.res" id="238_qm586"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_066_0238.res" id="239_avhef"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_067_0239.res" id="240_tmqu6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_068_0240.res" id="241_ntgin"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_069_0241.res" id="242_rfw4r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_070_0242.res" id="243_glqe0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_071_0243.res" id="244_8t1jj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_072_0244.res" id="245_dk645"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_073_0245.res" id="246_5wi0y"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_074_0246.res" id="247_m3sqw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_075_0247.res" id="248_1safw"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_076_0248.res" id="249_sw744"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_077_0249.res" id="250_n2vft"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_078_0250.res" id="251_vvaug"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_079_0251.res" id="252_11vk2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_080_0252.res" id="253_j1mrl"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_172_0253.res" id="254_jg60k"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_173_0254.res" id="255_mx1jb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_174_0255.res" id="256_lq2hv"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_175_0256.res" id="257_w5ytd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_176_0257.res" id="258_h7uup"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_177_0258.res" id="259_xckbt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_178_0259.res" id="260_88aon"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_179_0260.res" id="261_psve8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_180_0261.res" id="262_8bcws"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_181_0262.res" id="263_e3k32"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_182_0263.res" id="264_nngr2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_183_0264.res" id="265_v1nd1"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_184_0265.res" id="266_g4o5r"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_185_0266.res" id="267_8fjjv"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_186_0267.res" id="268_y75vx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_187_0268.res" id="269_7wvnt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_081_0269.res" id="270_c6img"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_082_0270.res" id="271_xqj13"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_083_0271.res" id="272_jou1t"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_084_0272.res" id="273_un1g8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_085_0273.res" id="274_jes6n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_086_0274.res" id="275_wr4jr"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_087_0275.res" id="276_khngq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_088_0276.res" id="277_u02m2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_089_0277.res" id="278_ytpwh"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_090_0278.res" id="279_42rbi"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_091_0279.res" id="280_o2ygk"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_092_0280.res" id="281_snww2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_093_0281.res" id="282_qinxb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_094_0282.res" id="283_t5cow"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_095_0283.res" id="284_65ymp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_096_0284.res" id="285_jv75p"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_188_0285.res" id="286_ufqhq"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_189_0286.res" id="287_030gx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_190_0287.res" id="288_i0ld7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_191_0288.res" id="289_ypii8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_192_0289.res" id="290_g2xap"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_193_0290.res" id="291_6qoi2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_194_0291.res" id="292_64oy8"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_195_0292.res" id="293_14qtj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_196_0293.res" id="294_ewds4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_197_0294.res" id="295_ntryp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_198_0295.res" id="296_mqphx"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_199_0296.res" id="297_403lp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_200_0297.res" id="298_doufu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_201_0298.res" id="299_0cktb"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_202_0299.res" id="300_r0b1u"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_203_0300.res" id="301_fssg6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_097_0301.res" id="302_gmv0o"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_098_0302.res" id="303_liqva"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_099_0303.res" id="304_ol01l"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_100_0304.res" id="305_8wc5n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_101_0305.res" id="306_x7hff"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_102_0306.res" id="307_i34kd"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_103_0307.res" id="308_iqoj7"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_104_0308.res" id="309_nu6wt"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_105_0309.res" id="310_oycrp"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_106_0310.res" id="311_ra1vl"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_107_0311.res" id="312_7eec0"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_108_0312.res" id="313_mpws2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_109_0313.res" id="314_xrw35"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_110_0314.res" id="315_re10y"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_111_0315.res" id="316_ab21n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/junction_112_0316.res" id="317_28fwe"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_204_0317.res" id="318_ho8vj"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_205_0318.res" id="319_pxa2g"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_206_0319.res" id="320_n5hsa"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/road_207_0320.res" id="321_r5wyu"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/farmroad_0321.res" id="322_qf55n"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_w_2048.res" id="323_pqtc3"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_w_2049.res" id="324_m83up"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_e_2090.res" id="325_x2w5c"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_e_2091.res" id="326_q3h5j"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_n_2132.res" id="327_qg8t4"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_n_2133.res" id="328_s8soi"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesac_s_2174.res" id="329_ivsw6"]
+[ext_resource type="ArrayMesh" path="res://scenes/world2/baked/res/meshes/culdesaccircle_s_2175.res" id="330_a64n3"]
 
-[node name="Roads" type="Node3D" unique_id=1018142686]
+[node name="Roads" type="Node3D" unique_id=1976510932]
 
-[node name="Road_000" type="Node3D" parent="." unique_id=2112448410]
+[node name="Road_000" type="Node3D" parent="." unique_id=1675683144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_000" unique_id=1291621989]
+cast_shadow = 0
+mesh = ExtResource("1_8arj6")
+
+[node name="Road_001" type="Node3D" parent="." unique_id=1114392218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_001" unique_id=281210963]
+cast_shadow = 0
+mesh = ExtResource("2_8wogy")
+
+[node name="Road_002" type="Node3D" parent="." unique_id=1170986712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_002" unique_id=584387495]
+cast_shadow = 0
+mesh = ExtResource("3_bh7l6")
+
+[node name="Road_003" type="Node3D" parent="." unique_id=1222840111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_003" unique_id=1681949171]
+cast_shadow = 0
+mesh = ExtResource("4_v5p8h")
+
+[node name="Road_004" type="Node3D" parent="." unique_id=998267823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_004" unique_id=1155535274]
+cast_shadow = 0
+mesh = ExtResource("5_vb5j4")
+
+[node name="Road_005" type="Node3D" parent="." unique_id=1648235797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_005" unique_id=1338294717]
+cast_shadow = 0
+mesh = ExtResource("6_gwkga")
+
+[node name="Road_006" type="Node3D" parent="." unique_id=992946668]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_006" unique_id=480180863]
+cast_shadow = 0
+mesh = ExtResource("7_ws083")
+
+[node name="Road_007" type="Node3D" parent="." unique_id=1549587449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_007" unique_id=568974027]
+cast_shadow = 0
+mesh = ExtResource("8_t78sm")
+
+[node name="Road_008" type="Node3D" parent="." unique_id=1765377497]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_008" unique_id=905199045]
+cast_shadow = 0
+mesh = ExtResource("9_1subt")
+
+[node name="Road_009" type="Node3D" parent="." unique_id=2143533169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_009" unique_id=1740165823]
+cast_shadow = 0
+mesh = ExtResource("10_t6aqb")
+
+[node name="Road_010" type="Node3D" parent="." unique_id=208560370]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_010" unique_id=932342628]
+cast_shadow = 0
+mesh = ExtResource("11_3i5y3")
+
+[node name="Road_011" type="Node3D" parent="." unique_id=1278791768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_011" unique_id=1395409323]
+cast_shadow = 0
+mesh = ExtResource("12_7ia1c")
+
+[node name="Road_012" type="Node3D" parent="." unique_id=1153047589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_012" unique_id=1388382812]
+cast_shadow = 0
+mesh = ExtResource("13_cp4c5")
+
+[node name="Road_013" type="Node3D" parent="." unique_id=570284852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_013" unique_id=142612484]
+cast_shadow = 0
+mesh = ExtResource("14_se3qn")
+
+[node name="Road_014" type="Node3D" parent="." unique_id=93096860]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_000" unique_id=297442248]
+[node name="Surface" type="MeshInstance3D" parent="Road_014" unique_id=1449494604]
 cast_shadow = 0
-mesh = ExtResource("1_lp7yf")
+mesh = ExtResource("15_iwxli")
 
-[node name="Road_001" type="Node3D" parent="." unique_id=1495005984]
+[node name="Road_015" type="Node3D" parent="." unique_id=648210917]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_001" unique_id=453390849]
+[node name="Surface" type="MeshInstance3D" parent="Road_015" unique_id=366224484]
 cast_shadow = 0
-mesh = ExtResource("2_6mhy5")
+mesh = ExtResource("16_1h6tc")
 
-[node name="Road_002" type="Node3D" parent="." unique_id=133226829]
+[node name="Road_016" type="Node3D" parent="." unique_id=1335855751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_002" unique_id=1070564203]
+[node name="Surface" type="MeshInstance3D" parent="Road_016" unique_id=314465189]
 cast_shadow = 0
-mesh = ExtResource("3_uyc82")
+mesh = ExtResource("17_68rrw")
 
-[node name="Road_003" type="Node3D" parent="." unique_id=1052513103]
+[node name="Road_017" type="Node3D" parent="." unique_id=1184104147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_003" unique_id=976229492]
+[node name="Surface" type="MeshInstance3D" parent="Road_017" unique_id=669839800]
 cast_shadow = 0
-mesh = ExtResource("4_v81lf")
+mesh = ExtResource("18_xfoyo")
 
-[node name="Road_004" type="Node3D" parent="." unique_id=1181037963]
+[node name="Road_018" type="Node3D" parent="." unique_id=1405316239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_004" unique_id=49831294]
+[node name="Surface" type="MeshInstance3D" parent="Road_018" unique_id=1791728882]
 cast_shadow = 0
-mesh = ExtResource("5_ni8w1")
+mesh = ExtResource("19_7y0ai")
 
-[node name="Road_005" type="Node3D" parent="." unique_id=959354600]
+[node name="Road_019" type="Node3D" parent="." unique_id=1883698437]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_005" unique_id=1969817026]
+[node name="Surface" type="MeshInstance3D" parent="Road_019" unique_id=104191608]
 cast_shadow = 0
-mesh = ExtResource("6_nmraa")
+mesh = ExtResource("20_7lue6")
 
-[node name="Road_006" type="Node3D" parent="." unique_id=791435731]
+[node name="Road_020" type="Node3D" parent="." unique_id=1890097504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_006" unique_id=1337756698]
+[node name="Surface" type="MeshInstance3D" parent="Road_020" unique_id=1918568823]
 cast_shadow = 0
-mesh = ExtResource("7_t5kbj")
+mesh = ExtResource("21_645mh")
 
-[node name="Road_007" type="Node3D" parent="." unique_id=1131104871]
+[node name="Road_021" type="Node3D" parent="." unique_id=1588737279]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_007" unique_id=1333678918]
+[node name="Surface" type="MeshInstance3D" parent="Road_021" unique_id=1292468306]
 cast_shadow = 0
-mesh = ExtResource("8_iacba")
+mesh = ExtResource("22_bsrju")
 
-[node name="Road_008" type="Node3D" parent="." unique_id=1337979586]
+[node name="Road_022" type="Node3D" parent="." unique_id=1761506197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_022" unique_id=2064420115]
+cast_shadow = 0
+mesh = ExtResource("23_el0w7")
+
+[node name="Road_023" type="Node3D" parent="." unique_id=62575764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_023" unique_id=1356532703]
+cast_shadow = 0
+mesh = ExtResource("24_85skk")
+
+[node name="Road_024" type="Node3D" parent="." unique_id=1732722992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_024" unique_id=101098623]
+cast_shadow = 0
+mesh = ExtResource("25_uomx8")
+
+[node name="Road_025" type="Node3D" parent="." unique_id=357658621]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_025" unique_id=212678978]
+cast_shadow = 0
+mesh = ExtResource("26_v7kkx")
+
+[node name="Road_026" type="Node3D" parent="." unique_id=1703255494]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_008" unique_id=594179196]
+[node name="Surface" type="MeshInstance3D" parent="Road_026" unique_id=1709162125]
 cast_shadow = 0
-mesh = ExtResource("9_xgkll")
+mesh = ExtResource("27_csii5")
 
-[node name="Road_009" type="Node3D" parent="." unique_id=1220983216]
+[node name="Road_027" type="Node3D" parent="." unique_id=1537906091]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_009" unique_id=1649553198]
+[node name="Surface" type="MeshInstance3D" parent="Road_027" unique_id=1229379588]
 cast_shadow = 0
-mesh = ExtResource("10_d2hfo")
+mesh = ExtResource("28_c5n2d")
 
-[node name="Road_010" type="Node3D" parent="." unique_id=265316302]
+[node name="Road_028" type="Node3D" parent="." unique_id=1593354431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_010" unique_id=1836549133]
+[node name="Surface" type="MeshInstance3D" parent="Road_028" unique_id=578611562]
 cast_shadow = 0
-mesh = ExtResource("11_rlwfo")
+mesh = ExtResource("29_4uwin")
 
-[node name="Road_011" type="Node3D" parent="." unique_id=1941980651]
+[node name="Road_029" type="Node3D" parent="." unique_id=498846183]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_011" unique_id=1766931875]
+[node name="Surface" type="MeshInstance3D" parent="Road_029" unique_id=1834224889]
 cast_shadow = 0
-mesh = ExtResource("12_6vnsm")
+mesh = ExtResource("30_4nsid")
 
-[node name="Road_012" type="Node3D" parent="." unique_id=1198529394]
+[node name="Road_030" type="Node3D" parent="." unique_id=1517205215]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_012" unique_id=1083061495]
+[node name="Surface" type="MeshInstance3D" parent="Road_030" unique_id=30542529]
 cast_shadow = 0
-mesh = ExtResource("13_bwxje")
+mesh = ExtResource("31_hclmb")
 
-[node name="Road_013" type="Node3D" parent="." unique_id=1386279330]
+[node name="Road_031" type="Node3D" parent="." unique_id=560908172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_013" unique_id=1725155676]
+[node name="Surface" type="MeshInstance3D" parent="Road_031" unique_id=1020827256]
 cast_shadow = 0
-mesh = ExtResource("14_gb2p4")
+mesh = ExtResource("32_fahit")
 
-[node name="Road_014" type="Node3D" parent="." unique_id=470529637]
+[node name="Road_032" type="Node3D" parent="." unique_id=260516348]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_014" unique_id=630186477]
+[node name="Surface" type="MeshInstance3D" parent="Road_032" unique_id=917350263]
 cast_shadow = 0
-mesh = ExtResource("15_mu5j7")
+mesh = ExtResource("33_o3jwm")
 
-[node name="Road_015" type="Node3D" parent="." unique_id=1343105970]
+[node name="Road_033" type="Node3D" parent="." unique_id=1862954689]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_015" unique_id=2145913828]
+[node name="Surface" type="MeshInstance3D" parent="Road_033" unique_id=80940525]
 cast_shadow = 0
-mesh = ExtResource("16_50bu1")
+mesh = ExtResource("34_06rv1")
 
-[node name="Road_016" type="Node3D" parent="." unique_id=639412964]
+[node name="Road_034" type="Node3D" parent="." unique_id=544923988]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_034" unique_id=1882855797]
+cast_shadow = 0
+mesh = ExtResource("35_by8c7")
+
+[node name="Road_035" type="Node3D" parent="." unique_id=864993370]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_035" unique_id=883062622]
+cast_shadow = 0
+mesh = ExtResource("36_f3yko")
+
+[node name="Road_036" type="Node3D" parent="." unique_id=904085735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_036" unique_id=527821692]
+cast_shadow = 0
+mesh = ExtResource("37_78clc")
+
+[node name="Road_037" type="Node3D" parent="." unique_id=1825908258]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_037" unique_id=784458075]
+cast_shadow = 0
+mesh = ExtResource("38_suj7v")
+
+[node name="Road_038" type="Node3D" parent="." unique_id=1758854705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_016" unique_id=1866844410]
+[node name="Surface" type="MeshInstance3D" parent="Road_038" unique_id=1412713883]
 cast_shadow = 0
-mesh = ExtResource("17_551yh")
+mesh = ExtResource("39_r8uby")
 
-[node name="Road_017" type="Node3D" parent="." unique_id=203410779]
+[node name="Road_039" type="Node3D" parent="." unique_id=1266507772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_017" unique_id=1722231335]
+[node name="Surface" type="MeshInstance3D" parent="Road_039" unique_id=1393190716]
 cast_shadow = 0
-mesh = ExtResource("18_4mlxj")
+mesh = ExtResource("40_pvps5")
 
-[node name="Road_018" type="Node3D" parent="." unique_id=1813795453]
+[node name="Road_040" type="Node3D" parent="." unique_id=1322915029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_018" unique_id=513239609]
+[node name="Surface" type="MeshInstance3D" parent="Road_040" unique_id=780068619]
 cast_shadow = 0
-mesh = ExtResource("19_b3oo8")
+mesh = ExtResource("41_6xpp3")
 
-[node name="Road_019" type="Node3D" parent="." unique_id=2906849]
+[node name="Road_041" type="Node3D" parent="." unique_id=181559397]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_019" unique_id=1696978189]
+[node name="Surface" type="MeshInstance3D" parent="Road_041" unique_id=252364785]
 cast_shadow = 0
-mesh = ExtResource("20_2slld")
+mesh = ExtResource("42_deu87")
 
-[node name="Road_020" type="Node3D" parent="." unique_id=1666520026]
+[node name="Road_042" type="Node3D" parent="." unique_id=1776754908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_020" unique_id=1704629165]
+[node name="Surface" type="MeshInstance3D" parent="Road_042" unique_id=953949068]
 cast_shadow = 0
-mesh = ExtResource("21_xtvai")
+mesh = ExtResource("43_8gt6q")
 
-[node name="Road_021" type="Node3D" parent="." unique_id=541542891]
+[node name="Road_043" type="Node3D" parent="." unique_id=1847230513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_021" unique_id=1178937915]
+[node name="Surface" type="MeshInstance3D" parent="Road_043" unique_id=1964609890]
 cast_shadow = 0
-mesh = ExtResource("22_5cuh8")
+mesh = ExtResource("44_wktq3")
 
-[node name="Road_022" type="Node3D" parent="." unique_id=1410097034]
+[node name="Road_044" type="Node3D" parent="." unique_id=1303901223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_022" unique_id=1071756287]
+[node name="Surface" type="MeshInstance3D" parent="Road_044" unique_id=2031340588]
 cast_shadow = 0
-mesh = ExtResource("23_d4af2")
+mesh = ExtResource("45_u4uww")
 
-[node name="Road_023" type="Node3D" parent="." unique_id=154111293]
+[node name="Road_045" type="Node3D" parent="." unique_id=794567985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_023" unique_id=847884068]
+[node name="Surface" type="MeshInstance3D" parent="Road_045" unique_id=133026368]
 cast_shadow = 0
-mesh = ExtResource("24_j3i06")
+mesh = ExtResource("46_u3u7o")
 
-[node name="Road_024" type="Node3D" parent="." unique_id=103507140]
+[node name="Road_046" type="Node3D" parent="." unique_id=2117809340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_046" unique_id=291569446]
+cast_shadow = 0
+mesh = ExtResource("47_4ew50")
+
+[node name="Road_047" type="Node3D" parent="." unique_id=2085775869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_047" unique_id=719159467]
+cast_shadow = 0
+mesh = ExtResource("48_yuvos")
+
+[node name="Road_048" type="Node3D" parent="." unique_id=512854222]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_048" unique_id=204220063]
+cast_shadow = 0
+mesh = ExtResource("49_qrdqw")
+
+[node name="Road_049" type="Node3D" parent="." unique_id=712325694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_049" unique_id=1873622300]
+cast_shadow = 0
+mesh = ExtResource("50_0dc4o")
+
+[node name="Road_050" type="Node3D" parent="." unique_id=520071747]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_024" unique_id=394973457]
+[node name="Surface" type="MeshInstance3D" parent="Road_050" unique_id=1631532100]
 cast_shadow = 0
-mesh = ExtResource("25_tbfjl")
+mesh = ExtResource("51_dycml")
 
-[node name="Road_025" type="Node3D" parent="." unique_id=613488728]
+[node name="Road_051" type="Node3D" parent="." unique_id=1620247501]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_025" unique_id=972581290]
+[node name="Surface" type="MeshInstance3D" parent="Road_051" unique_id=1615870829]
 cast_shadow = 0
-mesh = ExtResource("26_j2bj4")
+mesh = ExtResource("52_nx66w")
 
-[node name="Road_026" type="Node3D" parent="." unique_id=975153335]
+[node name="Road_052" type="Node3D" parent="." unique_id=816199006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_026" unique_id=1028976386]
+[node name="Surface" type="MeshInstance3D" parent="Road_052" unique_id=412945374]
 cast_shadow = 0
-mesh = ExtResource("27_fw5dh")
+mesh = ExtResource("53_oknbu")
 
-[node name="Road_027" type="Node3D" parent="." unique_id=288035230]
+[node name="Road_053" type="Node3D" parent="." unique_id=46038746]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_027" unique_id=1941080396]
+[node name="Surface" type="MeshInstance3D" parent="Road_053" unique_id=152039795]
 cast_shadow = 0
-mesh = ExtResource("28_vsckb")
+mesh = ExtResource("54_ecyk3")
 
-[node name="Road_028" type="Node3D" parent="." unique_id=1407596493]
+[node name="Road_054" type="Node3D" parent="." unique_id=15695317]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_028" unique_id=1124157157]
+[node name="Surface" type="MeshInstance3D" parent="Road_054" unique_id=489448045]
 cast_shadow = 0
-mesh = ExtResource("29_vif7a")
+mesh = ExtResource("55_t1y1h")
 
-[node name="Road_029" type="Node3D" parent="." unique_id=183453107]
+[node name="Road_055" type="Node3D" parent="." unique_id=1980018276]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_029" unique_id=1250675238]
+[node name="Surface" type="MeshInstance3D" parent="Road_055" unique_id=352701998]
 cast_shadow = 0
-mesh = ExtResource("30_0fpxn")
+mesh = ExtResource("56_0mt5u")
 
-[node name="Road_030" type="Node3D" parent="." unique_id=1462109432]
+[node name="Road_056" type="Node3D" parent="." unique_id=265716761]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_030" unique_id=1400044974]
+[node name="Surface" type="MeshInstance3D" parent="Road_056" unique_id=1824323115]
 cast_shadow = 0
-mesh = ExtResource("31_88qdk")
+mesh = ExtResource("57_m88pf")
 
-[node name="Road_031" type="Node3D" parent="." unique_id=1711337283]
+[node name="Road_057" type="Node3D" parent="." unique_id=403321351]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_031" unique_id=2096024641]
+[node name="Surface" type="MeshInstance3D" parent="Road_057" unique_id=808390692]
 cast_shadow = 0
-mesh = ExtResource("32_f41cd")
+mesh = ExtResource("58_busrw")
 
-[node name="Road_032" type="Node3D" parent="." unique_id=1987666803]
+[node name="Road_058" type="Node3D" parent="." unique_id=67262899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_058" unique_id=386398460]
+cast_shadow = 0
+mesh = ExtResource("59_gp85k")
+
+[node name="Road_059" type="Node3D" parent="." unique_id=1322160182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_059" unique_id=808984350]
+cast_shadow = 0
+mesh = ExtResource("60_kpdcw")
+
+[node name="Road_060" type="Node3D" parent="." unique_id=1933171612]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_060" unique_id=1616021852]
+cast_shadow = 0
+mesh = ExtResource("61_8op2i")
+
+[node name="Road_061" type="Node3D" parent="." unique_id=1991078654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_061" unique_id=847346963]
+cast_shadow = 0
+mesh = ExtResource("62_kao1i")
+
+[node name="Road_062" type="Node3D" parent="." unique_id=309707937]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_032" unique_id=1225632872]
+[node name="Surface" type="MeshInstance3D" parent="Road_062" unique_id=1703649898]
 cast_shadow = 0
-mesh = ExtResource("33_xvcig")
+mesh = ExtResource("63_detqo")
 
-[node name="Road_033" type="Node3D" parent="." unique_id=439739980]
+[node name="Road_063" type="Node3D" parent="." unique_id=80160850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_033" unique_id=987097951]
+[node name="Surface" type="MeshInstance3D" parent="Road_063" unique_id=167884201]
 cast_shadow = 0
-mesh = ExtResource("34_xvxlj")
+mesh = ExtResource("64_hb7t8")
 
-[node name="Road_034" type="Node3D" parent="." unique_id=1335783844]
+[node name="Road_064" type="Node3D" parent="." unique_id=262736987]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_034" unique_id=1393943846]
+[node name="Surface" type="MeshInstance3D" parent="Road_064" unique_id=1372052650]
 cast_shadow = 0
-mesh = ExtResource("35_tq7gv")
+mesh = ExtResource("65_b4ucf")
 
-[node name="Road_035" type="Node3D" parent="." unique_id=1076843769]
+[node name="Road_065" type="Node3D" parent="." unique_id=1127329575]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_035" unique_id=1315292825]
+[node name="Surface" type="MeshInstance3D" parent="Road_065" unique_id=1980082226]
 cast_shadow = 0
-mesh = ExtResource("36_30mbg")
+mesh = ExtResource("66_dym3h")
 
-[node name="Road_036" type="Node3D" parent="." unique_id=459695081]
+[node name="Road_066" type="Node3D" parent="." unique_id=468048269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_036" unique_id=1641908451]
+[node name="Surface" type="MeshInstance3D" parent="Road_066" unique_id=556201469]
 cast_shadow = 0
-mesh = ExtResource("37_y121e")
+mesh = ExtResource("67_sajrk")
 
-[node name="Road_037" type="Node3D" parent="." unique_id=554823186]
+[node name="Road_067" type="Node3D" parent="." unique_id=14714944]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_037" unique_id=46413192]
+[node name="Surface" type="MeshInstance3D" parent="Road_067" unique_id=1628138903]
 cast_shadow = 0
-mesh = ExtResource("38_3vicn")
+mesh = ExtResource("68_elaia")
 
-[node name="Road_038" type="Node3D" parent="." unique_id=672019036]
+[node name="Road_068" type="Node3D" parent="." unique_id=1264302067]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_038" unique_id=202743378]
+[node name="Surface" type="MeshInstance3D" parent="Road_068" unique_id=208799372]
 cast_shadow = 0
-mesh = ExtResource("39_2xw36")
+mesh = ExtResource("69_a560q")
 
-[node name="Road_039" type="Node3D" parent="." unique_id=1647557951]
+[node name="Road_069" type="Node3D" parent="." unique_id=255972989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_039" unique_id=1020964197]
+[node name="Surface" type="MeshInstance3D" parent="Road_069" unique_id=1873985943]
 cast_shadow = 0
-mesh = ExtResource("40_857xg")
+mesh = ExtResource("70_jy84e")
 
-[node name="Junction_000" type="Node3D" parent="." unique_id=821365369]
+[node name="Road_070" type="Node3D" parent="." unique_id=1199666055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_070" unique_id=1800690651]
+cast_shadow = 0
+mesh = ExtResource("71_dywbw")
+
+[node name="Road_071" type="Node3D" parent="." unique_id=1489380690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_071" unique_id=385473038]
+cast_shadow = 0
+mesh = ExtResource("72_b7vws")
+
+[node name="Road_072" type="Node3D" parent="." unique_id=644978050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_072" unique_id=1481413754]
+cast_shadow = 0
+mesh = ExtResource("73_lwjyx")
+
+[node name="Road_073" type="Node3D" parent="." unique_id=799359358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_073" unique_id=1769572216]
+cast_shadow = 0
+mesh = ExtResource("74_pyhop")
+
+[node name="Road_074" type="Node3D" parent="." unique_id=1266350107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_074" unique_id=888335907]
+cast_shadow = 0
+mesh = ExtResource("75_q5flu")
+
+[node name="Road_075" type="Node3D" parent="." unique_id=918093914]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_075" unique_id=1818432696]
+cast_shadow = 0
+mesh = ExtResource("76_ie43r")
+
+[node name="Road_076" type="Node3D" parent="." unique_id=1812089833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_076" unique_id=1823053957]
+cast_shadow = 0
+mesh = ExtResource("77_4m7g2")
+
+[node name="Road_077" type="Node3D" parent="." unique_id=1828400371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_077" unique_id=1703148923]
+cast_shadow = 0
+mesh = ExtResource("78_h8bjt")
+
+[node name="Road_078" type="Node3D" parent="." unique_id=130688961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_078" unique_id=1142599923]
+cast_shadow = 0
+mesh = ExtResource("79_wtcfh")
+
+[node name="Road_079" type="Node3D" parent="." unique_id=1582461175]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_079" unique_id=1174187709]
+cast_shadow = 0
+mesh = ExtResource("80_2c3vv")
+
+[node name="Road_080" type="Node3D" parent="." unique_id=1814650491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_080" unique_id=1085594316]
+cast_shadow = 0
+mesh = ExtResource("81_1wqgp")
+
+[node name="Road_081" type="Node3D" parent="." unique_id=1620544465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_081" unique_id=43548759]
+cast_shadow = 0
+mesh = ExtResource("82_xpmrg")
+
+[node name="Road_082" type="Node3D" parent="." unique_id=1960853522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_082" unique_id=817316504]
+cast_shadow = 0
+mesh = ExtResource("83_ehpjs")
+
+[node name="Road_083" type="Node3D" parent="." unique_id=1283558374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_083" unique_id=761976296]
+cast_shadow = 0
+mesh = ExtResource("84_iil55")
+
+[node name="Junction_000" type="Node3D" parent="." unique_id=1715849819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_000" unique_id=1020285339]
+cast_shadow = 0
+mesh = ExtResource("85_rjgpu")
+
+[node name="Junction_001" type="Node3D" parent="." unique_id=903546943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_001" unique_id=1966599188]
+cast_shadow = 0
+mesh = ExtResource("86_32r38")
+
+[node name="Junction_002" type="Node3D" parent="." unique_id=1265825320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_002" unique_id=529186002]
+cast_shadow = 0
+mesh = ExtResource("87_qa52b")
+
+[node name="Junction_003" type="Node3D" parent="." unique_id=1200841567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_003" unique_id=1877001436]
+cast_shadow = 0
+mesh = ExtResource("88_midsc")
+
+[node name="Junction_004" type="Node3D" parent="." unique_id=2053039333]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_004" unique_id=1725742676]
+cast_shadow = 0
+mesh = ExtResource("89_6smbq")
+
+[node name="Junction_005" type="Node3D" parent="." unique_id=242144107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_005" unique_id=1987152254]
+cast_shadow = 0
+mesh = ExtResource("90_mhoaa")
+
+[node name="Junction_006" type="Node3D" parent="." unique_id=579401064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_006" unique_id=1485255662]
+cast_shadow = 0
+mesh = ExtResource("91_vjmtm")
+
+[node name="Junction_007" type="Node3D" parent="." unique_id=553226758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_007" unique_id=496443411]
+cast_shadow = 0
+mesh = ExtResource("92_1w33l")
+
+[node name="Junction_008" type="Node3D" parent="." unique_id=1690171421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_000" unique_id=1397816722]
+[node name="Surface" type="MeshInstance3D" parent="Junction_008" unique_id=1973744344]
 cast_shadow = 0
-mesh = ExtResource("41_fvh2x")
+mesh = ExtResource("93_cukmy")
 
-[node name="Junction_001" type="Node3D" parent="." unique_id=175431794]
+[node name="Junction_009" type="Node3D" parent="." unique_id=386440454]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_001" unique_id=1495053667]
+[node name="Surface" type="MeshInstance3D" parent="Junction_009" unique_id=1445690485]
 cast_shadow = 0
-mesh = ExtResource("42_kjm3m")
+mesh = ExtResource("94_36db8")
 
-[node name="Junction_002" type="Node3D" parent="." unique_id=2118430216]
+[node name="Junction_010" type="Node3D" parent="." unique_id=1462762617]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_002" unique_id=1786169104]
+[node name="Surface" type="MeshInstance3D" parent="Junction_010" unique_id=1765921232]
 cast_shadow = 0
-mesh = ExtResource("43_iseeo")
+mesh = ExtResource("95_114n2")
 
-[node name="Junction_003" type="Node3D" parent="." unique_id=1200892445]
+[node name="Junction_011" type="Node3D" parent="." unique_id=17209460]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_003" unique_id=639390447]
+[node name="Surface" type="MeshInstance3D" parent="Junction_011" unique_id=2045839298]
 cast_shadow = 0
-mesh = ExtResource("44_3qyxw")
+mesh = ExtResource("96_r1rne")
 
-[node name="Junction_004" type="Node3D" parent="." unique_id=206383153]
+[node name="Junction_012" type="Node3D" parent="." unique_id=1466946822]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_004" unique_id=1350251926]
+[node name="Surface" type="MeshInstance3D" parent="Junction_012" unique_id=1883747790]
 cast_shadow = 0
-mesh = ExtResource("45_15fkx")
+mesh = ExtResource("97_nvviy")
 
-[node name="Junction_005" type="Node3D" parent="." unique_id=866019368]
+[node name="Junction_013" type="Node3D" parent="." unique_id=129924606]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_013" unique_id=492667671]
+cast_shadow = 0
+mesh = ExtResource("98_tnvy4")
+
+[node name="Junction_014" type="Node3D" parent="." unique_id=1091757698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_014" unique_id=337959302]
+cast_shadow = 0
+mesh = ExtResource("99_tq16i")
+
+[node name="Junction_015" type="Node3D" parent="." unique_id=1181590550]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_005" unique_id=558181298]
+[node name="Surface" type="MeshInstance3D" parent="Junction_015" unique_id=1532883408]
 cast_shadow = 0
-mesh = ExtResource("46_vwp7v")
+mesh = ExtResource("100_bpvo7")
 
-[node name="Junction_006" type="Node3D" parent="." unique_id=1118405096]
+[node name="Junction_016" type="Node3D" parent="." unique_id=1807076561]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_006" unique_id=318598575]
+[node name="Surface" type="MeshInstance3D" parent="Junction_016" unique_id=188953361]
 cast_shadow = 0
-mesh = ExtResource("47_x3goc")
+mesh = ExtResource("101_si4ss")
 
-[node name="Junction_007" type="Node3D" parent="." unique_id=1340463305]
+[node name="Junction_017" type="Node3D" parent="." unique_id=1301399328]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_007" unique_id=66658206]
+[node name="Surface" type="MeshInstance3D" parent="Junction_017" unique_id=594028641]
 cast_shadow = 0
-mesh = ExtResource("48_5ub5e")
+mesh = ExtResource("102_dtnu8")
 
-[node name="Junction_008" type="Node3D" parent="." unique_id=1803911921]
+[node name="Junction_018" type="Node3D" parent="." unique_id=839804099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_008" unique_id=409980226]
+[node name="Surface" type="MeshInstance3D" parent="Junction_018" unique_id=1325281910]
 cast_shadow = 0
-mesh = ExtResource("49_ljgqn")
+mesh = ExtResource("103_ogjob")
 
-[node name="Junction_009" type="Node3D" parent="." unique_id=2057461753]
+[node name="Junction_019" type="Node3D" parent="." unique_id=530336450]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_009" unique_id=371466267]
+[node name="Surface" type="MeshInstance3D" parent="Junction_019" unique_id=664762253]
 cast_shadow = 0
-mesh = ExtResource("50_hefmx")
+mesh = ExtResource("104_417q7")
 
-[node name="Junction_010" type="Node3D" parent="." unique_id=1024438290]
+[node name="Junction_020" type="Node3D" parent="." unique_id=1270904070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_020" unique_id=242533967]
+cast_shadow = 0
+mesh = ExtResource("105_tmhg7")
+
+[node name="Junction_021" type="Node3D" parent="." unique_id=1901822813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_021" unique_id=1626629735]
+cast_shadow = 0
+mesh = ExtResource("106_eoxex")
+
+[node name="Junction_022" type="Node3D" parent="." unique_id=1983685909]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_010" unique_id=2098393535]
+[node name="Surface" type="MeshInstance3D" parent="Junction_022" unique_id=450651959]
 cast_shadow = 0
-mesh = ExtResource("51_ln7iu")
+mesh = ExtResource("107_a1h4o")
 
-[node name="Junction_011" type="Node3D" parent="." unique_id=95583998]
+[node name="Junction_023" type="Node3D" parent="." unique_id=1007845147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_011" unique_id=2054979347]
+[node name="Surface" type="MeshInstance3D" parent="Junction_023" unique_id=961281119]
 cast_shadow = 0
-mesh = ExtResource("52_bposs")
+mesh = ExtResource("108_elhhi")
 
-[node name="Junction_012" type="Node3D" parent="." unique_id=1288793739]
+[node name="Junction_024" type="Node3D" parent="." unique_id=336495940]
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_012" unique_id=195127457]
+[node name="Surface" type="MeshInstance3D" parent="Junction_024" unique_id=104316363]
 cast_shadow = 0
-mesh = ExtResource("53_vfifc")
+mesh = ExtResource("109_ipchm")
 
-[node name="Junction_013" type="Node3D" parent="." unique_id=1421749494]
+[node name="Junction_025" type="Node3D" parent="." unique_id=495362304]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_013" unique_id=1684877769]
+[node name="Surface" type="MeshInstance3D" parent="Junction_025" unique_id=604321477]
 cast_shadow = 0
-mesh = ExtResource("54_2j7ja")
+mesh = ExtResource("110_kgqp7")
 
-[node name="Junction_014" type="Node3D" parent="." unique_id=1136907847]
+[node name="Junction_026" type="Node3D" parent="." unique_id=1397245773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_014" unique_id=872811989]
+[node name="Surface" type="MeshInstance3D" parent="Junction_026" unique_id=714031661]
 cast_shadow = 0
-mesh = ExtResource("55_qbl3h")
+mesh = ExtResource("111_wl4o8")
 
-[node name="Junction_015" type="Node3D" parent="." unique_id=904544244]
+[node name="Junction_027" type="Node3D" parent="." unique_id=953265976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_027" unique_id=1366826474]
+cast_shadow = 0
+mesh = ExtResource("112_6j6wm")
+
+[node name="Junction_028" type="Node3D" parent="." unique_id=1495533892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_028" unique_id=1224345981]
+cast_shadow = 0
+mesh = ExtResource("113_afcko")
+
+[node name="Junction_029" type="Node3D" parent="." unique_id=1550198102]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_015" unique_id=823290313]
+[node name="Surface" type="MeshInstance3D" parent="Junction_029" unique_id=1301863034]
 cast_shadow = 0
-mesh = ExtResource("56_rgi1j")
+mesh = ExtResource("114_lh3w3")
 
-[node name="Junction_016" type="Node3D" parent="." unique_id=13990072]
+[node name="Junction_030" type="Node3D" parent="." unique_id=1816072941]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_016" unique_id=147022398]
+[node name="Surface" type="MeshInstance3D" parent="Junction_030" unique_id=868159095]
 cast_shadow = 0
-mesh = ExtResource("57_ijtty")
+mesh = ExtResource("115_tteqb")
 
-[node name="Junction_017" type="Node3D" parent="." unique_id=1574574449]
+[node name="Junction_031" type="Node3D" parent="." unique_id=1201959663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_017" unique_id=1296840349]
+[node name="Surface" type="MeshInstance3D" parent="Junction_031" unique_id=760198266]
 cast_shadow = 0
-mesh = ExtResource("58_0w1cm")
+mesh = ExtResource("116_mh54e")
 
-[node name="Junction_018" type="Node3D" parent="." unique_id=946685576]
+[node name="Junction_032" type="Node3D" parent="." unique_id=1123758992]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_018" unique_id=1810199599]
+[node name="Surface" type="MeshInstance3D" parent="Junction_032" unique_id=623803694]
 cast_shadow = 0
-mesh = ExtResource("59_3w71x")
+mesh = ExtResource("117_hpk6l")
 
-[node name="Junction_019" type="Node3D" parent="." unique_id=398011319]
+[node name="Junction_033" type="Node3D" parent="." unique_id=1303790671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_019" unique_id=1462248395]
+[node name="Surface" type="MeshInstance3D" parent="Junction_033" unique_id=854001894]
 cast_shadow = 0
-mesh = ExtResource("60_xwvij")
+mesh = ExtResource("118_ywwjq")
 
-[node name="Junction_020" type="Node3D" parent="." unique_id=401419862]
+[node name="Junction_034" type="Node3D" parent="." unique_id=1158069213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_034" unique_id=410860652]
+cast_shadow = 0
+mesh = ExtResource("119_3jcaa")
+
+[node name="Junction_035" type="Node3D" parent="." unique_id=1916009874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_035" unique_id=1334274159]
+cast_shadow = 0
+mesh = ExtResource("120_dnirm")
+
+[node name="Junction_036" type="Node3D" parent="." unique_id=1833383421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_020" unique_id=142828683]
+[node name="Surface" type="MeshInstance3D" parent="Junction_036" unique_id=682416685]
 cast_shadow = 0
-mesh = ExtResource("61_34kbe")
+mesh = ExtResource("121_uc37r")
 
-[node name="Junction_021" type="Node3D" parent="." unique_id=1684838975]
+[node name="Junction_037" type="Node3D" parent="." unique_id=994355736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_021" unique_id=54306319]
+[node name="Surface" type="MeshInstance3D" parent="Junction_037" unique_id=818020477]
 cast_shadow = 0
-mesh = ExtResource("62_xoego")
+mesh = ExtResource("122_53lqe")
 
-[node name="Junction_022" type="Node3D" parent="." unique_id=202566235]
+[node name="Junction_038" type="Node3D" parent="." unique_id=2025624422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_022" unique_id=365144408]
+[node name="Surface" type="MeshInstance3D" parent="Junction_038" unique_id=5903808]
 cast_shadow = 0
-mesh = ExtResource("63_ufri0")
+mesh = ExtResource("123_smuqe")
 
-[node name="Junction_023" type="Node3D" parent="." unique_id=83425847]
+[node name="Junction_039" type="Node3D" parent="." unique_id=314611854]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_023" unique_id=736883202]
+[node name="Surface" type="MeshInstance3D" parent="Junction_039" unique_id=1677189746]
 cast_shadow = 0
-mesh = ExtResource("64_ow4eh")
+mesh = ExtResource("124_24qhs")
 
-[node name="Junction_024" type="Node3D" parent="." unique_id=80564995]
+[node name="Junction_040" type="Node3D" parent="." unique_id=1297047764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_024" unique_id=250458377]
+[node name="Surface" type="MeshInstance3D" parent="Junction_040" unique_id=1158068030]
 cast_shadow = 0
-mesh = ExtResource("65_sjihi")
+mesh = ExtResource("125_bjbgg")
 
-[node name="Road_040" type="Node3D" parent="." unique_id=41978842]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -153.5)
+[node name="Junction_041" type="Node3D" parent="." unique_id=1442216604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_040" unique_id=1202756285]
+[node name="Surface" type="MeshInstance3D" parent="Junction_041" unique_id=385840612]
 cast_shadow = 0
-mesh = ExtResource("66_vhofg")
+mesh = ExtResource("126_2m7ys")
 
-[node name="Road_041" type="Node3D" parent="." unique_id=756519266]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, -120)
+[node name="Junction_042" type="Node3D" parent="." unique_id=602871418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_041" unique_id=1106130566]
+[node name="Surface" type="MeshInstance3D" parent="Junction_042" unique_id=150076346]
 cast_shadow = 0
-mesh = ExtResource("67_illca")
+mesh = ExtResource("127_1t2qx")
 
-[node name="Road_042" type="Node3D" parent="." unique_id=1233353004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 153.5)
+[node name="Junction_043" type="Node3D" parent="." unique_id=867684173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_042" unique_id=615234040]
+[node name="Surface" type="MeshInstance3D" parent="Junction_043" unique_id=841697538]
 cast_shadow = 0
-mesh = ExtResource("68_wv71s")
+mesh = ExtResource("128_5ynx4")
 
-[node name="Road_043" type="Node3D" parent="." unique_id=275689996]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, -120)
+[node name="Junction_044" type="Node3D" parent="." unique_id=1353712060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_043" unique_id=1342767053]
+[node name="Surface" type="MeshInstance3D" parent="Junction_044" unique_id=649540344]
 cast_shadow = 0
-mesh = ExtResource("69_3gwwc")
+mesh = ExtResource("129_scmib")
 
-[node name="Road_044" type="Node3D" parent="." unique_id=820257689]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -153.5)
+[node name="Junction_045" type="Node3D" parent="." unique_id=694396724]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_044" unique_id=1885169591]
+[node name="Surface" type="MeshInstance3D" parent="Junction_045" unique_id=1111889102]
 cast_shadow = 0
-mesh = ExtResource("70_2b0av")
+mesh = ExtResource("130_oyfdr")
 
-[node name="Road_045" type="Node3D" parent="." unique_id=1181592007]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, -60)
+[node name="Junction_046" type="Node3D" parent="." unique_id=115399559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_045" unique_id=2067735316]
+[node name="Surface" type="MeshInstance3D" parent="Junction_046" unique_id=2052810599]
 cast_shadow = 0
-mesh = ExtResource("71_4s0v4")
+mesh = ExtResource("131_smgyy")
 
-[node name="Road_046" type="Node3D" parent="." unique_id=978090168]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 153.5)
+[node name="Junction_047" type="Node3D" parent="." unique_id=848981238]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_046" unique_id=1475897360]
+[node name="Surface" type="MeshInstance3D" parent="Junction_047" unique_id=1908698386]
 cast_shadow = 0
-mesh = ExtResource("72_outey")
+mesh = ExtResource("132_67k63")
 
-[node name="Road_047" type="Node3D" parent="." unique_id=1981000381]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, -60)
+[node name="Junction_048" type="Node3D" parent="." unique_id=68301971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_047" unique_id=209694874]
+[node name="Surface" type="MeshInstance3D" parent="Junction_048" unique_id=985206925]
 cast_shadow = 0
-mesh = ExtResource("73_g4fdi")
+mesh = ExtResource("133_embfh")
 
-[node name="Road_048" type="Node3D" parent="." unique_id=2133857695]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -153.5)
+[node name="Road_084" type="Node3D" parent="." unique_id=1312436129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_048" unique_id=1173284100]
+[node name="Surface" type="MeshInstance3D" parent="Road_084" unique_id=1361660628]
 cast_shadow = 0
-mesh = ExtResource("74_13uph")
+mesh = ExtResource("134_bagn5")
 
-[node name="Road_049" type="Node3D" parent="." unique_id=739511531]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 0)
+[node name="Road_085" type="Node3D" parent="." unique_id=561108446]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, -180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_049" unique_id=288491773]
+[node name="Surface" type="MeshInstance3D" parent="Road_085" unique_id=414734931]
 cast_shadow = 0
-mesh = ExtResource("75_pyje8")
+mesh = ExtResource("135_0efsf")
 
-[node name="Road_050" type="Node3D" parent="." unique_id=630025718]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 153.5)
+[node name="Road_086" type="Node3D" parent="." unique_id=1725182481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_050" unique_id=278404136]
+[node name="Surface" type="MeshInstance3D" parent="Road_086" unique_id=1949411730]
 cast_shadow = 0
-mesh = ExtResource("76_m1mq0")
+mesh = ExtResource("136_w2oe8")
 
-[node name="Road_051" type="Node3D" parent="." unique_id=1351652236]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 0)
+[node name="Road_087" type="Node3D" parent="." unique_id=1388178232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, -180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_051" unique_id=1574319189]
+[node name="Surface" type="MeshInstance3D" parent="Road_087" unique_id=548284549]
 cast_shadow = 0
-mesh = ExtResource("77_rn38x")
+mesh = ExtResource("137_ruk3m")
 
-[node name="Road_052" type="Node3D" parent="." unique_id=1077380603]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -153.5)
+[node name="Road_088" type="Node3D" parent="." unique_id=1107760916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_052" unique_id=689526091]
+[node name="Surface" type="MeshInstance3D" parent="Road_088" unique_id=73692420]
 cast_shadow = 0
-mesh = ExtResource("78_gpwov")
+mesh = ExtResource("138_2ixsg")
 
-[node name="Road_053" type="Node3D" parent="." unique_id=1907898615]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 60)
+[node name="Road_089" type="Node3D" parent="." unique_id=923278278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, -180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_053" unique_id=896372343]
+[node name="Surface" type="MeshInstance3D" parent="Road_089" unique_id=1541255998]
 cast_shadow = 0
-mesh = ExtResource("79_c8g5h")
+mesh = ExtResource("139_1eao0")
 
-[node name="Road_054" type="Node3D" parent="." unique_id=590041384]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 153.5)
+[node name="Road_090" type="Node3D" parent="." unique_id=1856953009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_054" unique_id=1102366300]
+[node name="Surface" type="MeshInstance3D" parent="Road_090" unique_id=1424988921]
 cast_shadow = 0
-mesh = ExtResource("80_qfwnm")
+mesh = ExtResource("140_v5gxl")
 
-[node name="Road_055" type="Node3D" parent="." unique_id=1937040579]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 60)
+[node name="Road_091" type="Node3D" parent="." unique_id=565010758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, -180)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_055" unique_id=224460326]
+[node name="Surface" type="MeshInstance3D" parent="Road_091" unique_id=1688378947]
 cast_shadow = 0
-mesh = ExtResource("81_f5hby")
+mesh = ExtResource("141_0vcqe")
 
-[node name="Road_056" type="Node3D" parent="." unique_id=1437133685]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -153.5)
+[node name="Road_092" type="Node3D" parent="." unique_id=95573371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_056" unique_id=9824551]
+[node name="Surface" type="MeshInstance3D" parent="Road_092" unique_id=1443156469]
 cast_shadow = 0
-mesh = ExtResource("82_ap68c")
+mesh = ExtResource("142_w16ow")
 
-[node name="Road_057" type="Node3D" parent="." unique_id=1949283998]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -153.5, 0, 120)
+[node name="Road_093" type="Node3D" parent="." unique_id=134083283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_057" unique_id=348867870]
+[node name="Surface" type="MeshInstance3D" parent="Road_093" unique_id=923867909]
 cast_shadow = 0
-mesh = ExtResource("83_ci5m6")
+mesh = ExtResource("143_x583q")
 
-[node name="Road_058" type="Node3D" parent="." unique_id=367217519]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 153.5)
+[node name="Road_094" type="Node3D" parent="." unique_id=275541406]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_058" unique_id=44608430]
+[node name="Surface" type="MeshInstance3D" parent="Road_094" unique_id=1685460414]
 cast_shadow = 0
-mesh = ExtResource("84_xjh8d")
+mesh = ExtResource("144_y3x5n")
 
-[node name="Road_059" type="Node3D" parent="." unique_id=1411756836]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 153.5, 0, 120)
+[node name="Road_095" type="Node3D" parent="." unique_id=1199733852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_059" unique_id=635381096]
+[node name="Surface" type="MeshInstance3D" parent="Road_095" unique_id=1245820749]
 cast_shadow = 0
-mesh = ExtResource("85_hboww")
+mesh = ExtResource("145_2tp22")
 
-[node name="Road_060" type="Node3D" parent="." unique_id=392733035]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.5, 0, -185)
+[node name="Road_096" type="Node3D" parent="." unique_id=222252751]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_060" unique_id=1454477230]
+[node name="Surface" type="MeshInstance3D" parent="Road_096" unique_id=548201023]
 cast_shadow = 0
-mesh = ExtResource("86_pbvky")
+mesh = ExtResource("146_3lm6h")
 
-[node name="Road_061" type="Node3D" parent="." unique_id=469585181]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -152.5)
+[node name="Road_097" type="Node3D" parent="." unique_id=33237077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_061" unique_id=1923432409]
+[node name="Surface" type="MeshInstance3D" parent="Road_097" unique_id=1219527239]
 cast_shadow = 0
-mesh = ExtResource("87_8n4v0")
+mesh = ExtResource("147_okycg")
 
-[node name="Road_062" type="Node3D" parent="." unique_id=1192025780]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -185)
+[node name="Road_098" type="Node3D" parent="." unique_id=100609565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_062" unique_id=1396521942]
+[node name="Surface" type="MeshInstance3D" parent="Road_098" unique_id=329729210]
 cast_shadow = 0
-mesh = ExtResource("88_326hf")
+mesh = ExtResource("148_ohpc6")
 
-[node name="Road_063" type="Node3D" parent="." unique_id=269669958]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -90)
+[node name="Road_099" type="Node3D" parent="." unique_id=479812123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, -120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_063" unique_id=917732707]
+[node name="Surface" type="MeshInstance3D" parent="Road_099" unique_id=332366786]
 cast_shadow = 0
-mesh = ExtResource("89_psubv")
+mesh = ExtResource("149_8j17r")
 
-[node name="Road_064" type="Node3D" parent="." unique_id=622902847]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -185)
+[node name="Road_100" type="Node3D" parent="." unique_id=1964735128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_064" unique_id=1999035453]
+[node name="Surface" type="MeshInstance3D" parent="Road_100" unique_id=1517458676]
 cast_shadow = 0
-mesh = ExtResource("90_20ssy")
+mesh = ExtResource("150_bheug")
 
-[node name="Road_065" type="Node3D" parent="." unique_id=314407831]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, -30)
+[node name="Road_101" type="Node3D" parent="." unique_id=2000718396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_065" unique_id=398908197]
+[node name="Surface" type="MeshInstance3D" parent="Road_101" unique_id=1452719085]
 cast_shadow = 0
-mesh = ExtResource("91_1vpnn")
+mesh = ExtResource("151_ahl22")
 
-[node name="Road_066" type="Node3D" parent="." unique_id=747487111]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -185)
+[node name="Road_102" type="Node3D" parent="." unique_id=67804655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_066" unique_id=1464556561]
+[node name="Surface" type="MeshInstance3D" parent="Road_102" unique_id=117619259]
 cast_shadow = 0
-mesh = ExtResource("92_ribjw")
+mesh = ExtResource("152_ko3e6")
 
-[node name="Road_067" type="Node3D" parent="." unique_id=883392342]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 30)
+[node name="Road_103" type="Node3D" parent="." unique_id=443852942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_067" unique_id=574888643]
+[node name="Surface" type="MeshInstance3D" parent="Road_103" unique_id=1639472412]
 cast_shadow = 0
-mesh = ExtResource("93_k6r8q")
+mesh = ExtResource("153_0pgs1")
 
-[node name="Road_068" type="Node3D" parent="." unique_id=901954877]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -185)
+[node name="Road_104" type="Node3D" parent="." unique_id=906213108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_068" unique_id=624901200]
+[node name="Surface" type="MeshInstance3D" parent="Road_104" unique_id=1787793105]
 cast_shadow = 0
-mesh = ExtResource("94_772yq")
+mesh = ExtResource("154_glkve")
 
-[node name="Road_069" type="Node3D" parent="." unique_id=1868146786]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 90)
+[node name="Road_105" type="Node3D" parent="." unique_id=589492889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_069" unique_id=414812166]
+[node name="Surface" type="MeshInstance3D" parent="Road_105" unique_id=1466336610]
 cast_shadow = 0
-mesh = ExtResource("95_dds1x")
+mesh = ExtResource("155_ht7w5")
 
-[node name="Road_070" type="Node3D" parent="." unique_id=2120418345]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.5, 0, -185)
+[node name="Road_106" type="Node3D" parent="." unique_id=1690058199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_070" unique_id=1421580751]
+[node name="Surface" type="MeshInstance3D" parent="Road_106" unique_id=579031451]
 cast_shadow = 0
-mesh = ExtResource("96_po33x")
+mesh = ExtResource("156_srcvg")
 
-[node name="Road_071" type="Node3D" parent="." unique_id=19477916]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0, 152.5)
+[node name="Road_107" type="Node3D" parent="." unique_id=1698547542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, -60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_071" unique_id=765369239]
+[node name="Surface" type="MeshInstance3D" parent="Road_107" unique_id=160496768]
 cast_shadow = 0
-mesh = ExtResource("97_6svn3")
+mesh = ExtResource("157_yo5ni")
 
-[node name="Junction_025" type="Node3D" parent="." unique_id=759427681]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 1.9921254, -185)
+[node name="Road_108" type="Node3D" parent="." unique_id=712319916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_025" unique_id=1845412544]
+[node name="Surface" type="MeshInstance3D" parent="Road_108" unique_id=324700940]
 cast_shadow = 0
-mesh = ExtResource("98_25sax")
+mesh = ExtResource("158_mqnkf")
 
-[node name="Junction_026" type="Node3D" parent="." unique_id=1438293483]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0.8699516, -185)
+[node name="Road_109" type="Node3D" parent="." unique_id=1910813619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_026" unique_id=1383949050]
+[node name="Surface" type="MeshInstance3D" parent="Road_109" unique_id=672858213]
 cast_shadow = 0
-mesh = ExtResource("99_g124p")
+mesh = ExtResource("159_3yg1m")
 
-[node name="Junction_027" type="Node3D" parent="." unique_id=771398725]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 2.1532845, -120)
+[node name="Road_110" type="Node3D" parent="." unique_id=382808846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_027" unique_id=1271568283]
+[node name="Surface" type="MeshInstance3D" parent="Road_110" unique_id=471192691]
 cast_shadow = 0
-mesh = ExtResource("100_ghqdl")
+mesh = ExtResource("160_g7td0")
 
-[node name="Junction_028" type="Node3D" parent="." unique_id=1905788847]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -0.43004838, -185)
+[node name="Road_111" type="Node3D" parent="." unique_id=347230620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_028" unique_id=1532386694]
+[node name="Surface" type="MeshInstance3D" parent="Road_111" unique_id=1168042472]
 cast_shadow = 0
-mesh = ExtResource("101_qq8bs")
+mesh = ExtResource("161_olvxl")
 
-[node name="Junction_029" type="Node3D" parent="." unique_id=1954524716]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0.8532846, -60)
+[node name="Road_112" type="Node3D" parent="." unique_id=336661808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_029" unique_id=2001564236]
+[node name="Surface" type="MeshInstance3D" parent="Road_112" unique_id=289131865]
 cast_shadow = 0
-mesh = ExtResource("102_2bi57")
+mesh = ExtResource("162_y80yq")
 
-[node name="Junction_030" type="Node3D" parent="." unique_id=504166319]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.20828487, -185)
+[node name="Road_113" type="Node3D" parent="." unique_id=985360138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_030" unique_id=562495580]
+[node name="Surface" type="MeshInstance3D" parent="Road_113" unique_id=1833728708]
 cast_shadow = 0
-mesh = ExtResource("103_8smh4")
+mesh = ExtResource("163_erj6o")
 
-[node name="Junction_031" type="Node3D" parent="." unique_id=343814095]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, -0.13813306, 0)
+[node name="Road_114" type="Node3D" parent="." unique_id=175661058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_031" unique_id=1861307571]
+[node name="Surface" type="MeshInstance3D" parent="Road_114" unique_id=12210038]
 cast_shadow = 0
-mesh = ExtResource("104_eugb0")
+mesh = ExtResource("164_31gew")
 
-[node name="Junction_032" type="Node3D" parent="." unique_id=1155417816]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, -1.0894868, -185)
+[node name="Road_115" type="Node3D" parent="." unique_id=414260926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, 0)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_032" unique_id=398541513]
+[node name="Surface" type="MeshInstance3D" parent="Road_115" unique_id=524161272]
 cast_shadow = 0
-mesh = ExtResource("105_e0u5i")
+mesh = ExtResource("165_a0amj")
 
-[node name="Junction_033" type="Node3D" parent="." unique_id=765448701]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0.3640686, 60)
+[node name="Road_116" type="Node3D" parent="." unique_id=1017332478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_033" unique_id=35041141]
+[node name="Surface" type="MeshInstance3D" parent="Road_116" unique_id=928596410]
 cast_shadow = 0
-mesh = ExtResource("106_tkmsr")
+mesh = ExtResource("166_joeru")
 
-[node name="Junction_034" type="Node3D" parent="." unique_id=1592518542]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -185)
+[node name="Road_117" type="Node3D" parent="." unique_id=693595222]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_034" unique_id=1568900452]
+[node name="Surface" type="MeshInstance3D" parent="Road_117" unique_id=521183512]
 cast_shadow = 0
-mesh = ExtResource("107_x4rf4")
+mesh = ExtResource("167_p5kwx")
 
-[node name="Junction_035" type="Node3D" parent="." unique_id=1514062197]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 1.0079598, 120)
+[node name="Road_118" type="Node3D" parent="." unique_id=832355424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_035" unique_id=15162053]
+[node name="Surface" type="MeshInstance3D" parent="Road_118" unique_id=356840730]
 cast_shadow = 0
-mesh = ExtResource("108_6in6i")
+mesh = ExtResource("168_jr5ct")
 
-[node name="Junction_036" type="Node3D" parent="." unique_id=28522712]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -185)
+[node name="Road_119" type="Node3D" parent="." unique_id=1241270430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_036" unique_id=1506569279]
+[node name="Surface" type="MeshInstance3D" parent="Road_119" unique_id=1432046126]
 cast_shadow = 0
-mesh = ExtResource("109_mx7d2")
+mesh = ExtResource("169_jg42c")
 
-[node name="Road_072" type="Node3D" parent="." unique_id=517970225]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -152.5, 0, 185)
+[node name="Road_120" type="Node3D" parent="." unique_id=1457898918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_072" unique_id=1410729282]
+[node name="Surface" type="MeshInstance3D" parent="Road_120" unique_id=988533236]
 cast_shadow = 0
-mesh = ExtResource("110_8vnpm")
+mesh = ExtResource("170_x3nli")
 
-[node name="Road_073" type="Node3D" parent="." unique_id=577345684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -152.5)
+[node name="Road_121" type="Node3D" parent="." unique_id=519090989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_073" unique_id=1958575234]
+[node name="Surface" type="MeshInstance3D" parent="Road_121" unique_id=1276930843]
 cast_shadow = 0
-mesh = ExtResource("111_oofop")
+mesh = ExtResource("171_xvwmu")
 
-[node name="Road_074" type="Node3D" parent="." unique_id=1779687949]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 185)
+[node name="Road_122" type="Node3D" parent="." unique_id=1476808741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_074" unique_id=1740352636]
+[node name="Surface" type="MeshInstance3D" parent="Road_122" unique_id=42235274]
 cast_shadow = 0
-mesh = ExtResource("112_advde")
+mesh = ExtResource("172_fe1sr")
 
-[node name="Road_075" type="Node3D" parent="." unique_id=736996425]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -90)
+[node name="Road_123" type="Node3D" parent="." unique_id=730376845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, 60)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_075" unique_id=849196838]
+[node name="Surface" type="MeshInstance3D" parent="Road_123" unique_id=468477811]
 cast_shadow = 0
-mesh = ExtResource("113_uodyn")
+mesh = ExtResource("173_vobf4")
 
-[node name="Road_076" type="Node3D" parent="." unique_id=1238623206]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 185)
+[node name="Road_124" type="Node3D" parent="." unique_id=308012063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_076" unique_id=702554452]
+[node name="Surface" type="MeshInstance3D" parent="Road_124" unique_id=180429954]
 cast_shadow = 0
-mesh = ExtResource("114_cefs2")
+mesh = ExtResource("174_rfjdq")
 
-[node name="Road_077" type="Node3D" parent="." unique_id=834942732]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -30)
+[node name="Road_125" type="Node3D" parent="." unique_id=515336021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_077" unique_id=1043859846]
+[node name="Surface" type="MeshInstance3D" parent="Road_125" unique_id=990026877]
 cast_shadow = 0
-mesh = ExtResource("115_yakb4")
+mesh = ExtResource("175_2mub7")
 
-[node name="Road_078" type="Node3D" parent="." unique_id=1786294269]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 185)
+[node name="Road_126" type="Node3D" parent="." unique_id=1533303728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_078" unique_id=1640407313]
+[node name="Surface" type="MeshInstance3D" parent="Road_126" unique_id=391569410]
 cast_shadow = 0
-mesh = ExtResource("116_wf5g2")
+mesh = ExtResource("176_xnem3")
 
-[node name="Road_079" type="Node3D" parent="." unique_id=110741384]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 30)
+[node name="Road_127" type="Node3D" parent="." unique_id=643066929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_079" unique_id=487316804]
+[node name="Surface" type="MeshInstance3D" parent="Road_127" unique_id=78822059]
 cast_shadow = 0
-mesh = ExtResource("117_ufaae")
+mesh = ExtResource("177_nht5j")
 
-[node name="Road_080" type="Node3D" parent="." unique_id=422148570]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 185)
+[node name="Road_128" type="Node3D" parent="." unique_id=110500274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_080" unique_id=1471520169]
+[node name="Surface" type="MeshInstance3D" parent="Road_128" unique_id=456381283]
 cast_shadow = 0
-mesh = ExtResource("118_7ct3m")
+mesh = ExtResource("178_s4mm0")
 
-[node name="Road_081" type="Node3D" parent="." unique_id=219806317]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 90)
+[node name="Road_129" type="Node3D" parent="." unique_id=136533828]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_081" unique_id=616644142]
+[node name="Surface" type="MeshInstance3D" parent="Road_129" unique_id=1274963948]
 cast_shadow = 0
-mesh = ExtResource("119_u1cal")
+mesh = ExtResource("179_wgces")
 
-[node name="Road_082" type="Node3D" parent="." unique_id=98289202]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 152.5, 0, 185)
+[node name="Road_130" type="Node3D" parent="." unique_id=1468142350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_082" unique_id=829524753]
+[node name="Surface" type="MeshInstance3D" parent="Road_130" unique_id=1912120337]
 cast_shadow = 0
-mesh = ExtResource("120_dtqn7")
+mesh = ExtResource("180_u1dca")
 
-[node name="Road_083" type="Node3D" parent="." unique_id=1026229840]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 152.5)
+[node name="Road_131" type="Node3D" parent="." unique_id=1478230833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, 120)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_083" unique_id=161319984]
+[node name="Surface" type="MeshInstance3D" parent="Road_131" unique_id=969556799]
 cast_shadow = 0
-mesh = ExtResource("121_8283q")
+mesh = ExtResource("181_i2wq7")
 
-[node name="Junction_037" type="Node3D" parent="." unique_id=1114697136]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -185, 0.14711098, 185)
+[node name="Road_132" type="Node3D" parent="." unique_id=337645918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_037" unique_id=1754896823]
+[node name="Surface" type="MeshInstance3D" parent="Road_132" unique_id=2074091166]
 cast_shadow = 0
-mesh = ExtResource("122_e05qc")
+mesh = ExtResource("182_ib35r")
 
-[node name="Junction_038" type="Node3D" parent="." unique_id=358730193]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 1.447111, 185)
+[node name="Road_133" type="Node3D" parent="." unique_id=1758978376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -213.5, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_038" unique_id=1660838364]
+[node name="Surface" type="MeshInstance3D" parent="Road_133" unique_id=2041862240]
 cast_shadow = 0
-mesh = ExtResource("123_7uwr3")
+mesh = ExtResource("183_tmqdm")
 
-[node name="Junction_039" type="Node3D" parent="." unique_id=1986437931]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, -120)
+[node name="Road_134" type="Node3D" parent="." unique_id=1808411934]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_039" unique_id=329341539]
+[node name="Surface" type="MeshInstance3D" parent="Road_134" unique_id=960868311]
 cast_shadow = 0
-mesh = ExtResource("124_lf6f1")
+mesh = ExtResource("184_io807")
 
-[node name="Junction_040" type="Node3D" parent="." unique_id=485146590]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0.6286003, 185)
+[node name="Road_135" type="Node3D" parent="." unique_id=1195560678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -263.5, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_040" unique_id=1466977762]
+[node name="Surface" type="MeshInstance3D" parent="Road_135" unique_id=1921419091]
 cast_shadow = 0
-mesh = ExtResource("125_5aesh")
+mesh = ExtResource("185_w3oea")
 
-[node name="Junction_041" type="Node3D" parent="." unique_id=1053136451]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, -0.47360379, -60)
+[node name="Road_136" type="Node3D" parent="." unique_id=1931721845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 213.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_041" unique_id=630070698]
+[node name="Surface" type="MeshInstance3D" parent="Road_136" unique_id=324342396]
 cast_shadow = 0
-mesh = ExtResource("126_wc20x")
+mesh = ExtResource("186_nvdae")
 
-[node name="Junction_042" type="Node3D" parent="." unique_id=2084493111]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6713997, 185)
+[node name="Road_137" type="Node3D" parent="." unique_id=1398783107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 213.5, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_042" unique_id=1554779508]
+[node name="Surface" type="MeshInstance3D" parent="Road_137" unique_id=1828072132]
 cast_shadow = 0
-mesh = ExtResource("127_viryk")
+mesh = ExtResource("187_3hoa1")
 
-[node name="Junction_043" type="Node3D" parent="." unique_id=1542880019]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, -1.7736038, 0)
+[node name="Road_138" type="Node3D" parent="." unique_id=1438493718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 263.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_043" unique_id=1976841341]
+[node name="Surface" type="MeshInstance3D" parent="Road_138" unique_id=1843193983]
 cast_shadow = 0
-mesh = ExtResource("128_hac4y")
+mesh = ExtResource("188_kpyat")
 
-[node name="Junction_044" type="Node3D" parent="." unique_id=698844665]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.454923, 185)
+[node name="Road_139" type="Node3D" parent="." unique_id=439743388]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263.5, 0, 180)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_044" unique_id=665034629]
+[node name="Surface" type="MeshInstance3D" parent="Road_139" unique_id=1264172495]
 cast_shadow = 0
-mesh = ExtResource("129_xsvir")
+mesh = ExtResource("189_56xur")
 
-[node name="Junction_045" type="Node3D" parent="." unique_id=887620351]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, -1.1, 60)
+[node name="Road_140" type="Node3D" parent="." unique_id=1740795913]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -212.5, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_045" unique_id=1043509942]
+[node name="Surface" type="MeshInstance3D" parent="Road_140" unique_id=608899005]
 cast_shadow = 0
-mesh = ExtResource("130_025ex")
+mesh = ExtResource("190_ehrnk")
 
-[node name="Junction_046" type="Node3D" parent="." unique_id=1110335152]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 0, 185)
+[node name="Road_141" type="Node3D" parent="." unique_id=2094996414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, -212.5)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_046" unique_id=687001802]
+[node name="Surface" type="MeshInstance3D" parent="Road_141" unique_id=661666026]
 cast_shadow = 0
-mesh = ExtResource("131_kkshp")
+mesh = ExtResource("191_qxol4")
 
-[node name="Junction_047" type="Node3D" parent="." unique_id=970908038]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 120)
+[node name="Road_142" type="Node3D" parent="." unique_id=4163124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_047" unique_id=1473330075]
+[node name="Surface" type="MeshInstance3D" parent="Road_142" unique_id=721883177]
 cast_shadow = 0
-mesh = ExtResource("132_ab52v")
+mesh = ExtResource("192_5yf23")
 
-[node name="Junction_048" type="Node3D" parent="." unique_id=1805305017]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 0, 185)
+[node name="Road_143" type="Node3D" parent="." unique_id=1363848472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, -150)
 
-[node name="Surface" type="MeshInstance3D" parent="Junction_048" unique_id=1766014852]
+[node name="Surface" type="MeshInstance3D" parent="Road_143" unique_id=2080943159]
 cast_shadow = 0
-mesh = ExtResource("133_c432d")
+mesh = ExtResource("193_ymdle")
 
-[node name="Road_084" type="Node3D" parent="." unique_id=1475303414]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -254)
+[node name="Road_144" type="Node3D" parent="." unique_id=1098532747]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_084" unique_id=810441386]
+[node name="Surface" type="MeshInstance3D" parent="Road_144" unique_id=211992914]
 cast_shadow = 0
-mesh = ExtResource("134_yboil")
+mesh = ExtResource("194_smm1x")
 
-[node name="Road_085" type="Node3D" parent="." unique_id=1262178040]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -254, 0, 0)
+[node name="Road_145" type="Node3D" parent="." unique_id=217884131]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, -90)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_085" unique_id=329857137]
+[node name="Surface" type="MeshInstance3D" parent="Road_145" unique_id=176995325]
 cast_shadow = 0
-mesh = ExtResource("135_s4jl6")
+mesh = ExtResource("195_nqufh")
 
-[node name="Road_086" type="Node3D" parent="." unique_id=910198529]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 254)
+[node name="Road_146" type="Node3D" parent="." unique_id=1574316991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_086" unique_id=768880979]
+[node name="Surface" type="MeshInstance3D" parent="Road_146" unique_id=1109281925]
 cast_shadow = 0
-mesh = ExtResource("136_nkmly")
+mesh = ExtResource("196_ra0d6")
 
-[node name="Road_087" type="Node3D" parent="." unique_id=1588493511]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 254, 0, 0)
+[node name="Road_147" type="Node3D" parent="." unique_id=944674124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, -30)
 
-[node name="Surface" type="MeshInstance3D" parent="Road_087" unique_id=781236096]
+[node name="Surface" type="MeshInstance3D" parent="Road_147" unique_id=356253906]
 cast_shadow = 0
-mesh = ExtResource("137_pt6xg")
+mesh = ExtResource("197_aj0hi")
 
-[node name="FarmRoad" type="Node3D" parent="." unique_id=1546442885]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 236, 0, 51)
+[node name="Road_148" type="Node3D" parent="." unique_id=2096717185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="FarmRoad" unique_id=191073998]
+[node name="Surface" type="MeshInstance3D" parent="Road_148" unique_id=1294011739]
 cast_shadow = 0
-mesh = ExtResource("138_3p7o3")
+mesh = ExtResource("198_08840")
 
-[node name="CulDeSac_w" type="Node3D" parent="." unique_id=1167829004]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -154, 0, -41)
+[node name="Road_149" type="Node3D" parent="." unique_id=1311842892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, 30)
 
-[node name="Surface" type="MeshInstance3D" parent="CulDeSac_w" unique_id=721936670]
+[node name="Surface" type="MeshInstance3D" parent="Road_149" unique_id=1988139927]
 cast_shadow = 0
-mesh = ExtResource("139_f6uvt")
+mesh = ExtResource("199_qp6lj")
 
-[node name="CulDeSacCircle_w" type="Node3D" parent="." unique_id=833153816]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -154, 0.40494862, -20)
+[node name="Road_150" type="Node3D" parent="." unique_id=1571052051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_w" unique_id=866575762]
+[node name="Surface" type="MeshInstance3D" parent="Road_150" unique_id=1991718331]
 cast_shadow = 0
-mesh = ExtResource("140_h2sph")
+mesh = ExtResource("200_32brb")
 
-[node name="CulDeSac_e" type="Node3D" parent="." unique_id=1794673998]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 154, 0, 41)
+[node name="Road_151" type="Node3D" parent="." unique_id=187691031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, 90)
 
-[node name="Surface" type="MeshInstance3D" parent="CulDeSac_e" unique_id=933253165]
+[node name="Surface" type="MeshInstance3D" parent="Road_151" unique_id=753373719]
 cast_shadow = 0
-mesh = ExtResource("141_de1sd")
+mesh = ExtResource("201_fi8c8")
 
-[node name="CulDeSacCircle_e" type="Node3D" parent="." unique_id=1162088325]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 154, -0.52203393, 20)
+[node name="Road_152" type="Node3D" parent="." unique_id=651908617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -245)
 
-[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_e" unique_id=1391869780]
+[node name="Surface" type="MeshInstance3D" parent="Road_152" unique_id=1493102257]
 cast_shadow = 0
-mesh = ExtResource("142_75wrx")
+mesh = ExtResource("202_5fuhd")
+
+[node name="Road_153" type="Node3D" parent="." unique_id=1372588892]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_153" unique_id=620687201]
+cast_shadow = 0
+mesh = ExtResource("203_qo0ko")
+
+[node name="Road_154" type="Node3D" parent="." unique_id=526556227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212.5, 0, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_154" unique_id=1697722217]
+cast_shadow = 0
+mesh = ExtResource("204_ow4fs")
+
+[node name="Road_155" type="Node3D" parent="." unique_id=1490220937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0, 212.5)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_155" unique_id=1713497217]
+cast_shadow = 0
+mesh = ExtResource("205_oif05")
+
+[node name="Junction_049" type="Node3D" parent="." unique_id=1388277216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, -0.47646323, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_049" unique_id=836203039]
+cast_shadow = 0
+mesh = ExtResource("206_sjj6f")
+
+[node name="Junction_050" type="Node3D" parent="." unique_id=2053451953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0.39541152, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_050" unique_id=338743324]
+cast_shadow = 0
+mesh = ExtResource("207_q47oq")
+
+[node name="Junction_051" type="Node3D" parent="." unique_id=1501816675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0.82353675, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_051" unique_id=1392869164]
+cast_shadow = 0
+mesh = ExtResource("208_mavf3")
+
+[node name="Junction_052" type="Node3D" parent="." unique_id=432979657]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 1.6, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_052" unique_id=1159506219]
+cast_shadow = 0
+mesh = ExtResource("209_x4b0a")
+
+[node name="Junction_053" type="Node3D" parent="." unique_id=1915013783]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 1.6, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_053" unique_id=189868826]
+cast_shadow = 0
+mesh = ExtResource("210_4qtrq")
+
+[node name="Junction_054" type="Node3D" parent="." unique_id=108385225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 1.6, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_054" unique_id=2055267750]
+cast_shadow = 0
+mesh = ExtResource("211_nlvsx")
+
+[node name="Junction_055" type="Node3D" parent="." unique_id=1825165212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 1.1, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_055" unique_id=1832659005]
+cast_shadow = 0
+mesh = ExtResource("212_jjmcy")
+
+[node name="Junction_056" type="Node3D" parent="." unique_id=261240789]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_056" unique_id=544639054]
+cast_shadow = 0
+mesh = ExtResource("213_g2cqg")
+
+[node name="Junction_057" type="Node3D" parent="." unique_id=1215311720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, -0.2, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_057" unique_id=447657833]
+cast_shadow = 0
+mesh = ExtResource("214_okhkt")
+
+[node name="Junction_058" type="Node3D" parent="." unique_id=1305085828]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 1.1, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_058" unique_id=1604663203]
+cast_shadow = 0
+mesh = ExtResource("215_0twy2")
+
+[node name="Junction_059" type="Node3D" parent="." unique_id=621219717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, -0.9426044, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_059" unique_id=282226475]
+cast_shadow = 0
+mesh = ExtResource("216_hdhet")
+
+[node name="Junction_060" type="Node3D" parent="." unique_id=2008479958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 1.3, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_060" unique_id=1868163996]
+cast_shadow = 0
+mesh = ExtResource("217_4eg1j")
+
+[node name="Junction_061" type="Node3D" parent="." unique_id=696241142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 0.35739556, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_061" unique_id=206004233]
+cast_shadow = 0
+mesh = ExtResource("218_wwqjt")
+
+[node name="Junction_062" type="Node3D" parent="." unique_id=673382210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_062" unique_id=1967395641]
+cast_shadow = 0
+mesh = ExtResource("219_jrnrd")
+
+[node name="Junction_063" type="Node3D" parent="." unique_id=117023678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, 1.1860219, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_063" unique_id=2053762342]
+cast_shadow = 0
+mesh = ExtResource("220_24a2p")
+
+[node name="Junction_064" type="Node3D" parent="." unique_id=1947973982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_064" unique_id=1220110631]
+cast_shadow = 0
+mesh = ExtResource("221_1ct61")
+
+[node name="Road_156" type="Node3D" parent="." unique_id=1243822121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -212.5, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_156" unique_id=1631439512]
+cast_shadow = 0
+mesh = ExtResource("222_hd47q")
+
+[node name="Road_157" type="Node3D" parent="." unique_id=1890756125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -212.5)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_157" unique_id=741701427]
+cast_shadow = 0
+mesh = ExtResource("223_ca11d")
+
+[node name="Road_158" type="Node3D" parent="." unique_id=1467732560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_158" unique_id=1102017418]
+cast_shadow = 0
+mesh = ExtResource("224_17020")
+
+[node name="Road_159" type="Node3D" parent="." unique_id=2034960234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_159" unique_id=1154748843]
+cast_shadow = 0
+mesh = ExtResource("225_kdlbm")
+
+[node name="Road_160" type="Node3D" parent="." unique_id=2053498712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_160" unique_id=1053462334]
+cast_shadow = 0
+mesh = ExtResource("226_t1rch")
+
+[node name="Road_161" type="Node3D" parent="." unique_id=435611349]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_161" unique_id=1522909292]
+cast_shadow = 0
+mesh = ExtResource("227_1evsk")
+
+[node name="Road_162" type="Node3D" parent="." unique_id=248240833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_162" unique_id=1930236779]
+cast_shadow = 0
+mesh = ExtResource("228_46pls")
+
+[node name="Road_163" type="Node3D" parent="." unique_id=647112186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_163" unique_id=1272021388]
+cast_shadow = 0
+mesh = ExtResource("229_gflrk")
+
+[node name="Road_164" type="Node3D" parent="." unique_id=1043494282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_164" unique_id=1005457710]
+cast_shadow = 0
+mesh = ExtResource("230_im5jw")
+
+[node name="Road_165" type="Node3D" parent="." unique_id=1213086116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_165" unique_id=899821332]
+cast_shadow = 0
+mesh = ExtResource("231_o5hjn")
+
+[node name="Road_166" type="Node3D" parent="." unique_id=2128214989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_166" unique_id=1126575612]
+cast_shadow = 0
+mesh = ExtResource("232_23j6w")
+
+[node name="Road_167" type="Node3D" parent="." unique_id=1474685322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_167" unique_id=821517748]
+cast_shadow = 0
+mesh = ExtResource("233_8t2lq")
+
+[node name="Road_168" type="Node3D" parent="." unique_id=1343389239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_168" unique_id=1847613443]
+cast_shadow = 0
+mesh = ExtResource("234_0m7y0")
+
+[node name="Road_169" type="Node3D" parent="." unique_id=2024942070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_169" unique_id=1024999402]
+cast_shadow = 0
+mesh = ExtResource("235_w7iow")
+
+[node name="Road_170" type="Node3D" parent="." unique_id=1107531176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 212.5, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_170" unique_id=575300192]
+cast_shadow = 0
+mesh = ExtResource("236_bqlag")
+
+[node name="Road_171" type="Node3D" parent="." unique_id=1837698545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 212.5)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_171" unique_id=902391390]
+cast_shadow = 0
+mesh = ExtResource("237_iecbp")
+
+[node name="Junction_065" type="Node3D" parent="." unique_id=403616667]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -245, -0.11397813, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_065" unique_id=648000753]
+cast_shadow = 0
+mesh = ExtResource("238_qm586")
+
+[node name="Junction_066" type="Node3D" parent="." unique_id=207009363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, -1.0155741, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_066" unique_id=786234620]
+cast_shadow = 0
+mesh = ExtResource("239_avhef")
+
+[node name="Junction_067" type="Node3D" parent="." unique_id=1124986334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_067" unique_id=1113287837]
+cast_shadow = 0
+mesh = ExtResource("240_tmqu6")
+
+[node name="Junction_068" type="Node3D" parent="." unique_id=1511473272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0.28442585, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_068" unique_id=194663205]
+cast_shadow = 0
+mesh = ExtResource("241_ntgin")
+
+[node name="Junction_069" type="Node3D" parent="." unique_id=246823933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 1.3, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_069" unique_id=2082235104]
+cast_shadow = 0
+mesh = ExtResource("242_rfw4r")
+
+[node name="Junction_070" type="Node3D" parent="." unique_id=1433047153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -0.48165512, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_070" unique_id=735425420]
+cast_shadow = 0
+mesh = ExtResource("243_glqe0")
+
+[node name="Junction_071" type="Node3D" parent="." unique_id=1089288845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 1.2785926, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_071" unique_id=240606898]
+cast_shadow = 0
+mesh = ExtResource("244_8t1jj")
+
+[node name="Junction_072" type="Node3D" parent="." unique_id=21143106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4271308, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_072" unique_id=913287818]
+cast_shadow = 0
+mesh = ExtResource("245_dk645")
+
+[node name="Junction_073" type="Node3D" parent="." unique_id=1530672998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, -0.021407455, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_073" unique_id=1639754413]
+cast_shadow = 0
+mesh = ExtResource("246_5wi0y")
+
+[node name="Junction_074" type="Node3D" parent="." unique_id=1386940297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.8728692, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_074" unique_id=399136694]
+cast_shadow = 0
+mesh = ExtResource("247_m3sqw")
+
+[node name="Junction_075" type="Node3D" parent="." unique_id=1036787642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 1.1, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_075" unique_id=1671664494]
+cast_shadow = 0
+mesh = ExtResource("248_1safw")
+
+[node name="Junction_076" type="Node3D" parent="." unique_id=1590085006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 1.3, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_076" unique_id=1000283952]
+cast_shadow = 0
+mesh = ExtResource("249_sw744")
+
+[node name="Junction_077" type="Node3D" parent="." unique_id=402218930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0.26638398, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_077" unique_id=205331117]
+cast_shadow = 0
+mesh = ExtResource("250_n2vft")
+
+[node name="Junction_078" type="Node3D" parent="." unique_id=620859946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_078" unique_id=1750828475]
+cast_shadow = 0
+mesh = ExtResource("251_vvaug")
+
+[node name="Junction_079" type="Node3D" parent="." unique_id=1391858805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_079" unique_id=1934457460]
+cast_shadow = 0
+mesh = ExtResource("252_11vk2")
+
+[node name="Junction_080" type="Node3D" parent="." unique_id=2007250347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 0, 245)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_080" unique_id=1339333456]
+cast_shadow = 0
+mesh = ExtResource("253_j1mrl")
+
+[node name="Road_172" type="Node3D" parent="." unique_id=756941727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -231, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_172" unique_id=2072546905]
+cast_shadow = 0
+mesh = ExtResource("254_jg60k")
+
+[node name="Road_173" type="Node3D" parent="." unique_id=429858363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, -231)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_173" unique_id=2062592918]
+cast_shadow = 0
+mesh = ExtResource("255_mx1jb")
+
+[node name="Road_174" type="Node3D" parent="." unique_id=833582210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_174" unique_id=156474468]
+cast_shadow = 0
+mesh = ExtResource("256_lq2hv")
+
+[node name="Road_175" type="Node3D" parent="." unique_id=36826462]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_175" unique_id=1249215351]
+cast_shadow = 0
+mesh = ExtResource("257_w5ytd")
+
+[node name="Road_176" type="Node3D" parent="." unique_id=40640764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_176" unique_id=914103106]
+cast_shadow = 0
+mesh = ExtResource("258_h7uup")
+
+[node name="Road_177" type="Node3D" parent="." unique_id=620653680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, -90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_177" unique_id=1260314429]
+cast_shadow = 0
+mesh = ExtResource("259_xckbt")
+
+[node name="Road_178" type="Node3D" parent="." unique_id=182735882]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_178" unique_id=1287696113]
+cast_shadow = 0
+mesh = ExtResource("260_88aon")
+
+[node name="Road_179" type="Node3D" parent="." unique_id=316838691]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, -30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_179" unique_id=620823250]
+cast_shadow = 0
+mesh = ExtResource("261_psve8")
+
+[node name="Road_180" type="Node3D" parent="." unique_id=1966384398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_180" unique_id=728171681]
+cast_shadow = 0
+mesh = ExtResource("262_8bcws")
+
+[node name="Road_181" type="Node3D" parent="." unique_id=802098432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, 30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_181" unique_id=2119830601]
+cast_shadow = 0
+mesh = ExtResource("263_e3k32")
+
+[node name="Road_182" type="Node3D" parent="." unique_id=1585441727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_182" unique_id=1438458231]
+cast_shadow = 0
+mesh = ExtResource("264_nngr2")
+
+[node name="Road_183" type="Node3D" parent="." unique_id=732070421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, 90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_183" unique_id=1941161701]
+cast_shadow = 0
+mesh = ExtResource("265_v1nd1")
+
+[node name="Road_184" type="Node3D" parent="." unique_id=1943019413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_184" unique_id=1530811759]
+cast_shadow = 0
+mesh = ExtResource("266_g4o5r")
+
+[node name="Road_185" type="Node3D" parent="." unique_id=1880877777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_185" unique_id=565656400]
+cast_shadow = 0
+mesh = ExtResource("267_8fjjv")
+
+[node name="Road_186" type="Node3D" parent="." unique_id=1283236823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 231, 0, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_186" unique_id=1593951132]
+cast_shadow = 0
+mesh = ExtResource("268_y75vx")
+
+[node name="Road_187" type="Node3D" parent="." unique_id=130164024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0, 231)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_187" unique_id=1641591997]
+cast_shadow = 0
+mesh = ExtResource("269_7wvnt")
+
+[node name="Junction_081" type="Node3D" parent="." unique_id=350368610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0.43480432, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_081" unique_id=2073033914]
+cast_shadow = 0
+mesh = ExtResource("270_c6img")
+
+[node name="Junction_082" type="Node3D" parent="." unique_id=1178472117]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0.06740216, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_082" unique_id=767845155]
+cast_shadow = 0
+mesh = ExtResource("271_xqj13")
+
+[node name="Junction_083" type="Node3D" parent="." unique_id=1466249901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 1.4013307, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_083" unique_id=231770994]
+cast_shadow = 0
+mesh = ExtResource("272_jou1t")
+
+[node name="Junction_084" type="Node3D" parent="." unique_id=933973328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 1.3674022, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_084" unique_id=641404925]
+cast_shadow = 0
+mesh = ExtResource("273_un1g8")
+
+[node name="Junction_085" type="Node3D" parent="." unique_id=843959974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 1.893854, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_085" unique_id=1559920085]
+cast_shadow = 0
+mesh = ExtResource("274_jes6n")
+
+[node name="Junction_086" type="Node3D" parent="." unique_id=1378195953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 1.7799187, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_086" unique_id=954630127]
+cast_shadow = 0
+mesh = ExtResource("275_wr4jr")
+
+[node name="Junction_087" type="Node3D" parent="." unique_id=38488772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0.59385395, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_087" unique_id=1187444879]
+cast_shadow = 0
+mesh = ExtResource("276_khngq")
+
+[node name="Junction_088" type="Node3D" parent="." unique_id=4458729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.121356, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_088" unique_id=368024506]
+cast_shadow = 0
+mesh = ExtResource("277_u02m2")
+
+[node name="Junction_089" type="Node3D" parent="." unique_id=562966215]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, -0.706146, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_089" unique_id=275472805]
+cast_shadow = 0
+mesh = ExtResource("278_ytpwh")
+
+[node name="Junction_090" type="Node3D" parent="." unique_id=339551777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 1.9, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_090" unique_id=1074576605]
+cast_shadow = 0
+mesh = ExtResource("279_42rbi")
+
+[node name="Junction_091" type="Node3D" parent="." unique_id=1316549692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, -0.14260444, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_091" unique_id=1335434849]
+cast_shadow = 0
+mesh = ExtResource("280_o2ygk")
+
+[node name="Junction_092" type="Node3D" parent="." unique_id=668089806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 1.9875565, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_092" unique_id=1646197344]
+cast_shadow = 0
+mesh = ExtResource("281_snww2")
+
+[node name="Junction_093" type="Node3D" parent="." unique_id=202966153]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 1.1573956, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_093" unique_id=727991812]
+cast_shadow = 0
+mesh = ExtResource("282_qinxb")
+
+[node name="Junction_094" type="Node3D" parent="." unique_id=440183533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0.68755645, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_094" unique_id=870333824]
+cast_shadow = 0
+mesh = ExtResource("283_t5cow")
+
+[node name="Junction_095" type="Node3D" parent="." unique_id=749208716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 1.6902332, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_095" unique_id=96890033]
+cast_shadow = 0
+mesh = ExtResource("284_65ymp")
+
+[node name="Junction_096" type="Node3D" parent="." unique_id=115341034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, -0.61244357, -282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_096" unique_id=2756780]
+cast_shadow = 0
+mesh = ExtResource("285_jv75p")
+
+[node name="Road_188" type="Node3D" parent="." unique_id=1086819834]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -231, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_188" unique_id=1753359520]
+cast_shadow = 0
+mesh = ExtResource("286_ufqhq")
+
+[node name="Road_189" type="Node3D" parent="." unique_id=1894238463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, -231)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_189" unique_id=1914824642]
+cast_shadow = 0
+mesh = ExtResource("287_030gx")
+
+[node name="Road_190" type="Node3D" parent="." unique_id=938460635]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_190" unique_id=1342009231]
+cast_shadow = 0
+mesh = ExtResource("288_i0ld7")
+
+[node name="Road_191" type="Node3D" parent="." unique_id=690089918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, -150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_191" unique_id=1218041407]
+cast_shadow = 0
+mesh = ExtResource("289_ypii8")
+
+[node name="Road_192" type="Node3D" parent="." unique_id=788021665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_192" unique_id=356454530]
+cast_shadow = 0
+mesh = ExtResource("290_g2xap")
+
+[node name="Road_193" type="Node3D" parent="." unique_id=1631641985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, -90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_193" unique_id=135211317]
+cast_shadow = 0
+mesh = ExtResource("291_6qoi2")
+
+[node name="Road_194" type="Node3D" parent="." unique_id=1711106996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_194" unique_id=1526643974]
+cast_shadow = 0
+mesh = ExtResource("292_64oy8")
+
+[node name="Road_195" type="Node3D" parent="." unique_id=1400293608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, -30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_195" unique_id=148977536]
+cast_shadow = 0
+mesh = ExtResource("293_14qtj")
+
+[node name="Road_196" type="Node3D" parent="." unique_id=1268547138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_196" unique_id=356613331]
+cast_shadow = 0
+mesh = ExtResource("294_ewds4")
+
+[node name="Road_197" type="Node3D" parent="." unique_id=931133493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, 30)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_197" unique_id=1399409128]
+cast_shadow = 0
+mesh = ExtResource("295_ntryp")
+
+[node name="Road_198" type="Node3D" parent="." unique_id=1826737834]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_198" unique_id=1889053249]
+cast_shadow = 0
+mesh = ExtResource("296_mqphx")
+
+[node name="Road_199" type="Node3D" parent="." unique_id=1519686204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, 90)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_199" unique_id=1236255007]
+cast_shadow = 0
+mesh = ExtResource("297_403lp")
+
+[node name="Road_200" type="Node3D" parent="." unique_id=844540050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_200" unique_id=708889284]
+cast_shadow = 0
+mesh = ExtResource("298_doufu")
+
+[node name="Road_201" type="Node3D" parent="." unique_id=1682077829]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, 150)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_201" unique_id=901729865]
+cast_shadow = 0
+mesh = ExtResource("299_0cktb")
+
+[node name="Road_202" type="Node3D" parent="." unique_id=1249065655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 231, 0, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_202" unique_id=1618840166]
+cast_shadow = 0
+mesh = ExtResource("300_r0b1u")
+
+[node name="Road_203" type="Node3D" parent="." unique_id=1960423500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0, 231)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_203" unique_id=1059618758]
+cast_shadow = 0
+mesh = ExtResource("301_fssg6")
+
+[node name="Junction_097" type="Node3D" parent="." unique_id=230885137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -282, 0.39023325, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_097" unique_id=1503686363]
+cast_shadow = 0
+mesh = ExtResource("302_gmv0o")
+
+[node name="Junction_098" type="Node3D" parent="." unique_id=43855046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, -0.73266315, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_098" unique_id=721627805]
+cast_shadow = 0
+mesh = ExtResource("303_liqva")
+
+[node name="Junction_099" type="Node3D" parent="." unique_id=903294634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, -0.6306641, -180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_099" unique_id=1926960336]
+cast_shadow = 0
+mesh = ExtResource("304_ol01l")
+
+[node name="Junction_100" type="Node3D" parent="." unique_id=575536179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0.56733686, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_100" unique_id=450983053]
+cast_shadow = 0
+mesh = ExtResource("305_8wc5n")
+
+[node name="Junction_101" type="Node3D" parent="." unique_id=1494266145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.6693359, -120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_101" unique_id=1944457169]
+cast_shadow = 0
+mesh = ExtResource("306_x7hff")
+
+[node name="Junction_102" type="Node3D" parent="." unique_id=40073300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -0.044963412, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_102" unique_id=530513489]
+cast_shadow = 0
+mesh = ExtResource("307_i34kd")
+
+[node name="Junction_103" type="Node3D" parent="." unique_id=30878152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.7723299, -60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_103" unique_id=37915062]
+cast_shadow = 0
+mesh = ExtResource("308_iqoj7")
+
+[node name="Junction_104" type="Node3D" parent="." unique_id=1342534930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3035477, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_104" unique_id=1581872203]
+cast_shadow = 0
+mesh = ExtResource("309_nu6wt")
+
+[node name="Junction_105" type="Node3D" parent="." unique_id=520719525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.6141754, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_105" unique_id=1963825340]
+cast_shadow = 0
+mesh = ExtResource("310_oycrp")
+
+[node name="Junction_106" type="Node3D" parent="." unique_id=774141686]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 1.6035477, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_106" unique_id=270482542]
+cast_shadow = 0
+mesh = ExtResource("311_ra1vl")
+
+[node name="Junction_107" type="Node3D" parent="." unique_id=630211269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 1.9, 60)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_107" unique_id=974280332]
+cast_shadow = 0
+mesh = ExtResource("312_7eec0")
+
+[node name="Junction_108" type="Node3D" parent="." unique_id=2066048687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 120, 1.9642467, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_108" unique_id=1566115213]
+cast_shadow = 0
+mesh = ExtResource("313_mpws2")
+
+[node name="Junction_109" type="Node3D" parent="." unique_id=1941623288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.9346763, 120)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_109" unique_id=1365850544]
+cast_shadow = 0
+mesh = ExtResource("314_xrw35")
+
+[node name="Junction_110" type="Node3D" parent="." unique_id=1046596374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 0.8, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_110" unique_id=870281923]
+cast_shadow = 0
+mesh = ExtResource("315_re10y")
+
+[node name="Junction_111" type="Node3D" parent="." unique_id=1537983419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.081982225, 180)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_111" unique_id=1652171292]
+cast_shadow = 0
+mesh = ExtResource("316_ab21n")
+
+[node name="Junction_112" type="Node3D" parent="." unique_id=1992601843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 282, 0.18531345, 282)
+
+[node name="Surface" type="MeshInstance3D" parent="Junction_112" unique_id=2048998447]
+cast_shadow = 0
+mesh = ExtResource("317_28fwe")
+
+[node name="Road_204" type="Node3D" parent="." unique_id=2124505985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -382.5)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_204" unique_id=1593504118]
+cast_shadow = 0
+mesh = ExtResource("318_ho8vj")
+
+[node name="Road_205" type="Node3D" parent="." unique_id=1193156952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -382.5, 0, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_205" unique_id=38881165]
+cast_shadow = 0
+mesh = ExtResource("319_pxa2g")
+
+[node name="Road_206" type="Node3D" parent="." unique_id=775450824]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 382.5)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_206" unique_id=1266889163]
+cast_shadow = 0
+mesh = ExtResource("320_n5hsa")
+
+[node name="Road_207" type="Node3D" parent="." unique_id=744651468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 382.5, 0, 0)
+
+[node name="Surface" type="MeshInstance3D" parent="Road_207" unique_id=445089935]
+cast_shadow = 0
+mesh = ExtResource("321_r5wyu")
+
+[node name="FarmRoad" type="Node3D" parent="." unique_id=454865774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 354, 0, 75.5)
+
+[node name="Surface" type="MeshInstance3D" parent="FarmRoad" unique_id=450025337]
+cast_shadow = 0
+mesh = ExtResource("322_qf55n")
+
+[node name="CulDeSac_w" type="Node3D" parent="." unique_id=1121988282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -214, 0, -41)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSac_w" unique_id=2068314679]
+cast_shadow = 0
+mesh = ExtResource("323_pqtc3")
+
+[node name="CulDeSacCircle_w" type="Node3D" parent="." unique_id=691976607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -214, 0.52203393, -20)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_w" unique_id=303545588]
+cast_shadow = 0
+mesh = ExtResource("324_m83up")
+
+[node name="CulDeSac_e" type="Node3D" parent="." unique_id=1573635212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214, 0, 41)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSac_e" unique_id=1534799411]
+cast_shadow = 0
+mesh = ExtResource("325_x2w5c")
+
+[node name="CulDeSacCircle_e" type="Node3D" parent="." unique_id=1054950561]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214, 0.52203393, 20)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_e" unique_id=1001555142]
+cast_shadow = 0
+mesh = ExtResource("326_q3h5j")
+
+[node name="CulDeSac_n" type="Node3D" parent="." unique_id=1827691064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79, 0, -214)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSac_n" unique_id=2067337269]
+cast_shadow = 0
+mesh = ExtResource("327_qg8t4")
+
+[node name="CulDeSacCircle_n" type="Node3D" parent="." unique_id=220227617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.52203393, -214)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_n" unique_id=234926386]
+cast_shadow = 0
+mesh = ExtResource("328_s8soi")
+
+[node name="CulDeSac_s" type="Node3D" parent="." unique_id=1335533690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -101, 0, 214)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSac_s" unique_id=402607100]
+cast_shadow = 0
+mesh = ExtResource("329_ivsw6")
+
+[node name="CulDeSacCircle_s" type="Node3D" parent="." unique_id=1173508393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0.13498177, 214)
+
+[node name="Surface" type="MeshInstance3D" parent="CulDeSacCircle_s" unique_id=2140428990]
+cast_shadow = 0
+mesh = ExtResource("330_a64n3")

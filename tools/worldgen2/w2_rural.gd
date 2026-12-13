@@ -24,20 +24,24 @@ const BUSHES := ["Bush_1", "Bush_2", "BushBerries_1", "Bush_1"]
 ## little against its road like real farms): road n|e|s|w, d = distance from the town centre along it, side = which
 ## side of the road (+1 east / south), lane = gravel lane length from the road, skew = extra yaw, v = layout variant.
 const FARMS := [
-	{"name": "Miller Farm", "road": "n", "d": 244.0, "side": 1.0, "lane": 12.0, "skew": 0.0, "v": 0, "siding": "siding_white"},
-	{"name": "Hollow Creek Farm", "road": "e", "d": 268.0, "side": -1.0, "lane": 30.0, "skew": 0.14, "v": 1, "siding": "siding_yellow"},
-	{"name": "Johnson Dairy", "road": "s", "d": 226.0, "side": -1.0, "lane": 8.0, "skew": -0.09, "v": 2, "siding": "siding_white"},
-	{"name": "Cedar Ridge Farm", "road": "w", "d": 254.0, "side": 1.0, "lane": 22.0, "skew": 0.06, "v": 3, "siding": "siding_grey"},
+	{"name": "Miller Farm", "road": "n", "d": 332.0, "side": 1.0, "lane": 12.0, "skew": 0.0, "v": 0, "siding": "siding_white"},
+	{"name": "Hollow Creek Farm", "road": "e", "d": 402.0, "side": -1.0, "lane": 30.0, "skew": 0.14, "v": 1, "siding": "siding_yellow"},
+	{"name": "Johnson Dairy", "road": "s", "d": 326.0, "side": -1.0, "lane": 8.0, "skew": -0.09, "v": 2, "siding": "siding_white"},
+	{"name": "Cedar Ridge Farm", "road": "w", "d": 386.0, "side": 1.0, "lane": 22.0, "skew": 0.06, "v": 3, "siding": "siding_grey"},
 	# orchard farm at the end of its own gravel county road off the east road (breaks the four-roads pattern)
-	{"name": "Bauer Orchard", "road": "custom", "o": Vector2(236.0, 98.0), "inward": Vector2(0, 1), "lane": 5.0, "skew": -0.2, "v": 4, "siding": "siding_red"},
+	{"name": "Bauer Orchard", "road": "custom", "o": Vector2(354.0, 147.0), "inward": Vector2(0, 1), "lane": 5.0, "skew": -0.2, "v": 4, "siding": "siding_red"},
+	# outer farmland (agent/bigmap): a second farm on the north, south and west roads, long lanes
+	{"name": "Pine Hill Farm", "road": "n", "d": 402.0, "side": -1.0, "lane": 26.0, "skew": -0.11, "v": 3, "siding": "siding_green"},
+	{"name": "Walker Ranch", "road": "s", "d": 392.0, "side": 1.0, "lane": 20.0, "skew": 0.12, "v": 1, "siding": "siding_grey"},
+	{"name": "Henderson Farm", "road": "w", "d": 330.0, "side": -1.0, "lane": 18.0, "skew": -0.05, "v": 0, "siding": "siding_blue"},
 ]
 ## The orchard farm's county road: from the east country road south to the farm gate.
-const FARM_ROAD := [Vector2(236.0, 3.5), Vector2(236.0, 98.5)]
+const FARM_ROAD := [Vector2(354.0, 3.5), Vector2(354.0, 147.5)]
 ## Farmstead extents per variant in farm-local metres (u across, v from the lane end into the farm, negative)
 const FARM_EXT := [Rect2(-31, -56, 62, 56), Rect2(-37, -60, 68, 60), Rect2(-30, -58, 62, 58), Rect2(-26, -44, 52, 44), Rect2(-32, -62, 64, 62)]
 ## Woods (bounding rects; trees grow where a noise mask is dense, so the edges are ragged, not rectangles)
-const WOODS := [Rect2(-298, -298, 112, 84), Rect2(196, 212, 104, 86), Rect2(214, -178, 84, 60), Rect2(-298, 84, 72, 98),
-	Rect2(-152, 236, 56, 40), Rect2(88, -298, 72, 42)]
+const WOODS := [Rect2(-447, -447, 168, 126), Rect2(294, 318, 152, 128), Rect2(321, -267, 125, 90), Rect2(-447, 126, 108, 147),
+	Rect2(-228, 354, 84, 60), Rect2(132, -447, 108, 63), Rect2(178, 300, 72, 62), Rect2(-210, -430, 76, 58), Rect2(-440, -230, 70, 80)]
 
 
 ## Farm frame: road-side origin o, inward unit vector (away from the road), farmstead origin F at the lane end and its
@@ -199,34 +203,62 @@ static func node(parent: Node3D, name: String) -> Node3D:
 
 # ------------------------------------------------------------------ suburbs
 
-## Street-front lots: {front (xz on the lot's street edge), yaw (house front toward the street), row inner|outer,
-## kerb width, band n|s|w|e, seg (index of the avenue gap 0..3)}. Two lots per row per avenue gap.
+## Street-front lots: {front (xz on the lot's street edge), yaw (house front toward the street), row inner|outer
+## (inner: the lot gets a back fence), kerb width, band n|s|w|e, seg (index of the avenue gap), rid A|B|C}.
+## Three rows per band, two lots per avenue gap: A faces the city edge street, B (backing onto A) and C face the
+## middle ring street from either side (C backs onto the ring road's sidewalk). Row C runs on into the outer corners
+## (two lots each way) and one lot in each outermost corner faces the ring road.
 static func _lots(gen) -> Array:
 	var out: Array = []
 	var city: Array = gen.CITY
-	var inner_front: float = 120.0 + gen.CW + gen.CSW     # 129
-	var outer_front: float = gen.RING - gen.SW - gen.SSW   # 179
+	var ce_back: float = float(city[city.size() - 1]) + gen.CW + gen.CSW   # 189: back of the city edge sidewalk
+	var b_front: float = gen.MID - gen.SW - gen.SSW                       # 239
+	var c_front: float = gen.MID + gen.SW + gen.SSW                       # 251
+	var ring_back: float = gen.RING - gen.SW - gen.SSW                    # 276
+	var corner0: float = float(city[city.size() - 1]) + gen.SW + gen.SSW  # 186: back of the corner street's sidewalk
+	var rows := [[ce_back, true, gen.CSW, "inner", "A"], [b_front, false, gen.SSW, "outer", "B"], [c_front, true, gen.SSW, "inner", "C"]]
 	for i in city.size() - 1:
 		var a: float = float(city[i]) + gen.SW + gen.SSW
 		var b: float = float(city[i + 1]) - gen.SW - gen.SSW
 		for k in 2:
 			var u: float = a + (b - a) * (0.25 + 0.5 * float(k))
-			out.append({"front": Vector2(u, -inner_front), "yaw": 0.0, "row": "inner", "kerb": gen.CSW, "band": "n", "seg": i})
-			out.append({"front": Vector2(u, -outer_front), "yaw": PI, "row": "outer", "kerb": gen.SSW, "band": "n", "seg": i})
-			out.append({"front": Vector2(u, inner_front), "yaw": PI, "row": "inner", "kerb": gen.CSW, "band": "s", "seg": i})
-			out.append({"front": Vector2(u, outer_front), "yaw": 0.0, "row": "outer", "kerb": gen.SSW, "band": "s", "seg": i})
-			out.append({"front": Vector2(-inner_front, u), "yaw": PI * 0.5, "row": "inner", "kerb": gen.CSW, "band": "w", "seg": i})
-			out.append({"front": Vector2(-outer_front, u), "yaw": -PI * 0.5, "row": "outer", "kerb": gen.SSW, "band": "w", "seg": i})
-			out.append({"front": Vector2(inner_front, u), "yaw": -PI * 0.5, "row": "inner", "kerb": gen.CSW, "band": "e", "seg": i})
-			out.append({"front": Vector2(outer_front, u), "yaw": PI * 0.5, "row": "outer", "kerb": gen.SSW, "band": "e", "seg": i})
+			for rw in rows:
+				for band in ["n", "s", "w", "e"]:
+					out.append(_lot_at(band, u, float(rw[0]), bool(rw[1]), float(rw[2]), str(rw[3]), i, str(rw[4])))
+	for band in ["n", "s", "w", "e"]:
+		for sg in [-1.0, 1.0]:
+			for k in 2:
+				out.append(_lot_at(band, sg * (corner0 + 12.5 + 25.0 * float(k)), c_front, true, gen.SSW, "inner", -1, "C"))
+		if band == "n" or band == "s":
+			for sg2 in [-1.0, 1.0]:
+				out.append(_lot_at(band, sg2 * (c_front + 12.5), ring_back, false, gen.SSW, "inner", -1, "D"))
 	return out
+
+
+## One lot in band n|s|w|e at `u` along the band, front `d` from the town centre, facing the town (or away).
+static func _lot_at(band: String, u: float, d: float, toward_town: bool, kerb: float, row: String, seg: int, rid: String) -> Dictionary:
+	var front: Vector2
+	var yaw_in: float
+	match band:
+		"n":
+			front = Vector2(u, -d); yaw_in = 0.0
+		"s":
+			front = Vector2(u, d); yaw_in = PI
+		"w":
+			front = Vector2(-d, u); yaw_in = PI * 0.5
+		_:
+			front = Vector2(d, u); yaw_in = -PI * 0.5
+	var yaw: float = yaw_in if toward_town else wrapf(yaw_in + PI, -PI, PI)
+	return {"front": front, "yaw": yaw, "row": row, "kerb": kerb, "band": band, "seg": seg, "rid": rid}
 
 
 ## Cul-de-sacs replacing the street-front lots of one avenue gap: a dead-end street off a suburban avenue with a
 ## turning circle and four houses facing it. [band, seg, street x (or z), entry avenue coordinate, direction]
 const CUL_DE_SACS := [
-	{"band": "w", "seg": 1, "name": "Willow Court", "x": -154.0, "entry": -60.0, "dir": 1.0},
-	{"band": "e", "seg": 2, "name": "Aspen Close", "x": 154.0, "entry": 60.0, "dir": -1.0},
+	{"band": "w", "seg": 2, "name": "Willow Court", "x": -214.0, "entry": -60.0, "dir": 1.0},
+	{"band": "e", "seg": 3, "name": "Aspen Close", "x": 214.0, "entry": 60.0, "dir": -1.0},
+	{"band": "n", "seg": 4, "name": "Birch Court", "x": -214.0, "entry": 60.0, "dir": 1.0},
+	{"band": "s", "seg": 1, "name": "Maple Close", "x": 214.0, "entry": -120.0, "dir": 1.0},
 ]
 const CDS_HW := 3.5   # cul-de-sac street half width
 
@@ -267,17 +299,21 @@ static func suburbs(gen) -> void:
 	var ctx = gen.ctx
 	var root: Node3D = node(ctx.roots["Buildings"], "Suburbs")
 	var yards: Node3D = node(ctx.roots["Props"], "Yards")
-	# suburban sidewalks: both sides of every continuation street, inner side of the ring road. Exactly one strip per
-	# street side, meeting cleanly: the continuation sidewalks run from the back of the city-edge sidewalk (or, on the
-	# outer side of the corner streets, from the corner junction) to the back of the ring road's inner sidewalk; the
-	# ring sidewalk runs between the continuation road edges; cul-de-sac mouths cut the avenue sidewalk; a square
-	# corner piece joins the two sidewalks round each outer city corner (checked by tools/worldgen2/w2_sidewalks.gd).
+	# suburban sidewalks: both sides of every continuation street and of the middle ring street, inner side of the
+	# ring road. Exactly one strip per street side, meeting cleanly: the continuation sidewalks run from the back of
+	# the city-edge sidewalk (or, on the outer side of the corner streets, from the corner junction) to the back of
+	# the middle ring's sidewalk and on from its outer side to the back of the ring road's inner sidewalk; ring
+	# sidewalks run between the continuation road edges; cul-de-sac mouths cut the avenue sidewalk; square corner
+	# pieces join the sidewalks round each outer city corner and each outer middle-ring corner
+	# (checked by tools/worldgen2/w2_sidewalks.gd).
 	var sw_parent: Node3D = ctx.roots["Sidewalks"]
 	var city: Array = gen.CITY
-	var ce: float = float(city[city.size() - 1])         # city edge street (120)
-	var ce_road: float = ce + gen.CW                    # its outer road edge (126)
-	var ce_back: float = ce_road + gen.CSW              # back of its outer sidewalk (129)
-	var ring_back: float = gen.RING - gen.SW - gen.SSW  # back of the ring road's inner sidewalk (179)
+	var ce: float = float(city[city.size() - 1])         # city edge street (180)
+	var ce_road: float = ce + gen.CW                    # its outer road edge (186)
+	var ce_back: float = ce_road + gen.CSW              # back of its outer sidewalk (189)
+	var mid_in: float = gen.MID - gen.SW - gen.SSW      # back of the middle ring's inner sidewalk (239)
+	var mid_out: float = gen.MID + gen.SW + gen.SSW     # back of its outer sidewalk (251)
+	var ring_back: float = gen.RING - gen.SW - gen.SSW  # back of the ring road's inner sidewalk (276)
 	var si := 0
 	for L in city:
 		for s in [-1.0, 1.0]:
@@ -286,31 +322,50 @@ static func suburbs(gen) -> void:
 				var start: float = ce_road if absf(float(L)) > ce - 0.5 and signf(float(L)) == side else ce_back
 				var e: float = float(L) + side * gen.SW
 				var x0: float = minf(e, e + side * gen.SSW)
-				for iv in _cds_split(gen, float(L), s, side, start, ring_back, false):
-					var lo: float = minf(s * iv[0], s * iv[1])
-					var hi: float = maxf(s * iv[0], s * iv[1])
-					gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(x0, lo, gen.SSW, hi - lo), "x", side, 0.06)
-					si += 1
-				for iv in _cds_split(gen, float(L), s, side, start, ring_back, true):
-					var lo2: float = minf(s * iv[0], s * iv[1])
-					var hi2: float = maxf(s * iv[0], s * iv[1])
-					gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(lo2, x0, hi2 - lo2, gen.SSW), "z", side, 0.06)
-					si += 1
-	var stops: Array = [-gen.RING] + city + [gen.RING]
-	var ring_in: float = gen.RING - gen.SW
-	for s in [-1.0, 1.0]:
-		for i in stops.size() - 1:
-			# between the continuation road edges; at the ring corners the x-running strip takes the corner square
-			var a2: float = float(stops[i]) + gen.SW
-			var b2: float = float(stops[i + 1]) - gen.SW
-			var e2: float = s * ring_in
-			var z0: float = minf(e2, e2 - s * gen.SSW)
-			gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(a2, z0, b2 - a2, gen.SSW), "z", -s, 0.06)
-			si += 1
-			var a3: float = a2 + (gen.SSW if i == 0 else 0.0)
-			var b3: float = b2 - (gen.SSW if i == stops.size() - 2 else 0.0)
-			gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(z0, a3, gen.SSW, b3 - a3), "x", -s, 0.06)
-			si += 1
+				for leg in [[start, mid_in], [mid_out, ring_back]]:
+					for iv in _cds_split(gen, float(L), s, side, float(leg[0]), float(leg[1]), false):
+						var lo: float = minf(s * iv[0], s * iv[1])
+						var hi: float = maxf(s * iv[0], s * iv[1])
+						gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(x0, lo, gen.SSW, hi - lo), "x", side, 0.06)
+						si += 1
+					for iv in _cds_split(gen, float(L), s, side, float(leg[0]), float(leg[1]), true):
+						var lo2: float = minf(s * iv[0], s * iv[1])
+						var hi2: float = maxf(s * iv[0], s * iv[1])
+						gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(lo2, x0, hi2 - lo2, gen.SSW), "z", side, 0.06)
+						si += 1
+	# ring road (town side) and middle ring street (both sides)
+	for R in [gen.MID, gen.RING]:
+		var stops: Array = [-R] + city + [R]
+		var r_in: float = R - gen.SW
+		for s in [-1.0, 1.0]:
+			for i in stops.size() - 1:
+				# between the continuation road edges; at the corners the x-running strip takes the corner square
+				var a2: float = float(stops[i]) + gen.SW
+				var b2: float = float(stops[i + 1]) - gen.SW
+				var e2: float = s * r_in
+				var z0: float = minf(e2, e2 - s * gen.SSW)
+				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(a2, z0, b2 - a2, gen.SSW), "z", -s, 0.06)
+				si += 1
+				var a3: float = a2 + (gen.SSW if i == 0 else 0.0)
+				var b3: float = b2 - (gen.SSW if i == stops.size() - 2 else 0.0)
+				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(z0, a3, gen.SSW, b3 - a3), "x", -s, 0.06)
+				si += 1
+				if R == gen.RING:
+					continue
+				# outer side of the middle ring: round the corners (corner squares added below)
+				var a4: float = float(stops[i]) + gen.SW if i > 0 else -R - gen.SW
+				var b4: float = float(stops[i + 1]) - gen.SW if i < stops.size() - 2 else R + gen.SW
+				var e4: float = s * (R + gen.SW)
+				var z4: float = minf(e4, e4 + s * gen.SSW)
+				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(a4, z4, b4 - a4, gen.SSW), "z", s, 0.06)
+				si += 1
+				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(z4, a4, gen.SSW, b4 - a4), "x", s, 0.06)
+				si += 1
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var mx: float = minf(sx * (gen.MID + gen.SW), sx * mid_out)
+			var mz: float = minf(sz * (gen.MID + gen.SW), sz * mid_out)
+			gen._sidewalk_strip(sw_parent, "MidCorner_%d_%d" % [int(sx), int(sz)], Rect2(mx, mz, gen.SSW, gen.SSW), "", 0.0, 0.06)
 	# outer city corners: square piece between the two corner streets' outer sidewalks
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -324,28 +379,32 @@ static func suburbs(gen) -> void:
 	for lt in _lots(gen):
 		var skip := false
 		for cds in CUL_DE_SACS:
-			if str(lt["band"]) == str(cds["band"]) and int(lt["seg"]) == int(cds["seg"]):
+			if str(lt["band"]) == str(cds["band"]) and int(lt["seg"]) == int(cds["seg"]) and str(lt["rid"]) != "C":
 				skip = true
 		if skip:
 			continue
-		house_lot(gen, root, yards, lt["front"], float(lt["yaw"]), str(lt["row"]), float(lt["kerb"]), 12.0, r, hi, -1)
-		hi += 1
+		# about a third of the houses have no detached garage (just the driveway)
+		var has_garage: bool = r.randf() >= 0.33
+		if house_lot(gen, root, yards, lt["front"], float(lt["yaw"]), str(lt["row"]), float(lt["kerb"]), 12.0, r, hi, -1, NAN, has_garage):
+			hi += 1
 	for cds in CUL_DE_SACS:
 		hi = _cul_de_sac(gen, root, yards, cds, r, hi)
 	ctx.stats["houses"] = hi
 	# corner squares: park with the player spawn (south-west), Lincoln Park (north-west), ball field (north-east),
 	# trailer park (south-east)
-	_spawn_park(gen, Rect2(-179.0, 126.0, 53.0, 53.0))
-	_park(gen, Rect2(-179.0, -179.0, 53.0, 53.0), "Lincoln Park")
-	_ball_field(gen, Rect2(126.0, -179.0, 53.0, 53.0))
-	_trailer_park(gen, Rect2(126.0, 126.0, 53.0, 53.0), r)
+	var c0: float = float(city[city.size() - 1]) + gen.SW + gen.SSW   # 186: inner corner squares 186..239
+	var cs: float = mid_in - c0
+	_spawn_park(gen, Rect2(-mid_in, c0, cs, cs))
+	_park(gen, Rect2(-mid_in, -mid_in, cs, cs), "Lincoln Park")
+	_ball_field(gen, Rect2(c0, -mid_in, cs, cs))
+	_trailer_park(gen, Rect2(c0, c0, cs, cs), r)
 
 
 ## One house on a lot: house (plan / colour / roof / porch / setback / garage side picked by rng), detached garage
 ## (the interiors library parks a car in it, baked drivable) with a driveway to the kerb, front walk, lawn, backyard
 ## fences and trees. front = lot centre on the street edge; lot_half = half the lot width along the street.
 static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: float, row: String, kerb: float, lot_half: float,
-		r: RandomNumberGenerator, hi: int, force_plan: int, force_h: float = NAN) -> void:
+		r: RandomNumberGenerator, hi: int, force_plan: int, force_h: float = NAN, has_garage: bool = true) -> bool:
 	var ctx = gen.ctx
 	var forest: Node3D = ctx.roots["Forest"]
 	var plan: int = force_plan if force_plan >= 0 else r.randi_range(0, 2)
@@ -388,6 +447,21 @@ static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: flo
 	h_pad = maxf(h_pad, h_street + 0.08)
 	if not is_nan(force_h):
 		h_pad = force_h   # narrow lots sharing one graded level (cul-de-sac; the soil cap keeps walls clear)
+	# a street behind the lot (row C backs onto the ring road) must not drop far below the floors either: the bank
+	# down to it would undercut the back wall's foundation
+	if is_nan(force_h):
+		var cap := INF
+		for k0 in 24:
+			var ang0: float = TAU * float(k0) / 24.0
+			var q0: Vector2 = (spec["pos"] as Vector2) + Vector2(cos(ang0), sin(ang0)) * (Vector2(w, d).length() * 0.5 + 7.0)
+			if gen.terrain.core_dist(q0) < 0.0:
+				cap = minf(cap, gen.terrain.street_h(q0) + 0.45)
+		if cap < h_street - 0.4:
+			# the lot falls away to the street behind it too steeply for a house: leave it an empty lot
+			root.remove_child(g)
+			g.free()
+			return false
+		h_pad = minf(h_pad, maxf(cap, h_street + 0.08))
 	# a side street running past the house / garage within a few metres must not stand above the floors
 	for bs in [[spec["pos"], Vector2(w, d)], [gspec["pos"], Vector2(4.6, 7.0)]]:
 		for k in 16:
@@ -418,7 +492,8 @@ static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: flo
 	if gside < 0.0:
 		gspec = Plans.mirror_x(gspec)   # its side door opens toward the house, not over the lot line
 	gen.building(g, spec)
-	gen.building(g, gspec)
+	if has_garage:
+		gen.building(g, gspec)
 	gen.site_h = NAN
 	gen.terrain.add_street_ramp(mouth, gen.lp(front, yaw, gu, g_front + gen.PAD_MARGIN), 4.4, h_pad)
 	var dlen: float = -g_front + kerb
@@ -456,6 +531,7 @@ static func house_lot(gen, root: Node3D, yards: Node3D, front: Vector2, yaw: flo
 		bush(gen, forest, gen.lp(front, yaw, hu - w * 0.5 + 0.8, hv + d * 0.5 + 0.9), hi)
 	if r.randf() < 0.4:
 		bush(gen, forest, gen.lp(front, yaw, hu + w * 0.5 - 0.8, hv + d * 0.5 + 0.9), hi + 7)
+	return true
 
 
 ## Dead-end street with a turning circle in one avenue gap, four houses facing it (narrower lots, plan 1 bungalows).
@@ -926,8 +1002,11 @@ static func _fields(gen) -> void:
 	var ctx = gen.ctx
 	var parent: Node3D = ctx.roots["Fields"]
 	var crops := ["wheat", "corn", "plowed", "pasture", "wheat", "corn", "pasture", "wheat"]
-	var regions := [Rect2(-296, -296, 289, 103), Rect2(7, -296, 289, 103), Rect2(-296, 193, 289, 103), Rect2(7, 193, 289, 103),
-		Rect2(-296, -193, 103, 186), Rect2(-296, 7, 103, 186), Rect2(193, -193, 103, 186), Rect2(193, 7, 103, 186)]
+	# farmland between the ring road (+ 8 m) and the wall (- 4 m), split by the two country roads (+- 7 m)
+	var ri: float = gen.RING + 8.0
+	var ro: float = gen.WALL - 4.0
+	var regions := [Rect2(-ro, -ro, ro - 7.0, ro - ri), Rect2(7, -ro, ro - 7.0, ro - ri), Rect2(-ro, ri, ro - 7.0, ro - ri), Rect2(7, ri, ro - 7.0, ro - ri),
+		Rect2(-ro, -ri, ro - ri, ri - 7.0), Rect2(-ro, 7, ro - ri, ri - 7.0), Rect2(ri, -ri, ro - ri, ri - 7.0), Rect2(ri, 7, ro - ri, ri - 7.0)]
 	var r := RandomNumberGenerator.new()
 	r.seed = 4711
 	var fi := 0
@@ -1440,6 +1519,15 @@ const DOWNTOWN := [
 		"s": [["k", "building-skyscraper-c", 9.0], ["shop", 13.0, "Bank", "bank_hall", "stone", "FIRST NATIONAL BANK", "office", "tiles_white"], ["gap", 8.0], ["k", "building-h", 10.0]]},
 	{"name": "Second Street Shops", "n": [["shop", 11.0, "Liquor", "liquor_store", "brick_red", "LIQUOR & DELI", "grocery", "lino_beige"], ["k", "building-l", 10.0], ["gap", 6.0], ["k", "building-c", 10.0]],
 		"s": [["k", "building-n", 9.0], ["shop", 12.0, "Laundromat", "laundry", "plaster_peach", "LAUNDROMAT", "residential", "lino_grey"]]},
+	# outer city blocks (agent/bigmap)
+	{"name": "Market Street Shops", "n": [["shop", 12.0, "Grill", "diner", "brick_red", "MARKET GRILL", "diner", "checker"], ["k", "building-g", 10.0], ["k", "building-b", 10.0]],
+		"s": [["k", "building-skyscraper-b", 9.0], ["gap", 8.0], ["shop", 12.0, "Drugstore", "hospital_pharmacy", "plaster_white", "CITY DRUG", "pharmacy", "lino_mint"]]},
+	{"name": "Union Street Shops", "n": [["k", "building-f", 10.0], ["shop", 11.0, "Hardware", "hardware_store", "brick_brown", "UNION HARDWARE", "hardware", "concrete_floor"], ["k", "building-i", 10.0]],
+		"s": [["k", "building-skyscraper-e", 9.0], ["shop", 12.0, "News", "bookstore", "plaster_sand", "NEWS & BOOKS", "office", "wood_floor"], ["gap", 6.0], ["k", "building-d", 10.0]]},
+	{"name": "Canal Street Shops", "n": [["shop", 11.0, "Liquor", "liquor_store", "brick_red", "CORNER LIQUOR", "grocery", "lino_beige"], ["k", "building-m", 10.0], ["gap", 6.0], ["k", "building-a", 10.0]],
+		"s": [["k", "building-skyscraper-d", 9.0], ["shop", 13.0, "Bank", "bank_hall", "stone", "MERCHANTS BANK", "office", "tiles_white"], ["k", "building-h", 10.0]]},
+	{"name": "Harbor Street Shops", "n": [["k", "building-c", 10.0], ["shop", 12.0, "Laundromat", "laundry", "plaster_peach", "WASH & DRY", "residential", "lino_grey"], ["k", "building-k", 10.0]],
+		"s": [["shop", 12.0, "Cafe", "diner", "brick_brown", "HARBOR CAFE", "diner", "checker"], ["gap", 8.0], ["k", "building-skyscraper-c", 9.0]]},
 ]
 
 
@@ -1501,7 +1589,7 @@ static func downtown_block(gen, L: Rect2, variant: int) -> void:
 		dumpsters(gen, g, [Vector2(L.end.x - 3.0, z0 + 1.2)])
 
 
-static func gas_forecourt(gen, g: Node3D, L: Rect2) -> void:
+static func gas_forecourt(gen, g: Node3D, L: Rect2, brand: String = "QUIK GAS") -> void:
 	var ctx = gen.ctx
 	var c := Vector2(L.get_center().x, L.position.y + 13.0)
 	gen.pad(g, "Forecourt", Vector2(L.get_center().x, L.position.y + 14.5), Vector2(L.size.x - 1.0, 29.0), 0.0, "asphalt")
@@ -1531,7 +1619,7 @@ static func gas_forecourt(gen, g: Node3D, L: Rect2) -> void:
 	ctx.collision_body(n, "Collision", cols)
 	var lab := Label3D.new()
 	lab.name = "CanopySign"
-	lab.text = "QUIK GAS"
+	lab.text = brand
 	lab.font_size = 110
 	lab.pixel_size = 0.012
 	lab.outline_size = 10

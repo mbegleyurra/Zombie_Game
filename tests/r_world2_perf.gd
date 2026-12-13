@@ -39,10 +39,10 @@ func _run() -> void:
 	if which == 2:
 		views = [["street_downtown", Vector3(4.5, 1.7, 55), Vector3(4.5, 1.6, -40)],
 			["street_cross", Vector3(-52, 1.7, -4), Vector3(40, 1.5, -4)],
-			["suburb", Vector3(-30, 1.7, -140), Vector3(-30, 1.5, -175)],
-			["farm", Vector3(5, 1.8, -228), Vector3(30, 3, -260)],
+			["suburb", Vector3(-30, 1.7, -200), Vector3(-30, 1.5, -235)],
+			["farm", Vector3(5, 1.8, -310), Vector3(30, 3, -345)],
 			["inside_apartment", Vector3(-38, 1.7, -98.2), Vector3(-20, 1.7, -98.2)],
-			["aerial_city", Vector3(160, 120, 200), Vector3(0, 0, 0)]]
+			["aerial_city", Vector3(240, 180, 300), Vector3(0, 0, 0)]]
 		# a wheat field at eye level from its corner, and from 20 m up (nearest wheat field to the north road)
 		var best := INF
 		var fab := AABB()

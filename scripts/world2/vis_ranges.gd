@@ -25,6 +25,9 @@ extends Node
 ## only seen through windows / doors: drawn within this range (the shell stays).
 @export var small_interior_range: float = 50.0
 @export var small_building_area: float = 260.0
+## Whole small buildings (houses, garages, sheds) are drawn within this range (agent/bigmap: the 960 m map has ~2x
+## the buildings; past ~300 m the day haze has mostly swallowed them). 0 = no limit.
+@export var small_shell_range: float = 300.0
 ## Cars parked inside a garage / fire bay / barn (meta "indoor") are drawn only within this range while they still
 ## stand in their building; once driven out they get no limit again.
 @export var indoor_car_range: float = 40.0
@@ -80,6 +83,12 @@ func _apply() -> void:
 			inter.visibility_range_end = small_interior_range
 			inter.visibility_range_end_margin = small_interior_range * 0.1
 			si += 1
+		if small_shell_range > 0.0 and fp.x * fp.y < small_building_area:
+			for mi in b.get_children():
+				if mi is GeometryInstance3D and mi != inter and ((mi as GeometryInstance3D).visibility_range_end <= 0.0 or (mi as GeometryInstance3D).visibility_range_end > small_shell_range):
+					(mi as GeometryInstance3D).visibility_range_end = small_shell_range
+					(mi as GeometryInstance3D).visibility_range_end_margin = 20.0
+					(mi as GeometryInstance3D).visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_collect_cars(world)
 	var gl: Node = world.get_node_or_null("Markers/GroundLoot")
 	var tied := 0

@@ -107,12 +107,12 @@ func _run() -> void:
 	# overview without haze
 	if env != null:
 		env.fog_enabled = false
-	await _top("00_overview", Vector3(0, 0, 0), 660.0, 400.0)
-	await _top("01_city_top", Vector3(0, 0, 0), 270.0, 300.0)
+	await _top("00_overview", Vector3(0, 0, 0), 980.0, 500.0)
+	await _top("01_city_top", Vector3(0, 0, 0), 400.0, 300.0)
 	if env != null:
 		env.fog_enabled = true
-	await _shot("02_aerial_city", Vector3(160, 120, 200), Vector3(0, 0, 0), 60.0)
-	await _shot("03_aerial_nw", Vector3(-230, 90, -230), Vector3(-60, 0, -60), 60.0)
+	await _shot("02_aerial_city", Vector3(240, 180, 300), Vector3(0, 0, 0), 60.0)
+	await _shot("03_aerial_nw", Vector3(-345, 135, -345), Vector3(-90, 0, -90), 60.0)
 	# landmarks
 	await _shot("10_police", Vector3(78, 12, 8), Vector3(90, 3, -38))
 	await _shot("11_hospital", Vector3(-8, 14, 2), Vector3(-30, 4, 22))
@@ -131,18 +131,18 @@ func _run() -> void:
 	# street level
 	await _shot("30_street_main", Vector3(4.5, 1.7, 55), Vector3(4.5, 1.6, -40))
 	await _shot("31_street_cross", Vector3(-52, 1.7, -4), Vector3(40, 1.5, -4))
-	await _shot("32_suburb_street", Vector3(-30, 1.7, -140), Vector3(-30, 1.5, -175))
-	await _shot("33_suburb_aerial", Vector3(-60, 30, -110), Vector3(-30, 0, -160), 65.0)
-	await _shot("34_houses", Vector3(150, 3, -30), Vector3(165, 2, -10))
-	await _shot("35_spawn_park", Vector3(-140, 2, 140), Vector3(-160, 1.5, 160))
+	await _shot("32_suburb_street", Vector3(-30, 1.7, -200), Vector3(-30, 1.5, -235))
+	await _shot("33_suburb_aerial", Vector3(-60, 30, -170), Vector3(-30, 0, -220), 65.0)
+	await _shot("34_houses", Vector3(210, 3, -30), Vector3(225, 2, -10))
+	await _shot("35_spawn_park", Vector3(-200, 2, 200), Vector3(-220, 1.5, 220))
 	# farmland and the map edge
-	await _shot("40_farm_aerial", Vector3(-20, 40, -250), Vector3(35, 0, -250), 65.0)
-	await _shot("41_farm_ground", Vector3(5, 1.8, -228), Vector3(30, 3, -260))
-	await _shot("42_fields", Vector3(150, 25, -200), Vector3(150, 0, -260), 65.0)
-	await _shot("43_country_road", Vector3(2, 1.8, 200), Vector3(0, 1.5, 300))
-	await _shot("44_map_edge", Vector3(-1.5, 1.8, -275), Vector3(0, 1.5, -320))
-	await _shot("45_edge_aerial", Vector3(0, 60, -200), Vector3(0, 0, -300), 65.0)
-	await _shot("46_woods", Vector3(-200, 2.0, -200), Vector3(-240, 3, -240))
+	await _shot("40_farm_aerial", Vector3(-20, 40, -340), Vector3(35, 0, -340), 65.0)
+	await _shot("41_farm_ground", Vector3(5, 1.8, -310), Vector3(30, 3, -345))
+	await _shot("42_fields", Vector3(225, 25, -330), Vector3(225, 0, -390), 65.0)
+	await _shot("43_country_road", Vector3(2, 1.8, 300), Vector3(0, 1.5, 440))
+	await _shot("44_map_edge", Vector3(-1.5, 1.8, -425), Vector3(0, 1.5, -470))
+	await _shot("45_edge_aerial", Vector3(0, 60, -350), Vector3(0, 0, -450), 65.0)
+	await _shot("46_woods", Vector3(-300, 2.0, -300), Vector3(-360, 3, -360))
 	# interiors: camera in a room corner (from the building's rooms meta), looking across the room
 	await _room("50_apt_corridor", "Apartments", "corridor", 0)
 	await _room("51_apt_living", "Apartments", "f1_living", 1)

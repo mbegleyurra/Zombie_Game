@@ -35,21 +35,36 @@ Textures: `python3 tools/worldgen2/make_textures.py` (only if you change them; P
 
 | Zone | Where | Contents |
 |---|---|---|
-| City centre | streets at x, z = -120, -60, 0, 60, 120 (12 m avenues with parking strips, 3 m sidewalks + kerbs, crosswalks, stop lines) | 16 blocks of 42 x 42 m lots |
-| Suburbs | ring 126..185, ring road at +-185, avenues continue outward (8 m streets, 2 m sidewalks) | 64 houses (3 plans) with garage, driveway, walk, backyard fences, trees; Willow Park (player spawn, SW corner), Lincoln Park (NW), two small woods |
-| Farmland | outside the ring to the map edge | country roads x = 0 / z = 0 with power lines and hedgerow trees, 4 farmsteads, 26 fenced fields (wheat, corn, plowed, pasture with bales), woods in two corners + two patches |
-| Edge | invisible walls at +-300 (`Props/Boundary/Wall_N/S/E/W`: StaticBody3D, collision only, 80 m tall); terrain continues to +-320; road-closed barriers + signs where the country roads leave; haze (`DayNight.fog_scale = 1.35`) | |
+| City centre | streets at x, z = -180, -120, -60, 0, 60, 120, 180 (12 m avenues with parking strips, 3 m sidewalks + kerbs, crosswalks, stop lines) | 36 blocks of 42 x 42 m lots (6 x 6) |
+| Suburbs | 186..276: avenues continue outward (8 m streets, 2 m sidewalks both sides), middle ring street at +-245 (sidewalks both sides), ring road at +-282 (sidewalk on the town side) | 148 houses (3 plans; about a third without a detached garage; a few lots that fall away too steeply to the ring road stay empty) in three rows per band (facing the city edge, both sides of the middle ring) plus corner lots, 4 cul-de-sacs (Willow Court, Aspen Close, Birch Court, Maple Close); corner squares 186..239: Willow Park (player spawn, SW), Lincoln Park (NW), ball field (NE), trailer park (SE) |
+| Farmland | outside the ring road to the map edge | country roads x = 0 / z = 0 with power lines and hedgerow trees, 8 farmsteads (two per country road, Bauer Orchard on its own county road), 68 fenced fields (wheat, corn, plowed, pasture with bales), 9 woods, creek with 2 culverts in the east |
+| Edge | invisible walls at +-450 (`Props/Boundary/Wall_N/S/E/W`: StaticBody3D, collision only, 80 m tall); terrain continues to +-480; road-closed barriers + signs where the country roads leave; haze (`DayNight.fog_scale = 1.35`) | |
 
-City blocks (bx, bz from the north-west): (0,0) Saint Brigid's Church + graveyard · (1,0) Maple Court Apartments
+Map scale (agent/bigmap): 1.5x linear (2.25x area) over the old 600 m map (walls +-300, terrain +-320). Sizes of
+streets, lots and buildings are unchanged; the extra room holds more blocks, streets, houses and farms. The 16
+original landmark blocks are the inner 4 x 4 (block indices 1..4); the 20 new perimeter blocks:
+(0,0) Elmwood Apartments (3 floors) · (1,0) Market Street Shops · (2,0) Ridgeview Offices + pawn shop · (3,0) North Side
+Shops · (4,0) Birchwood Apartments · (5,0) Starlite Motor Inn (hotel) · (0,1) Union Street Shops · (0,2) Riverside
+Apartments · (0,3) West End Shops (incl. Savings bank) · (0,4) County Offices + records · (5,1) Hillcrest Apartments ·
+(5,2) Canal Street Shops · (5,3) Speedy Gas · (5,4) East End Shops · (0,5) South Side Shops · (1,5) Cedar Grove Apartments
+· (2,5) Harbor Street Shops · (3,5) Lakeside Offices + insurance · (4,5) Willow Terrace Apartments (3 floors) · (5,5)
+Valu Foods (grocery). Counts before -> after: city blocks 16 -> 36, buildings 167 -> 341, houses 64 -> 148, farms 5
+(4 + orchard) -> 8, fields 26 -> 68, trees 683 -> 1645, vehicles 135 -> 242, locations 25 -> 48, zombie markers 300
+-> 650 (`ZombieSpawner.POPULATION[2]` 220 -> 400).
+Perf (r_world2_perf, software GL): world load 4.5 -> 9.2 s; street-level draw calls about +25 % (downtown 1861 ->
+2323, cross street 2095 -> 2430) with small buildings (houses, garages, sheds) now drawn only within 300 m
+(`vis_ranges.gd small_shell_range`); suburb / farm views unchanged (1403 -> 1675, 376 -> 381).
+
+Inner city blocks (bx, bz from the north-west of the inner 4 x 4): (0,0) Saint Brigid's Church + graveyard · (1,0) Maple Court Apartments
 (4 floors) · (2,0) Grand Hotel (3 floors) · (3,0) Fire Station No. 1 · (0,1) Fresh Mart Grocery + car park ·
 (1,1) Town Square (memorial, benches) · (2,1) Main Street Shops: Rosie's Diner, Pharmacy, Hardware · (3,1) Police
 Department + walled car park · (0,2) Oakwood Apartments (4 floors) · (1,2) St. Mary's Hospital (2 floors, ER +
 ambulance bay) · (2,2) downtown towers · (3,2) Quik Gas (shop, canopy, pumps) · (0,3) downtown towers · (1,3) Town
 Hall (2 floors) · (2,3) downtown towers · (3,3) Riverside Logistics Warehouse (loading dock, yard, trucks).
-Farms: Miller (N), Hollow Creek (E), Johnson (S), Cedar Ridge (W): farmhouse with porch, red barn, silo, fuel tank,
-hay bales, tractor + pickup, rail-fenced yard.
+Farms: Miller, Pine Hill (N), Hollow Creek (E), Bauer Orchard (E, county road), Johnson, Walker Ranch (S), Cedar
+Ridge, Henderson (W): farmhouse with porch, red barn, silo, fuel tank, hay bales, tractor + pickup, rail-fenced yard.
 
-The 9 downtown towers (Kenney commercial kit) are closed facades (meta `closed`); every other building is enterable.
+The 17 downtown towers (Kenney commercial kit) are closed facades (meta `closed`); every other building is enterable.
 
 ## Buildings
 
@@ -80,14 +95,14 @@ Each building is one node (`<location group>/<Name>`, or `Suburbs/House_N/House_
 | `baked/vegetation.tscn` | `KayKitForest`: trees (meta kind = "tree", trunk collider) and bushes. Read by the map. |
 | `baked/props.tscn` | `Sidewalks`, `StreetLights` (lamps + power lines), `TrafficLights`, `Signs`, `Yards` (fences), `Fields`, `Boundary` (walls, barriers). |
 | `baked/vehicles.tscn` | `Vehicles/Car_N`: drivable `VehicleBody3D` + `vehicle.gd` (exported `kind`), group `vehicles`, same node setup as the classic `vehicles.tscn`. |
-| `baked/markers.tscn` | `PlayerSpawns` (8, group player_spawn), `Locations` (group location: id/type/name/radius), `ZombieSpawns` (300, group zombie_spawn: index/roll/variant_seed), `VehicleSpawns`, `LootContainers` (loot_container.gd, baked contents, meta location / w2_table), `GroundLoot` (loot_item.gd). Root meta: roads, spawn_center, hand_footprints (map), footprints_exact, world_id, boundary. No skeleton markers. |
-| `baked/res/` | meshes/, shapes/ (terrain + sloped-pad trimesh), mats/, heightmap.res (321 x 321, 2 m cells, origin -320; `terrain2.gd height_at` interpolates it on the mesh's own triangles), groundmap.res (map tint), bake_manifest.json (counts, `terrain_*` stats). |
+| `baked/markers.tscn` | `PlayerSpawns` (8, group player_spawn), `Locations` (group location: id/type/name/radius), `ZombieSpawns` (650, group zombie_spawn: index/roll/variant_seed), `VehicleSpawns`, `LootContainers` (loot_container.gd, baked contents, meta location / w2_table), `GroundLoot` (loot_item.gd). Root meta: roads, spawn_center, hand_footprints (map), footprints_exact, world_id, boundary. No skeleton markers. |
+| `baked/res/` | meshes/, shapes/ (terrain + sloped-pad trimesh), mats/, heightmap.res (481 x 481, 2 m cells, origin -480; `terrain2.gd height_at` interpolates it on the mesh's own triangles), groundmap.res (map tint), bake_manifest.json (counts, `terrain_*` stats). |
 
 ## Runtime notes
 
-- Zombie population (fixed, no respawning): at world load the host places `ZombieSpawner.POPULATION[2]` = **220**
-  zombies on the 300 `ZombieSpawns` markers (`scripts/zombies/spawner.gd`, the one setting to change), each 60 m cell
-  getting its share of the markers (downtown ~72, suburbs ~66, farmland incl. woods ~82), none within 45 m of a player
+- Zombie population (fixed, no respawning): at world load the host places `ZombieSpawner.POPULATION[2]` = **400**
+  zombies on the 650 `ZombieSpawns` markers (`scripts/zombies/spawner.gd`, the one setting to change), each 60 m cell
+  getting its share of the markers (city ~45 %, suburbs ~30 %, farmland incl. woods ~25 %), none within 45 m of a player
   spawn. Nothing is added later (no timer, no nightfall horde, no refill); kills are permanent. Far zombies go dormant
   (frozen beyond 85 m, hidden beyond 150 m) instead of being despawned. Move / add / delete `ZombieSpawns` markers in
   the editor to change where they stand; the count never exceeds the usable markers.

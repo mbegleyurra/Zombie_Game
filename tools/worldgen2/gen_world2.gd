@@ -2,11 +2,13 @@ extends RefCounted
 ## Dead Acres 2 world generator (bake-only, deterministic). Builds the whole world as plain nodes under seven
 ## sub-scene roots (Terrain, Roads, Buildings, Vegetation, Props, Vehicles, Markers); tools/bake_world2.gd saves them.
 ##
-## Layout (metres, +X east, +Z south, map edge = invisible wall at +-300, terrain to +-320):
-##   City centre   4 x 4 blocks between streets at x, z = -120, -60, 0, 60, 120 (12 m avenues, 3 m sidewalks)
-##   Suburbs       ring 126..185 m: streets continue outward, ring road at +-185, houses on 24 x 25 m lots
-##   Farmland      outside the ring: country roads (x = 0, z = 0) to the edge, 4 farmsteads, fields, woods
-## Landmarks per block (bx, bz from north-west): see BLOCKS.
+## Layout (metres, +X east, +Z south, map edge = invisible wall at +-450, terrain to +-480):
+##   City centre   6 x 6 blocks between streets at x, z = -180 .. 180 every 60 m (12 m avenues, 3 m sidewalks); the
+##                 original 4 x 4 landmark blocks in the middle (block offset BO = 1), 20 new blocks round them
+##   Suburbs       186..286 m: avenues continue outward, a middle ring street at +-245 and the ring road at +-282,
+##                 houses on 24 x 25 m lots in three rows (facing the city edge street, both sides of the middle ring)
+##   Farmland      outside the ring: country roads (x = 0, z = 0) to the edge, 8 farmsteads, fields, woods, creek
+## Landmarks per block (bx, bz from north-west): see _city_blocks / _city_ring_blocks.
 
 const Kit = preload("res://tools/worldgen2/w2_kit.gd")
 const Ctx = preload("res://tools/worldgen2/w2_ctx.gd")
@@ -16,12 +18,15 @@ const Rural = preload("res://tools/worldgen2/w2_rural.gd")
 const Terrain = preload("res://tools/worldgen2/w2_terrain.gd")
 const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
 
-const HALF := 320.0
-const WALL := 300.0
-const CITY := [-120.0, -60.0, 0.0, 60.0, 120.0]
+const HALF := 480.0
+const WALL := 450.0
+const CITY := [-180.0, -120.0, -60.0, 0.0, 60.0, 120.0, 180.0]
+const CITY_EDGE := 180.0   # the outermost avenues (city edge streets)
+const BO := 1              # block offset of the original 4 x 4 landmark core inside the 6 x 6 grid
 const CW := 6.0        # city avenue half width
 const CSW := 3.0       # city sidewalk width
-const RING := 185.0
+const MID := 245.0     # middle suburban ring street (houses on both sides)
+const RING := 282.0
 const SW := 4.0        # suburban street half width
 const SSW := 2.0       # suburban sidewalk width
 const COUNTRY := 3.5   # country road half width
@@ -158,7 +163,7 @@ func _terrain() -> void:
 					norms.append(nrm)
 					cols.append(_ground_tint(x, z, nrm))
 					uvs.append(Vector2(x, z) / 4.0)
-					uv2s.append(Vector2(clampf((terrain.natural(x, z) - y) / 1.5, 0.0, 1.0) if maxf(absf(x), absf(z)) > 128.0 else 0.0, 0.0))
+					uv2s.append(Vector2(clampf((terrain.natural(x, z) - y) / 1.5, 0.0, 1.0) if maxf(absf(x), absf(z)) > Terrain.FLAT else 0.0, 0.0))
 					verts.append(Vector3(x - ox - CHUNK * 0.5, y, z - oz - CHUNK * 0.5))
 			for j in cells:
 				for i in cells:
@@ -229,11 +234,11 @@ func _ground_tint(x: float, z: float, nrm: Vector3 = Vector3.UP) -> Color:
 	var dry := Color(1.1, 1.0, 0.7)
 	var k: float = clampf(hrel / 0.8, -1.0, 1.0)
 	var c := Color(1, 1, 0.95).lerp(lush if k < 0.0 else dry, absf(k) * 0.85)
-	if m > 192.0:
+	if m > RING + 7.0:
 		c = c * Color(1.04, 1.0, 0.84)                                # drier farmland grass
 		c = c.lerp(dry, clampf((h - 3.0) / 6.0, 0.0, 0.5))            # higher = drier
 	var bare := 0.0
-	if m > 128.0:
+	if m > Terrain.FLAT:
 		var sl: float = 1.0 - nrm.y
 		bare = smoothstep(0.05, 0.14, sl) * 0.4
 		var dn: float = terrain.natural(x, z) - h
@@ -243,7 +248,7 @@ func _ground_tint(x: float, z: float, nrm: Vector3 = Vector3.UP) -> Color:
 			bare = maxf(bare, smoothstep(0.15, 0.9, dn) * smoothstep(0.02, 0.08, sl) * 0.9)
 		elif dn < -0.3:
 			bare = maxf(bare, smoothstep(0.3, 1.5, -dn) * smoothstep(0.035, 0.1, sl) * 0.5)
-		if x > 185.0:
+		if x > Terrain.CREEK_X:
 			var cs: Vector2 = terrain.creek_closest(x, z)
 			if terrain.in_culvert(Vector2(x, z), -0.5):
 				pass   # over a culvert barrel: road embankment, no creek mud
@@ -374,46 +379,49 @@ func _roads() -> void:
 			ri += 1
 			_road_piece(roads, "Road_%03d" % ri, Vector2(L, a), Vector2(L, b), CW, "road_city", 12.0)
 			ri += 1
-		_seg(Vector2(-120 - CW, L), Vector2(120 + CW, L), CW, "city")
-		_seg(Vector2(L, -120 - CW), Vector2(L, 120 + CW), CW, "city")
+		_seg(Vector2(-CITY_EDGE - CW, L), Vector2(CITY_EDGE + CW, L), CW, "city")
+		_seg(Vector2(L, -CITY_EDGE - CW), Vector2(L, CITY_EDGE + CW), CW, "city")
 	for x in CITY:
 		for z in CITY:
 			var arms: Array = []
-			if z > -120.0: arms.append("n")
-			if z < 120.0: arms.append("s")
-			if x < 120.0: arms.append("e")
-			if x > -120.0: arms.append("w")
+			if z > -CITY_EDGE: arms.append("n")
+			if z < CITY_EDGE: arms.append("s")
+			if x < CITY_EDGE: arms.append("e")
+			if x > -CITY_EDGE: arms.append("w")
 			_junction(roads, "Junction_%03d" % ji, Vector2(x, z), CW, arms)
 			ji += 1
-	# suburban continuations of every avenue (city edge -> ring road)
+	# suburban continuations of every avenue (city edge -> middle ring -> ring road)
 	for L in CITY:
 		for s in [-1.0, 1.0]:
-			var a: float = s * (120.0 + CW)
-			var b: float = s * (RING - SW)
-			_road_piece(roads, "Road_%03d" % ri, Vector2(L, a), Vector2(L, b), SW, "road_suburb", 12.0)
-			ri += 1
-			_road_piece(roads, "Road_%03d" % ri, Vector2(a, L), Vector2(b, L), SW, "road_suburb", 12.0)
-			ri += 1
-			_seg(Vector2(L, a), Vector2(L, s * RING), SW, "suburb")
-			_seg(Vector2(a, L), Vector2(s * RING, L), SW, "suburb")
-	# ring road
-	var ring_stops: Array = [-RING] + CITY + [RING]
-	for s in [-1.0, 1.0]:
-		for i in ring_stops.size() - 1:
-			var a: float = float(ring_stops[i]) + SW
-			var b: float = float(ring_stops[i + 1]) - SW
-			_road_piece(roads, "Road_%03d" % ri, Vector2(a, s * RING), Vector2(b, s * RING), SW, "road_suburb", 12.0)
-			ri += 1
-			_road_piece(roads, "Road_%03d" % ri, Vector2(s * RING, a), Vector2(s * RING, b), SW, "road_suburb", 12.0)
-			ri += 1
-		_seg(Vector2(-RING, s * RING), Vector2(RING, s * RING), SW, "suburb")
-		_seg(Vector2(s * RING, -RING), Vector2(s * RING, RING), SW, "suburb")
-		for p in ring_stops:
-			_junction(roads, "Junction_%03d" % ji, Vector2(float(p), s * RING), SW, [])
-			ji += 1
-			if absf(float(p)) < RING - 1.0:
-				_junction(roads, "Junction_%03d" % ji, Vector2(s * RING, float(p)), SW, [])
+			for leg in [[CITY_EDGE + CW, MID - SW], [MID + SW, RING - SW]]:
+				var a: float = s * float(leg[0])
+				var b: float = s * float(leg[1])
+				_road_piece(roads, "Road_%03d" % ri, Vector2(L, a), Vector2(L, b), SW, "road_suburb", 12.0)
+				ri += 1
+				_road_piece(roads, "Road_%03d" % ri, Vector2(a, L), Vector2(b, L), SW, "road_suburb", 12.0)
+				ri += 1
+			var a0: float = s * (CITY_EDGE + CW)
+			_seg(Vector2(L, a0), Vector2(L, s * RING), SW, "suburb")
+			_seg(Vector2(a0, L), Vector2(s * RING, L), SW, "suburb")
+	# middle ring street and ring road (junction squares at every crossing and corner)
+	for R in [MID, RING]:
+		var ring_stops: Array = [-R] + CITY + [R]
+		for s in [-1.0, 1.0]:
+			for i in ring_stops.size() - 1:
+				var a: float = float(ring_stops[i]) + SW
+				var b: float = float(ring_stops[i + 1]) - SW
+				_road_piece(roads, "Road_%03d" % ri, Vector2(a, s * R), Vector2(b, s * R), SW, "road_suburb", 12.0)
+				ri += 1
+				_road_piece(roads, "Road_%03d" % ri, Vector2(s * R, a), Vector2(s * R, b), SW, "road_suburb", 12.0)
+				ri += 1
+			_seg(Vector2(-R - SW, s * R), Vector2(R + SW, s * R), SW, "suburb")   # incl. the corner junction squares
+			_seg(Vector2(s * R, -R - SW), Vector2(s * R, R + SW), SW, "suburb")
+			for p in ring_stops:
+				_junction(roads, "Junction_%03d" % ji, Vector2(float(p), s * R), SW, [])
 				ji += 1
+				if absf(float(p)) < R - 1.0:
+					_junction(roads, "Junction_%03d" % ji, Vector2(s * R, float(p)), SW, [])
+					ji += 1
 	# country roads to (and past) the edge
 	for s in [-1.0, 1.0]:
 		_road_piece(roads, "Road_%03d" % ri, Vector2(0, s * (RING + SW)), Vector2(0, s * (HALF - 1.0)), COUNTRY, "road_country", 9.0)
@@ -452,8 +460,8 @@ func road_edge_dist(x: float, z: float) -> float:
 func _city_sidewalks() -> void:
 	var parent: Node3D = ctx.roots["Sidewalks"]
 	var idx := 0
-	for bz in 4:
-		for bx in 4:
+	for bz in CITY.size() - 1:
+		for bx in CITY.size() - 1:
 			var x0: float = float(CITY[bx]) + CW
 			var x1: float = float(CITY[bx + 1]) - CW
 			var z0: float = float(CITY[bz]) + CW
@@ -465,7 +473,7 @@ func _city_sidewalks() -> void:
 		for i in CITY.size() - 1:
 			var a: float = float(CITY[i]) + SW
 			var b: float = float(CITY[i + 1]) - SW
-			var e: float = s * (120.0 + CW)
+			var e: float = s * (CITY_EDGE + CW)
 			_sidewalk_strip(parent, "Edge_%d_%d_x" % [i, int(s)], Rect2(a, minf(e, e + s * CSW), b - a, CSW), "z", s)
 			_sidewalk_strip(parent, "Edge_%d_%d_z" % [i, int(s)], Rect2(minf(e, e + s * CSW), a, CSW, b - a), "x", s)
 
@@ -999,6 +1007,149 @@ func plaza(g: Node3D, L: Rect2, mat: String = "pavers") -> void:
 	pad(g, "Plaza", L.get_center(), L.size, 0.0, mat, false, 0.015)
 
 
+
+# ------------------------------------------------------------------ outer city blocks (6 x 6 grid ring)
+
+## The 20 blocks round the original landmark core: apartments, storefront blocks, offices, shop rows, a motel, a
+## second grocery and a gas station. Every building is enterable (Interiors2 rooms, furniture containers, loot).
+func _city_ring_blocks() -> void:
+	_apartment_block(0, 0, "Elmwood Apartments", "ELMWOOD", "brick_brown", 3, "s")
+	Rural.downtown_block(self, lot(1, 0), 3)
+	_office_block(2, 0, "Ridgeview Offices", "RIDGEVIEW", "n", ["Pawn", "hardware_store", "brick_red", "PAWN & GUN", "hardware", "concrete_floor"])
+	_shop_row(3, 0, "North Side Shops", "n", [["Pizza", "diner", "brick_red", "TONY'S PIZZA", "diner", "checker"],
+		["Drugstore", "hospital_pharmacy", "plaster_white", "DRUGSTORE", "pharmacy", "lino_mint"],
+		["Books", "bookstore", "plaster_sand", "USED BOOKS", "office", "wood_floor"]])
+	_apartment_block(4, 0, "Birchwood Apartments", "BIRCHWOOD", "brick_red", 2, "s")
+	_motel_block(5, 0, "Starlite Motor Inn", "STARLITE MOTOR INN")
+	_shop_row(0, 5, "South Side Shops", "s", [["Tools", "hardware_store", "brick_brown", "TOOL & SUPPLY", "hardware", "concrete_floor"],
+		["Package", "liquor_store", "brick_red", "PACKAGE STORE", "grocery", "lino_beige"],
+		["Laundry", "laundry", "plaster_peach", "SUDS LAUNDRY", "residential", "lino_grey"]])
+	_apartment_block(1, 5, "Cedar Grove Apartments", "CEDAR GROVE", "brick_brown", 2, "n")
+	Rural.downtown_block(self, lot(2, 5), 4)
+	_office_block(3, 5, "Lakeside Offices", "LAKESIDE", "s", ["Insurance", "office", "stone", "STATE INSURANCE", "office", "carpet_grey"])
+	_apartment_block(4, 5, "Willow Terrace", "WILLOW TERRACE", "brick_red", 3, "n")
+	_grocery_block(5, 5, "Valu Foods", "VALU FOODS")
+	Rural.downtown_block(self, lot(0, 1), 5)
+	_apartment_block(0, 2, "Riverside Apartments", "RIVERSIDE", "brick_red", 2, "s")
+	_shop_row(0, 3, "West End Shops", "s", [["Diner", "diner", "brick_red", "WEST END DINER", "diner", "checker"],
+		["Pharmacy", "hospital_pharmacy", "plaster_white", "WEST END PHARMACY", "pharmacy", "lino_mint"],
+		["Savings", "bank_hall", "stone", "SAVINGS & LOAN", "office", "tiles_white"]])
+	_office_block(0, 4, "County Offices", "COUNTY OFFICES", "n", ["Records", "bookstore", "plaster_sand", "MAPS & RECORDS", "office", "wood_floor"])
+	_apartment_block(5, 1, "Hillcrest Apartments", "HILLCREST", "brick_brown", 2, "n")
+	Rural.downtown_block(self, lot(5, 2), 6)
+	_gas_block(5, 3, "Speedy Gas", "SPEEDY GAS")
+	_shop_row(5, 4, "East End Shops", "s", [["Coffee", "diner", "brick_brown", "BEAN CAFE", "diner", "checker"],
+		["Hardware", "hardware_store", "brick_brown", "EAST END HARDWARE", "hardware", "concrete_floor"],
+		["Liquor", "liquor_store", "brick_red", "EAST END LIQUOR", "grocery", "lino_beige"]])
+	# kerbside parking on a few of the outer avenues
+	kerb_cars(0, 2, "w", ["sedan", "van"], [0.2, 0.75])
+	kerb_cars(3, 0, "n", ["suv"], [0.5])
+	kerb_cars(5, 4, "e", ["hatchback-sports", "sedan"], [0.3, 0.8])
+	kerb_cars(2, 5, "s", ["taxi"], [0.6])
+
+
+## Apartment block: the building along the `front` street (n | s), a car park behind it, a hedge along the back.
+func _apartment_block(bx: int, bz: int, name: String, label: String, ext: String, floors: int, front: String) -> void:
+	var L := lot(bx, bz)
+	var g := location("apartments", name, L.get_center(), 24.0)
+	plaza(g, L)
+	var north: bool = front == "n"
+	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.0 if north else L.end.y - 9.0), PI if north else 0.0, floors, ext, label))
+	var pc := Vector2(L.get_center().x, L.end.y - 10.0 if north else L.position.y + 10.0)
+	var lotp: Node3D = pad(g, "Parking", pc, Vector2(36.0, 15.0), 0.0, "asphalt")
+	ctx.occ_add(pc, Vector2(18, 7.5), 0.0, "pad")
+	var bb := bays(lotp, -16.2, -3.2 if north else 3.2, 12, 0.0 if north else PI)
+	var kinds := ["sedan", "suv", "van", "hatchback-sports", "truck"]
+	var k := 0
+	for i in [(bx * 3 + bz) % 4, 5 + (bx + bz) % 3, 10]:
+		car(kinds[(bx + bz + k) % kinds.size()], bb[i][0], bb[i][1] + PI, ["pad"])
+		k += 1
+	var hz: float = L.end.y - 1.0 if north else L.position.y + 1.0
+	Rural.hedge_row(self, g, Vector2(L.position.x + 1, hz), Vector2(L.end.x - 1, hz), bx + bz)
+	street_trees(bx, bz, front)
+
+
+## Row of three 13 x 14 m shops along the `front` street, a service alley behind with a delivery truck.
+func _shop_row(bx: int, bz: int, name: String, front: String, shops: Array) -> void:
+	var L := lot(bx, bz)
+	var g := location("shops", name, L.get_center(), 24.0)
+	plaza(g, L)
+	var north: bool = front == "n"
+	var sy: float = L.position.y + 7.0 if north else L.end.y - 7.0
+	for i in shops.size():
+		var sp: Array = shops[i]
+		building(g, Plans.shop(str(sp[0]), "shops", Vector2(L.position.x + 7.0 + 14.0 * i, sy), PI if north else 0.0, 13.0, 14.0,
+			str(sp[1]), str(sp[2]), str(sp[3]), str(sp[4]), str(sp[5])))
+	var ay: float = L.end.y - 9.0 if north else L.position.y + 9.0
+	pad(g, "Alley", Vector2(L.get_center().x, ay), Vector2(42.0, 18.0), 0.0, "asphalt")
+	ctx.occ_add(Vector2(L.get_center().x, ay), Vector2(21, 9), 0.0, "pad")
+	var dz: float = L.end.y - 18.5 if north else L.position.y + 18.5
+	Rural.dumpsters(self, g, [Vector2(L.position.x + 4.0, dz), Vector2(L.position.x + 27.0, dz)])
+	car("delivery-flat" if (bx + bz) % 2 == 0 else "delivery", Vector2(L.position.x + 21.0, L.end.y - 7.0 if north else L.position.y + 7.0), yaw_to(Vector2(1, 0)), ["pad"])
+	street_trees(bx, bz, front)
+
+
+## Office building (2 floors) and a small shop along the `front` street, staff car park behind.
+func _office_block(bx: int, bz: int, name: String, label: String, front: String, shop: Array) -> void:
+	var L := lot(bx, bz)
+	var g := location("office", name, L.get_center(), 24.0)
+	plaza(g, L, "concrete_plaza")
+	var north: bool = front == "n"
+	var yaw: float = PI if north else 0.0
+	building(g, Plans.office("Offices", Vector2(L.position.x + 13.0, L.position.y + 8.5 if north else L.end.y - 8.5), yaw, label))
+	building(g, Plans.shop(str(shop[0]), "shops", Vector2(L.position.x + 34.0, L.position.y + 7.0 if north else L.end.y - 7.0), yaw, 13.0, 14.0,
+		str(shop[1]), str(shop[2]), str(shop[3]), str(shop[4]), str(shop[5])))
+	var pc := Vector2(L.get_center().x, L.end.y - 9.0 if north else L.position.y + 9.0)
+	var lotp: Node3D = pad(g, "Parking", pc, Vector2(36.0, 14.0), 0.0, "asphalt")
+	ctx.occ_add(pc, Vector2(18, 7), 0.0, "pad")
+	var bb := bays(lotp, -16.2, -2.8 if north else 2.8, 12, 0.0 if north else PI)
+	car("sedan", bb[2][0], bb[2][1] + PI, ["pad"])
+	car("suv-luxury" if bx % 2 == 0 else "suv", bb[7][0], bb[7][1] + PI, ["pad"])
+	street_trees(bx, bz, front)
+
+
+## Two-storey motel facing the street, car park in front of the rooms' back wing.
+func _motel_block(bx: int, bz: int, name: String, label: String) -> void:
+	var L := lot(bx, bz)
+	var g := location("hotel", name, L.get_center(), 24.0)
+	plaza(g, L, "concrete_plaza")
+	var spec: Dictionary = Plans.hotel("Motel", Vector2(L.get_center().x, L.end.y - 10.0), 0.0, 2)
+	(spec["label"] as Dictionary)["text"] = label
+	building(g, spec)
+	var pc := Vector2(L.get_center().x, L.position.y + 9.5)
+	var lotp: Node3D = pad(g, "Parking", pc, Vector2(36.0, 14.0), 0.0, "asphalt")
+	ctx.occ_add(pc, Vector2(18, 7), 0.0, "pad")
+	var bb := bays(lotp, -16.2, 3.0, 12, PI)
+	for i in [1, 4, 8]:
+		car(["truck", "sedan", "van"][[1, 4, 8].find(i)], bb[i][0], bb[i][1] + PI, ["pad"])
+	street_trees(bx, bz, "s")
+
+
+func _grocery_block(bx: int, bz: int, name: String, label: String) -> void:
+	var L := lot(bx, bz)
+	var g := location("grocery", name, L.get_center(), 24.0)
+	plaza(g, L)
+	var spec: Dictionary = Plans.grocery("Grocery", Vector2(L.get_center().x, L.position.y + 10.5), 0.0)
+	(spec["label"] as Dictionary)["text"] = label
+	building(g, spec)
+	var lotp: Node3D = pad(g, "Parking", Vector2(L.get_center().x, L.end.y - 10.0), Vector2(40.0, 18.0), 0.0, "asphalt")
+	ctx.occ_add(Vector2(L.get_center().x, L.end.y - 10.0), Vector2(20, 9), 0.0, "pad")
+	var bb := bays(lotp, -16.2, -5.0, 12, 0.0)
+	var bb2 := bays(lotp, -16.2, 3.8, 12, PI)
+	car("sedan", bb[3][0], bb[3][1] + PI, ["pad"])
+	car("suv", bb2[7][0], bb2[7][1] + PI, ["pad"])
+	Rural.cart_corral(self, g, lotp)
+	street_trees(bx, bz, "e")
+
+
+func _gas_block(bx: int, bz: int, name: String, brand: String) -> void:
+	var L := lot(bx, bz)
+	var g := location("gas_station", name, L.get_center(), 22.0)
+	var spec: Dictionary = Plans.gas_shop("GasShop", Vector2(L.get_center().x, L.end.y - 7.0), PI)
+	(spec["label"] as Dictionary)["text"] = brand
+	building(g, spec)
+	Rural.gas_forecourt(self, g, L, brand)
+
 ## Street trees in pits on a block's sidewalk ring (1 m in from the kerb), between the lamps.
 func street_trees(bx: int, bz: int, sides: String) -> void:
 	var x0: float = float(CITY[bx]) + CW
@@ -1024,16 +1175,17 @@ func street_trees(bx: int, bz: int, sides: String) -> void:
 
 
 func _city_blocks() -> void:
+	# the original 4 x 4 landmark core (block indices below are core-local; + BO in the 6 x 6 grid)
 	# (0,0) church + graveyard (churchyard lawn kept)
-	var L := lot(0, 0)
+	var L := lot(0 + BO, 0 + BO)
 	var g := location("church", "Saint Brigid's Church", Vector2(-86, -92), 26.0)
 	building(g, Plans.church("Church", Vector2(-84.5, -98.0), PI * 0.5))   # front faces east (x = -60 avenue)
 	Rural.graveyard(self, g, Rect2(L.position.x + 1.0, L.position.y + 27.0, L.size.x - 2.0, L.size.y - 28.0))
 	pad(g, "Path", Vector2(-70.25, -98.0), Vector2(2.5, 3.0), 0.0, "sidewalk")
 	pad(g, "Forecourt", Vector2(-71.5, -98.0), Vector2(5.0, 12.0), 0.0, "pavers_warm", false, 0.015)
-	kerb_cars(0, 0, "e", ["sedan"], [0.15])
+	kerb_cars(0 + BO, 0 + BO, "e", ["sedan"], [0.15])
 	# (1,0) apartments A
-	L = lot(1, 0)
+	L = lot(1 + BO, 0 + BO)
 	g = location("apartments", "Maple Court Apartments", L.get_center(), 24.0)
 	plaza(g, L)
 	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.0), 0.0, 4, "brick_red", "MAPLE COURT"))
@@ -1043,9 +1195,9 @@ func _city_blocks() -> void:
 	for i in [0, 4, 10]:
 		car(["sedan", "suv", "van"][[0, 4, 10].find(i)], bb[i][0], bb[i][1] + PI, ["pad"])
 	Rural.hedge_row(self, g, Vector2(L.position.x + 1, L.end.y - 1.0), Vector2(L.end.x - 1, L.end.y - 1.0), 1)
-	street_trees(1, 0, "n")
+	street_trees(1 + BO, 0 + BO, "n")
 	# (2,0) hotel
-	L = lot(2, 0)
+	L = lot(2 + BO, 0 + BO)
 	g = location("hotel", "Grand Hotel", L.get_center(), 24.0)
 	plaza(g, L, "concrete_plaza")
 	building(g, Plans.hotel("Hotel", Vector2(L.get_center().x, L.position.y + 10.0), 0.0, 3))
@@ -1055,9 +1207,9 @@ func _city_blocks() -> void:
 	car("taxi", bb[5][0], bb[5][1] + PI, ["pad"])
 	car("suv-luxury", bb[6][0], bb[6][1] + PI, ["pad"])
 	car("sedan-sports", bb[9][0], bb[9][1] + PI, ["pad"])
-	street_trees(2, 0, "ns")
+	street_trees(2 + BO, 0 + BO, "ns")
 	# (3,0) fire station
-	L = lot(3, 0)
+	L = lot(3 + BO, 0 + BO)
 	g = location("fire_station", "Fire Station No. 1", L.get_center(), 22.0)
 	plaza(g, L, "concrete_plaza")
 	building(g, Plans.fire_station("FireStation", Vector2(L.get_center().x, L.position.y + 14.0), 0.0))
@@ -1071,7 +1223,7 @@ func _city_blocks() -> void:
 	var sb := bays(sp_node, -5.4, 0.0, 4, 0.0)
 	car("suv", sb[1][0], sb[1][1] + PI, ["pad"])
 	# (0,1) grocery + car park
-	L = lot(0, 1)
+	L = lot(0 + BO, 1 + BO)
 	g = location("grocery", "Fresh Mart Grocery", L.get_center(), 24.0)
 	plaza(g, L)
 	building(g, Plans.grocery("Grocery", Vector2(L.get_center().x, L.position.y + 10.5), 0.0))
@@ -1084,11 +1236,11 @@ func _city_blocks() -> void:
 	car("delivery", bb2[4][0], bb2[4][1] + PI, ["pad"])
 	car("sedan", bb2[10][0], bb2[10][1] + PI, ["pad"])
 	Rural.cart_corral(self, g, lotp)
-	street_trees(0, 1, "w")
+	street_trees(0 + BO, 1 + BO, "w")
 	# (1,1) town square
-	Rural.town_square(self, lot(1, 1))
+	Rural.town_square(self, lot(1 + BO, 1 + BO))
 	# (2,1) shops: diner, pharmacy, hardware, built up to the Main Street (south) sidewalk; service alley behind
-	L = lot(2, 1)
+	L = lot(2 + BO, 1 + BO)
 	g = location("shops", "Main Street Shops", L.get_center(), 24.0)
 	plaza(g, L)
 	var sy: float = L.end.y - 7.0
@@ -1099,9 +1251,9 @@ func _city_blocks() -> void:
 	ctx.occ_add(Vector2(L.get_center().x, L.position.y + 9.0), Vector2(21, 9), 0.0, "pad")
 	Rural.dumpsters(self, g, [Vector2(L.position.x + 4.0, L.position.y + 18.5), Vector2(L.position.x + 27.0, L.position.y + 18.5)])
 	car("delivery-flat", Vector2(L.position.x + 21.0, L.position.y + 7.0), yaw_to(Vector2(1, 0)), ["pad"])
-	street_trees(2, 1, "s")
+	street_trees(2 + BO, 1 + BO, "s")
 	# (3,1) police station
-	L = lot(3, 1)
+	L = lot(3 + BO, 1 + BO)
 	g = location("police_station", "Police Department", L.get_center(), 24.0)
 	plaza(g, L, "concrete_plaza")
 	building(g, Plans.police("PoliceStation", Vector2(L.get_center().x, L.position.y + 9.0), 0.0))
@@ -1113,9 +1265,9 @@ func _city_blocks() -> void:
 	car("police", bb[7][0], bb[7][1] + PI, ["pad"])
 	car("van", bb[10][0], bb[10][1] + PI, ["pad"])
 	Rural.low_wall(self, g, Rect2(L.position.x, L.end.y - 21.0, L.size.x, 21.0), "s", 8.0)
-	street_trees(3, 1, "n")
+	street_trees(3 + BO, 1 + BO, "n")
 	# (0,2) apartments B (front faces north onto z = 0)
-	L = lot(0, 2)
+	L = lot(0 + BO, 2 + BO)
 	g = location("apartments", "Oakwood Apartments", L.get_center(), 24.0)
 	plaza(g, L)
 	building(g, Plans.apartments("Apartments", Vector2(L.get_center().x, L.position.y + 9.0), PI, 4, "brick_brown", "OAKWOOD"))
@@ -1125,9 +1277,9 @@ func _city_blocks() -> void:
 	car("suv", bb[2][0], bb[2][1] + PI, ["pad"])
 	car("sedan", bb[7][0], bb[7][1] + PI, ["pad"])
 	car("truck", bb[10][0], bb[10][1] + PI, ["pad"])
-	street_trees(0, 2, "n")
+	street_trees(0 + BO, 2 + BO, "n")
 	# (1,2) hospital (front faces north onto z = 0; ER on the east side)
-	L = lot(1, 2)
+	L = lot(1 + BO, 2 + BO)
 	g = location("hospital", "St. Mary's Hospital", L.get_center(), 28.0)
 	plaza(g, L, "concrete_plaza")
 	var hp := Vector2(L.position.x + 18.5, L.position.y + 11.0)
@@ -1144,18 +1296,18 @@ func _city_blocks() -> void:
 	bb = bays(lotp, -14.85, -2.8, 11, 0.0)
 	car("sedan", bb[1][0], bb[1][1] + PI, ["pad"])
 	car("suv", bb[8][0], bb[8][1] + PI, ["pad"])
-	street_trees(1, 2, "n")
+	street_trees(1 + BO, 2 + BO, "n")
 	# (2,2) downtown: storefronts + offices built up to the sidewalks, parking court behind
-	Rural.downtown_block(self, lot(2, 2), 0)
+	Rural.downtown_block(self, lot(2 + BO, 2 + BO), 0)
 	# (3,2) gas station
-	L = lot(3, 2)
+	L = lot(3 + BO, 2 + BO)
 	g = location("gas_station", "Quik Gas", L.get_center(), 22.0)
 	building(g, Plans.gas_shop("GasShop", Vector2(L.get_center().x, L.end.y - 7.0), PI))
 	Rural.gas_forecourt(self, g, L)
 	# (0,3) downtown
-	Rural.downtown_block(self, lot(0, 3), 1)
+	Rural.downtown_block(self, lot(0 + BO, 3 + BO), 1)
 	# (1,3) town hall on a paved civic plaza
-	L = lot(1, 3)
+	L = lot(1 + BO, 3 + BO)
 	g = location("office", "Town Hall", L.get_center(), 22.0)
 	plaza(g, L, "concrete_plaza")
 	building(g, Plans.town_hall("TownHall", Vector2(L.get_center().x, L.position.y + 10.0), PI, "TOWN HALL"))
@@ -1164,23 +1316,25 @@ func _city_blocks() -> void:
 	bb = bays(lotp, -16.2, -2.8, 12, 0.0)
 	car("sedan", bb[3][0], bb[3][1] + PI, ["pad"])
 	car("suv-luxury", bb[6][0], bb[6][1] + PI, ["pad"])
-	street_trees(1, 3, "n")
+	street_trees(1 + BO, 3 + BO, "n")
 	# (2,3) downtown
-	Rural.downtown_block(self, lot(2, 3), 2)
+	Rural.downtown_block(self, lot(2 + BO, 3 + BO), 2)
 	# (3,3) warehouse with yard and loading dock
-	L = lot(3, 3)
+	L = lot(3 + BO, 3 + BO)
 	g = location("warehouse", "Riverside Logistics Warehouse", L.get_center(), 26.0)
 	building(g, Plans.warehouse("Warehouse", Vector2(L.get_center().x + 3.0, L.position.y + 11.0), 0.0))
 	Rural.warehouse_yard(self, g, L)
 	# kerbside parking on a few avenues
-	kerb_cars(1, 1, "n", ["sedan", "suv"], [0.15, 0.7])
-	kerb_cars(2, 1, "s", ["van"], [0.43])
-	kerb_cars(0, 2, "e", ["hatchback-sports", "taxi"], [0.3, 0.8])
-	kerb_cars(2, 2, "w", ["sedan", "suv"], [0.25, 0.75])
-	kerb_cars(0, 3, "e", ["sedan-sports"], [0.5])
+	kerb_cars(1 + BO, 1 + BO, "n", ["sedan", "suv"], [0.15, 0.7])
+	kerb_cars(2 + BO, 1 + BO, "s", ["van"], [0.43])
+	kerb_cars(0 + BO, 2 + BO, "e", ["hatchback-sports", "taxi"], [0.3, 0.8])
+	kerb_cars(2 + BO, 2 + BO, "w", ["sedan", "suv"], [0.25, 0.75])
+	kerb_cars(0 + BO, 3 + BO, "e", ["sedan-sports"], [0.5])
 
 
 # ------------------------------------------------------------------ street furniture
+	_city_ring_blocks()
+
 
 func _street_furniture() -> void:
 	var lights: Node3D = ctx.roots["StreetLights"]
@@ -1188,8 +1342,8 @@ func _street_furniture() -> void:
 	var signs: Node3D = ctx.roots["Signs"]
 	var n := 0
 	# city: lamps along every block side, 1 m in from the kerb, arm over the road, every ~20 m
-	for bz in 4:
-		for bx in 4:
+	for bz in CITY.size() - 1:
+		for bx in CITY.size() - 1:
 			var x0: float = float(CITY[bx]) + CW
 			var x1: float = float(CITY[bx + 1]) - CW
 			var z0: float = float(CITY[bz]) + CW
@@ -1203,19 +1357,20 @@ func _street_furniture() -> void:
 				n += 1
 				_lamp(lights, Vector2(x1 - 0.7, lerpf(z0, z1, 1.0 - t)), Vector2(1, 0), n)
 				n += 1
-	# suburbs: one lamp every ~40 m on the inner side of the ring road and continuations
-	for s in [-1.0, 1.0]:
-		var stops: Array = [-RING] + CITY + [RING]
-		for i in stops.size() - 1:
-			var mid: float = (float(stops[i]) + float(stops[i + 1])) * 0.5
-			_lamp(lights, Vector2(mid, s * (RING - SW - 0.6)), Vector2(0, s), n)
-			n += 1
-			_lamp(lights, Vector2(s * (RING - SW - 0.6), mid), Vector2(s, 0), n)
-			n += 1
+	# suburbs: one lamp per block side on the inner side of the ring road and of the middle ring street
+	for R in [MID, RING]:
+		for s in [-1.0, 1.0]:
+			var stops: Array = [-R] + CITY + [R]
+			for i in stops.size() - 1:
+				var mid: float = (float(stops[i]) + float(stops[i + 1])) * 0.5
+				_lamp(lights, Vector2(mid, s * (R - SW - 0.6)), Vector2(0, s), n)
+				n += 1
+				_lamp(lights, Vector2(s * (R - SW - 0.6), mid), Vector2(s, 0), n)
+				n += 1
 	# traffic lights on the 9 inner junctions: one per approach, on the near-right corner
 	var ti := 0
-	for xi in range(1, 4):
-		for zi in range(1, 4):
+	for xi in range(1, CITY.size() - 1):
+		for zi in range(1, CITY.size() - 1):
 			var c := Vector2(float(CITY[xi]), float(CITY[zi]))
 			for d in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
 				# approach from direction d: traffic comes in heading -d, its right-hand kerb corner
@@ -1228,22 +1383,24 @@ func _street_furniture() -> void:
 				var _w := w
 	# stop signs where suburban streets meet the ring road and at the country road ends
 	var si := 0
-	for s in [-1.0, 1.0]:
-		for L in CITY:
-			var c1 := Vector2(float(L), s * RING)
-			var heading := Vector2(0, s)
-			var right := Vector2(-heading.y, heading.x)
-			var p: Vector2 = c1 - heading * (SW + 1.2) + right * (SW + 1.0)
-			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
-				{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
-			si += 1
-			var c2 := Vector2(s * RING, float(L))
-			heading = Vector2(s, 0)
-			right = Vector2(-heading.y, heading.x)
-			p = c2 - heading * (SW + 1.2) + right * (SW + 1.0)
-			ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
-				{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
-			si += 1
+	# (and where they cross the middle ring street: all-way stops, a sign on each continuation approach)
+	for R in [MID, RING]:
+		for s in [-1.0, 1.0]:
+			for L in CITY:
+				var c1 := Vector2(float(L), s * R)
+				var heading := Vector2(0, s)
+				var right := Vector2(-heading.y, heading.x)
+				var p: Vector2 = c1 - heading * (SW + 1.2) + right * (SW + 1.0)
+				ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
+					{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
+				si += 1
+				var c2 := Vector2(s * R, float(L))
+				heading = Vector2(s, 0)
+				right = Vector2(-heading.y, heading.x)
+				p = c2 - heading * (SW + 1.2) + right * (SW + 1.0)
+				ctx.place(signs, K + "city-kit-roads/road-sign-stop.glb", Vector3(p.x, height(p.x, p.y) + 0.06, p.y), yaw_to(heading) + PI,
+					{"h": 2.4, "col": "box", "col_size": Vector3(0.2, 2.4, 0.2), "name": "Stop_%d" % si, "occ": "street", "vis": 150.0})
+				si += 1
 	# wooden utility poles with a cross-arm and three wires along each country road (one merged line per road)
 	var pi := 0
 	for s in [-1.0, 1.0]:
@@ -1428,18 +1585,21 @@ func _closed_sign(parent: Node3D, nm: String, p: Vector2, ry: float) -> void:
 
 ## Zombie spawn points: sidewalks, car parks, yards, farmyards and fields; outdoors only (the spawner seats them on
 ## the highest ground under the point). Kept off buildings and cars.
+const ZOMBIE_MARKERS := 650   # 300 on the 600 m map; ~2.2x the area
+
+
 func _zombie_spawns() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
 	var pts: Array = []
 	var tries := 0
-	while pts.size() < 300 and tries < 20000:
+	while pts.size() < ZOMBIE_MARKERS and tries < 60000:
 		tries += 1
 		var x := r.randf_range(-WALL + 8.0, WALL - 8.0)
 		var z := r.randf_range(-WALL + 8.0, WALL - 8.0)
 		var m: float = maxf(absf(x), absf(z))
-		# density: city 50 %, suburbs 30 %, farmland 20 %
-		var zone_ok := (m < 130.0) or (m < 190.0 and r.randf() < 0.65) or (r.randf() < 0.3)
+		# density: city ~45 %, suburbs ~30 %, farmland ~25 % (by marker count)
+		var zone_ok := (m < CITY_EDGE + 10.0) or (m < RING + 5.0 and r.randf() < 0.65) or (r.randf() < 0.3)
 		if not zone_ok:
 			continue
 		if Vector2(x, z).distance_to(spawn_center) < 45.0:

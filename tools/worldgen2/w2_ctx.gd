@@ -35,7 +35,7 @@ var stats: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var ground: Image                # map tint, 1 px per GROUND_CELL m
 const GROUND_CELL := 2.0
-const HALF := 320.0
+const HALF := 480.0
 
 ## World2 loot tables (container contents are baked from these; `table` names the nearest classic table for re-rolls).
 const TABLES := {
@@ -791,7 +791,13 @@ func item_for(category: String, table: String, r: RandomNumberGenerator) -> Dict
 func add_container(pos: Vector3, yaw: float, kind: String, table: String, loc: String, node: Node = null) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%.2f|%.2f|%.2f|%s" % [pos.x, pos.y, pos.z, kind])
-	containers.append({"pos": pos, "yaw": yaw, "kind": kind, "table": table, "contents": roll(table, r), "loc": loc, "node": node})
+	# a roll can come up empty (a table entry whose item is missing); re-roll so every container holds something
+	var contents: Array = roll(table, r)
+	var tries := 0
+	while contents.is_empty() and tries < 8:
+		contents = roll(table, r)
+		tries += 1
+	containers.append({"pos": pos, "yaw": yaw, "kind": kind, "table": table, "contents": contents, "loc": loc, "node": node})
 
 
 func add_item(pos: Vector3, id: String, count: int) -> void:

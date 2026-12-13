@@ -1,6 +1,6 @@
 extends RefCounted
 ## Dead Acres 2 terrain designer (bake-only). Natural rolling ground + graded roads + level building pads, as one
-## heightfield on the terrain grid (2 m, origin -320, 321 x 321), which is exactly what the baked terrain mesh,
+## heightfield on the terrain grid (2 m, origin -480, 481 x 481), which is exactly what the baked terrain mesh,
 ## its collision and the runtime heightmap are made of.
 ##
 ##   natural(x, z)   layered noise: flat downtown, mild undulation in the suburbs, rolling farmland hills, a ridge
@@ -16,10 +16,15 @@ extends RefCounted
 ##   sample(x, z)    the grid, interpolated on the same two triangles per cell as the terrain mesh.
 ##   drape(...)      emits a surface that lies exactly on those triangles (+ offset): roads, sidewalks, pads, fields.
 
-const HALF := 320.0
+const HALF := 480.0
 const STEP := 2.0
-const NV := 321
-const DOWNTOWN := 130.0          # |x|, |z| <= this: the city centre, level at h = 0
+const NV := 481
+const DOWNTOWN := 190.0          # |x|, |z| <= this: the city centre, level at h = 0
+const FLAT := 188.0              # natural ground is level (0) within |x|, |z| <= this (the city + its edge sidewalks)
+const CREEK_X := 280.0           # the creek valley lies east of this (cheap pre-test)
+const SUB_RISE := 240.0          # suburban undulation reaches full strength here
+const FARM0 := 284.0             # farmland relief starts just outside the ring road (282) ...
+const FARM1 := 334.0             # ... and is full from here
 const W0 := 2.0                  # weight of the natural ground in the Shepard blend
 const GRADE := 0.055             # slope limit before smoothing
 const GRADE_MAX := 0.062         # final max road grade (the limiter tightens until the smoothed profile meets it)
@@ -33,19 +38,21 @@ const SUB_SWELL := 5.2           # amplitude of the suburban long-wave swell (no
 const RING_NODE_MAX := 2.3       # ring junction heights (corners: RING_CORNER_MAX); cont roads must climb them at <= 6 %
 const RING_CORNER_MAX := 3.0
 const RING_NODE_STEP := 1.3      # max height difference of neighbouring ring junctions (vertical curve radius >= 400 m)
+const CROSS_STEP := 0.8          # middle ring <-> ring road junctions on the same avenue (37 m apart)
+const EDGE_STEP := 1.6           # middle ring junction height vs the level city edge (59 m away)
 ## Vertical curvature limits (1 / min crest-sag radius): fast roads keep a car on the ground at ~160 km/h
 ## (v^2 * k < g needs R > 200 m; 400 m leaves margin), town streets are slower.
 const K_FAST := 1.0 / 400.0
 const K_TOWN := 1.0 / 140.0
 ## Squares the generator builds as level corner lots at h = 0 (ball field, trailer park) with their streets.
-const FLAT_SQUARES := [Rect2(120.0, -185.0, 65.0, 65.0), Rect2(120.0, 120.0, 65.0, 65.0)]
+const FLAT_SQUARES := [Rect2(180.0, -245.0, 65.0, 65.0), Rect2(180.0, 180.0, 65.0, 65.0)]
 ## Creek valley (dry creek bed with a trickle) crossing the east country road and the orchard road.
 ## Each road crossing is a straight run square to the road (a box culvert runs straight under it), centred 1 m off a
 ## grid line so the two grid vertices beside the culvert mouth sit in the flat creek bed (CULVERT_AT; the meander
 ## fades out near them).
-const CREEK := [Vector2(204, -330), Vector2(206, -200), Vector2(210, -100), Vector2(211, -18), Vector2(211, 18),
-	Vector2(222, 47), Vector2(250, 47), Vector2(266, 68), Vector2(330, 84)]
-const CULVERT_AT := [Vector2(211, 0), Vector2(236, 47)]
+const CREEK := [Vector2(306, -495), Vector2(309, -300), Vector2(315, -150), Vector2(317, -27), Vector2(317, 27),
+	Vector2(333, 71), Vector2(375, 71), Vector2(399, 102), Vector2(495, 126)]
+const CULVERT_AT := [Vector2(317, 0), Vector2(354, 71)]
 
 var gen
 var n_hills := FastNoiseLite.new()
@@ -86,7 +93,7 @@ func _init() -> void:
 
 func natural(x: float, z: float) -> float:
 	var h: float = _natural_base(x, z)
-	if x > 185.0 and not _bed.is_empty():
+	if x > CREEK_X and not _bed.is_empty():
 		var cs: Vector2 = creek_closest(x, z)
 		if cs.x < CH_TOP + 9.0:
 			h = minf(h, channel_h(cs.x, cs.y))
@@ -95,22 +102,22 @@ func natural(x: float, z: float) -> float:
 
 func _natural_base(x: float, z: float) -> float:
 	var m: float = maxf(absf(x), absf(z))
-	if m <= 128.0:
+	if m <= FLAT:
 		return 0.0
 	var hills: float = n_hills.get_noise_2d(x, z)
 	var med: float = n_med.get_noise_2d(x, z)
 	var bump: float = n_bump.get_noise_2d(x, z)
-	var a_sub: float = smoothstep(128.0, 168.0, m)
-	var a_farm: float = smoothstep(186.0, 236.0, m)
+	var a_sub: float = smoothstep(FLAT, SUB_RISE, m)
+	var a_farm: float = smoothstep(FARM0, FARM1, m)
 	var sub: float = SUB_SWELL * n_sub.get_noise_2d(x, z) + 1.1 * hills + 0.6 * med + 0.14 * bump
-	var farm: float = 3.9 * hills + 1.5 * med + 0.5 * bump + 1.8 * smoothstep(190.0, 300.0, m) + ridge(x, z)
-	var h: float = a_sub * lerpf(sub, farm, a_farm) + creek_depth(x, z) * smoothstep(186.0, 200.0, m)
+	var farm: float = 3.9 * hills + 1.5 * med + 0.5 * bump + 1.8 * smoothstep(FARM0 + 4.0, 450.0, m) + ridge(x, z)
+	var h: float = a_sub * lerpf(sub, farm, a_farm) + creek_depth(x, z) * smoothstep(FARM0, FARM0 + 14.0, m)
 	return h * (1.0 - flat_mask(x, z))
 
 
 ## East-west ridge across the south farmland (the south country road cuts through it).
 func ridge(x: float, z: float) -> float:
-	var zr: float = 283.0 + 6.0 * sin(x * 0.018 + 0.7)
+	var zr: float = 428.0 + 6.0 * sin(x * 0.018 + 0.7)
 	var d: float = z - zr
 	return 4.6 * exp(-d * d / (2.0 * 12.5 * 12.5))
 
@@ -139,7 +146,7 @@ func creek_dist_s(x: float, z: float) -> Vector2:
 
 ## Valley: broad 3.2 m deep swale (the creek channel is cut into its floor, see channel_h).
 func creek_depth(x: float, z: float) -> float:
-	if x < 180.0:
+	if x < CREEK_X - 40.0:
 		return 0.0
 	var ds: Vector2 = creek_dist_s(x, z)
 	var d: float = ds.x
@@ -416,7 +423,7 @@ func _carve_creek() -> void:
 		var z: float = -HALF + float(j) * STEP
 		for i in NV:
 			var x: float = -HALF + float(i) * STEP
-			if x < 185.0:
+			if x < CREEK_X:
 				continue
 			var cs2: Vector2 = creek_closest(x, z)
 			if cs2.x > CH_TOP + 9.0:
@@ -528,27 +535,30 @@ func setup(g) -> void:
 	var Rural = load("res://tools/worldgen2/w2_rural.gd")
 	var city: Array = gen.CITY
 	var R: float = gen.RING
-	var edge: float = 120.0 + gen.CW
-	# ring junction heights: smoothed natural ground, small near the town, level 0 round the two flat corner squares
-	var stops: Array = [-R] + city + [R]
-	for s in [-1.0, 1.0]:
-		for p in stops:
-			for key in [Vector2i(int(p), int(s * R)), Vector2i(int(s * R), int(p))]:
-				if nodes.has(key):
-					continue
-				var q := Vector2(key)
-				var t := 0.0
-				for k in 9:
-					var o := Vector2.ZERO if k == 0 else Vector2(cos(k * TAU / 8.0), sin(k * TAU / 8.0)) * 22.0
-					t += natural(q.x + o.x, q.y + o.y)
-				t /= 9.0
-				var corner: bool = absf(q.x) > R - 1.0 and absf(q.y) > R - 1.0
-				t = clampf(t, -RING_CORNER_MAX, RING_CORNER_MAX) if corner else clampf(t, -RING_NODE_MAX, RING_NODE_MAX)
-				nodes[key] = t
-	# the avenues with a cul-de-sac T halfway along keep their ring end gentle (the T is a level plateau)
+	var edge: float = float(city[city.size() - 1]) + gen.CW
+	# ring junction heights (ring road and middle ring street): smoothed natural ground, small near the town, level 0
+	# round the two flat corner squares
+	var M: float = gen.MID
+	for RR in [M, R]:
+		var stops0: Array = [-RR] + city + [RR]
+		for s in [-1.0, 1.0]:
+			for p in stops0:
+				for key in [Vector2i(int(p), int(s * RR)), Vector2i(int(s * RR), int(p))]:
+					if nodes.has(key):
+						continue
+					var q := Vector2(key)
+					var t := 0.0
+					for k in 9:
+						var o := Vector2.ZERO if k == 0 else Vector2(cos(k * TAU / 8.0), sin(k * TAU / 8.0)) * 22.0
+						t += natural(q.x + o.x, q.y + o.y)
+					t /= 9.0
+					var corner: bool = absf(q.x) > RR - 1.0 and absf(q.y) > RR - 1.0
+					t = clampf(t, -RING_CORNER_MAX, RING_CORNER_MAX) if corner else clampf(t, -RING_NODE_MAX, RING_NODE_MAX)
+					nodes[key] = t
+	# the avenues with a cul-de-sac T halfway along keep their middle-ring end gentle (the T is a level plateau)
 	for c0 in Rural.CUL_DE_SACS:
 		var vert0: bool = str(c0["band"]) == "w" or str(c0["band"]) == "e"
-		var kc := Vector2i(int(signf(float(c0["x"])) * R), int(c0["entry"])) if vert0 else Vector2i(int(c0["entry"]), int(signf(float(c0["x"])) * R))
+		var kc := Vector2i(int(signf(float(c0["x"])) * M), int(c0["entry"])) if vert0 else Vector2i(int(c0["entry"]), int(signf(float(c0["x"])) * M))
 		if nodes.has(kc):
 			nodes[kc] = clampf(float(nodes[kc]), -1.1, 1.1)
 			held_nodes[kc] = true
@@ -557,43 +567,54 @@ func setup(g) -> void:
 		for key in nodes.keys():
 			if Rect2(r.position - Vector2(1, 1), r.size + Vector2(2, 2)).has_point(Vector2(key)):
 				nodes[key] = 0.0
-	# neighbouring ring junctions (60-65 m apart) differ by <= RING_NODE_STEP
-	for _it in 40:
+	# neighbouring junctions along each ring (60-65 m apart) differ by <= RING_NODE_STEP; along each continuation the
+	# middle-ring and ring-road junctions (37 m apart) by <= CROSS_STEP
+	for _it in 60:
+		for RR2 in [M, R]:
+			var stops1: Array = [-RR2] + city + [RR2]
+			for s in [-1.0, 1.0]:
+				for i in stops1.size() - 1:
+					for horiz in [true, false]:
+						var ka := Vector2i(int(stops1[i]), int(s * RR2)) if horiz else Vector2i(int(s * RR2), int(stops1[i]))
+						var kb := Vector2i(int(stops1[i + 1]), int(s * RR2)) if horiz else Vector2i(int(s * RR2), int(stops1[i + 1]))
+						_step_limit(ka, kb, RING_NODE_STEP)
+		for Lc0 in city:
+			for s in [-1.0, 1.0]:
+				_step_limit(Vector2i(int(Lc0), int(s * M)), Vector2i(int(Lc0), int(s * R)), CROSS_STEP)
+				_step_limit(Vector2i(int(s * M), int(Lc0)), Vector2i(int(s * R), int(Lc0)), CROSS_STEP)
+				# the city edge (level 0) to the middle ring: 59 m
+				_step_limit_abs(Vector2i(int(Lc0), int(s * M)), EDGE_STEP)
+				_step_limit_abs(Vector2i(int(s * M), int(Lc0)), EDGE_STEP)
+	# ring sides (ring road and middle ring street)
+	for RR3 in [M, R]:
+		var stops3: Array = [-RR3] + city + [RR3]
 		for s in [-1.0, 1.0]:
-			for i in stops.size() - 1:
-				for horiz in [true, false]:
-					var ka := Vector2i(int(stops[i]), int(s * R)) if horiz else Vector2i(int(s * R), int(stops[i]))
-					var kb := Vector2i(int(stops[i + 1]), int(s * R)) if horiz else Vector2i(int(s * R), int(stops[i + 1]))
-					var d: float = float(nodes[kb]) - float(nodes[ka])
-					if absf(d) > RING_NODE_STEP:
-						var fix: float = (absf(d) - RING_NODE_STEP) * 0.5 * signf(d)
-						if not _forced(ka):
-							nodes[ka] = float(nodes[ka]) + fix
-						if not _forced(kb):
-							nodes[kb] = float(nodes[kb]) - fix
-	# ring sides
-	for s in [-1.0, 1.0]:
-		for horiz in [true, false]:
-			var a := Vector2(-R, s * R) if horiz else Vector2(s * R, -R)
-			var b := Vector2(R, s * R) if horiz else Vector2(s * R, R)
-			var L := _add_line("ring_%s_%d" % ["h" if horiz else "v", int(s)], a, b, SUB_CORE, "suburb")
-			L["ext"] = SUB_CORE   # the core runs on past the corners (the corner junction squares)
-			var pins: Array = []
-			for p in stops:
-				var key := Vector2i(int(p), int(s * R)) if horiz else Vector2i(int(s * R), int(p))
-				var sp: float = float(p) + R
-				pins.append([sp - RING_PLATEAU, sp + RING_PLATEAU, float(nodes[key])])
-			L["prof"] = _profile(L, pins)
-	# suburban continuations of the avenues (city edge -> ring)
+			for horiz in [true, false]:
+				var a := Vector2(-RR3, s * RR3) if horiz else Vector2(s * RR3, -RR3)
+				var b := Vector2(RR3, s * RR3) if horiz else Vector2(s * RR3, RR3)
+				var L := _add_line("%s_%s_%d" % ["ring" if RR3 == R else "mid", "h" if horiz else "v", int(s)], a, b, SUB_CORE, "suburb")
+				L["ext"] = SUB_CORE   # the core runs on past the corners (the corner junction squares)
+				var pins: Array = []
+				for p in stops3:
+					var key := Vector2i(int(p), int(s * RR3)) if horiz else Vector2i(int(s * RR3), int(p))
+					var sp: float = float(p) + RR3
+					pins.append([sp - RING_PLATEAU, sp + RING_PLATEAU, float(nodes[key])])
+				L["pins"] = pins
+				L["prof"] = _profile(L, pins)
+	# suburban continuations of the avenues: city edge -> middle ring, middle ring -> ring road
 	for Lc in city:
 		for s in [-1.0, 1.0]:
 			for vert in [true, false]:
 				var a2 := Vector2(float(Lc), s * edge) if vert else Vector2(s * edge, float(Lc))
+				var m2 := Vector2(float(Lc), s * M) if vert else Vector2(s * M, float(Lc))
 				var b2 := Vector2(float(Lc), s * R) if vert else Vector2(s * R, float(Lc))
-				var L2 := _add_line("cont_%s_%d_%d" % ["v" if vert else "h", int(Lc), int(s)], a2, b2, SUB_CORE, "suburb")
-				var key2 := Vector2i(int(b2.x), int(b2.y))
-				L2["pins"] = [[0.0, 3.0, 0.0], [float(L2["len"]) - PLATEAU, float(L2["len"]), float(nodes[key2])]]
+				var hm: float = float(nodes[Vector2i(int(m2.x), int(m2.y))])
+				var L2 := _add_line("cont_%s_%d_%d" % ["v" if vert else "h", int(Lc), int(s)], a2, m2, SUB_CORE, "suburb")
+				L2["pins"] = [[0.0, 3.0, 0.0], [float(L2["len"]) - PLATEAU, float(L2["len"]), hm]]
 				L2["prof"] = _profile(L2, L2["pins"])
+				var L3b := _add_line("contout_%s_%d_%d" % ["v" if vert else "h", int(Lc), int(s)], m2, b2, SUB_CORE, "suburb")
+				L3b["pins"] = [[0.0, PLATEAU, hm], [float(L3b["len"]) - PLATEAU, float(L3b["len"]), float(nodes[Vector2i(int(b2.x), int(b2.y))])]]
+				L3b["prof"] = _profile(L3b, L3b["pins"])
 	# country roads: level at the ring, gentler (2 %) past the farm frontages so farmsteads sit beside the road
 	var frontage := {}
 	farm_frames.clear()
@@ -657,6 +678,28 @@ func setup(g) -> void:
 		L5["bulb"] = [b5, 7.5 + 1.0, hb]
 	_creek_crossings()
 	_road_stats()
+
+
+func _step_limit(ka: Vector2i, kb: Vector2i, lim: float) -> void:
+	if not nodes.has(ka) or not nodes.has(kb):
+		return
+	var d: float = float(nodes[kb]) - float(nodes[ka])
+	if absf(d) <= lim:
+		return
+	var fa: bool = _forced(ka)
+	var fb: bool = _forced(kb)
+	if fa and fb:
+		return
+	var fix: float = (absf(d) - lim) * signf(d) * (0.5 if not fa and not fb else 1.0)
+	if not fa:
+		nodes[ka] = float(nodes[ka]) + fix
+	if not fb:
+		nodes[kb] = float(nodes[kb]) - fix
+
+
+func _step_limit_abs(k: Vector2i, lim: float) -> void:
+	if nodes.has(k) and not _forced(k):
+		nodes[k] = clampf(float(nodes[k]), -lim, lim)
 
 
 func _forced(key: Vector2i) -> bool:
@@ -1216,7 +1259,7 @@ func _relax_cliffs() -> int:
 					continue
 				var x: float = -HALF + float(i) * STEP
 				var z: float = -HALF + float(j) * STEP
-				if maxf(absf(x), absf(z)) <= DOWNTOWN or (x > 185.0 and in_culvert(Vector2(x, z), 4.0)):
+				if maxf(absf(x), absf(z)) <= DOWNTOWN or (x > CREEK_X and in_culvert(Vector2(x, z), 4.0)):
 					continue
 				var lo: float = minf(minf(grid[k - 1], grid[k + 1]), minf(grid[k - NV], grid[k + NV]))
 				if grid[k] - lo > lim:

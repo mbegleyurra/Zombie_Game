@@ -80,7 +80,7 @@ func _zombies() -> Array:
 func _zone(w: int, x: float, z: float) -> String:
 	if w == 2:
 		var m := maxf(absf(x), absf(z))
-		return "downtown" if m < 126.0 else ("suburbs" if m < 190.0 else "farmland")
+		return "downtown" if m < 186.0 else ("suburbs" if m < 287.0 else "farmland")
 	var r := Vector2(x, z).length()
 	return "inner" if r < 100.0 else ("middle" if r < 170.0 else "outer")
 
@@ -178,8 +178,8 @@ func _world(w: int) -> void:
 	check(blocked == 0, "no zombie starts inside a fence / wall / prop (%d)" % blocked)
 	if w == 2:
 		# denser in town than in the fields (per km2)
-		var dt: float = float(zones.get("downtown", 0)) / (252.0 * 252.0)
-		var fm: float = float(zones.get("farmland", 0)) / (600.0 * 600.0 - 380.0 * 380.0)
+		var dt: float = float(zones.get("downtown", 0)) / (372.0 * 372.0)
+		var fm: float = float(zones.get("farmland", 0)) / (900.0 * 900.0 - 574.0 * 574.0)
 		check(dt > fm * 2.0, "downtown is denser than farmland (%.0f vs %.0f per km2)" % [dt * 1e6, fm * 1e6])
 
 	# ---------------------------------------------------------------- dormancy at start
@@ -220,9 +220,9 @@ func _world(w: int) -> void:
 	dn.set_time(12.0)
 	var route: Array
 	if w == 2:
-		route = [Vector2(-150, 150), Vector2(-60, 60), Vector2(0, 0), Vector2(60, -60), Vector2(150, -150), Vector2(240, -60),
-			Vector2(230, 130), Vector2(150, 150), Vector2(-40, 220), Vector2(-250, 50), Vector2(-150, -150), Vector2(0, -240),
-			Vector2(90, -90), Vector2(90, 90), Vector2(-90, 90), Vector2(-150, 150)]
+		route = [Vector2(-225, 225), Vector2(-90, 90), Vector2(0, 0), Vector2(90, -90), Vector2(225, -225), Vector2(360, -90),
+			Vector2(345, 195), Vector2(225, 225), Vector2(-60, 330), Vector2(-375, 75), Vector2(-225, -225), Vector2(0, -360),
+			Vector2(135, -135), Vector2(135, 135), Vector2(-135, 135), Vector2(-225, 225)]
 	else:
 		route = [Vector2(0, 0), Vector2(90, -90), Vector2(178, -146), Vector2(170, 20), Vector2(130, 160), Vector2(-30, 168),
 			Vector2(-160, 120), Vector2(-128, -30), Vector2(-50, -150), Vector2(60, -12), Vector2(0, 0)]

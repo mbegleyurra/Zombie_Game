@@ -49,6 +49,8 @@ func _run() -> void:
 		["inner_junction", Vector2(-60.0, -60.0), 40.0],
 		["culdesac_w", Vector2(-c - 34.0, -45.0), 50.0],
 		["culdesac_e", Vector2(c + 34.0, 45.0), 50.0],
+		["mid_ring_t", Vector2(-60.0, -245.0), 40.0],
+		["mid_ring_corner", Vector2(-245.0, -245.0), 40.0],
 		["park_spawn", Vector2(-c - 33.0, c + 14.0), 40.0],
 		["suburb_quadrant", Vector2(-c - 30.0, -c - 30.0), 160.0],
 	]

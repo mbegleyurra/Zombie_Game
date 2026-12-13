@@ -10,7 +10,7 @@ extends SceneTree
 const Vehicle = preload("res://scripts/vehicles/vehicle.gd")
 const MapUI = preload("res://scripts/ui/map_ui.gd")
 const SidewalkCheck = preload("res://tools/worldgen2/w2_sidewalks.gd")
-const WALL := 300.0
+const WALL := 450.0
 
 var fails := 0
 var world: Node3D
@@ -83,8 +83,8 @@ func _run() -> void:
 	for l in world.locations:
 		types[str(l["type"])] = int(types.get(str(l["type"]), 0)) + 1
 	print("INFO  location types ", types)
-	var want := {"police_station": 1, "hospital": 1, "apartments": 2, "hotel": 1, "warehouse": 1, "gas_station": 1,
-		"grocery": 1, "church": 1, "fire_station": 1, "farm": 4, "shops": 4, "office": 1, "ballfield": 1, "trailer_park": 1}
+	var want := {"police_station": 1, "hospital": 1, "apartments": 8, "hotel": 2, "warehouse": 1, "gas_station": 2,
+		"grocery": 2, "church": 1, "fire_station": 1, "farm": 8, "shops": 12, "office": 4, "ballfield": 1, "trailer_park": 1}
 	for t in want:
 		check(int(types.get(t, 0)) >= int(want[t]), "landmark %s x%d (%d)" % [t, want[t], int(types.get(t, 0))])
 	var missing_nodes: Array = []
@@ -96,7 +96,7 @@ func _run() -> void:
 	for n in nodes:
 		if str(n.get_meta("location_type", "")) == "house" and n.has_meta("footprint"):
 			houses += 1
-	check(houses >= 40, "suburban houses (%d)" % houses)
+	check(houses >= 140, "suburban houses (%d)" % houses)
 
 	# ---- boundary
 	var space := world.get_world_3d().direct_space_state
@@ -117,7 +117,7 @@ func _run() -> void:
 				var g: float = -INF
 				for k2 in 9:
 					var q2: Vector3 = inside.lerp(outside, float(k2) / 8.0)
-					g = maxf(g, world.get_height(clampf(q2.x, -319.0, 319.0), clampf(q2.z, -319.0, 319.0)))
+					g = maxf(g, world.get_height(clampf(q2.x, -WALL - 19.0, WALL + 19.0), clampf(q2.z, -WALL - 19.0, WALL + 19.0)))
 				inside.y += g
 				outside.y += g
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(inside, outside, 1))
@@ -173,7 +173,7 @@ func _run() -> void:
 	for c in get_nodes_in_group("vehicles"):
 		if world.is_ancestor_of(c):
 			cars.append(c)
-	check(cars.size() >= 115 and cars.size() <= 160, "115-160 drivable cars (%d)" % cars.size())
+	check(cars.size() >= 200 and cars.size() <= 320, "200-320 drivable cars (%d)" % cars.size())
 	var indoor_cars: Array = cars.filter(func(c): return (c as Node).has_meta("indoor"))
 	var indoor_by := {}
 	for c in indoor_cars:
@@ -603,7 +603,7 @@ func _run() -> void:
 		if map.has_method("bind"):
 			map.bind(world, p)
 		var d: Dictionary = map.data()
-		check(is_equal_approx(float(d.get("half", 0)), 320.0), "map covers the 640 m world (half %.0f)" % float(d.get("half", 0)))
+		check(is_equal_approx(float(d.get("half", 0)), 480.0), "map covers the 960 m world (half %.0f)" % float(d.get("half", 0)))
 		check(int(d.get("roads", 0)) > 30, "map has the roads (%d)" % int(d.get("roads", 0)))
 		check(int(d.get("locations", 0)) == world.locations.size(), "map lists every location (%d)" % int(d.get("locations", 0)))
 		check(not d.has("dungeon"), "map shows no dungeon")
@@ -640,7 +640,7 @@ func _terrain_checks() -> void:
 			var h: float = t2.height_at(x, z)
 			hmin = minf(hmin, h)
 			hmax = maxf(hmax, h)
-			if maxf(absf(x), absf(z)) > 135.0:
+			if maxf(absf(x), absf(z)) > 195.0:
 				s1 += h
 				s2 += h * h
 				n += 1
@@ -751,7 +751,7 @@ func _terrain_checks() -> void:
 	check(float(steep) / float(total) < 0.05 and slope_max < 0.6, "slopes mostly under 15 deg (%.1f %% steeper), no cliffs (steepest %.0f %%)" % [100.0 * steep / total, slope_max * 100.0])
 	var dt_level := true
 	for i in 60:
-		var q := Vector2(randf_range(-125, 125), randf_range(-125, 125))
+		var q := Vector2(randf_range(-185, 185), randf_range(-185, 185))
 		if absf(t2.height_at(q.x, q.y)) > 0.001:
 			dt_level = false
 	check(dt_level, "downtown is level (h = 0)")
@@ -825,7 +825,9 @@ func _terrain_checks() -> void:
 			var gh: float = t2.height_at(px, pz)
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(px, gh + 2.0, pz), Vector3(px, gh - 1.0, pz), 1))
 			sw_n += 1
-			if hit.is_empty() or hit["collider"] != col or absf((hit["position"] as Vector3).y - gh - 0.06) > 0.03:
+			# a driveway crossing the sidewalk to the kerb (its slab top 3 cm over the ground) is walkable too
+			var on_drive: bool = not hit.is_empty() and str((hit["collider"] as Node).get_parent().name) == "Driveway" and absf((hit["position"] as Vector3).y - gh - 0.03) <= 0.02
+			if hit.is_empty() or (hit["collider"] != col and not on_drive) or (not on_drive and absf((hit["position"] as Vector3).y - gh - 0.06) > 0.03):
 				sw_bad.append("%s (%.1f, %.1f) %s" % [sn.name, px, pz, "none" if hit.is_empty() else "%s dy %.3f" % [str((hit["collider"] as Node).get_parent().name), (hit["position"] as Vector3).y - gh]])
 	# sidewalk layout: exactly one strip per street side, no overlaps / stacked strips / walks alongside, nothing
 	# on a carriageway, kerbs on the road edge, no gaps (rules: tools/worldgen2/w2_sidewalks.gd)
@@ -843,7 +845,7 @@ func _terrain_checks() -> void:
 	var swres: Dictionary = SidewalkCheck.analyze(sw_entries, swroot.get_meta("streets", []) if swroot != null else [], float(lay.get("ring", -1.0)), sw_walks)
 	print(SidewalkCheck.report(swres, 5))
 	check(sw_entries.size() > 100 and SidewalkCheck.clean(swres), "sidewalks: one continuous strip per street side, no overlaps / stacked strips / parallel walks, none on a carriageway, kerbs on the road edge, no gaps (%d strips, %d street sides)" % [sw_entries.size(), int(swres["sides"])])
-	check(sw_bad.size() <= 2 and sw_n > 300, "suburban sidewalks follow their street: walkable top 6 cm over the ground, no terrain through them (%d probes) %s" % [sw_n, str(sw_bad.slice(0, 5))])
+	check(sw_bad.size() <= maxi(2, sw_n / 300) and sw_n > 300, "suburban sidewalks follow their street: walkable top 6 cm over the ground, no terrain through them (%d probes) %s" % [sw_n, str(sw_bad.slice(0, 5))])
 	# every building on a level pad; ground at its doors meets the threshold
 	var pads_bad: Array = []
 	var doors_bad: Array = []

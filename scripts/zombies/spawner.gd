@@ -42,7 +42,7 @@ const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 ## World 2 has 300 zombie markers (299 usable: ~101 downtown, ~87 suburbs, ~111 farmland incl. woods), the classic
 ## world 253 (247 usable; 6 lie inside SAFE_SPAWN_RADIUS of the spawn). Values above the usable count are capped to it.
 ## Change the number here; change WHERE they stand by editing the worlds' zombie spawn markers.
-const POPULATION := {1: 200, 2: 220}
+const POPULATION := {1: 200, 2: 400}   # world2: 960 m map (was 220 on the 640 m map)
 const SAFE_SPAWN_RADIUS := 45.0   ## no zombie is placed within this many metres of any player spawn point
 const SPREAD_CELL := 60.0         ## populate(): cell size of the per-area share (see _pick_spread)
 ## Night factor used for the population's variant mix (pick_kind): 0 = day mix (5 % runners), 1 = night mix.

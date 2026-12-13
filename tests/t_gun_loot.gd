@@ -18,7 +18,7 @@ const AMMO := {"weapon_pistol": "ammo_9mm", "weapon_smg": "ammo_9mm", "weapon_m4
 const AMMO_NEAR := 40.0
 ## Total guns per world: at least MIN (a fair chance to arm up), at most MAX (guns stay a find, not litter).
 const MIN_GUNS := 15
-const MAX_GUNS := 120
+const MAX_GUNS := 260   # world2 is 960 m since agent/bigmap (~2.2x the buildings)
 ## Nearest pistol / shotgun / any gun from the player spawn (m): reachable on foot early, not at the doorstep.
 const MAX_FIRST_GUN := 450.0
 

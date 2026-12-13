@@ -1,6 +1,6 @@
 extends Node3D
 ## Runtime face of the Dead Acres 2 terrain (scenes/world2/baked/terrain.tscn; the script is saved on that scene root).
-## Same query API as baked_terrain.gd (the classic world), with the world2 heightmap / groundmap and a 640 m map.
+## Same query API as baked_terrain.gd (the classic world), with the world2 heightmap / groundmap and a 960 m map.
 ## (classic header follows) world_builder.gd attaches baked_terrain.gd to the
 ## baked "Terrain" node on load, so `world.terrain` keeps the read-only queries the rest of the game used:
 ##   height_at(x, z) / normal_at(x, z)   bilinear samples of scenes/world/baked/res/heightmap.res (NAN off the map)
@@ -12,7 +12,7 @@ extends Node3D
 
 const HEIGHTMAP_PATH := "res://scenes/world2/baked/res/heightmap.res"
 const GROUNDMAP_PATH := "res://scenes/world2/baked/res/groundmap.res"
-const HALF := 320.0
+const HALF := 480.0
 const ROAD_WIDTH := 3.2
 const ROAD_EDGE := 1.1
 ## Half-width of the level road bed and the blend beyond it that the bake carved (generator values).
@@ -20,7 +20,7 @@ const ROAD_FLAT := 6.2
 const ROAD_BLEND := 9.0
 
 var heightmap: Image
-var origin := Vector2(-320.0, -320.0)
+var origin := Vector2(-480.0, -480.0)
 var cell := 2.0
 var size := 0
 var road_a := PackedVector2Array()

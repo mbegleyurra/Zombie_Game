@@ -14,6 +14,7 @@ const Terrain2 = preload("res://scripts/world2/terrain2.gd")
 const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
 const LootContainer = preload("res://scripts/world/loot_container.gd")
 const LootItem = preload("res://scripts/world/loot_item.gd")
+const GunLoot = preload("res://scripts/world/gun_loot.gd")
 const OUT := "res://scenes/world2/baked/"
 const RES := "res://scenes/world2/baked/res/"
 const ROOT_SCENE := "res://scenes/world2/world2.tscn"
@@ -170,6 +171,19 @@ func _markers() -> void:
 			node.kind = str(c["kind"]) if LootContainer.KINDS.has(str(c["kind"])) else "crate"
 			node.table = ctx.classic_table(str(c["table"]))
 			node.contents = (c["contents"] as Array).duplicate(true)
+			# a gun rolled into a piece that would not keep one (fridge, dresser ...) is stripped at runtime (GunLoot):
+			# re-roll a piece that would end up empty that way, so every container holds something
+			var room_k: String = str(node.get_meta("interior_kind", ""))
+			if GunLoot.adjust(node.contents, -1, node.table, node.kind, room_k, str(node.get("label"))).is_empty():
+				var rr := RandomNumberGenerator.new()
+				rr.seed = hash("w2_reroll|%d" % lid)
+				var got: Array = []
+				for _t in 12:
+					got = GunLoot.adjust(ctx.roll(str(c["table"]), rr), -1, node.table, node.kind, room_k, str(node.get("label")))
+					if not got.is_empty():
+						break
+				node.contents = got if not got.is_empty() else [{"id": "scrap", "count": 1}]
+				counts["containers_rerolled"] = int(counts.get("containers_rerolled", 0)) + 1
 			counts["furniture_containers"] = int(counts.get("furniture_containers", 0)) + 1
 		else:
 			node = LootContainer.new()
