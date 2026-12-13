@@ -37,6 +37,8 @@ var road_segs: Array = []      # [ax, az, bx, bz, half_width, type]
 var loc_id: int = 0
 var spawn_center := Vector2.ZERO
 var car_count: int = 0
+var sidewalk_log: Array = []   # every sidewalk strip laid: {name, rect: Rect2, road: Vector2 (unit, toward its street)}
+var walk_log: Array = []       # sidewalk-paved pads (house walks, park paths ...): {name, rect: Rect2 (bounds)}
 const PAD_MARGIN := 2.0        # level ground kept round every building (doors open onto it)
 
 
@@ -71,6 +73,8 @@ func _layout() -> void:
 	ctx.planning = planning
 	ctx.height_fn = Callable(self, "height")
 	road_segs = []
+	sidewalk_log = []
+	walk_log = []
 	terrain.pads_seen = []
 	loc_id = 0
 	spawn_center = Vector2.ZERO
@@ -105,6 +109,11 @@ func _layout() -> void:
 	Rural.woods(self)
 	Rural.creek(self)
 	_boundary()
+	# sidewalk layout record for the checks (tests/t_world2.gd, tools/worldgen2/w2_sidewalks.gd)
+	var swr: Node3D = ctx.roots["Sidewalks"]
+	swr.set_meta("streets", road_segs.duplicate(true))
+	swr.set_meta("walks", walk_log.map(func(w): return [w["name"], w["rect"]]))
+	swr.set_meta("layout", {"ring": RING, "city_edge": float(CITY[CITY.size() - 1]), "wall": WALL})
 
 
 # ------------------------------------------------------------------ terrain
@@ -467,6 +476,10 @@ func _sidewalk_ring(parent: Node3D, name: String, x0: float, z0: float, x1: floa
 	var cols: Array = []
 	var hgt := SIDEWALK_H
 	var rects := [Rect2(x0, z0, x1 - x0, w), Rect2(x0, z1 - w, x1 - x0, w), Rect2(x0, z0 + w, w, z1 - z0 - 2 * w), Rect2(x1 - w, z0 + w, w, z1 - z0 - 2 * w)]
+	var dirs := [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]
+	var logged: Array = []
+	for k in 4:
+		logged.append(_sw_log(name, rects[k], dirs[k]))
 	for r in rects:
 		var rr: Rect2 = r
 		acc.aabb("sidewalk", Vector3(rr.position.x, -0.1, rr.position.y), Vector3(rr.end.x, hgt, rr.end.y), ["-y"])
@@ -479,6 +492,7 @@ func _sidewalk_ring(parent: Node3D, name: String, x0: float, z0: float, x1: floa
 	acc.aabb("concrete", Vector3(x1 - kw, -0.1, z0), Vector3(x1, hgt + 0.004, z1), ["-y"])
 	var node := Node3D.new()
 	node.name = name
+	node.set_meta("sidewalk", logged)
 	parent.add_child(node)
 	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -488,17 +502,28 @@ func _sidewalk_ring(parent: Node3D, name: String, x0: float, z0: float, x1: floa
 		ctx.paint_rect(rr2.get_center(), rr2.size, 0.0, Color(0.62, 0.61, 0.58))
 
 
+## Record a sidewalk rect (tools/worldgen2/w2_sidewalks.gd checks them; baked as node meta `sidewalk`).
+func _sw_log(name: String, r: Rect2, road: Vector2) -> Array:
+	sidewalk_log.append({"name": name, "rect": r, "road": road})
+	return [r, road]
+
+
 ## Straight sidewalk strip (kerb on the side facing the road: kerb_axis/kerb_sign say where the road is).
 ## Outside downtown the strip follows its street's profile: top, kerb and faces draped on the graded ground
 ## (level across), collision as short tilted boxes.
 func _sidewalk_strip(parent: Node3D, name: String, r: Rect2, kerb_axis: String, kerb_sign: float, hgt: float = SIDEWALK_H, collide: bool = true) -> void:
+	var road_dir := Vector2.ZERO if kerb_axis == "" else (Vector2(0, -1) if kerb_sign > 0 else Vector2(0, 1)) if kerb_axis == "z" else (Vector2(-1, 0) if kerb_sign > 0 else Vector2(1, 0))
+	var logged: Array = [_sw_log(name, r, road_dir)]
 	if not in_downtown(r.get_center()) or not in_downtown(r.position) or not in_downtown(r.end):
 		_sidewalk_strip_graded(parent, name, r, kerb_axis, kerb_sign, hgt, collide)
+		parent.get_child(parent.get_child_count() - 1).set_meta("sidewalk", logged)
 		return
 	var acc = Kit.Acc.new()
 	acc.aabb("sidewalk", Vector3(r.position.x, -0.1, r.position.y), Vector3(r.end.x, hgt, r.end.y), ["-y"])
 	var kw := 0.2
-	if kerb_axis == "z":
+	if kerb_axis == "":
+		pass   # corner fill between two strips: no kerb
+	elif kerb_axis == "z":
 		var zk: float = r.position.y if kerb_sign > 0 else r.end.y - kw
 		acc.aabb("concrete", Vector3(r.position.x, -0.1, zk), Vector3(r.end.x, hgt + 0.004, zk + kw), ["-y"])
 	else:
@@ -506,6 +531,7 @@ func _sidewalk_strip(parent: Node3D, name: String, r: Rect2, kerb_axis: String, 
 		acc.aabb("concrete", Vector3(xk, -0.1, r.position.y), Vector3(xk + kw, hgt + 0.004, r.end.y), ["-y"])
 	var node := Node3D.new()
 	node.name = name
+	node.set_meta("sidewalk", logged)
 	parent.add_child(node)
 	var mi: MeshInstance3D = ctx.mesh_node(node, "Surface", acc, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -527,7 +553,9 @@ func _sidewalk_strip_graded(parent: Node3D, name: String, r: Rect2, kerb_axis: S
 	# kerb strip (road side) and walking surface
 	var kr: Rect2
 	var wr: Rect2
-	if along_x:
+	if kerb_axis == "":
+		wr = r   # corner fill between two strips: no kerb
+	elif along_x:
 		var zk: float = r.position.y if kerb_sign > 0 else r.end.y - kw
 		kr = Rect2(r.position.x, zk, r.size.x, kw)
 		wr = Rect2(r.position.x, r.position.y + (kw if kerb_sign > 0 else 0.0), r.size.x, r.size.y - kw)
@@ -536,10 +564,11 @@ func _sidewalk_strip_graded(parent: Node3D, name: String, r: Rect2, kerb_axis: S
 		kr = Rect2(xk, r.position.y, kw, r.size.y)
 		wr = Rect2(r.position.x + (kw if kerb_sign > 0 else 0.0), r.position.y, r.size.x - kw, r.size.y)
 	terrain.drape(acc, "sidewalk", _rect_poly(wr), hgt)
-	terrain.drape(acc, "concrete", _rect_poly(kr), hgt + 0.004)
+	if kerb_axis != "":
+		terrain.drape(acc, "concrete", _rect_poly(kr), hgt + 0.004)
 	# faces: kerb face toward the road, back edge toward the lawn, both ends
 	var rp := _rect_poly(r)   # (x0,z0) (x1,z0) (x1,z1) (x0,z1)
-	var road_dir := Vector2(0, -1) if along_x and kerb_sign > 0 else Vector2(0, 1) if along_x else Vector2(-1, 0) if kerb_sign > 0 else Vector2(1, 0)
+	var road_dir := Vector2.ZERO if kerb_axis == "" else Vector2(0, -1) if along_x and kerb_sign > 0 else Vector2(0, 1) if along_x else Vector2(-1, 0) if kerb_sign > 0 else Vector2(1, 0)
 	var edges := [[rp[0], rp[1], Vector2(0, -1)], [rp[2], rp[3], Vector2(0, 1)], [rp[3], rp[0], Vector2(-1, 0)], [rp[1], rp[2], Vector2(1, 0)]]
 	for e in edges:
 		var face: Vector2 = e[2]
@@ -833,6 +862,11 @@ func pad(parent: Node3D, name: String, c: Vector2, size: Vector2, yaw: float, ma
 	var col := Color(0.3, 0.3, 0.31) if mat == "asphalt" else Color(0.6, 0.6, 0.58)
 	ctx.paint_rect(c, size, yaw, col)
 	var poly := _obb_poly(c, size, yaw)
+	if mat == "sidewalk":
+		var bb := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			bb = bb.expand(q)
+		walk_log.append({"name": "%s/%s" % [parent.name, name], "rect": bb})
 	var hs: Array = [height(c.x, c.y)]
 	for k in 4:
 		hs.append(height(poly[k].x, poly[k].y))

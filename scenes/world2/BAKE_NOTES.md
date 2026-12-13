@@ -339,6 +339,24 @@ passes (deterministic RNGs, occupancy only), so nothing else moved.
 - Renders: `tests/r_polish2.gd -- /abs/outdir` (culverts front / from road / side / aerial, ridge cut + creek fill at
   eye level day + dusk, creek water, wheat eye level + aerial edge).
 
+## Sidewalks (agent/bigmap)
+
+- Every city / suburban street side has exactly one sidewalk strip with its kerb on the road edge (ring road: town
+  side only; cul-de-sacs and country roads have none). City blocks: `Block_<bx>_<bz>` rings (3 m); city edge
+  streets' outer side: `Edge_*` (3 m); suburbs: `Sub_*` (2 m) run from the back of the `Edge_*` strip (or, on the
+  outer side of the corner streets, from the corner junction) to the back of the ring road's inner sidewalk, which
+  runs between the continuation road edges; `Corner_<sx>_<sz>` squares join the two corner streets' sidewalks round
+  each outer city corner; cul-de-sac mouths cut the avenue sidewalk.
+- Fixed (user report "multiple sidewalks on one side"): ring-corner strips overlapped (4 x 4 m2), the avenue
+  sidewalk ran straight across both cul-de-sac mouths (on the carriageway, the kerb with road behind it), Willow
+  Park's 49 m path ran parallel 2.8 m behind the street sidewalk (a second sidewalk), and 96 corner gaps (ring T
+  junctions, outer city corners).
+- Every strip carries meta `sidewalk` = [[Rect2, road dir], ...]; `Props/Sidewalks` carries `streets` (road
+  segments with half widths), `walks` (sidewalk-paved pads) and `layout`. Rules in `tools/worldgen2/w2_sidewalks.gd`
+  (overlaps, on carriageway, kerb off the road edge, stacked / parallel walks, gaps); probe
+  `tools/worldgen2/probe_sidewalks2.gd [-- dump]` (generator, planning pass, ~7 s); `tests/t_world2.gd` runs the same
+  check on the baked world; renders `tests/r_w2_sidewalks.gd -- /abs/outdir` (xvfb, ortho close-ups).
+
 ## Verify
 
 - `tests/t_world2.gd` — world loads via main.tscn, landmarks, boundary (rays, walker, car), terrain, cars (kinds,

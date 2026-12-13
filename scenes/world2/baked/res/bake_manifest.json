@@ -1,5 +1,5 @@
 {
-	"bake_ms": 27313,
+	"bake_ms": 27050,
 	"car_rejects": [
 		"sedan at (17.9, 25.5): door"
 	],
@@ -37,7 +37,7 @@
 	"nodes": {
 		"Buildings": 64320,
 		"Markers": 1660,
-		"Props": 2956,
+		"Props": 2992,
 		"Roads": 285,
 		"Terrain": 301,
 		"Vegetation": 3962,
@@ -410,7 +410,7 @@
 		"car_reject_door": 1,
 		"cars_rejected": 1,
 		"closed_buildings": 8,
-		"col_shapes": 6446,
+		"col_shapes": 6464,
 		"creek_plants_rocks": 2254,
 		"culverts": 2,
 		"door_step_max_drop": 1.03,
@@ -483,7 +483,7 @@
 		"terrain_road_max_cut": 3.77363514714005,
 		"terrain_road_max_fill": 3.88230001926422,
 		"terrain_road_max_grade": 0.0610800981521606,
-		"terrain_solve_ms": 900,
+		"terrain_solve_ms": 930,
 		"traffic_lights": 36,
 		"tree_reject_building": 41,
 		"tree_reject_car": 1,
@@ -494,7 +494,7 @@
 		"tree_reject_street": 4,
 		"tree_reject_trunk": 6,
 		"trees": 683,
-		"tris": 693951,
+		"tris": 694393,
 		"wide_door_cleared": 135,
 		"window_cleared": 165
 	},

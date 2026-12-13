@@ -9,6 +9,7 @@ extends SceneTree
 
 const Vehicle = preload("res://scripts/vehicles/vehicle.gd")
 const MapUI = preload("res://scripts/ui/map_ui.gd")
+const SidewalkCheck = preload("res://tools/worldgen2/w2_sidewalks.gd")
 const WALL := 300.0
 
 var fails := 0
@@ -826,6 +827,22 @@ func _terrain_checks() -> void:
 			sw_n += 1
 			if hit.is_empty() or hit["collider"] != col or absf((hit["position"] as Vector3).y - gh - 0.06) > 0.03:
 				sw_bad.append("%s (%.1f, %.1f) %s" % [sn.name, px, pz, "none" if hit.is_empty() else "%s dy %.3f" % [str((hit["collider"] as Node).get_parent().name), (hit["position"] as Vector3).y - gh]])
+	# sidewalk layout: exactly one strip per street side, no overlaps / stacked strips / walks alongside, nothing
+	# on a carriageway, kerbs on the road edge, no gaps (rules: tools/worldgen2/w2_sidewalks.gd)
+	var swroot: Node = world.find_child("Sidewalks", true, false)
+	var sw_entries: Array = []
+	if swroot != null:
+		for swn in swroot.get_children():
+			for rec in swn.get_meta("sidewalk", []):
+				sw_entries.append({"name": String(swn.name), "rect": rec[0], "road": rec[1]})
+	var sw_walks: Array = []
+	if swroot != null:
+		for wk in swroot.get_meta("walks", []):
+			sw_walks.append({"name": wk[0], "rect": wk[1]})
+	var lay: Dictionary = swroot.get_meta("layout", {}) if swroot != null else {}
+	var swres: Dictionary = SidewalkCheck.analyze(sw_entries, swroot.get_meta("streets", []) if swroot != null else [], float(lay.get("ring", -1.0)), sw_walks)
+	print(SidewalkCheck.report(swres, 5))
+	check(sw_entries.size() > 100 and SidewalkCheck.clean(swres), "sidewalks: one continuous strip per street side, no overlaps / stacked strips / parallel walks, none on a carriageway, kerbs on the road edge, no gaps (%d strips, %d street sides)" % [sw_entries.size(), int(swres["sides"])])
 	check(sw_bad.size() <= 2 and sw_n > 300, "suburban sidewalks follow their street: walkable top 6 cm over the ground, no terrain through them (%d probes) %s" % [sw_n, str(sw_bad.slice(0, 5))])
 	# every building on a level pad; ground at its doors meets the threshold
 	var pads_bad: Array = []

@@ -228,6 +228,36 @@ const CUL_DE_SACS := [
 	{"band": "w", "seg": 1, "name": "Willow Court", "x": -154.0, "entry": -60.0, "dir": 1.0},
 	{"band": "e", "seg": 2, "name": "Aspen Close", "x": 154.0, "entry": 60.0, "dir": -1.0},
 ]
+const CDS_HW := 3.5   # cul-de-sac street half width
+
+
+## Intervals [from, to] (distances from the town centre along a continuation street) its sidewalk on `side` keeps,
+## cutting out the mouths of cul-de-sacs that branch off that side.
+## along_x: the street runs along x (z = L; cul-de-sacs of the w / e bands branch off it).
+static func _cds_split(gen, L: float, s: float, side: float, from: float, to: float, along_x: bool) -> Array:
+	var out: Array = [[from, to]]
+	for c in CUL_DE_SACS:
+		if absf(float(c["entry"]) - L) > 0.5 or signf(float(c["dir"])) != side:
+			continue
+		var band: String = c["band"]
+		if (band == "w" or band == "e") != along_x:
+			continue
+		if not ((band == "w" or band == "n") and s < 0.0 or (band == "e" or band == "s") and s > 0.0):
+			continue
+		var d: float = absf(float(c["x"]))
+		var nxt: Array = []
+		for iv in out:
+			if d + CDS_HW <= iv[0] or d - CDS_HW >= iv[1]:
+				nxt.append(iv)
+				continue
+			if d - CDS_HW > iv[0]:
+				nxt.append([iv[0], d - CDS_HW])
+			if d + CDS_HW < iv[1]:
+				nxt.append([d + CDS_HW, iv[1]])
+		out = nxt
+	return out
+
+
 const COLORS := ["siding_white", "siding_blue", "siding_yellow", "siding_green", "siding_grey", "siding_red", "brick_red",
 	"plaster_cream", "brick_brown", "siding_white", "plaster_sand", "siding_blue"]
 const ROOFS := ["shingles_dark", "shingles_brown", "shingles_red", "shingles_dark", "metal_roof_grey"]
@@ -237,34 +267,56 @@ static func suburbs(gen) -> void:
 	var ctx = gen.ctx
 	var root: Node3D = node(ctx.roots["Buildings"], "Suburbs")
 	var yards: Node3D = node(ctx.roots["Props"], "Yards")
-	# suburban sidewalks: both sides of every continuation street, inner side of the ring road
+	# suburban sidewalks: both sides of every continuation street, inner side of the ring road. Exactly one strip per
+	# street side, meeting cleanly: the continuation sidewalks run from the back of the city-edge sidewalk (or, on the
+	# outer side of the corner streets, from the corner junction) to the back of the ring road's inner sidewalk; the
+	# ring sidewalk runs between the continuation road edges; cul-de-sac mouths cut the avenue sidewalk; a square
+	# corner piece joins the two sidewalks round each outer city corner (checked by tools/worldgen2/w2_sidewalks.gd).
 	var sw_parent: Node3D = ctx.roots["Sidewalks"]
 	var city: Array = gen.CITY
+	var ce: float = float(city[city.size() - 1])         # city edge street (120)
+	var ce_road: float = ce + gen.CW                    # its outer road edge (126)
+	var ce_back: float = ce_road + gen.CSW              # back of its outer sidewalk (129)
+	var ring_back: float = gen.RING - gen.SW - gen.SSW  # back of the ring road's inner sidewalk (179)
 	var si := 0
 	for L in city:
 		for s in [-1.0, 1.0]:
-			var a: float = s * (120.0 + gen.CW + gen.CSW)
-			var b: float = s * (gen.RING - gen.SW - gen.SSW)
-			var lo: float = minf(a, b)
-			var hi: float = maxf(a, b)
 			for side in [-1.0, 1.0]:
+				# outer side of a corner street: no city-edge sidewalk to meet, start at the corner junction
+				var start: float = ce_road if absf(float(L)) > ce - 0.5 and signf(float(L)) == side else ce_back
 				var e: float = float(L) + side * gen.SW
 				var x0: float = minf(e, e + side * gen.SSW)
-				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(x0, lo, gen.SSW, hi - lo), "x", side, 0.06)
-				si += 1
-				gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(lo, x0, hi - lo, gen.SSW), "z", side, 0.06)
-				si += 1
+				for iv in _cds_split(gen, float(L), s, side, start, ring_back, false):
+					var lo: float = minf(s * iv[0], s * iv[1])
+					var hi: float = maxf(s * iv[0], s * iv[1])
+					gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(x0, lo, gen.SSW, hi - lo), "x", side, 0.06)
+					si += 1
+				for iv in _cds_split(gen, float(L), s, side, start, ring_back, true):
+					var lo2: float = minf(s * iv[0], s * iv[1])
+					var hi2: float = maxf(s * iv[0], s * iv[1])
+					gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(lo2, x0, hi2 - lo2, gen.SSW), "z", side, 0.06)
+					si += 1
 	var stops: Array = [-gen.RING] + city + [gen.RING]
+	var ring_in: float = gen.RING - gen.SW
 	for s in [-1.0, 1.0]:
 		for i in stops.size() - 1:
-			var a2: float = float(stops[i]) + gen.SW + (gen.SSW if i > 0 else 0.0)
-			var b2: float = float(stops[i + 1]) - gen.SW - (gen.SSW if i < stops.size() - 2 else 0.0)
-			var e2: float = s * (gen.RING - gen.SW)
+			# between the continuation road edges; at the ring corners the x-running strip takes the corner square
+			var a2: float = float(stops[i]) + gen.SW
+			var b2: float = float(stops[i + 1]) - gen.SW
+			var e2: float = s * ring_in
 			var z0: float = minf(e2, e2 - s * gen.SSW)
 			gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(a2, z0, b2 - a2, gen.SSW), "z", -s, 0.06)
 			si += 1
-			gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(z0, a2, gen.SSW, b2 - a2), "x", -s, 0.06)
+			var a3: float = a2 + (gen.SSW if i == 0 else 0.0)
+			var b3: float = b2 - (gen.SSW if i == stops.size() - 2 else 0.0)
+			gen._sidewalk_strip(sw_parent, "Sub_%d" % si, Rect2(z0, a3, gen.SSW, b3 - a3), "x", -s, 0.06)
 			si += 1
+	# outer city corners: square piece between the two corner streets' outer sidewalks
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var cx: float = minf(sx * ce_road, sx * ce_back)
+			var cz: float = minf(sz * ce_road, sz * ce_back)
+			gen._sidewalk_strip(sw_parent, "Corner_%d_%d" % [int(sx), int(sz)], Rect2(cx, cz, gen.CSW, gen.CSW), "", 0.0, 0.06)
 	# houses on the street-front lots (varied plan, colour, roof, porch, setback, garage side)
 	var r := RandomNumberGenerator.new()
 	r.seed = 31
@@ -414,7 +466,7 @@ static func _cul_de_sac(gen, root: Node3D, yards: Node3D, c: Dictionary, r: Rand
 	var dir: float = c["dir"]            # +1: runs toward +z from the entry avenue
 	var entry: float = float(c["entry"]) + dir * gen.SW
 	var length := 30.0
-	var hw := 3.5
+	var hw := CDS_HW
 	var end_v: float = entry + dir * length
 	var bulb_r := 7.5
 	var bulb_c: float = end_v + dir * (bulb_r - 1.5)
@@ -534,8 +586,10 @@ static func _spawn_park(gen, r: Rect2) -> void:
 	var ctx = gen.ctx
 	var g: Node3D = gen.location("park", "Willow Park", r.get_center(), 22.0)
 	var c := r.get_center()
-	gen.pad(g, "Path", Vector2(c.x, r.position.y + 4.0), Vector2(r.size.x - 4.0, 2.4), 0.0, "sidewalk", false)
-	ctx.occ_add(Vector2(c.x, r.position.y + 4.0), Vector2((r.size.x - 4.0) * 0.5, 1.2), 0.0, "pad")
+	# entry path from the street sidewalk in between the benches (a path along the edge would be a second sidewalk)
+	var pc := Vector2(c.x - 6.0, r.position.y + 4.5)
+	gen.pad(g, "Path", pc, Vector2(2.4, 9.0), 0.0, "sidewalk", false)
+	ctx.occ_add(pc, Vector2(1.2, 4.5), 0.0, "pad")
 	for i in 3:
 		gen.ctx.place(g, K + "graveyard/bench.glb", Vector3(c.x - 12.0 + 12.0 * i, gen.height(c.x - 12.0 + 12.0 * i, r.position.y + 6.2), r.position.y + 6.2), PI,
 			{"h": 0.9, "col": "box", "occ": "prop", "name": "Bench_%d" % i})
