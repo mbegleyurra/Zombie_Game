@@ -39,7 +39,7 @@ var world_seed := 0
 ## the host sends its choice to every joining client (_rpc_world, just before the welcome). Scripts and tests that
 ## skip the menu get the classic world unless they pass --world=2.
 var world_id := 1
-## This peer's playable character ("farmer" / "soldier" / "city", scripts/player/characters.gd), picked on the
+## This peer's playable character ("hillbilly" / "city" / "suburbs", scripts/player/characters.gd), picked on the
 ## character screen after Play Solo / Host / Join (or `--character=`). "" = not chosen: local_character() falls back.
 var character := ""
 ## Peer ids currently in the game (host is always 1).

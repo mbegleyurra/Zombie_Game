@@ -18,6 +18,8 @@ const FONT_TITLE := 84
 const FONT_BODY := 26
 
 var button: Button
+## "Respawn: <character> - <start area>" (filled in when the screen shows).
+var home_label: Label
 ## Tests: skip the Net/Hud gating and let bind_player drive the screen.
 var standalone := false
 
@@ -53,6 +55,11 @@ func _ready() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_font_size_override("font_size", FONT_BODY)
 	box.add_child(note)
+	home_label = Label.new()
+	home_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	home_label.add_theme_font_size_override("font_size", FONT_BODY - 4)
+	home_label.add_theme_color_override("font_color", Color(0.8, 0.9, 0.75))
+	box.add_child(home_label)
 	button = Button.new()
 	button.text = "Respawn  (R)"
 	button.custom_minimum_size = Vector2(360, 72)
@@ -91,7 +98,7 @@ func spawn_position() -> Vector3:
 	var slot: int = int(net.spawn_slot_for(id)) if net != null and net.has_method("spawn_slot_for") else 0
 	var main := get_tree().get_first_node_in_group("main_world") if get_tree() != null else null
 	var w = main.get("world") if main != null else null
-	# back to the character's home (Farmer: the far farm, Soldier: the base, City: downtown)
+	# back to the character's home (Hillbilly: far countryside by the map edge, City Folk: downtown, Suburbs: the ring)
 	var ch := str(_player.get("character")) if _player != null and is_instance_valid(_player) and _player.get("character") != null else ""
 	if ch != "" and w != null and is_instance_valid(w) and w.has_method("character_spawn_point"):
 		return w.character_spawn_point(ch, slot)
@@ -100,6 +107,15 @@ func spawn_position() -> Vector3:
 	if net != null and net.has_method("spawn_position_for"):
 		return net.spawn_position_for(id)
 	return Vector3(0.0, 3.0, 0.0)
+
+
+## The line naming where the bound player comes back (its character's home area).
+func home_text() -> String:
+	var ch := str(_player.get("character")) if _player != null and is_instance_valid(_player) and _player.get("character") != null else ""
+	if ch == "":
+		return ""
+	var d: Dictionary = preload("res://scripts/player/characters.gd").get_data(ch)
+	return "Respawn as %s: %s" % [str(d.get("name", ch)), str(d.get("area", ""))]
 
 
 ## Respawns the bound player and closes the screen. Returns false when there is nobody dead to respawn.
@@ -134,6 +150,8 @@ func _input(event: InputEvent) -> void:
 
 func _show() -> void:
 	_showing = true
+	home_label.text = home_text()
+	home_label.visible = home_label.text != ""
 	get_tree().call_group("overlay_ui", "close", false)   # inventory / map must not stay open under the death screen
 	visible = true
 	add_to_group(GROUP_OPEN)
