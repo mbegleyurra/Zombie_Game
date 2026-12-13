@@ -148,7 +148,7 @@ func _real_session() -> void:
 		return
 	await _frames(3)
 	check(not ui.visible, "no death screen while alive in a real session")
-	# respawns return to the character's home (Farmer / Soldier / City), the same point as the first spawn
+	# respawns return to the character's home (Hillbilly / City Folk / Suburbs), the same point as the first spawn
 	var spawn: Vector3 = main.world.character_spawn_point(str(p.character), net.spawn_slot_for(net.local_id()))
 	p.add_item("scrap", 3)
 	var inv_before: Dictionary = p.inventory.duplicate()
@@ -157,6 +157,8 @@ func _real_session() -> void:
 	check(p.is_dead and ui.visible and hud.is_ui_open(), "death screen shows in the real session (Hud.is_ui_open true)")
 	check(ui.size.is_equal_approx(root.get_visible_rect().size), "death screen fills the screen (%s)" % str(ui.size))
 	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "mouse freed on death in the real session")
+	var area := str(preload("res://scripts/player/characters.gd").get_data(str(p.character))["area"])
+	check(ui.home_label.visible and ui.home_label.text.contains(area), "death screen names the character's home area (%s)" % ui.home_label.text)
 	p.global_position = Vector3(100, 50, 100)
 	ui.button.pressed.emit()
 	check(not p.is_dead and p.health == p.max_health, "Respawn revives the owning peer's player")

@@ -125,58 +125,60 @@ func _run() -> void:
 	# ---- keyboard: Esc goes back
 	await _key(KEY_ESCAPE)
 	check(not cs.visible and not net.active, "Esc closes the character screen, no game started")
-	# ---- keyboard: Right moves focus (city -> farmer wraps), Enter picks
+	# ---- keyboard: Right moves focus (suburbs -> hillbilly wraps), Enter picks
+	check(Characters.IDS == ["hillbilly", "city", "suburbs"] and Characters.DEFAULT == "suburbs", "cards: Hillbilly, City Folk, Suburbs (default Suburbs)")
 	menu.solo_btn.pressed.emit()
 	await _frames(3)
 	await _key(KEY_RIGHT)
 	var f: Control = cs.get_viewport().gui_get_focus_owner()
-	check(f == cs.cards["farmer"], "Right arrow moves focus from City to Farmer (wraps) (%s)" % (f.name if f else "none"))
+	check(f == cs.cards["hillbilly"], "Right arrow moves focus from Suburbs to Hillbilly (wraps) (%s)" % (f.name if f else "none"))
 	await _key(KEY_LEFT)
 	await _key(KEY_LEFT)
 	f = cs.get_viewport().gui_get_focus_owner()
-	check(f == cs.cards["soldier"], "Left arrow twice: Soldier (%s)" % (f.name if f else "none"))
+	check(f == cs.cards["city"], "Left arrow twice: City Folk (%s)" % (f.name if f else "none"))
 	await _key(KEY_ENTER)
-	check(net.character == "soldier", "Enter picks the focused card (Net.character = %s)" % net.character)
+	check(net.character == "city", "Enter picks the focused card (Net.character = %s)" % net.character)
 	var p = await _wait_player(net)
-	check(p != null and p.character == "soldier" and p.weapons.has_weapon("m4"), "solo game starts as the Soldier with the M4")
-	if shots != "" and p != null:
-		for _i in 30:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		get_root().get_texture().get_image().save_png(shots + "first_view_soldier.png")
-		print("SHOT ", shots + "first_view_soldier.png")
-	# ---- number key: 1 = Farmer
-	menu = await _back_to_menu(net)
-	net.character = ""
-	menu.solo_btn.pressed.emit()
-	await _frames(3)
-	await _key(KEY_1)
-	check(net.character == "farmer", "key 1 picks the Farmer (%s)" % net.character)
-	p = await _wait_player(net)
-	check(p != null and p.character == "farmer" and p.hand_gun() == "shotgun", "game starts as the Farmer, shotgun in hand")
-	if shots != "" and p != null:
-		for _i in 30:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		get_root().get_texture().get_image().save_png(shots + "first_view_farmer.png")
-		print("SHOT ", shots + "first_view_farmer.png")
-	# ---- mouse: Host Game, click the City card
-	menu = await _back_to_menu(net)
-	net.character = ""
-	menu.host_btn.pressed.emit()
-	await _frames(3)
-	cs = menu.character_select
-	var cr: Rect2 = (cs.cards["city"] as Button).get_global_rect()
-	await _click(cr.get_center())
-	check(net.character == "city", "mouse click on the City card picks it (%s)" % net.character)
-	p = await _wait_player(net)
-	check(p != null and p.character == "city" and p.hand_gun() == "pistol", "hosted game starts as the City resident, pistol in hand")
+	check(p != null and p.character == "city" and p.weapons.slots.is_empty() and p.hand_gun() == "" and p.melee.is_drawn(),
+		"solo game starts as City Folk with no gun, pocket knife in hand")
 	if shots != "" and p != null:
 		for _i in 30:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		get_root().get_texture().get_image().save_png(shots + "first_view_city.png")
 		print("SHOT ", shots + "first_view_city.png")
+	# ---- number key: 1 = Hillbilly
+	menu = await _back_to_menu(net)
+	net.character = ""
+	menu.solo_btn.pressed.emit()
+	await _frames(3)
+	await _key(KEY_1)
+	check(net.character == "hillbilly", "key 1 picks the Hillbilly (%s)" % net.character)
+	p = await _wait_player(net)
+	check(p != null and p.character == "hillbilly" and p.hand_gun() == "shotgun" and p.weapons.weapon_ids() == ["shotgun"], "game starts as the Hillbilly, shotgun in hand")
+	if shots != "" and p != null:
+		for _i in 30:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		get_root().get_texture().get_image().save_png(shots + "first_view_hillbilly.png")
+		print("SHOT ", shots + "first_view_hillbilly.png")
+	# ---- mouse: Host Game, click the Suburbs card
+	menu = await _back_to_menu(net)
+	net.character = ""
+	menu.host_btn.pressed.emit()
+	await _frames(3)
+	cs = menu.character_select
+	var cr: Rect2 = (cs.cards["suburbs"] as Button).get_global_rect()
+	await _click(cr.get_center())
+	check(net.character == "suburbs", "mouse click on the Suburbs card picks it (%s)" % net.character)
+	p = await _wait_player(net)
+	check(p != null and p.character == "suburbs" and p.hand_gun() == "pistol" and p.weapons.weapon_ids() == ["pistol"], "hosted game starts as Suburbs, pistol in hand")
+	if shots != "" and p != null:
+		for _i in 30:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		get_root().get_texture().get_image().save_png(shots + "first_view_suburbs.png")
+		print("SHOT ", shots + "first_view_suburbs.png")
 	net.leave()
 	net.character = ""
 	print("---- t_character_select: %d FAIL" % fails)

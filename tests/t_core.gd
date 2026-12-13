@@ -81,7 +81,7 @@ func _run() -> void:
 	check(player.health == 100.0 and not player.is_dead, "player starts alive with 100 hp")
 	check(player.camera != null and player.camera.current, "player camera is current")
 	w = player.weapons
-	check(w != null and w.has_weapon("pistol"), "player has starting pistol (default City character)")
+	check(w != null and w.has_weapon("pistol"), "player has starting pistol (default Suburbs character)")
 	# the weapon, reload and building checks below were written for the old every-gun kit (reserves, 20 planks)
 	FullKit.apply(player)
 

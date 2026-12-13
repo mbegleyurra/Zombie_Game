@@ -77,7 +77,7 @@ const ID_ALIASES := {
 }
 
 @export var start_with_loadout: bool = true
-## Playable character ("farmer" / "soldier" / "city", scripts/player/characters.gd): set by the owning peer from
+## Playable character ("hillbilly" / "city" / "suburbs", scripts/player/characters.gd): set by the owning peer from
 ## Net.local_character() before the start kit, replicated. Decides the kit and the home spawn (respawns go there too).
 var character := ""
 @export var mouse_sensitivity: float = 0.0022
@@ -1107,8 +1107,8 @@ func _build_toast() -> void:
 ## backpack - with the pocket knife (START_MELEE) in the melee slot and a can of food + a bandage in the pockets
 ## (4 x 1x1). No building materials (Building.starting_stock is 0): they would fill the pockets, and building needs a
 ## hammer that is found too. On top comes the chosen character's kit (owner: "choose between one of three
-## characters", scripts/player/characters.gd): Farmer - Remington 870 + 10 shells; Soldier - M4 + M1911, chest rig
-## with 60 x 5.56, 9 x 9mm and a water bottle; City - M1911 + 18 x 9mm. Guns are loaded; the first one is drawn
+## characters", scripts/player/characters.gd): Hillbilly - Remington 870 + 10 shells; City Folk - no gun;
+## Suburbs - M1911 + 18 x 9mm. Guns are loaded; the first one is drawn
 ## (no gun: the knife is drawn). More guns and ammo are found in the world (scripts/world/gun_loot.gd).
 ## first = false (respawn): the inventory is kept as it was on death (no guns re-given, no ammo refilled); only a
 ## player left without any melee weapon gets a pocket knife back, so nobody respawns empty-handed.

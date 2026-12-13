@@ -206,7 +206,7 @@ func get_spawn_point(i: int = 0) -> Vector3:
 	return local_xf(_spawns[posmod(i, _spawns.size())] as Node3D).origin
 
 
-## Home spawn of a playable character ("farmer" / "soldier" / "city", scripts/world/character_spawns.gd) for co-op
+## Home spawn of a playable character ("hillbilly" / "city" / "suburbs", scripts/world/character_spawns.gd) for co-op
 ## slot `slot`; character_spawn_points() = every character's homes (zombies keep clear of all of them).
 func character_spawn_point(character: String, slot: int = 0) -> Vector3:
 	return preload("res://scripts/world/character_spawns.gd").point(self, character, slot)

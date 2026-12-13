@@ -3,9 +3,9 @@ extends Control
 ## Command line shortcuts (after `--`): --solo, --host  or  --join=<ip[:port]>, --world=2 (Dead Acres 2) | 1 (classic)
 ## The world choice (default: the new world, Dead Acres 2) is Net.world_id; a host sends it to joining clients.
 ## Controls button opens the shared keybind help + mouse sensitivity panel (Esc / B closes it).
-## Play Solo / Host / Join first open the character screen (scripts/ui/character_select.gd: Farmer / Soldier / City)
-## and continue once a character is picked (Net.character). `--character=farmer|soldier|city` skips the screen; the
-## command-line autostarts (--solo / --host / --join) skip it too and use Net.local_character() (default City).
+## Play Solo / Host / Join first open the character screen (scripts/ui/character_select.gd: Hillbilly / City Folk /
+## Suburbs) and continue once a character is picked (Net.character). `--character=hillbilly|city|suburbs` skips the screen; the
+## command-line autostarts (--solo / --host / --join) skip it too and use Net.local_character() (default Suburbs).
 
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 

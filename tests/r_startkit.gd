@@ -74,7 +74,7 @@ func _stop(net: Node, main: Node) -> void:
 func _run() -> void:
 	await physics_frame
 	var net: Node = root.get_node_or_null("Net")
-	for c in ["farmer", "soldier", "city"]:
+	for c in preload("res://scripts/player/characters.gd").IDS:
 		var r: Array = await _start(net, c)
 		var main: Node = r[0]
 		var p = r[1]

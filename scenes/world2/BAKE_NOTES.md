@@ -349,26 +349,31 @@ passes (deterministic RNGs, occupancy only), so nothing else moved.
 - `tests/r_world2_shots.gd` (xvfb) — aerial / landmark / street / interior / farm / edge screenshots.
 - `tests/r_world2_perf.gd` (xvfb) — node count, draw calls per viewpoint (`-- 2` or `-- 1` for the classic world).
 
-## Character spawns (contract for the military base)
+## Character spawns
 
-Players pick Farmer / Soldier / City before a game (`scripts/player/characters.gd`); each starts (and respawns) at
-its home, computed at runtime by `scripts/world/character_spawns.gd` (cached as World meta `character_homes`):
+Players pick Hillbilly / City Folk / Suburbs before a game (`scripts/player/characters.gd`); each starts (and respawns)
+at its home, computed at runtime from the baked world by `scripts/world/character_spawns.gd` (cached as World meta
+`character_homes`, the zone measures as `character_zones`). No coordinates are hard-coded and no bake markers are
+needed: everything is relative to the world, so a resized map (e.g. wall +-300 -> +-450) keeps working as long as the
+zone order stays city -> suburbs -> farms -> edge and the data below is baked:
 
-- **City**: the town location (not `farm`, within 140 m of the centroid of all non-farm locations) with the most loot
-  (container entries + ground piles) within 60 m; spawn = nearest road point in front of it, clear of vehicles.
-- **Farmer**: the `farm` location farthest from that centroid; spawn = nearest road point (<= 70 m) to it.
-- **Soldier**: the military base. The base bake must provide ONE of:
-  1. preferred: a `Node3D` in group **`spawn_soldier`** under the world (e.g. `Markers/PlayerSpawns/SpawnSoldier`),
-     placed on open, walkable ground (no roof above, no vehicle within ~9 m, room for 4 players along its local +X
-     axis at 2.5 m spacing: players stand at origin, +-2.5 m, +5 m along basis.x). Optional meta `name` (shown in
-     reports, default "Military Base").
-  2. or a location marker (group `location`) with meta **`type = "military_base"`**, `id`, `name`, `radius`: the
-     spawn is then the nearest road point to it (so give the base an entry road in the `roads` meta).
-  Without either, soldiers start at a TEMPORARY outskirts spot (the park / ball field / trailer park outside town
-  farthest from the other two homes; currently Lincoln Park) and a warning is printed.
-- Military loot: containers in rooms with `interior_kind` **`military_armory`** (any label) roll a gun 90% of the time
-  (M4 mostly) + 5.56 / 9mm, **`military_barracks`** 8% (`scripts/world/gun_loot.gd`). Use those room kinds.
-- Zombies: `ZombieSpawner._spawn_points` keeps the start population 45 m away from EVERY character home (all slots),
-  so the base needs no extra handling; keep zombie spawn markers inside the base if you want them (they are only
-  skipped within 45 m of the soldier spawn).
-- Check after the bake: `tests/t_spawn_loadout.gd` (prints each home's place + source) and `tests/t_gun_loot.gd`.
+- Zones: town centroid = mean of the non-farm locations; **downtown** = the inner cluster of non-farm locations (split
+  at the largest gap >= 40 m in their distances from the centroid; the corner parks / ball field / trailer park sit
+  beyond it); **farmland** starts at the nearest `farm` location's distance minus its radius; the **suburban ring**
+  is in between (at least 30 m wide). The **map wall** is the Markers meta `boundary` (Rect2), else the terrain HALF.
+- **City Folk** (no gun): the downtown location within half the downtown radius of the centroid with the most loot
+  (container entries + ground piles) within 60 m; spawn = the road point in front of it (leaning to the centre),
+  clear of vehicles.
+- **Suburbs** (M1911 + 18 x 9mm): suburban houses = nodes with meta `location_type = "house"` up to three levels
+  under the world (`World/Suburbs/House_N/House_N`, front = its sibling `Walk`); classic world: the `house` rows of
+  the `hand_footprints` meta. Of the houses in the ring (not within farm radius + 10 m of a farm), the 12 nearest the
+  ring's middle are tried; the one whose street spot is nearest the middle wins. Keep that node layout (or
+  `location_type = "house"` on the house node) when the suburbs are rebaked.
+- **Hillbilly** (Remington 870 + 10 x 12ga): road points every 4 m along the `roads` meta, all four co-op slots at
+  least max(20 m, 8 % of the wall half size) inside the wall, on walkable ground (terrain normal y >= 0.93), no
+  vehicle within 8.75 m; points within farm radius + 60 m of a farm first; the one farthest from the centroid wins.
+  So keep a country road (or farm lane) running out towards the wall past a farmstead.
+- Co-op: slot 0..3 of a home stand 2.5 m apart along the road (0, +2.5, -2.5, +5 m).
+- Zombies: `ZombieSpawner._spawn_points` keeps the start population 45 m away from every character home (all slots).
+- Check after a bake: `tests/t_spawn_loadout.gd` prints each home's place + source and checks the zones (city in
+  central downtown, suburbs in the ring, hillbilly near the wall and past the farms, outward order, slots apart).

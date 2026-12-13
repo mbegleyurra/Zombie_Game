@@ -1,16 +1,20 @@
 extends SceneTree
 ## Spawn kit + home spawn of the playable characters (owner: "the player starts off with no gun and they can have a
-## pocket knife", then "you choose between one of three characters": Farmer = 12-gauge at the far farm, Soldier =
-## M4 + 1911 at the military base, City = pistol downtown next to the most loot). scripts/player/characters.gd.
+## pocket knife", then "you choose between one of three characters": Hillbilly = Remington 870 out in the far
+## countryside by the map edge, City Folk = no gun in the middle of the city next to the most loot, Suburbs = M1911
+## in the suburban ring between the city and the farms). scripts/player/characters.gd.
 ##   pocket knife item: weaker / shorter than the combat knife, 1 cell, own model + icon.
 ##   part 1 (standalone player.tscn, per character): pocket knife in the melee slot, food + bandage in the pockets, no
 ##          backpack, no building materials; the character's guns loaded in their gear slots, the first one drawn, its
-##          spare ammo, the soldier's chest rig + water; everything fits the gear; key 4 draws the pocket knife.
+##          spare ammo; hillbilly: the shotgun only, city: no gun at all (knife drawn), suburbs: the pistol only;
+##          everything fits the gear; key 4 draws the pocket knife.
 ##   respawn: inventory kept, guns NOT re-given, magazines / reserves NOT refilled; a player left with no melee weapon
 ##          gets a pocket knife back (but not one who still carries a hammer).
 ##   part 2 (real game, Net.host_solo + main.tscn, both worlds, every character): the player starts at its
-##          character's home (city in town by the most loot, farmer at the farm farthest from town, soldier at the base
-##          marker or the temporary outskirts spot), under open sky, no vehicle on it, no zombie within 40 m of any home;
+##          character's home, under open sky, no vehicle on it, no zombie within 40 m of any home; the homes go outward
+##          city -> suburbs -> hillbilly (distance from the town centre), the city home in central downtown, the
+##          suburbs home in the suburban ring, the hillbilly home near the map wall (with a margin) and farther out than
+##          every farm; all 4 co-op slots of every home distinct and apart;
 ##          dying and respawning through the death screen returns to that home with nothing re-given.
 ## Run: godot --headless --path . --script res://tests/t_spawn_loadout.gd
 
@@ -103,6 +107,12 @@ func _run() -> void:
 		await _frames(5)
 		_check_kit(p, c, "first spawn " + c)
 		if c == "city":
+			check(p.weapons.slots.is_empty() and p.hand_gun() == "" and p.melee.is_drawn(), "city: no gun at all, the pocket knife drawn (%s)" % str(p.weapons.weapon_ids()))
+			check(p.count_item("9mm") + p.count_item("556") + p.count_item("12ga") == 0, "city: no ammo")
+		if c == "hillbilly":
+			check(p.weapons.weapon_ids() == ["shotgun"] and p.count_item("12ga") >= 6, "hillbilly: the shotgun only, with spare 12 gauge (%s, %d)" % [str(p.weapons.weapon_ids()), p.count_item("12ga")])
+		if c == "suburbs":
+			check(p.weapons.weapon_ids() == ["pistol"] and p.count_item("9mm") >= 9, "suburbs: the pistol only, with spare 9mm (%s, %d)" % [str(p.weapons.weapon_ids()), p.count_item("9mm")])
 			p.weapons._unhandled_input(_key(KEY_4))
 			await _frames(1)
 			check(p.weapons.weapon_data() == null and p.melee.is_drawn() and p.melee.item_id == "pocket_knife", "key 4 draws the pocket knife (gun put away)")
@@ -114,7 +124,7 @@ func _run() -> void:
 			check(p.get_equipped("melee").get("id", "") == "tool_hammer" and p.count_item("pocket_knife") == 1 and bool(InventoryGrid.layout(p)["ok"]),
 				"the hammer takes the melee slot, the pocket knife moves into a pocket (melee %s, knives %d)" % [str(p.get_equipped("melee")), p.count_item("pocket_knife")])
 			check(not p.add_item("melee_axe", 1), "an axe is then refused: the hammer on the belt fits nowhere else (no backpack)")
-		if c == "farmer":
+		if c == "hillbilly":
 			# ---- respawn: inventory kept, nothing re-given or refilled
 			var w: WeaponController = p.weapons
 			w.slots[w._find_slot("shotgun")]["mag"] = 0
@@ -123,7 +133,7 @@ func _run() -> void:
 			p.add_item("scrap", 4)
 			p.take_damage(1000.0)
 			await _frames(2)
-			check(p.is_dead, "farmer died")
+			check(p.is_dead, "hillbilly died")
 			p.respawn(Vector3(0, 0.2, 0))
 			await _frames(2)
 			var s: Dictionary = w.slots[w._find_slot("shotgun")] if w.has_weapon("shotgun") else {}
@@ -171,6 +181,18 @@ func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
 
 
+## Loot entries (container entries + ground piles) within 60 m of p.
+func _loot_near(p: Vector2) -> int:
+	var n := 0
+	for c in get_nodes_in_group("loot_container"):
+		if _flat((c as Node3D).global_position).distance_to(p) <= 60.0:
+			n += maxi(1, (c.get("contents") as Array).size())
+	for li in get_nodes_in_group("loot_item"):
+		if _flat((li as Node3D).global_position).distance_to(p) <= 60.0:
+			n += 1
+	return n
+
+
 func _game(net: Node, wid: int, c: String) -> void:
 	var tag := "w%d %s" % [wid, c]
 	net.world_id = wid
@@ -202,30 +224,57 @@ func _game(net: Node, wid: int, c: String) -> void:
 	for v in w.find_children("*", "VehicleBody3D", true, false):
 		near_veh = minf(near_veh, (v as Node3D).global_position.distance_to(hp.global_position))
 	check(near_veh > 3.0, "%s: no vehicle on the spawn (nearest %.1f m)" % [tag, near_veh])
-	# where the homes are
-	var locs: Array = w.get_locations()
-	var cen := Vector3.ZERO
-	var n := 0
-	for l in locs:
-		if str(l["type"]) != "farm":
-			cen += l["pos"]
-			n += 1
-	cen /= maxf(1.0, float(n))
+	# where the homes are (zones measured from the world, scripts/world/character_spawns.gd)
+	var CS := preload("res://scripts/world/character_spawns.gd")
+	var zn: Dictionary = CS.zones(w)
+	var cen: Vector2 = zn["cen"]
 	var hc: Vector3 = homes["city"]["pos"]
-	var hf: Vector3 = homes["farmer"]["pos"]
-	var hs: Vector3 = homes["soldier"]["pos"]
+	var hs: Vector3 = homes["suburbs"]["pos"]
+	var hh: Vector3 = homes["hillbilly"]["pos"]
+	var dc := _flat(hc).distance_to(cen)
+	var ds := _flat(hs).distance_to(cen)
+	var dh := _flat(hh).distance_to(cen)
 	if c == "city":
-		check(_flat(hc).distance_to(_flat(cen)) < 160.0, "%s: city home %s is in town (%.0f m from the centre)" % [tag, homes["city"]["place"], _flat(hc).distance_to(_flat(cen))])
-	if c == "farmer":
+		check(dh > ds and ds > dc, "%s: homes go outward: city %.0f m < suburbs %.0f m < hillbilly %.0f m from the centre" % [tag, dc, ds, dh])
+		check(CS.in_downtown(w, hc) and dc <= 0.5 * float(zn["downtown_r"]) + 30.0,
+			"%s: city home %s in central downtown (%.0f m from the centre, downtown %.0f m)" % [tag, homes["city"]["place"], dc, zn["downtown_r"]])
+		var best := 0
+		var mine := 0
+		for l in zn["downtown"]:
+			var sc := _loot_near(_flat(l["pos"]))
+			best = maxi(best, sc)
+		mine = _loot_near(_flat(hc))
+		check(mine >= int(best * 0.5), "%s: plenty of loot round the city home (%d within 60 m, best downtown place %d)" % [tag, mine, best])
+	if c == "suburbs":
+		check(CS.in_suburbs(w, hs) and not CS.in_downtown(w, hs), "%s: suburbs home %s in the suburban ring (%.0f m; ring %.0f..%.0f m)" % [tag, homes["suburbs"]["place"], ds, zn["downtown_r"], zn["farm_r"]])
+		var mid := (float(zn["downtown_r"]) + float(zn["farm_r"])) * 0.5
+		var span := float(zn["farm_r"]) - float(zn["downtown_r"])
+		check(absf(ds - mid) <= span * 0.4, "%s: suburbs home roughly midway between downtown and the farms (%.0f m, middle %.0f m)" % [tag, ds, mid])
+		var near_house := INF
+		for hp2 in zn["houses"]:
+			near_house = minf(near_house, (hp2 as Vector2).distance_to(_flat(hs)))
+		check(wid == 1 or near_house < 40.0, "%s: suburbs home by a house (nearest %.0f m)" % [tag, near_house])
+	if c == "hillbilly":
+		var edge := CS.edge_distance(w, hh)
+		var half := float(zn["half"])
+		check(edge >= CS.edge_margin(w) - 6.0 and edge <= 0.3 * half,
+			"%s: hillbilly home %s near the map edge, inside the wall (%.0f m in; margin %.0f, max %.0f)" % [tag, homes["hillbilly"]["place"], edge, CS.edge_margin(w), 0.3 * half])
 		var far := true
-		for l in locs:
-			if str(l["type"]) == "farm" and _flat(l["pos"]).distance_to(_flat(cen)) > _flat(hf).distance_to(_flat(cen)) + 80.0:
+		for l in w.get_locations("farm"):
+			if _flat(l["pos"]).distance_to(cen) > dh + 5.0:
 				far = false
-		check(far and _flat(hf).distance_to(_flat(hc)) > 150.0,
-			"%s: farmer home at %s, the farm farthest from town (%.0f m from the city home)" % [tag, homes["farmer"]["place"], _flat(hf).distance_to(_flat(hc))])
-	if c == "soldier":
-		check(_flat(hs).distance_to(_flat(hc)) > 60.0 and _flat(hs).distance_to(_flat(hf)) > 60.0,
-			"%s: soldier home (%s) away from the other two" % [tag, homes["soldier"]["place"]])
+		check(far and dh > float(zn["farm_r"]), "%s: hillbilly home out past the farms (%.0f m from the centre)" % [tag, dh])
+		var nrm: Vector3 = w.terrain.normal_at(hh.x, hh.z)
+		check(nrm.y > 0.9, "%s: hillbilly home on walkable ground (normal y %.2f)" % [tag, nrm.y])
+	# 4 co-op players with the same character: distinct slots, apart from each other
+	var slots: Array = []
+	for sidx in 4:
+		slots.append(w.character_spawn_point(c, sidx))
+	var min_gap := INF
+	for i in 4:
+		for j in range(i + 1, 4):
+			min_gap = minf(min_gap, _flat(slots[i]).distance_to(_flat(slots[j])))
+	check(min_gap >= 2.0, "%s: the 4 co-op slots are distinct and apart (closest %.1f m)" % [tag, min_gap])
 	# no zombie started near any character home
 	var nearest_z := INF
 	var all_homes: Array = w.character_spawn_points()
@@ -236,7 +285,8 @@ func _game(net: Node, wid: int, c: String) -> void:
 	# die far away, respawn through the death screen: back home, nothing re-given
 	hp.global_position = home + Vector3(60, 2, 60)
 	var guns_before: Array = (hp.weapons.weapon_ids() as Array).duplicate()
-	var cal := str((Characters.get_data(c)["ammo"] as Dictionary).keys()[0])
+	var ammo_kit: Dictionary = Characters.get_data(c)["ammo"]
+	var cal := str(ammo_kit.keys()[0]) if not ammo_kit.is_empty() else "bandage"   # city: no ammo, check an item
 	hp.inventory[cal] = 1
 	hp.take_damage(1000.0)
 	await _frames(2)

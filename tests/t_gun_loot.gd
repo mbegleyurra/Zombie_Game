@@ -7,7 +7,7 @@ extends SceneTree
 ##   - every gun in WeaponDB can be found, total guns within a sensible band (not too rare, not everywhere)
 ##   - every calibre's ammo can be found, and enough of it for the guns
 ##   - a pistol and a shotgun exist within a reasonable walk of the default spawn, and some gun within a walk of every
-##     character's home (Farmer / Soldier / City)
+##     character's home (Hillbilly / City Folk / Suburbs)
 ##   - next to most guns (same building, <= AMMO_NEAR m) lies ammo of the gun's calibre
 ## and prints a census (where the guns are, nearest distances from spawn) used for the report.
 ## Run: godot --headless --path . --script res://tests/t_gun_loot.gd        (`-- w2` runs only world 2, `-- w1` only world 1)
@@ -88,7 +88,7 @@ func _world(wid: int) -> void:
 	check(hp.weapons.slots.size() == (kit["guns"] as Array).size(),
 		"w%d: the player starts with only its character's guns (%s: %s)" % [wid, hp.character, str(hp.weapons.weapon_ids())])
 	var homes := {}
-	for c in ["farmer", "soldier", "city"]:
+	for c in preload("res://scripts/player/characters.gd").IDS:
 		homes[c] = main.world.character_spawn_point(c, 0)
 	# sources: [pos, id, count, place]
 	var src: Array = []
@@ -157,8 +157,8 @@ func _world(wid: int) -> void:
 	var any_gun := INF
 	for g in GUNS:
 		any_gun = minf(any_gun, float(nearest.get(g, [INF])[0]))
-	# (no "not at the doorstep" check: the City character deliberately starts next to the most loot, police included)
-	print("INFO  w%d: nearest gun to the default (city) spawn %.0f m" % [wid, any_gun])
+	# (no "not at the doorstep" check: City Folk deliberately starts next to the most loot, police included)
+	print("INFO  w%d: nearest gun to the default (%s) spawn %.0f m" % [wid, str(hp.character), any_gun])
 	# ammo of the right calibre near the guns
 	var near_ok := 0
 	var n_gun_src := 0
