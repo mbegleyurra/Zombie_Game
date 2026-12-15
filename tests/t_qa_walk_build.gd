@@ -84,6 +84,7 @@ func _run() -> void:
 	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "real Player has captured mouse (input is live)")
 	B.give("planks", 900)
 	B.give("scrap", 900)
+	B.give("gun_parts", 60)   # the shotgun the assembler builds needs gun parts
 	await _frames(2)
 	var rejected := [""]
 	B.build_rejected.connect(func(r: String) -> void: rejected[0] = r)
@@ -156,23 +157,35 @@ func _run() -> void:
 	check(aid != 0 and cid != 0 and base.linked_chest(aid) == cid, "assembler + chest placed and linked")
 	base.request_set_recipe(aid, "gun_shotgun")
 	var r: Dictionary = Recipes.get_recipe("gun_shotgun")
-	var inv_p0: int = int(B.local_stock["planks"])
-	var inv_s0: int = int(B.local_stock["scrap"])
-	base.request_deposit(cid, "planks", 30)
-	base.request_deposit(cid, "scrap", 60)
+	var cost: Dictionary = r["cost"]
+	# 2.5 cycles' worth of every ingredient: 2 cycles possible, half a cycle left over
+	var put := {}
+	var inv0 := {}
+	for k in cost:
+		put[k] = int(cost[k]) * 2 + int(ceil(int(cost[k]) / 2.0))
+		inv0[k] = int(B.local_stock.get(k, 0))
+		base.request_deposit(cid, String(k), int(put[k]))
 	await _frames(3)
-	check(int(B.local_stock["planks"]) == inv_p0 - 30 and int(B.local_stock["scrap"]) == inv_s0 - 60, "deposit debits exactly the carried stock")
-	# 30 planks / 60 scrap, one cycle costs 12 / 24 -> 2 cycles possible, leftover 6 / 12; real-time first cycle
+	var debited := true
+	for k in cost:
+		debited = debited and int(B.local_stock.get(k, 0)) == int(inv0[k]) - int(put[k])
+	check(debited, "deposit debits exactly the carried stock")
 	await _frames(5)
-	check(bool(base.asms[aid]["working"]) and base.chest_count(cid, "planks") == 18 and base.chest_count(cid, "scrap") == 36, "cycle start takes exactly the recipe cost (p=%d s=%d)" % [base.chest_count(cid, "planks"), base.chest_count(cid, "scrap")])
+	var took := true
+	for k in cost:
+		took = took and base.chest_count(cid, String(k)) == int(put[k]) - int(cost[k])
+	check(bool(base.asms[aid]["working"]) and took, "cycle start takes exactly the recipe cost (%s)" % str(base.chests[cid]))
 	var dur: float = float(base.asms[aid]["duration"])
 	check(is_equal_approx(dur, Extras.craft_time(r)), "cycle duration is craft_time (%.1f s)" % dur)
 	await _frames(int(dur * 60.0 * 0.5))
 	check(bool(base.asms[aid]["working"]) and base.chest_count(cid, "weapon_shotgun") == 0, "no product before the cycle ends (halfway)")
 	base.time_scale = 30.0
 	await _frames(int(dur * 60.0 / 30.0) + 60)
-	check(base.chest_count(cid, "weapon_shotgun") == 2 and base.chest_count(cid, "planks") == 6 and base.chest_count(cid, "scrap") == 12 and int(base.asms[aid]["produced"]) == 2,
-		"two cycles: 2 weapons, leftover 6 planks / 12 scrap (w=%d p=%d s=%d n=%d)" % [base.chest_count(cid, "weapon_shotgun"), base.chest_count(cid, "planks"), base.chest_count(cid, "scrap"), int(base.asms[aid]["produced"])])
+	var left_ok := true
+	for k in cost:
+		left_ok = left_ok and base.chest_count(cid, String(k)) == int(put[k]) - 2 * int(cost[k])
+	check(base.chest_count(cid, "weapon_shotgun") == 2 and left_ok and int(base.asms[aid]["produced"]) == 2,
+		"two cycles: 2 weapons, half a cycle of each ingredient left (%s, n=%d)" % [str(base.chests[cid]), int(base.asms[aid]["produced"])])
 	check(String(base.asms[aid]["status"]) == "Waiting for materials", "starved -> '%s'" % base.asms[aid]["status"])
 	# the product reaches the real player (weapons live in the weapon controller's slots, not the grid)
 	var w = player.weapons
@@ -193,7 +206,7 @@ func _run() -> void:
 
 	# edge: the chest is removed mid-cycle (it is empty then): nothing may be created from nothing
 	base.time_scale = 0.0001
-	base.chests[cid] = {"planks": 12, "scrap": 24}
+	base.chests[cid] = cost.duplicate()
 	await _frames(10)
 	check(bool(base.asms[aid]["working"]) and base.chest_total(cid) == 0, "second weapon cycle started; chest empty")
 	player.draw_tool("tool_hammer")   # the withdrawn shotgun was drawn; taking a piece down needs the hammer in hand

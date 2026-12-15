@@ -47,6 +47,16 @@ func spread_radius_px() -> float:
 	return cone_to_pixels(weapons.current_spread_deg(), get_viewport().get_camera_3d(), size)
 
 
+## Barrel offset from the screen centre in pixels (WeaponController.aim_offset_deg: x right, y up).
+func aim_offset_px() -> Vector2:
+	if weapons == null or not weapons.has_method("aim_offset_deg"):
+		return Vector2.ZERO
+	var o: Vector2 = weapons.aim_offset_deg()
+	var cam := get_viewport().get_camera_3d()
+	var px := Vector2(cone_to_pixels(absf(o.x), cam, size) * signf(o.x), -cone_to_pixels(absf(o.y), cam, size) * signf(o.y))
+	return px
+
+
 ## Red '+' centred on c: four arms from `gap` to `gap + arm` px, each with a 1 px dark outline all round.
 func _cross(c: Vector2, gap: float, arm: float, thick: float, col: Color, k: float = 1.0) -> void:
 	for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
@@ -69,10 +79,14 @@ func ads_alpha() -> float:
 func _draw() -> void:
 	var c := size * 0.5   # exactly the centre ray of the camera (between the two middle pixels at even sizes)
 	var wd: WeaponData = weapons.weapon_data() if weapons != null else null
+	if wd != null:
+		c += aim_offset_px()   # free aim: the cross sits where the barrel points (lag behind fast turns, breathing)
 	if wd == null:
 		_cross(c, 2.0, 4.0, 1.0, Color(COLOR, 0.6))
 		return
 	var k := ads_alpha()
+	if weapons.has_method("is_obstructed") and weapons.is_obstructed():
+		return   # gun in low ready against a wall: nothing to aim with
 	if k <= 0.0:
 		return   # aiming down sights: the sights are the crosshair
 	var col := Color(COLOR, COLOR.a * k)

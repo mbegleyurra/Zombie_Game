@@ -22,6 +22,7 @@ signal loot_picked_up(loot_id: int, by)
 signal loot_count_changed(loot_id: int, count: int, by)   ## partial pickup left `count` units on the ground
 signal container_opened(loot_id: int, by)
 
+const GunSpots := preload("res://scripts/world/gun_spots.gd")
 const BAKED_SCENE := "res://scenes/world/world_baked.tscn"
 const WORLD2_SCENE := "res://scenes/world2/world2.tscn"
 const MANIFEST := "res://scenes/world/baked/res/bake_manifest.json"
@@ -89,6 +90,7 @@ func build(p_seed: int = 0) -> void:
 		terrain.load_data(get_meta("roads", []) as Array, get_meta("flats", []) as Array)
 	_read_markers()
 	_register_baked_loot()
+	GunSpots.apply(self)   # world 2: guns onto furniture tops where people keep them (none left on floors)
 	_read_manifest()
 	print("[World] baked world loaded in %dms: loot_nodes=%d locations=%d spawns=%d" % [
 		Time.get_ticks_msec() - t0, loot_by_id.size(), locations.size(), _spawns.size()])

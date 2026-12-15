@@ -30,6 +30,27 @@ const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not reco
 const HIDE_TIME := 0.22   ## the old gun's Hide clip is squeezed into this before the new one is drawn
 const FLASH_TIME := 0.05         ## seconds the muzzle flash shows
 const FLASH_TEX := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"   ## the pack's muzzle flash star
+## --- handling realism (free aim, sway, visual recoil, weapon on walls) ---
+## Visual recoil springs: stiffness / damping (under-damped: a kick overshoots a hair and settles, so it reads as mass).
+const VM_SPRING_K := 260.0
+const VM_SPRING_C := 22.0
+const ROLL_SPRING_K := 170.0
+const ROLL_SPRING_C := 13.0
+## Free aim: the barrel trails a fast turn and catches up (degrees of lag per px/s of mouse speed, and the cap).
+const LAG_PER_PX := 0.0009
+const LAG_MAX_HIP := 2.4
+const LAG_MAX_ADS := 0.7
+## Breathing + hand tremor, degrees for a gun with sway 1.0 aimed, standing still and rested.
+const BREATH_DEG := 0.16
+const BREATH_HOLD_MAX := 4.0     ## seconds a breath can be held (Shift while aiming: the player cannot sprint and aim)
+const BREATH_GASP := 2.5         ## seconds of heavy sway after holding it too long
+## Muzzle reach from the eye (m) by gun; a wall closer than this pushes the gun back and down and blocks the shot.
+const REACH := {"pistol": 0.55, "smg": 0.62, "m4": 0.85, "shotgun": 0.95}
+const OBSTRUCT_BLOCK := 0.55     ## obstruction above which the gun cannot fire or aim
+## Bodycam head motion (camera position / roll; never the view direction, so aim is unaffected)
+const CAM_BOB_WALK := 0.011
+const CAM_BOB_SPRINT := 0.026
+const CAM_STRAFE_ROLL := 1.1     ## degrees at full strafe speed
 const ShotFx := preload("res://scripts/weapons/shot_fx.gd")
 const GunAudio = preload("res://scripts/weapons/gun_audio.gd")
 
@@ -66,6 +87,34 @@ var _muzzle: Node3D
 var _flash_rig: Node3D   ## muzzle flash (star + side flames + light), see ShotFx.build_flash_rig
 var _flash_time: float = 0.0
 var _enabled: bool = false
+## realism state
+## Free aim, weapon-on-wall and the sprint-out lock. Off = the gun sits exactly on the view axis (tests that measure
+## sight / impact geometry against the screen centre); t_handling covers it on.
+var realism_enabled: bool = true
+var holding_breath: bool = false
+var _vm_kick_pos: Vector3 = Vector3.ZERO     ## viewmodel recoil spring (m): x right, y up, z back
+var _vm_kick_pos_v: Vector3 = Vector3.ZERO
+var _vm_kick_rot: Vector3 = Vector3.ZERO     ## radians: x muzzle up, y yaw, z roll
+var _vm_kick_rot_v: Vector3 = Vector3.ZERO
+var _cam_roll: float = 0.0
+var _cam_roll_v: float = 0.0
+var _strafe_roll: float = 0.0
+var _fov_punch: float = 0.0
+var _shake: float = 0.0
+var _lag: Vector2 = Vector2.ZERO             ## free-aim lag, degrees (x right, y up)
+var _lag_v: Vector2 = Vector2.ZERO
+var _breath: Vector2 = Vector2.ZERO          ## breathing / tremor offset, degrees
+var _breath_t: float = 0.0
+var _breath_hold: float = 0.0
+var _breath_gasp: float = 0.0
+var _fatigue: float = 0.0                    ## 0..1, builds while sprinting
+var _sprint_lock: float = 0.0
+var _obstruct: float = 0.0                   ## 0 free .. 1 gun shoved right back by a wall
+var _was_on_floor: bool = true
+var _air_vy: float = 0.0
+var _head_bob_t: float = 0.0
+var _noise: FastNoiseLite
+var _mouse_look: Vector2 = Vector2.ZERO
 
 
 func setup(p_player: Player, p_camera: Camera3D, enabled: bool) -> void:
@@ -76,9 +125,18 @@ func setup(p_player: Player, p_camera: Camera3D, enabled: bool) -> void:
 	_vm.name = "ViewModel"
 	_vm.position = HIP_POS
 	add_child(_vm)
+	_noise = FastNoiseLite.new()
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_noise.frequency = 0.9
+	_noise.seed = 7
 	visible = enabled
 	set_process(enabled)
 	set_process_unhandled_input(enabled)
+	if enabled and not InputMap.has_action("fire_mode"):
+		InputMap.add_action("fire_mode")
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_X
+		InputMap.action_add_event("fire_mode", ev)
 
 
 # ------------------------------------------------------------------ public API
@@ -237,8 +295,44 @@ func status() -> Dictionary:
 	return {
 		"weapon": wd.id, "name": wd.display_name, "mag": int(s["mag"]),
 		"chambered": bool(s["chambered"]), "reserve": player.count_item(wd.caliber),
-		"state": int(state), "auto": wd.automatic, "tube": wd.per_round_reload,
+		"state": int(state), "auto": is_full_auto(), "tube": wd.per_round_reload, "selector": wd.automatic,
 	}
+
+
+## Full auto right now: an automatic gun whose selector is not on semi (X toggles it).
+func is_full_auto() -> bool:
+	var wd := weapon_data()
+	if wd == null or not wd.automatic:
+		return false
+	return not bool((slots[current_slot] as Dictionary).get("semi", false))
+
+
+## X: flips an automatic gun between full auto and semi. Returns the new mode (true = auto), or false for a gun
+## without a selector.
+func toggle_fire_mode() -> bool:
+	var wd := weapon_data()
+	if wd == null or not wd.automatic:
+		return false
+	var s: Dictionary = slots[current_slot]
+	s["semi"] = not bool(s.get("semi", false))
+	GunAudio.dry(self, false)
+	if player != null and player.has_method("notice_msg"):
+		player.call("notice_msg", "Fire mode: %s" % ("SEMI" if bool(s["semi"]) else "AUTO"))
+	ammo_changed.emit()
+	return not bool(s["semi"])
+
+
+## The gun is shoved against a wall (low ready): it cannot fire or aim, and the crosshair hides.
+func is_obstructed() -> bool:
+	return realism_enabled and _obstruct >= OBSTRUCT_BLOCK
+
+
+## Where the barrel points off the view centre, degrees (x right, y up): free-aim lag + breathing. The crosshair
+## is drawn there and every round goes there.
+func aim_offset_deg() -> Vector2:
+	if not realism_enabled or player == null or bool(player.get("third_person")):
+		return Vector2.ZERO
+	return _lag + _breath
 
 
 func start_reload() -> bool:
@@ -286,6 +380,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_rel += (event as InputEventMouseMotion).relative
+		_mouse_look += (event as InputEventMouseMotion).relative
 	elif event is InputEventMouseButton and event.pressed and not _build_mode_active():
 		var mb := event as InputEventMouseButton
 		var step := -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0)
@@ -296,6 +391,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				equip_next(step)
 	if _build_mode_active():
 		return   # number keys select building pieces in build mode
+	if event.is_action_pressed("fire_mode"):
+		toggle_fire_mode()
 	for i in range(MAX_SLOT_KEYS):
 		if event.is_action_pressed("slot_%d" % (i + 1)):
 			if player.has_method("hotbar_select"):
@@ -314,6 +411,8 @@ func _process(delta: float) -> void:
 	if wd != null and not player.is_dead:
 		_handle_actions(wd)
 	_update_recoil(delta, wd)
+	if _enabled:
+		_update_handling(delta, wd)
 	_update_viewmodel(delta, wd)
 
 
@@ -350,12 +449,14 @@ func _handle_actions(wd: WeaponData) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var building := _build_mode_active()
 	aiming = captured and not building and Input.is_action_pressed("aim") and state != State.RELOADING \
-		and state != State.SWITCHING and not player.is_sprinting
+		and state != State.SWITCHING and not player.is_sprinting and (_obstruct < OBSTRUCT_BLOCK or not realism_enabled)
+	# hold breath: Shift does nothing else while aiming (aiming and sprinting exclude each other)
+	holding_breath = aiming and _breath_gasp <= 0.0 and Input.is_action_pressed("sprint") and _breath_hold < BREATH_HOLD_MAX
 	if Input.is_action_just_pressed("reload") and not building:   # in build mode R rotates the piece
 		start_reload()
 	if not captured or building:
 		return
-	var wants_fire := Input.is_action_pressed("fire") if wd.automatic else Input.is_action_just_pressed("fire")
+	var wants_fire := Input.is_action_pressed("fire") if is_full_auto() else Input.is_action_just_pressed("fire")
 	if not wants_fire or _cooldown > 0.0:
 		return
 	if state == State.SWITCHING:
@@ -372,6 +473,8 @@ func _handle_actions(wd: WeaponData) -> void:
 # ------------------------------------------------------------------ firing
 
 func _try_fire(wd: WeaponData) -> void:
+	if _enabled and realism_enabled and (_sprint_lock > 0.0 or _obstruct >= OBSTRUCT_BLOCK):
+		return   # the gun is still coming up out of a sprint, or it is shoved against a wall
 	var s: Dictionary = slots[current_slot]
 	if wd.revolver:
 		# double action: every pull turns the cylinder and fires the next round; an empty cylinder clicks / reloads
@@ -426,6 +529,10 @@ func _try_fire(wd: WeaponData) -> void:
 func _fire_shot(wd: WeaponData) -> void:
 	var cam_t := camera.global_transform
 	var view := view_transform()
+	# free aim: the round leaves along the barrel, which trails fast turns and moves with the breath
+	var off := aim_offset_deg()
+	if off != Vector2.ZERO:
+		view.basis = view.basis * Basis.from_euler(Vector3(deg_to_rad(off.y), deg_to_rad(-off.x), 0.0))
 	var mask := WORLD_MASK | ZOMBIE_MASK
 	if pvp_enabled:
 		mask |= PLAYER_MASK
@@ -454,11 +561,8 @@ func _fire_shot(wd: WeaponData) -> void:
 			b.follow_muzzle(_muzzle)
 	var aim_dir := velocities[0].normalized() if velocities.size() > 0 else fwd
 	# recoil: part is permanent for this burst, part is recoverable kick
-	var kick := wd.kick_for_shot(_shot_index)
-	if aiming:
-		kick *= 0.8
-	if player.crouching:
-		kick *= 0.85
+	var kick := wd.kick_for_shot(_shot_index) * _recoil_mult()
+	_kick_visuals(wd, kick)
 	var perm := wd.recoil_permanent
 	player.apply_look_delta(kick.x * perm, kick.y * perm)
 	_recoil_target += kick * (1.0 - perm)
@@ -475,6 +579,37 @@ func _fire_shot(wd: WeaponData) -> void:
 	player.emit_noise(player.global_position, wd.noise_radius)
 	player.broadcast_shot(origin, velocities, g, wd.max_range, wd.id)
 	shot_fired.emit(wd.id)
+
+
+## Felt recoil: steadier aimed and crouched, wilder on the move, in the air or out of breath.
+func _recoil_mult() -> float:
+	var m := 1.0
+	if aiming:
+		m *= 0.8
+	if player.crouching:
+		m *= 0.85
+	if not player.is_on_floor():
+		m *= 1.4
+	m *= 1.0 + 0.2 * player.speed_ratio()
+	m *= 1.0 + 0.25 * _fatigue
+	return m
+
+
+## Visual recoil on top of the pack's fire clip: the whole rig is shoved back, flips up and rolls on a spring, the
+## view rolls a touch and shakes, the FOV punches. None of it moves the point of aim (that is the camera climb above).
+func _kick_visuals(wd: WeaponData, kick: Vector2) -> void:
+	if not _enabled:
+		return
+	var kp := absf(kick.y)
+	var heavy := clampf(sqrt(kp) * 0.6, 0.4, 1.8)
+	var vis := 0.5 if aiming else 1.0
+	_vm_kick_pos_v += Vector3(randf_range(-0.06, 0.06) * heavy, 0.1 * heavy, 0.9 * heavy) * vis
+	_vm_kick_rot_v += Vector3(2.6 * heavy * vis, (kick.x * 0.12 + randf_range(-0.4, 0.4)) * heavy, randf_range(-1.4, 1.4) * heavy)
+	_cam_roll_v += deg_to_rad(0.3 * kp) * 21.0 * (1.0 if randf() < 0.5 else -1.0)
+	_shake = minf(1.0, _shake + 0.1 * heavy)
+	_fov_punch = minf(_fov_punch + kp * (0.15 if aiming else 0.3), 3.5)
+	# a shot shoves the barrel off line a little too: the next round needs the sights brought back
+	_lag_v += Vector2(randf_range(-1.0, 1.0) * 2.0, 3.0) * heavy * (0.4 if aiming else 1.0)
 
 
 ## Smoke at the muzzle and brass out of the ejection port (cosmetic, local view). Revolvers keep their
@@ -694,6 +829,115 @@ func _update_recoil(delta: float, wd: WeaponData) -> void:
 		var rec := (wd.recoil_recovery if wd != null else 6.0) * delta
 		_recoil_target = _recoil_target.move_toward(Vector2.ZERO, rec)
 	_kickback = move_toward(_kickback, 0.0, delta * 0.5)
+	if not _enabled:
+		return
+	var steps := clampi(int(ceil(delta / (1.0 / 240.0))), 1, 16)
+	var h := delta / float(steps)
+	for i in range(steps):
+		_vm_kick_pos_v += (-VM_SPRING_K * _vm_kick_pos - VM_SPRING_C * _vm_kick_pos_v) * h
+		_vm_kick_pos += _vm_kick_pos_v * h
+		_vm_kick_rot_v += (-VM_SPRING_K * _vm_kick_rot - VM_SPRING_C * _vm_kick_rot_v) * h
+		_vm_kick_rot += _vm_kick_rot_v * h
+		_cam_roll_v += (-ROLL_SPRING_K * _cam_roll - ROLL_SPRING_C * _cam_roll_v) * h
+		_cam_roll += _cam_roll_v * h
+	_vm_kick_pos = Vector3(clampf(_vm_kick_pos.x, -0.03, 0.03), clampf(_vm_kick_pos.y, -0.05, 0.03), clampf(_vm_kick_pos.z, -0.02, 0.09))
+	_vm_kick_rot = Vector3(clampf(_vm_kick_rot.x, -0.12, 0.3), clampf(_vm_kick_rot.y, -0.12, 0.12), clampf(_vm_kick_rot.z, -0.2, 0.2))
+	_cam_roll = clampf(_cam_roll, -0.07, 0.07)
+	_shake = move_toward(_shake, 0.0, 2.5 * delta)
+	_fov_punch = lerpf(_fov_punch, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+
+
+## Free-aim lag, breathing, fatigue, breath holding, sprint-out lock, landing jolts, weapon-on-wall and the bodycam
+## head motion. Local player only.
+func _update_handling(delta: float, wd: WeaponData) -> void:
+	var mass := wd.weight if wd != null else 1.0
+	# --- fatigue and the sprint-out lock
+	if player.is_sprinting:
+		_fatigue = minf(1.0, _fatigue + 0.3 * delta)
+		_sprint_lock = 0.12 + mass * 0.04
+	else:
+		_fatigue = maxf(0.0, _fatigue - 0.12 * delta)
+		_sprint_lock = maxf(0.0, _sprint_lock - delta)
+	# --- breath
+	if not aiming:
+		holding_breath = false
+	if holding_breath:
+		_breath_hold += delta
+		if _breath_hold >= BREATH_HOLD_MAX:
+			holding_breath = false
+			_breath_gasp = BREATH_GASP
+	else:
+		_breath_hold = maxf(0.0, _breath_hold - delta * 1.5)
+	_breath_gasp = maxf(0.0, _breath_gasp - delta)
+	# --- free-aim lag: the gun trails the view on a spring (mouse speed in, degrees out)
+	var mouse_vel := _mouse_look / maxf(delta, 0.001)
+	_mouse_look = Vector2.ZERO
+	var ads_k := lerpf(1.0, 0.3, _ads)
+	var cap := lerpf(LAG_MAX_HIP, LAG_MAX_ADS, _ads)
+	var lag_target := (Vector2(-mouse_vel.x, mouse_vel.y) * LAG_PER_PX * ads_k * (0.7 + mass * 0.12)).limit_length(cap)
+	var k := 90.0 / (0.6 + mass * 0.15)
+	var c := 2.0 * sqrt(k) * 0.72
+	_lag_v += ((lag_target - _lag) * k - _lag_v * c) * delta
+	_lag += _lag_v * delta
+	_lag = _lag.limit_length(cap * 1.3)
+	# --- breathing figure eight + tremor
+	var amp := BREATH_DEG * (wd.sway if wd != null else 1.0)
+	if player.crouching:
+		amp *= 0.6
+	amp *= 1.0 + 2.0 * _fatigue
+	amp *= 1.0 + 1.2 * player.speed_ratio()
+	amp *= lerpf(1.4, 1.0, _ads)
+	var rate := 0.28 + 0.35 * _fatigue
+	if holding_breath:
+		amp *= 0.15
+		rate *= 0.25
+	if _breath_gasp > 0.0:
+		amp *= 1.0 + 1.3 * (_breath_gasp / BREATH_GASP)
+		rate *= 1.8
+	_breath_t += delta * rate * TAU
+	var tremor := Vector2(_noise.get_noise_1d(_time * 1.7), _noise.get_noise_1d(_time * 1.7 + 100.0)) * 0.7
+	var target := Vector2(sin(_breath_t) * amp, sin(_breath_t * 2.0) * amp * 0.5 - absf(cos(_breath_t)) * amp * 0.25) + tremor * amp
+	_breath = _breath.lerp(target, clampf(delta * 6.0, 0.0, 1.0))
+	if player.is_dead or wd == null:
+		_lag = Vector2.ZERO
+		_breath = Vector2.ZERO
+	# --- landing / jumping jolts
+	var on_floor := player.is_on_floor()
+	if not on_floor:
+		_air_vy = player.velocity.y
+		if _was_on_floor and player.velocity.y > 0.5:
+			_vm_kick_pos_v.y -= 0.4
+			_vm_kick_rot_v.x -= 0.6
+	elif not _was_on_floor:
+		var hit := clampf(-_air_vy * 0.12, 0.15, 1.0)
+		_vm_kick_pos_v.y -= hit
+		_vm_kick_rot_v.x -= hit * 1.4
+		_vm_kick_rot_v.z += randf_range(-0.5, 0.5) * hit
+		_lag_v.y -= hit * 8.0
+	_was_on_floor = on_floor
+	# --- weapon on a wall: the muzzle would poke through, so the gun is pulled back and canted down
+	var want_obs := 0.0
+	if wd != null and camera != null and camera.is_inside_tree():
+		var reach: float = REACH.get(wd.id, 0.8)
+		var fwd := -camera.global_transform.basis.z
+		var q := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + fwd * reach, WORLD_MASK, [player.get_rid()])
+		var res := get_world_3d().direct_space_state.intersect_ray(q)
+		if not res.is_empty():
+			var d := camera.global_position.distance_to(res["position"])
+			want_obs = clampf((reach - d) / 0.35, 0.0, 1.0)
+	_obstruct = move_toward(_obstruct, want_obs, delta * 5.0)
+	# --- bodycam head motion: step bob and strafe lean on the camera position / roll (view direction untouched)
+	if camera != null and camera.current and not bool(player.get("third_person")):
+		var spd := player.speed_ratio() if on_floor else 0.0
+		if spd > 0.05:
+			_head_bob_t += delta * (7.0 + 6.0 * spd)
+		var bob := (CAM_BOB_SPRINT if player.is_sprinting else CAM_BOB_WALK) * spd * lerpf(1.0, 0.35, _ads)
+		var lv := player.global_transform.basis.inverse() * player.velocity
+		_strafe_roll = lerpf(_strafe_roll, -clampf(lv.x / 5.0, -1.0, 1.0) * deg_to_rad(CAM_STRAFE_ROLL), clampf(delta * 6.0, 0.0, 1.0))
+		var sh := _shake * _shake
+		camera.position = Vector3(cos(_head_bob_t) * bob * 0.6 + _noise.get_noise_1d(_time * 40.0 + 300.0) * sh * 0.01,
+			absf(sin(_head_bob_t)) * bob - bob * 0.5 + _noise.get_noise_1d(_time * 40.0 + 600.0) * sh * 0.01, 0.0)
+		camera.rotation.z = _cam_roll + _strafe_roll
 
 
 ## Places the first-person gun each frame: hip/ADS blend, sway, bob, kick, reload/switch dip and sprint pose. At rest
@@ -757,11 +1001,23 @@ func _update_arms(delta: float, wd: WeaponData, ease_ads: float) -> void:
 	_mouse_rel = Vector2.ZERO
 	_sway = _sway.lerp(target_sway.limit_length(0.04), clampf(delta * 10.0, 0.0, 1.0))
 	var k := 1.0 - 0.8 * ease_ads
-	_vm.position = Vector3(_sway.x * k, _sway.y * k, _kickback * 0.15)
-	_vm.rotation = Vector3(_sway.y * 0.5 * k, _sway.x * 0.5 * k, _sway.x * k)
+	var off := aim_offset_deg()
+	var ob := _obstruct * _obstruct * (3.0 - 2.0 * _obstruct) if realism_enabled else 0.0
+	# the rig turns about the eye by the bore offset, so sights, muzzle and the round all agree
+	# against a wall: low ready. The gun turns about the grip (muzzle down and inboard) and comes in towards the
+	# chest instead of poking through the wall; a long gun comes back further and dips more than a pistol.
+	var long_k: float = clampf(float(REACH.get(wd.id if wd != null else "", 0.6)) / 0.55, 1.0, 1.8)
+	var r_ob := Basis.from_euler(Vector3(-0.55 * long_k * ob, 0.35 * ob, 0.3 * ob))
+	var grip := Vector3(0.1, -0.2, -0.25)
+	var pos := Vector3(_sway.x * k, _sway.y * k, _kickback * 0.15) + _vm_kick_pos \
+		+ (grip - r_ob * grip) + Vector3(0.0, -0.02, 0.12 * long_k) * ob
+	var rot := Vector3(_sway.y * 0.5 * k + deg_to_rad(off.y) + _vm_kick_rot.x,
+		_sway.x * 0.5 * k - deg_to_rad(off.x) + _vm_kick_rot.y, _sway.x * k + _vm_kick_rot.z)
+	_vm.transform = Transform3D(Basis.from_euler(rot) * r_ob, pos)
 	_hands.set_motion(aiming, _ads, player.speed_ratio() if player.is_on_floor() else 0.0, player.is_sprinting, player.crouching)
 	if camera != null:
-		camera.fov = lerpf(player.base_fov, wd.ads_fov if wd != null else player.base_fov, ease_ads)
+		var fov := lerpf(player.base_fov, wd.ads_fov if wd != null else player.base_fov, ease_ads)
+		camera.fov = fov + _fov_punch * (fov / maxf(player.base_fov, 1.0))
 
 
 ## Screen-space check helper for tests: world position of the front sight tip (GunMesh meta "sight"), or INF.

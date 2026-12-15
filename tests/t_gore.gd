@@ -87,7 +87,7 @@ func _run() -> void:
 	var fx := Vector3(0, 1.0, 0)   # torso, centre line
 	z._take_damage(20.0, false, 0, z.global_position + fx, Vector3(0, 0, -1))
 	check(z.health < hp0, "hit reduces health (%.0f -> %.0f)" % [hp0, z.health])
-	check(z.velocity.z < -5.0, "torso hit knocks the zombie back along the shot (vz=%.2f)" % z.velocity.z)
+	check(z.velocity.z < -3.5, "torso hit knocks the zombie back along the shot (vz=%.2f)" % z.velocity.z)   # shove speed x0.7071 = half the slide distance
 	var z_h := _spawn(zsp, Vector3(30, 0.1, 20))
 	await _frames(3)
 	z_h.velocity = Vector3.ZERO

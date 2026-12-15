@@ -18,6 +18,7 @@ extends Control
 signal opened
 signal closed
 
+const Recipes := preload("res://scripts/world/recipes.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const InvGrid := preload("res://scripts/player/inventory_grid.gd")
 const ItemIcons := preload("res://scripts/ui/item_icons.gd")
@@ -63,7 +64,8 @@ const SHORT := {
 	"rig_chest": "Chest rig", "melee_knife": "Knife", "melee_bat": "Bat", "melee_axe": "Axe", "tool_hammer": "Hammer", "iron_ingot": "Iron",
 	"copper_ingot": "Copper", "silver_ingot": "Silver", "gold_ingot": "Gold", "iron_nuggets": "Iron ore",
 	"copper_nuggets": "Cu ore", "silver_nuggets": "Ag ore", "gold_nuggets": "Au ore", "fuel_can": "Fuel", "parts": "Parts",
-	"wood_logs": "Logs", "coin": "Coin",
+	"wood_logs": "Logs", "coin": "Coin", "gunpowder": "Powder", "gun_parts": "Gun parts", "duct_tape": "Tape",
+	"cloth": "Rags", "alcohol": "Alcohol",
 }
 
 ## Tests: skip the Net/Hud gating so the screen can be driven without a running game.
@@ -399,6 +401,11 @@ func describe(i: int) -> String:
 			parts.append("%d %s" % [int(y[m]), ItemDB.item_name(str(m))])
 		var unit := ItemDB.deconstruct_unit(iid)
 		s += "\nDeconstruct%s: %s" % [" %d rounds" % unit if unit > 1 else "", ", ".join(parts)]
+	var uses: Array = Recipes.uses_of(iid)
+	if not uses.is_empty():
+		s += "\nUsed in: %s" % ", ".join(uses.slice(0, 5)) + (" (+%d more)" % (uses.size() - 5) if uses.size() > 5 else "")
+		if Recipes.FOUND_IN.has(iid):
+			s += "\nFound in: %s" % str(Recipes.FOUND_IN[iid])
 	if str(e["tag"]) != "":
 		s += "\n[%s]" % str(e["tag"])
 	return s

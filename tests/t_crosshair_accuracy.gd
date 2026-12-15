@@ -191,6 +191,7 @@ func _run() -> void:
 	root.add_child(player)
 	await _phys(20)
 	w = player.weapons
+	w.realism_enabled = false   # sight / impact geometry against the exact screen centre (free aim: t_handling)
 	var ids: Array = WeaponDB.ids()
 	info("weapons: %s" % str(ids))
 	check(player._crosshair != null and player._crosshair.has_method("spread_radius_px"), "HUD has the dynamic spread crosshair")

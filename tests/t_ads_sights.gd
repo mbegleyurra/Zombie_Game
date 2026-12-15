@@ -295,6 +295,7 @@ func _run() -> void:
 	root.add_child(player)
 	await _frames(20)
 	w = player.weapons
+	w.realism_enabled = false   # sight / impact geometry against the exact screen centre (free aim: t_handling)
 	var xh: Control = player.get("_crosshair")
 	for id in ids:
 		w.give_weapon(str(id))

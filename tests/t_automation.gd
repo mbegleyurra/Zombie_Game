@@ -1,5 +1,6 @@
 extends SceneTree
-## Assembler automation: a chest-fed assembler turns planks/scrap into recipe outputs over time.
+## Assembler automation: a chest-fed assembler turns crafting materials (powder, scrap, gun parts...) into recipe
+## outputs over time.
 ## Run: godot --headless --path . --script res://tests/t_automation.gd
 
 const Extras := preload("res://scripts/building/building_extras.gd")
@@ -64,6 +65,7 @@ func _run() -> void:
 	var base = B.base
 	B.give("planks", 500)
 	B.give("scrap", 500)
+	B.give("gunpowder", 40)   # 9mm is loaded from powder + scrap
 	await _frames(2)
 	var rejected := [""]
 	B.build_rejected.connect(func(r: String) -> void: rejected[0] = r)
@@ -101,18 +103,18 @@ func _run() -> void:
 	await _frames(3)
 	check(String(base.asms[aid]["status"]) == "Waiting for materials", "empty chest -> status '%s'" % base.asms[aid]["status"])
 	base.time_scale = 200.0
-	base.request_deposit(cid, "planks", 1)
-	base.request_deposit(cid, "scrap", 2)
+	base.request_deposit(cid, "gunpowder", 1)
+	base.request_deposit(cid, "scrap", 3)
 	await _frames(40)
 	var r9: Dictionary = Recipes.get_recipe("ammo_9mm")
 	check(base.chest_count(cid, "ammo_9mm") == int(r9["count"]), "one cycle produced %d x 9mm (%d)" % [int(r9["count"]), base.chest_count(cid, "ammo_9mm")])
-	check(base.chest_count(cid, "planks") == 0 and base.chest_count(cid, "scrap") == 0, "inputs were consumed exactly")
+	check(base.chest_count(cid, "gunpowder") == 0 and base.chest_count(cid, "scrap") == 0, "inputs were consumed exactly")
 	check(int(base.asms[aid]["produced"]) == 1 and not bool(base.asms[aid]["working"]), "cycle counter 1, assembler idle again")
 	check(String(base.asms[aid]["status"]) == "Waiting for materials", "starved again -> '%s'" % base.asms[aid]["status"])
 
 	# ---- keeps running while the chest is stocked
-	base.request_deposit(cid, "planks", 3)
-	base.request_deposit(cid, "scrap", 6)
+	base.request_deposit(cid, "gunpowder", 3)
+	base.request_deposit(cid, "scrap", 9)
 	await _frames(80)
 	check(base.chest_count(cid, "ammo_9mm") == 4 * int(r9["count"]) and int(base.asms[aid]["produced"]) == 4,
 		"three more cycles ran unattended (ammo %d, cycles %d)" % [base.chest_count(cid, "ammo_9mm"), int(base.asms[aid]["produced"])])
@@ -121,27 +123,27 @@ func _run() -> void:
 	base.request_toggle(aid)
 	await _frames(2)
 	check(not bool(base.asms[aid]["enabled"]) and String(base.asms[aid]["status"]) == "Paused", "pause -> '%s'" % base.asms[aid]["status"])
-	base.request_deposit(cid, "planks", 1)
-	base.request_deposit(cid, "scrap", 2)
+	base.request_deposit(cid, "gunpowder", 1)
+	base.request_deposit(cid, "scrap", 3)
 	await _frames(30)
-	check(base.chest_count(cid, "ammo_9mm") == 4 * int(r9["count"]) and base.chest_count(cid, "planks") == 1, "paused assembler does not touch the chest")
+	check(base.chest_count(cid, "ammo_9mm") == 4 * int(r9["count"]) and base.chest_count(cid, "gunpowder") == 1, "paused assembler does not touch the chest")
 	base.request_toggle(aid)
 	await _frames(40)
 	check(base.chest_count(cid, "ammo_9mm") == 5 * int(r9["count"]), "resume continues the work")
 
 	# ---- full chest: nothing is lost or created
-	base.chests[cid] = {"planks": 1, "scrap": 398}
+	base.chests[cid] = {"gunpowder": 1, "scrap": 398}
 	await _frames(20)
-	check(String(base.asms[aid]["status"]) == "Chest full" and base.chest_count(cid, "scrap") == 398 and base.chest_count(cid, "planks") == 1,
+	check(String(base.asms[aid]["status"]) == "Chest full" and base.chest_count(cid, "scrap") == 398 and base.chest_count(cid, "gunpowder") == 1,
 		"full chest blocks the cycle without eating inputs (%s)" % base.asms[aid]["status"])
 	base.chests[cid] = {}
 
 	# ---- a weapon recipe
 	base.request_set_recipe(aid, "gun_smg")
 	await _frames(3)
-	base.chests[cid] = {"planks": 6, "scrap": 10}
+	base.chests[cid] = (Recipes.get_recipe("gun_smg")["cost"] as Dictionary).duplicate()
 	await _frames(60)
-	check(base.chest_count(cid, "weapon_smg") == 1 and base.chest_total(cid) == 1, "assembler built a Micro Uzi from planks and scrap")
+	check(base.chest_count(cid, "weapon_smg") == 1 and base.chest_total(cid) == 1, "assembler built a Micro Uzi from gun parts, iron and scrap")
 	base.chests[cid] = {}
 
 	# ---- recipe-picker UI
@@ -170,7 +172,7 @@ func _run() -> void:
 
 	# ---- busy assembler: locked and cannot be taken down; lamp and summary show it
 	base.time_scale = 0.0001
-	base.chests[cid] = {"planks": 1, "scrap": 2}
+	base.chests[cid] = {"gunpowder": 1, "scrap": 3}
 	await _frames(15)
 	check(bool(base.asms[aid]["working"]), "assembler is mid-cycle")
 	var lamp := node.get_node("Light") as MeshInstance3D

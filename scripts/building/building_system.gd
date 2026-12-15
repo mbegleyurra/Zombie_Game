@@ -44,6 +44,7 @@ const SLOT_EDGE_Z := 2
 const SLOT_BENCH := 3   ## workbench on the cell centre; shares the cell with a floor piece
 
 const Recipes := preload("res://scripts/world/recipes.gd")
+const ArmorSystem := preload("res://scripts/items/armor_system.gd")
 const ItemDB := preload("res://scripts/world/item_db.gd")
 const CraftingUI := preload("res://scripts/ui/crafting_ui.gd")
 const Extras := preload("res://scripts/building/building_extras.gd")
@@ -81,6 +82,7 @@ var slots := {}
 ## Without a local player node (bare headless harnesses) the host keeps stock[1] as a plain ledger instead.
 var stock := {}
 ## This peer's own planks / scrap = its inventory totals (HUD readout, ghost tint, crafting / chest UI).
+## Holds every crafting material (Recipes.MATERIALS), not only planks / scrap.
 var local_stock := {"planks": 0, "scrap": 0}
 ## Starting materials: none. Survivors start with only a pocket knife and pocket items (Player.give_start_loadout):
 ## planks and scrap would fill the 1x1 pockets, and building needs a hammer that has to be found first anyway.
@@ -261,7 +263,7 @@ func give(a, b, c = 0) -> void:
 		peer = int(a)
 		item = String(b)
 		n = int(c)
-	if not _in_game() or n <= 0 or not (item == "planks" or item == "scrap"):
+	if not _in_game() or n <= 0 or not _is_material(item):
 		return
 	if peer == 0 or peer == _net.local_id():
 		if _server() and give_hook.is_valid():
@@ -305,6 +307,20 @@ func _grant_local(item: String, n: int) -> bool:
 	return true
 
 
+## Planks, scrap and every other crafting ingredient (Recipes.MATERIALS) move through stock / give / refunds.
+static func _is_material(item: String) -> bool:
+	return item == "planks" or item == "scrap" or Recipes.is_material(item)
+
+
+## This peer's material totals: one entry per Recipes.MATERIALS id (planks / scrap always).
+static func _stock_of(pl: Node) -> Dictionary:
+	var s := {"planks": int(pl.count_item("planks")), "scrap": int(pl.count_item("scrap"))}
+	Recipes.all()
+	for m in Recipes.MATERIALS:
+		s[m] = int(pl.count_item(m))
+	return s
+
+
 ## Removes planks / scrap from the local player's inventory (host-approved spend). False = no player.
 func _spend_local(cost: Dictionary) -> bool:
 	var pl := _local_player()
@@ -336,12 +352,12 @@ func _refresh_local_stock() -> void:
 		_inv_player = pl
 		if pl.has_signal("inventory_changed") and not pl.inventory_changed.is_connected(_refresh_local_stock):
 			pl.inventory_changed.connect(_refresh_local_stock)
-	var s := {"planks": int(pl.count_item("planks")), "scrap": int(pl.count_item("scrap"))}
+	var s := _stock_of(pl)
 	if _server():
 		stock[1] = s.duplicate()
 	elif s != _reported:
 		_reported = s.duplicate()
-		_rpc_report_stock.rpc_id(1, int(s["planks"]), int(s["scrap"]))
+		_rpc_report_stock.rpc_id(1, s)
 	if s != local_stock:
 		_set_local_stock(s)
 
@@ -391,6 +407,8 @@ func _input(event: InputEvent) -> void:
 			_try_toggle_door()
 		elif ke.physical_keycode == KEY_E:
 			_try_use_bench()
+		elif ke.physical_keycode == KEY_T and not build_mode:
+			open_crafting(near_bench_local())   # field crafting anywhere; the full bench list when one is in reach
 		elif build_mode and ke.physical_keycode == KEY_X:
 			_try_remove()
 		elif build_mode:
@@ -504,15 +522,16 @@ func _try_use_bench() -> void:
 		base.use_piece(id)
 
 
-## Opens the workbench crafting overlay (scripts/ui/crafting_ui.gd), creating it on first use.
-func open_crafting() -> void:
+## Opens the crafting overlay (scripts/ui/crafting_ui.gd), creating it on first use. bench = false: field crafting.
+func open_crafting(bench: bool = true) -> void:
 	if _craft_ui == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 60
 		add_child(layer)
 		_craft_ui = CraftingUI.new()
 		layer.add_child(_craft_ui)
-	_craft_ui.open()
+	_refresh_local_stock()
+	_craft_ui.open(bench)
 
 
 ## True when this peer's own stock (or the external take_hook) can pay `cost`.
@@ -525,33 +544,45 @@ func can_afford_cost(cost: Dictionary) -> bool:
 	return true
 
 
-func request_craft(recipe_id: String) -> void:
+## times = crafts in one go (the x5 / max buttons); the host does as many as the materials pay for.
+func request_craft(recipe_id: String, times: int = 1) -> void:
 	if not _in_game():
 		return
+	times = clampi(times, 1, MAX_BATCH)
 	if _server():
-		_server_craft(1, recipe_id)
+		_server_craft(1, recipe_id, times)
 	else:
-		_rpc_request_craft.rpc_id(1, recipe_id)
+		_rpc_request_craft.rpc_id(1, recipe_id, times)
 
 
-## Server only: materials are taken here, then the owning peer is told to add the result.
-func _server_craft(peer: int, recipe_id: String) -> void:
+## Most crafts one request may run (a stack of ammo, a pile of bandages).
+const MAX_BATCH := 50
+
+
+## Server only: materials are taken here, then the owning peer is told to add the result. Field recipes
+## (bench = false) work anywhere; the rest need a workbench in reach.
+func _server_craft(peer: int, recipe_id: String, times: int = 1) -> void:
 	var r := Recipes.get_recipe(recipe_id)
 	if r.is_empty():
 		_reject(peer, "Unknown recipe")
 		return
-	if not _near_bench(peer):
+	if bool(r.get("bench", true)) and not _near_bench(peer):
 		_reject(peer, "Need a workbench nearby")
 		return
 	var cost: Dictionary = r["cost"]
-	if not _take(peer, cost, false):
+	var done := 0
+	for _i in clampi(times, 1, MAX_BATCH):
+		if not _take(peer, cost, false):
+			break
+		_take(peer, cost, true)
+		done += 1
+	if done == 0:
 		_reject(peer, "Not enough materials")
 		return
-	_take(peer, cost, true)
 	if peer == 1:
-		_deliver(recipe_id)
+		_deliver(recipe_id, done)
 	else:
-		_rpc_crafted.rpc_id(peer, recipe_id)
+		_rpc_crafted.rpc_id(peer, recipe_id, done)
 
 
 func _near_bench(peer: int) -> bool:
@@ -561,13 +592,74 @@ func _near_bench(peer: int) -> bool:
 	return false
 
 
-## Runs on the crafting peer: hands the result to its own player (inventory is peer-owned).
-func _deliver(recipe_id: String) -> void:
+## Runs on the crafting peer: hands the result to its own player (inventory is peer-owned). What does not fit is
+## dropped at its feet instead of being lost; the armour repair patches the worn pieces.
+func _deliver(recipe_id: String, times: int = 1) -> void:
 	var r := Recipes.get_recipe(recipe_id)
 	var pl: Node = _net.get_local_player() if _net != null else null
-	if not r.is_empty() and pl != null and pl.has_method("add_item"):
-		pl.add_item(String(r["give"]), int(r["count"]))
+	if not r.is_empty() and pl != null:
+		if String(r["kind"]) == "repair":
+			for _i in times:
+				repair_worn_armor(pl)
+		elif pl.has_method("add_item"):
+			var give := String(r["give"])
+			var each := int(r["count"])
+			for _i in times:
+				var ok := true
+				if String(r["kind"]) == "weapon" or each == 1 or not pl.has_method("drop_to_ground"):
+					ok = bool(pl.add_item(give, each))
+				else:
+					var fit := ItemDB.fit_count(pl, give, each)
+					if fit > 0:
+						pl.add_item(give, fit)
+					if fit < each:
+						pl.drop_to_ground(ItemDB.canonical(give), each - fit)
+				if not ok and pl.has_method("drop_to_ground"):
+					pl.drop_to_ground(Recipes.output_item(r), each)
+					if pl.has_method("notice_msg"):
+						pl.notice_msg("No room - %s dropped at your feet" % String(r["name"]))
 	crafted.emit(recipe_id)
+
+
+## Patches the helmet and body armour `pl` wears back to full durability; each repair takes Recipes.REPAIR_LOSS of
+## the piece's original maximum off its maximum (never below REPAIR_FLOOR). Returns how many pieces were patched.
+static func repair_worn_armor(pl: Node) -> int:
+	var n := 0
+	for slot in ["helmet", "armor"]:
+		var st: Dictionary = ArmorSystem.get_equipped(pl, slot)
+		if st.is_empty():
+			continue
+		var id := str(st.get("id", ""))
+		var orig := ArmorSystem.max_durability(id)
+		var mx := float(st.get("max_durability", orig))
+		var dur := float(st.get("durability", mx))
+		if dur >= mx - 0.01:
+			continue
+		var ns := st.duplicate()
+		ns["max_durability"] = maxf(orig * Recipes.REPAIR_FLOOR, mx - orig * Recipes.REPAIR_LOSS)
+		ns["durability"] = float(ns["max_durability"])
+		ArmorSystem.set_equipped(pl, slot, ns)
+		n += 1
+	if pl.has_method("notice_msg"):
+		pl.notice_msg("Armor patched (%d piece%s)" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing to repair")
+	return n
+
+
+## True when a worn helmet or body armour has lost durability (the repair recipe is worth paying for).
+static func armor_needs_repair(pl: Node) -> bool:
+	for slot in ["helmet", "armor"]:
+		var st: Dictionary = ArmorSystem.get_equipped(pl, slot)
+		if st.is_empty():
+			continue
+		var mx := float(st.get("max_durability", ArmorSystem.max_durability(str(st.get("id", "")))))
+		if float(st.get("durability", mx)) < mx - 0.01:
+			return true
+	return false
+
+
+## True when this peer's player stands within reach of a workbench (the crafting screen shows bench recipes).
+func near_bench_local() -> bool:
+	return _near_bench(_net.local_id() if _net != null else 1)
 
 
 # ------------------------------------------------------------------- aiming
@@ -823,7 +915,7 @@ func _grant_refund(cost: Dictionary, kind: String) -> void:
 	var parts: Array[String] = []
 	for item in cost:
 		var n := mini(int(cost[item]), ItemDB.MATERIAL_STACK * 10)
-		if (String(item) == "planks" or String(item) == "scrap") and n > 0:
+		if _is_material(String(item)) and n > 0:
 			_grant_local(String(item), n)
 			parts.append("+%d %s" % [n, ItemDB.item_name(String(item))])
 	_reported = {}
@@ -879,7 +971,10 @@ func _push_stock(peer: int) -> void:
 
 
 func _set_local_stock(s: Dictionary) -> void:
-	local_stock = {"planks": int(s.get("planks", 0)), "scrap": int(s.get("scrap", 0))}
+	var ls := {"planks": int(s.get("planks", 0)), "scrap": int(s.get("scrap", 0))}
+	for k in s:
+		ls[str(k)] = int(s[k])
+	local_stock = ls
 	stock_changed.emit(local_stock)
 
 
@@ -933,9 +1028,14 @@ func _rpc_request_toggle(id: int) -> void:
 
 ## Client -> host: my inventory's planks / scrap totals changed.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_report_stock(planks: int, scrap: int) -> void:
-	if _server():
-		stock[multiplayer.get_remote_sender_id()] = {"planks": maxi(planks, 0), "scrap": maxi(scrap, 0)}
+func _rpc_report_stock(totals: Dictionary) -> void:
+	if not _server():
+		return
+	var s := {"planks": 0, "scrap": 0}
+	for k in totals:
+		if _is_material(str(k)):
+			s[str(k)] = maxi(int(totals[k]), 0)
+	stock[multiplayer.get_remote_sender_id()] = s
 
 
 ## Host -> joining client: send your totals (also re-sent on every change).
@@ -956,7 +1056,7 @@ func _rpc_spend(cost: Dictionary) -> void:
 ## Host -> client: refund (removed piece) - add these planks / scrap to your inventory.
 @rpc("authority", "call_remote", "reliable")
 func _rpc_grant(item: String, n: int) -> void:
-	if (item == "planks" or item == "scrap") and n > 0:
+	if _is_material(item) and n > 0:
 		_grant_local(item, mini(n, ItemDB.MATERIAL_STACK * 10))
 		_reported = {}
 		_refresh_local_stock()
@@ -1009,14 +1109,14 @@ func _rpc_reject(reason: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_craft(recipe_id: String) -> void:
+func _rpc_request_craft(recipe_id: String, times: int) -> void:
 	if _server():
-		_server_craft(multiplayer.get_remote_sender_id(), recipe_id)
+		_server_craft(multiplayer.get_remote_sender_id(), recipe_id, times)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_crafted(recipe_id: String) -> void:
-	_deliver(recipe_id)
+func _rpc_crafted(recipe_id: String, times: int) -> void:
+	_deliver(recipe_id, times)
 
 
 # --------------------------------------------------------------- piece nodes

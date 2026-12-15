@@ -542,6 +542,9 @@ func _push_dir(attacker: int, shot_dir: Vector3) -> Vector3:
 
 ## Server only: shove the zombie along `dir`. Scales with damage, harder on a headshot,
 ## bloaters barely move, crawlers slide less. Returns the horizontal speed added.
+const KNOCK_SPEED_SCALE := 0.7071   ## shove speed share: knockback distance is about half of what it was
+
+
 func _knock(dir: Vector3, amount: float, headshot: bool) -> float:
 	var push := clampf(4.5 + amount * 0.08, 4.5, 10.0)
 	if headshot:
@@ -550,9 +553,11 @@ func _knock(dir: Vector3, amount: float, headshot: bool) -> float:
 		push *= 0.35
 	if _crawling:
 		push *= 0.4
-	velocity.x += dir.x * push
-	velocity.z += dir.z * push
-	velocity.y = maxf(velocity.y, 1.6 if not _crawling else 0.5)   # small hop so the shove reads
+	# half the slide: with ground friction the distance goes with speed squared, so 1/sqrt(2) of the speed (and a
+	# lower hop) halves how far a hit carries the zombie. The returned push (stagger, gore) stays the full hit.
+	velocity.x += dir.x * push * KNOCK_SPEED_SCALE
+	velocity.z += dir.z * push * KNOCK_SPEED_SCALE
+	velocity.y = maxf(velocity.y, 1.1 if not _crawling else 0.35)   # small hop so the shove reads
 	return push
 
 

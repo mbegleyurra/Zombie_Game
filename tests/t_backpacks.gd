@@ -103,7 +103,9 @@ func _run() -> void:
 	for id in PACKS:
 		var rc: Dictionary = Recipes.get_recipe(id)
 		check(not rc.is_empty() and rc["kind"] == "gear" and rc["give"] == id and int(rc["count"]) == 1, "%s has a workbench recipe" % id)
-		var total := int(rc["cost"].get("planks", 0)) + int(rc["cost"].get("scrap", 0))
+		var total := 0   # every ingredient unit (rags, tape, scrap, planks)
+		for k in rc.get("cost", {}):
+			total += int(rc["cost"][k])
 		check(total > last_cost, "%s costs more than the tier below (%d)" % [id, total])
 		last_cost = total
 

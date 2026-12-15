@@ -152,7 +152,12 @@ func _process(_delta: float) -> void:
 func _build_chest(bs: Node, stock: Dictionary) -> void:
 	_title.text = "STORAGE CHEST"
 	_list.add_child(_label("%d / %d items stored" % [int(bs.chest_total(piece_id)), int(bs.CHEST_CAP)], FONT_BODY, KEY_COL))
-	for item in ["planks", "scrap"]:
+	# planks and scrap always; every other crafting material only while you carry some
+	var deposit_ids: Array = ["planks", "scrap"]
+	for m in Recipes.MATERIALS:
+		if not deposit_ids.has(m) and int(stock.get(m, 0)) > 0:
+			deposit_ids.append(m)
+	for item in deposit_ids:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		row.add_child(_label("Deposit %s (you have %d)" % [ItemDB.item_name(item), int(stock.get(item, 0))], FONT_BODY, Color.WHITE, 360))

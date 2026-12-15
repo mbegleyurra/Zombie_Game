@@ -163,14 +163,18 @@ func _run() -> void:
 	var pl0: int = player.count_item("planks")
 	var r: Dictionary = player.deconstruct_item("weapon_shotgun")
 	check(bool(r["ok"]) and not player.weapons.has_weapon("shotgun"), "deconstruct shotgun removes the weapon")
-	check(int((r["yield"] as Dictionary).get("scrap", 0)) == 5 and int((r["yield"] as Dictionary).get("planks", 0)) == 2, "shotgun yields 5 scrap + 2 planks")
-	check(player.count_item("scrap") == sc0 + 5 and player.count_item("planks") == pl0 + 2, "materials land in the gear")
+	var want_y: Dictionary = ItemDB.deconstruct_yield("weapon_shotgun")
+	check(r["yield"] == want_y and int(want_y.get("gun_parts", 0)) > 0, "shotgun strips to its yield %s (gun parts included)" % str(r["yield"]))
+	check(player.count_item("scrap") == sc0 + int(want_y.get("scrap", 0)) and player.count_item("planks") == pl0 + int(want_y.get("planks", 0)) \
+		and player.count_item("gun_parts") >= int(want_y.get("gun_parts", 0)), "materials land in the gear")
 	check(feed.got.is_empty(), "no second ledger: the yielded planks / scrap items ARE the building materials (%s)" % str(feed.got))
 	check(player.get_equipped("sling").is_empty(), "the SLING empties with the gun")
 	var a0: int = player.count_item("9mm")
 	var r_am: Dictionary = player.deconstruct_item("ammo_9mm")
-	check(bool(r_am["ok"]) and int(r_am["removed"]) == 10 and player.count_item("9mm") == a0 - 10 and int((r_am["yield"] as Dictionary).get("scrap", 0)) == 1,
-		"one unit of ammo = 10 rounds -> 1 scrap")
+	var unit9 := ItemDB.deconstruct_unit("ammo_9mm")
+	var gone := mini(a0, unit9)
+	check(bool(r_am["ok"]) and int(r_am["removed"]) == gone and player.count_item("9mm") == a0 - gone and int((r_am["yield"] as Dictionary).get("gunpowder", 0)) == 1,
+		"one unit of ammo = %d rounds -> 1 gunpowder (pulled %d)" % [unit9, int(r_am["removed"])])
 	var r_pl: Dictionary = player.deconstruct_item("planks")
 	check(not bool(r_pl["ok"]) and "cannot" in str(r_pl["reason"]).to_lower(), "base materials cannot be deconstructed")
 	var r_none: Dictionary = player.deconstruct_item("weapon_smg")
@@ -188,7 +192,8 @@ func _run() -> void:
 	# pockets 4 + rig 8 = 12 cells of 1x1 stacks of different kinds, no scrap
 	for id in ["food", "bandage", "12ga", "556", "iron_ingot", "copper_ingot", "silver_ingot", "gold_ingot", "coin", "iron_nuggets", "copper_nuggets"]:
 		p2.add_item(id, 1)
-	p2.add_item("9mm", 15)
+	var u9 := ItemDB.deconstruct_unit("ammo_9mm")
+	p2.add_item("9mm", u9 + 5)
 	var used := 0
 	for cc in p2.grids:
 		used += (p2.grids[cc] as Array).size()
@@ -196,13 +201,13 @@ func _run() -> void:
 	var snap: Dictionary = p2.inventory.duplicate()
 	notices.clear()
 	p2.notice.connect(func(t: String) -> void: notices.append(t))
-	var r_full: Dictionary = p2.deconstruct_item("9mm")   # 10 of 15 rounds go, 5 stay, scrap needs a new cell
+	var r_full: Dictionary = p2.deconstruct_item("9mm")   # one unit of rounds goes, 5 stay, the powder needs a new cell
 	check(not bool(r_full["ok"]) and p2.inventory == snap and "room" in str(r_full["reason"]).to_lower(), "deconstruct with no room for materials changes nothing")
 	check(notices.size() == 1, "and tells the player: %s" % str(notices))
-	p2.inventory["9mm"] = 10
+	p2.inventory["9mm"] = u9
 	p2.inventory_changed.emit()
-	var r_fit: Dictionary = p2.deconstruct_item("9mm")  # all 10 rounds go: the cell frees up for the scrap
-	check(bool(r_fit["ok"]) and p2.count_item("9mm") == 0 and p2.count_item("scrap") == 1, "deconstruct that frees the room it needs succeeds")
+	var r_fit: Dictionary = p2.deconstruct_item("9mm")  # all rounds go: the cell frees up for the powder
+	check(bool(r_fit["ok"]) and p2.count_item("9mm") == 0 and p2.count_item("gunpowder") == 1, "deconstruct that frees the room it needs succeeds")
 
 	# ---- multiplayer: only the owning peer changes its inventory
 	var p3 = (load("res://scenes/player/player.tscn") as PackedScene).instantiate()
@@ -252,7 +257,8 @@ func _run() -> void:
 	ui._show_detail(ui.find_item("weapon_smg"))
 	var sc1: int = player.count_item("scrap")
 	ui._input(_action("inventory_deconstruct"))
-	check(not player.weapons.has_weapon("smg") and player.count_item("scrap") == sc1 + 4 and ui.find_item("weapon_smg") < 0, "Delete key deconstructs the selected smg (+4 scrap) and the screen updates live")
+	var smg_scrap := int(ItemDB.deconstruct_yield("weapon_smg").get("scrap", 0))
+	check(not player.weapons.has_weapon("smg") and player.count_item("scrap") == sc1 + smg_scrap and ui.find_item("weapon_smg") < 0, "Delete key deconstructs the selected smg (+%d scrap) and the screen updates live" % smg_scrap)
 	check("Deconstructed" in ui.status_label.text, "status reports it: %s" % ui.status_label.text)
 	ui._selected_key = ""
 	ui.deconstruct_selected()

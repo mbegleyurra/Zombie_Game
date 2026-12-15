@@ -4,7 +4,8 @@ extends Node
 ##   chests: piece id -> {item id: count}      (materials in, products out)
 ##   asms:   piece id -> {recipe, enabled, working, elapsed, duration, status, produced}
 ## Clients send requests (set recipe, pause, deposit, withdraw); the host validates reach, materials and
-## space, changes the state and broadcasts it. Deposits take real planks / scrap stacks out of the player's inventory
+## space, changes the state and broadcasts it. Deposits take real material stacks (planks, scrap and every crafting
+## ingredient in Recipes.MATERIALS) out of the player's inventory
 ## (Building._take); withdrawals put real stacks back into it (_deliver_local / _rpc_deliver). Late joiners get a full snapshot on connect. Clients only
 ## advance `elapsed` locally so the progress bar moves between host updates.
 ##
@@ -391,8 +392,8 @@ func _server_toggle(peer: int, id: int) -> void:
 func _server_deposit(peer: int, cid: int, item: String, n: int) -> void:
 	if not chests.has(cid) or not _b.pieces.has(cid):
 		return
-	if item != "planks" and item != "scrap":
-		_b._reject(peer, "Only planks and scrap")
+	if item != "planks" and item != "scrap" and not Recipes.is_material(item):
+		_b._reject(peer, "Only crafting materials")
 		return
 	if not _in_reach(peer, cid):
 		_b._reject(peer, "Too far")

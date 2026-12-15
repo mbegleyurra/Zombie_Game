@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/items/duct_tape_mesh.res" id="1_syp8v"]
+
+[node name="DuctTape" type="Node3D" unique_id=1980649875]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1608738665]
+mesh = ExtResource("1_syp8v")

@@ -53,6 +53,13 @@ const VISUALS := {
 	"fuel_can": {"models": [[RES + "Fuel_A_Jerrycan.gltf", 0.36], [RES + "Fuel_B_Jerrycan.gltf", 0.36], [RES + "Fuel_C_Jerrycan.gltf", 0.36]],
 		"accent": Color(0.15, 0.85, 0.6)},
 	"coin": {"models": [[DUN + "coin_stack_small.gltf", 0.14]], "accent": Color(1.0, 0.95, 0.55)},
+	# Crafting components: a dark jar of powder, a suppressor tube for gun parts, a grey ring of tape, a bundle of
+	# textiles for rags, a clear bottle of rubbing alcohol.
+	"gunpowder": {"models": [[FOOD + "peanut-butter.glb", 0.12]], "tint": Color(0.35, 0.35, 0.38), "accent": Color(0.75, 0.2, 0.9)},
+	"gun_parts": {"models": [["res://assets/kenney/blaster-kit/silencer-small.glb", 0.08]], "tint": Color(0.4, 0.4, 0.42), "accent": Color(0.2, 0.85, 0.95)},
+	"duct_tape": {"models": [["res://assets/items/duct_tape.tscn", 0.05]], "accent": Color(0.55, 0.55, 0.95)},
+	"cloth": {"models": [[RES + "Textiles_A.gltf", 0.12], [RES + "Textiles_B.gltf", 0.12]], "accent": Color(0.95, 0.85, 0.65)},
+	"alcohol": {"models": [[FOOD + "wine-white.glb", 0.28]], "accent": Color(0.6, 1.0, 0.8)},
 	# Backpacks: the packs have no real backpack model, so Kenney's bag and two luggage pieces stand in (one model each).
 	"backpack_small": {"models": [[FOOD + "bag.glb", 0.3]], "accent": Color(0.7, 0.55, 0.3)},
 	"backpack_medium": {"models": [[MINI + "item-luggage.glb", 0.28]], "accent": Color(0.45, 0.5, 0.25)},

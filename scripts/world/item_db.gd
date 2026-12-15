@@ -72,6 +72,39 @@ const ITEMS := {
 		"name": "Wood Planks", "type": "material", "stack": MATERIAL_STACK, "weight": 0.6, "cells": [2, 1],
 		"color": Color(0.65, 0.47, 0.28), "shape": "long", "desc": "Used for building barricades.",
 	},
+	# Crafting components (type "material"): found where people really kept them (CraftLoot puts them in baked
+	# containers: rags in wardrobes, alcohol under the bathroom sink, gunpowder in garages, gun parts in gun cabinets)
+	# and spent at the workbench (scripts/world/recipes.gd). Stack to MATERIAL_STACK like every material.
+	"gunpowder": {
+		"name": "Gunpowder", "type": "material", "stack": MATERIAL_STACK, "weight": 0.1,
+		"color": Color(0.18, 0.18, 0.2), "shape": "can",
+		"desc": "A tin of smokeless reloading powder. Loads ammunition at a workbench. Pull it back out of spare rounds by deconstructing them.",
+		"model": "res://assets/kenney/food/peanut-butter.glb", "model_height": 0.12,
+	},
+	"gun_parts": {
+		"name": "Gun Parts", "type": "material", "stack": MATERIAL_STACK, "weight": 0.35,
+		"color": Color(0.25, 0.27, 0.3), "shape": "scrap",
+		"desc": "Springs, pins, a trigger group and a barrel blank. Needed to build or rebuild a firearm. Strip a spare gun for more.",
+		"model": "res://assets/kenney/blaster-kit/silencer-small.glb", "model_height": 0.1,
+	},
+	"duct_tape": {
+		"name": "Duct Tape", "type": "material", "stack": MATERIAL_STACK, "weight": 0.15,
+		"color": Color(0.62, 0.64, 0.66), "shape": "can",
+		"desc": "Holds the world together. Gear, armour repairs and field dressings.",
+		"model": "res://assets/items/duct_tape.tscn", "model_height": 0.05,
+	},
+	"cloth": {
+		"name": "Rags", "type": "material", "stack": MATERIAL_STACK, "weight": 0.1,
+		"color": Color(0.78, 0.74, 0.62), "shape": "box",
+		"desc": "Torn sheets and old clothes. Bandages, packs, rigs and the padding under armour.",
+		"model": "res://assets/kaykit/resources/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Textiles_A.gltf", "model_height": 0.12,
+	},
+	"alcohol": {
+		"name": "Rubbing Alcohol", "type": "material", "stack": MATERIAL_STACK, "weight": 0.5, "cells": [1, 2],
+		"color": Color(0.75, 0.88, 0.92), "shape": "bottle",
+		"desc": "Disinfectant. Turns rags and tape into real medical supplies.",
+		"model": "res://assets/kenney/food/wine-white.glb", "model_height": 0.28,
+	},
 	# Backpacks (type "backpack", equip_slot "backpack"): worn in the BACKPACK slot they give their own "grid": [cols, rows]
 	# container (Tarkov style); "cells" is the footprint when the pack itself is carried in a grid. "pack_cols" is legacy. No pack in the asset library has a real
 	# backpack model, so Kenney bag / luggage models stand in. "worn_*" is how it sits on the back (bone space, PlayerModel;
@@ -212,6 +245,7 @@ const TABLES := {
 			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
 			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
 			["armor_tire", 0.4, 1, 1],
+			["cloth", 8, 1, 3], ["duct_tape", 4, 1, 1], ["gunpowder", 4, 1, 2], ["alcohol", 3, 1, 1],
 		],
 	},
 	"barn": {
@@ -221,6 +255,7 @@ const TABLES := {
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
 			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
 			["weapon_shotgun", 1.5, 1, 1], ["armor_tire", 0.6, 1, 1], ["helmet_scrap", 0.4, 1, 1],
+			["gunpowder", 6, 1, 3], ["duct_tape", 5, 1, 2], ["cloth", 4, 1, 2], ["gun_parts", 1, 1, 1],
 			],
 	},
 	"gas_station": {
@@ -231,6 +266,7 @@ const TABLES := {
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
 			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
 			["helmet_moto", 0.8, 1, 1],
+			["duct_tape", 6, 1, 2], ["alcohol", 4, 1, 1], ["cloth", 3, 1, 2], ["gunpowder", 1.5, 1, 1],
 			],
 	},
 	"hospital": {
@@ -241,6 +277,7 @@ const TABLES := {
 			["scrap", 6, 1, 2], ["ammo_556", 4, 5, 10],
 			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_smg", 0.8, 1, 1],
 			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.8, 1, 1],
+			["alcohol", 18, 1, 2], ["cloth", 10, 1, 3], ["duct_tape", 4, 1, 1],
 			],
 	},
 	"police": {
@@ -252,6 +289,7 @@ const TABLES := {
 			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3], ["ammo_556", 5, 5, 10],
 			["backpack_medium", 3, 1, 1], ["backpack_large", 1, 1, 1],
 			["armor_police_vest", 1.2, 1, 1], ["helmet_riot", 1.2, 1, 1],
+			["gunpowder", 8, 1, 3], ["gun_parts", 6, 1, 2], ["duct_tape", 4, 1, 2], ["alcohol", 2, 1, 1],
 		],
 	},
 	"warehouse": {
@@ -263,6 +301,7 @@ const TABLES := {
 			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
 			["backpack_small", 2, 1, 1], ["backpack_medium", 2, 1, 1], ["backpack_large", 0.8, 1, 1],
 			["armor_scrap_plate", 0.6, 1, 1], ["helmet_scrap", 0.6, 1, 1], ["armor_tire", 0.5, 1, 1],
+			["duct_tape", 10, 1, 3], ["cloth", 8, 2, 4], ["gunpowder", 3, 1, 2], ["gun_parts", 1.5, 1, 1],
 		],
 	},
 	"church": {
@@ -272,6 +311,7 @@ const TABLES := {
 			["medkit", 20, 1, 2], ["water", 18, 1, 3], ["food", 14, 1, 3], ["planks", 12, 2, 5],
 			["scrap", 6, 1, 3], ["ammo_9mm", 6, 4, 10], ["ammo_12ga", 10, 2, 5],
 			["weapon_shotgun", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1],
+			["cloth", 12, 1, 3], ["alcohol", 6, 1, 1],
 		],
 	},
 	"wild": {
@@ -282,6 +322,7 @@ const TABLES := {
 			["ammo_9mm", 12, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 6, 4, 8],
 			["weapon_pistol", 1, 1, 1], ["weapon_shotgun", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_smg", 0.7, 1, 1],
 			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1], ["helmet_moto", 0.25, 1, 1],
+			["cloth", 8, 1, 2], ["duct_tape", 3, 1, 1], ["gunpowder", 2, 1, 1], ["alcohol", 2, 1, 1],
 			],
 	},
 }
@@ -528,15 +569,21 @@ const FOOTPRINTS := {
 ## Base materials an item breaks down into, per unit (see deconstruct_unit): item id -> {planks / scrap: n}.
 ## An item entry may carry its own "deconstruct" dict. Weapons not listed fall back to a type default in
 ## deconstruct_yield(); materials, food and water give nothing.
+## Guns strip down to gun parts (fewer than building one takes), ammo is pulled for its powder, a medkit is opened up.
 const DECONSTRUCT := {
-	"weapon_pistol": {"scrap": 3},
-	"weapon_smg": {"scrap": 4},
-	"weapon_m4": {"scrap": 6},
-	"weapon_shotgun": {"scrap": 5, "planks": 2},
-	"medkit": {"scrap": 1},
+	"weapon_pistol": {"gun_parts": 1, "scrap": 2},
+	"weapon_smg": {"gun_parts": 2, "scrap": 3},
+	"weapon_m4": {"gun_parts": 3, "scrap": 4},
+	"weapon_shotgun": {"gun_parts": 2, "scrap": 3, "planks": 1},
+	"medkit": {"cloth": 1, "alcohol": 1},
+	"bandage": {"cloth": 1},
+	"ammo_9mm": {"gunpowder": 1},
+	"ammo_556": {"gunpowder": 1},
+	"ammo_12ga": {"gunpowder": 1},
 }
-## Ammo is broken down in bundles of this many rounds per unit of yield (default 10, yield scrap 1).
-const DECONSTRUCT_UNIT := {"ammo_12ga": 4}
+## Ammo is broken down in bundles of this many rounds per unit of yield (default 10). Pulling bullets wastes powder:
+## a craft loads 45 9mm / 22 5.56 / 18 shells per tin, pulling gets one tin back from 60 / 30 / 24.
+const DECONSTRUCT_UNIT := {"ammo_9mm": 60, "ammo_556": 30, "ammo_12ga": 24}
 
 
 static func footprint(id: String) -> Vector2i:
