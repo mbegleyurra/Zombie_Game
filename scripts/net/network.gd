@@ -34,8 +34,9 @@ const MENU_SCENE_PATH := "res://scenes/ui/menu.tscn"
 var active := false
 ## Session seed: the host picks it, clients receive it in the welcome handshake. Not used to build the world.
 var world_seed := 0
-## Which baked world main.tscn loads: 2 = Dead Acres 2 (scenes/world2/world2.tscn), 1 = classic
-## (scenes/world/world_baked.tscn). The main menu sets it (default 2); `--world=1|2` on the command line overrides;
+## Which baked world main.tscn loads: 3 = Dead Acres 3 (scenes/world3/world3.tscn), 2 = Dead Acres 2
+## (scenes/world2/world2.tscn), 1 = classic (scenes/world/world_baked.tscn). The main menu sets it (default 3);
+## `--world=1|2|3` on the command line overrides;
 ## the host sends its choice to every joining client (_rpc_world, just before the welcome). Scripts and tests that
 ## skip the menu get the classic world unless they pass --world=2.
 var world_id := 1
@@ -80,7 +81,7 @@ static func cmdline_world() -> int:
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
 		if arg.begins_with("--world="):
 			var n := int(arg.substr(8))
-			if n == 1 or n == 2:
+			if n >= 1 and n <= 3:
 				return n
 	return 0
 
@@ -365,7 +366,7 @@ func _on_server_disconnected() -> void:
 ## Host -> joining client: the host's world choice (sent right before _rpc_welcome).
 @rpc("authority", "call_remote", "reliable")
 func _rpc_world(id: int) -> void:
-	if id == 1 or id == 2:
+	if id >= 1 and id <= 3:
 		world_id = id
 
 

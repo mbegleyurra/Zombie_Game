@@ -78,6 +78,9 @@ func _net_spawn_position(peer_id: int) -> Vector3:
 func _add_spawner() -> void:
 	spawner = (load(SPAWNER_SCRIPT) as GDScript).new()
 	spawner.name = "Spawner"
+	# Dead Acres 3 is the same 900 m map as Dead Acres 2: same population (spawner.POPULATION only lists worlds 1 / 2)
+	if world != null and int(world.get("world_id")) == 3 and int(spawner.get("population_override")) < 0:
+		spawner.set("population_override", 400)
 	add_child(spawner)
 
 
@@ -139,11 +142,13 @@ func build_world(p_seed: int) -> void:
 	var packed: PackedScene = load(WORLD_SCENE)
 	world = packed.instantiate()
 	world.name = "World"
-	# Net.world_id: 2 = Dead Acres 2, 1 = classic (menu choice / --world=N; clients get the host's choice)
+	# Net.world_id: 3 = Dead Acres 3, 2 = Dead Acres 2, 1 = classic (menu choice / --world=N; clients get the host's choice)
 	var net := _net()
 	var wid: int = int(net.world_id) if net != null and "world_id" in net else 1
 	if wid == 2 and "baked_scene" in world:
 		world.baked_scene = world.WORLD2_SCENE
+	elif wid == 3 and "baked_scene" in world:
+		world.baked_scene = world.WORLD3_SCENE
 	add_child(world)
 	world.build(world_seed)
 	_wire_loot_sync()

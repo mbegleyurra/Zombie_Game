@@ -10,7 +10,10 @@ const LootContainer = preload("res://scripts/world/loot_container.gd")
 const LootItem = preload("res://scripts/world/loot_item.gd")
 const ItemDB = preload("res://scripts/world/item_db.gd")
 const INTERIORS_PATH := "res://tools/worldgen2/interiors.gd"
-const RES := "res://scenes/world2/baked/res/"
+## Output folder for saved meshes / shapes: the same as W2Kit.RES (bake_world3.gd points both at scenes/world3/).
+static var RES: String:
+	get:
+		return Kit.RES
 
 var roots: Dictionary = {}       # name -> Node3D sub-scene root
 var height_fn: Callable          # (x, z) -> float

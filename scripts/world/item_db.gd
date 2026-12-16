@@ -16,7 +16,7 @@ const HAMMER := "tool_hammer"
 const AXE := "melee_axe"
 
 const ITEMS := {
-	# The four guns of the game (Kuptchi Retro Weapon Pack models, stats in WeaponDB).
+	# The ten guns of the game (Kuptchi Retro Weapon Pack and Quaternius Ultimate Gun Pack models, stats in WeaponDB).
 	"weapon_pistol": {
 		"name": "M1911 Pistol", "type": "weapon", "weapon_id": "pistol", "equip_slot": "holster", "stack": 1, "weight": 1.1,
 		"color": Color(0.2, 0.2, 0.22), "shape": "gun", "desc": "Semi-auto 9mm sidearm, 9 round magazine.",
@@ -33,6 +33,30 @@ const ITEMS := {
 		"name": "Remington 870", "type": "weapon", "weapon_id": "shotgun", "equip_slot": "primary", "stack": 1, "weight": 3.6,
 		"color": Color(0.3, 0.22, 0.14), "shape": "gun", "desc": "12 gauge pump action, 4 shell tube.",
 	},
+	"weapon_glock": {
+		"name": "Glock 17", "type": "weapon", "weapon_id": "glock", "equip_slot": "holster", "stack": 1, "weight": 0.9,
+		"color": Color(0.12, 0.12, 0.13), "shape": "gun", "desc": "Polymer 9mm service pistol, 17 round magazine. Light and quick.",
+	},
+	"weapon_revolver": {
+		"name": "S&W 686 .357", "type": "weapon", "weapon_id": "revolver", "equip_slot": "holster", "stack": 1, "weight": 1.2,
+		"color": Color(0.55, 0.56, 0.58), "shape": "gun", "desc": ".357 Magnum revolver, 6 round cylinder. Hits hard, kicks hard, slow to reload.",
+	},
+	"weapon_apc9": {
+		"name": "B&T APC9", "type": "weapon", "weapon_id": "apc9", "equip_slot": "primary", "stack": 1, "weight": 2.6,
+		"color": Color(0.2, 0.2, 0.2), "shape": "gun", "desc": "Police 9mm submachine gun with a folding stock, 30 round magazine, full auto.",
+	},
+	"weapon_akm": {
+		"name": "AKM", "type": "weapon", "weapon_id": "akm", "equip_slot": "primary", "stack": 1, "weight": 3.6,
+		"color": Color(0.4, 0.27, 0.16), "shape": "gun", "desc": "7.62x39mm rifle, 30 round magazine, full auto. Hard hitting, rough recoil.",
+	},
+	"weapon_rem700": {
+		"name": "Remington 700", "type": "weapon", "weapon_id": "rem700", "equip_slot": "primary", "stack": 1, "weight": 4.2,
+		"color": Color(0.33, 0.24, 0.17), "shape": "gun", "desc": "Scoped .308 bolt-action hunting rifle, 5 round magazine. One shot, one kill.",
+	},
+	"weapon_sawedoff": {
+		"name": "Sawed-off Shotgun", "type": "weapon", "weapon_id": "sawedoff", "equip_slot": "primary", "stack": 1, "weight": 2.6,
+		"color": Color(0.36, 0.26, 0.18), "shape": "gun", "desc": "Cut-down 12 gauge double barrel. Two shells, a wide brutal spread.",
+	},
 	"ammo_9mm": {
 		"name": "9mm Rounds", "type": "ammo", "caliber": "9mm", "stack": 120, "weight": 0.012,
 		"color": Color(0.86, 0.68, 0.25), "shape": "box", "desc": "Pistol and SMG cartridges.",
@@ -44,6 +68,18 @@ const ITEMS := {
 	"ammo_12ga": {
 		"name": "12 Gauge Shells", "type": "ammo", "caliber": "12ga", "stack": 40, "weight": 0.045,
 		"color": Color(0.8, 0.2, 0.18), "shape": "box", "desc": "Shotgun shells.",
+	},
+	"ammo_357": {
+		"name": ".357 Magnum Rounds", "type": "ammo", "caliber": "357", "stack": 60, "weight": 0.016,
+		"color": Color(0.8, 0.75, 0.6), "shape": "box", "desc": "Revolver cartridges for the S&W 686.",
+	},
+	"ammo_762": {
+		"name": "7.62x39mm Rounds", "type": "ammo", "caliber": "762", "stack": 120, "weight": 0.016,
+		"color": Color(0.42, 0.45, 0.35), "shape": "box", "desc": "Steel-cased rifle cartridges for the AKM.",
+	},
+	"ammo_308": {
+		"name": ".308 Winchester Rounds", "type": "ammo", "caliber": "308", "stack": 40, "weight": 0.025,
+		"color": Color(0.72, 0.5, 0.2), "shape": "box", "desc": "Full-power hunting rifle cartridges for the Remington 700.",
 	},
 	"medkit": {
 		"name": "Medkit", "type": "medical", "stack": 1, "weight": 0.8, "heal": 50.0, "cells": [1, 2],
@@ -227,10 +263,12 @@ const ARMOR_ITEMS := {
 ## Maps ammo item ids and caliber strings (both forms) to the canonical item id.
 const ALIASES := {
 	"9mm": "ammo_9mm", "556": "ammo_556", "5.56": "ammo_556", "12ga": "ammo_12ga",
+	"357": "ammo_357", ".357": "ammo_357", "762": "ammo_762", "7.62": "ammo_762", "308": "ammo_308", ".308": "ammo_308",
 }
 ## Ammo item id -> the reserve key weapons read via player.count_item(caliber).
 const RESERVE_KEYS := {
 	"ammo_9mm": "9mm", "ammo_556": "556", "ammo_12ga": "12ga",
+	"ammo_357": "357", "ammo_762": "762", "ammo_308": "308",
 }
 
 ## Every ammo entry in a loot table (and so every ground pile, container and dungeon drop) is multiplied by this.
@@ -244,7 +282,8 @@ const TABLES := {
 			["food", 20, 1, 2], ["water", 18, 1, 2], ["ammo_12ga", 14, 2, 6], ["scrap", 10, 1, 3],
 			["planks", 12, 2, 4], ["ammo_9mm", 10, 5, 15], ["medkit", 5, 1, 1],
 			["ammo_556", 6, 5, 10], ["weapon_shotgun", 3, 1, 1], ["backpack_small", 2, 1, 1],
-			["armor_tire", 0.4, 1, 1],
+			["armor_tire", 0.4, 1, 1], ["ammo_308", 5, 3, 8], ["weapon_rem700", 1.5, 1, 1], ["weapon_sawedoff", 1, 1, 1],
+			["ammo_357", 2, 3, 6], ["weapon_revolver", 0.6, 1, 1],
 			["cloth", 8, 1, 3], ["duct_tape", 4, 1, 1], ["gunpowder", 4, 1, 2], ["alcohol", 3, 1, 1],
 		],
 	},
@@ -255,6 +294,7 @@ const TABLES := {
 			["planks", 24, 2, 6], ["scrap", 22, 2, 5], ["ammo_12ga", 12, 2, 5], ["water", 8, 1, 1],
 			["food", 6, 1, 1], ["ammo_556", 5, 4, 8], ["medkit", 2, 1, 1], ["backpack_small", 2, 1, 1],
 			["weapon_shotgun", 1.5, 1, 1], ["armor_tire", 0.6, 1, 1], ["helmet_scrap", 0.4, 1, 1],
+			["ammo_308", 6, 3, 8], ["weapon_rem700", 1.2, 1, 1], ["weapon_sawedoff", 1.2, 1, 1],
 			["gunpowder", 6, 1, 3], ["duct_tape", 5, 1, 2], ["cloth", 4, 1, 2], ["gun_parts", 1, 1, 1],
 			],
 	},
@@ -265,7 +305,7 @@ const TABLES := {
 			["food", 26, 1, 3], ["water", 26, 1, 3], ["scrap", 10, 1, 3], ["ammo_9mm", 12, 6, 18],
 			["medkit", 5, 1, 1], ["ammo_12ga", 5, 2, 4], ["ammo_556", 3, 5, 10], ["planks", 4, 1, 2],
 			["weapon_pistol", 2, 1, 1], ["weapon_smg", 1, 1, 1], ["backpack_small", 2, 1, 1],
-			["helmet_moto", 0.8, 1, 1],
+			["helmet_moto", 0.8, 1, 1], ["weapon_glock", 1.5, 1, 1], ["weapon_revolver", 1, 1, 1], ["ammo_357", 4, 3, 8],
 			["duct_tape", 6, 1, 2], ["alcohol", 4, 1, 1], ["cloth", 3, 1, 2], ["gunpowder", 1.5, 1, 1],
 			],
 	},
@@ -275,7 +315,7 @@ const TABLES := {
 			["bandage", 30, 1, 3], 
 			["medkit", 34, 1, 2], ["water", 14, 1, 2], ["food", 10, 1, 2], ["ammo_9mm", 8, 6, 15],
 			["scrap", 6, 1, 2], ["ammo_556", 4, 5, 10],
-			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_smg", 0.8, 1, 1],
+			["weapon_pistol", 1.5, 1, 1], ["weapon_m4", 1, 1, 1], ["weapon_smg", 0.8, 1, 1], ["weapon_glock", 1, 1, 1],
 			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.8, 1, 1],
 			["alcohol", 18, 1, 2], ["cloth", 10, 1, 3], ["duct_tape", 4, 1, 1],
 			],
@@ -286,6 +326,8 @@ const TABLES := {
 			["rig_chest", 3, 1, 1], ["melee_knife", 3, 1, 1], ["melee_bat", 1.5, 1, 1], ["bandage", 8, 1, 2], 
 			["ammo_9mm", 20, 8, 20], ["ammo_12ga", 12, 3, 8], ["ammo_556", 8, 6, 15], ["medkit", 8, 1, 1],
 			["weapon_pistol", 8, 1, 1], ["weapon_shotgun", 6, 1, 1], ["weapon_m4", 3, 1, 1], ["weapon_smg", 3, 1, 1],
+			["weapon_glock", 7, 1, 1], ["weapon_apc9", 3, 1, 1], ["weapon_akm", 1, 1, 1], ["weapon_revolver", 1.5, 1, 1],
+			["ammo_762", 3, 6, 15], ["ammo_357", 3, 3, 8],
 			["water", 6, 1, 2], ["food", 4, 1, 2], ["scrap", 4, 1, 3], ["ammo_556", 5, 5, 10],
 			["backpack_medium", 3, 1, 1], ["backpack_large", 1, 1, 1],
 			["armor_police_vest", 1.2, 1, 1], ["helmet_riot", 1.2, 1, 1],
@@ -298,7 +340,7 @@ const TABLES := {
 			["rig_chest", 1.5, 1, 1], ["melee_knife", 1.5, 1, 1], ["melee_axe", 1.5, 1, 1], ["tool_hammer", 2, 1, 1], ["melee_bat", 1.5, 1, 1], 
 			["planks", 22, 3, 8], ["scrap", 24, 2, 6], ["food", 10, 1, 3], ["water", 8, 1, 2],
 			["ammo_12ga", 6, 2, 5], ["ammo_9mm", 6, 5, 12], ["medkit", 3, 1, 1],
-			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1],
+			["weapon_shotgun", 1, 1, 1], ["weapon_pistol", 1, 1, 1], ["weapon_sawedoff", 1, 1, 1], ["ammo_762", 3, 5, 12],
 			["backpack_small", 2, 1, 1], ["backpack_medium", 2, 1, 1], ["backpack_large", 0.8, 1, 1],
 			["armor_scrap_plate", 0.6, 1, 1], ["helmet_scrap", 0.6, 1, 1], ["armor_tire", 0.5, 1, 1],
 			["duct_tape", 10, 1, 3], ["cloth", 8, 2, 4], ["gunpowder", 3, 1, 2], ["gun_parts", 1.5, 1, 1],
@@ -310,7 +352,7 @@ const TABLES := {
 			["bandage", 12, 1, 2], 
 			["medkit", 20, 1, 2], ["water", 18, 1, 3], ["food", 14, 1, 3], ["planks", 12, 2, 5],
 			["scrap", 6, 1, 3], ["ammo_9mm", 6, 4, 10], ["ammo_12ga", 10, 2, 5],
-			["weapon_shotgun", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1],
+			["weapon_shotgun", 2, 1, 1], ["weapon_pistol", 1, 1, 1], ["backpack_small", 1.5, 1, 1], ["weapon_revolver", 0.8, 1, 1],
 			["cloth", 12, 1, 3], ["alcohol", 6, 1, 1],
 		],
 	},
@@ -321,6 +363,8 @@ const TABLES := {
 			["scrap", 25, 1, 2], ["planks", 20, 1, 3], ["food", 12, 1, 1], ["water", 12, 1, 1],
 			["ammo_9mm", 12, 4, 10], ["ammo_12ga", 8, 1, 3], ["medkit", 3, 1, 1], ["ammo_556", 6, 4, 8],
 			["weapon_pistol", 1, 1, 1], ["weapon_shotgun", 1, 1, 1], ["weapon_m4", 0.5, 1, 1], ["weapon_smg", 0.7, 1, 1],
+			["weapon_glock", 0.8, 1, 1], ["weapon_revolver", 0.5, 1, 1], ["weapon_akm", 0.4, 1, 1], ["weapon_sawedoff", 0.5, 1, 1],
+			["ammo_762", 4, 4, 8], ["ammo_357", 3, 3, 6], ["ammo_308", 3, 3, 6],
 			["backpack_small", 1.5, 1, 1], ["backpack_medium", 0.6, 1, 1], ["helmet_moto", 0.25, 1, 1],
 			["cloth", 8, 1, 2], ["duct_tape", 3, 1, 1], ["gunpowder", 2, 1, 1], ["alcohol", 2, 1, 1],
 			],
@@ -564,6 +608,8 @@ static func pick_one(table: String, rng: RandomNumberGenerator) -> Dictionary:
 ## this table; anything not listed takes the type default in footprint() (weapons 4x2, everything else 1x1).
 const FOOTPRINTS := {
 	"weapon_pistol": [2, 1], "weapon_smg": [3, 2], "weapon_m4": [5, 2], "weapon_shotgun": [5, 2],
+	"weapon_glock": [2, 1], "weapon_revolver": [2, 1], "weapon_apc9": [3, 2], "weapon_akm": [5, 2],
+	"weapon_rem700": [6, 2], "weapon_sawedoff": [3, 1],
 }
 
 ## Base materials an item breaks down into, per unit (see deconstruct_unit): item id -> {planks / scrap: n}.
@@ -575,15 +621,24 @@ const DECONSTRUCT := {
 	"weapon_smg": {"gun_parts": 2, "scrap": 3},
 	"weapon_m4": {"gun_parts": 3, "scrap": 4},
 	"weapon_shotgun": {"gun_parts": 2, "scrap": 3, "planks": 1},
+	"weapon_glock": {"gun_parts": 1, "scrap": 2},
+	"weapon_revolver": {"gun_parts": 1, "scrap": 3},
+	"weapon_apc9": {"gun_parts": 2, "scrap": 3},
+	"weapon_akm": {"gun_parts": 3, "scrap": 4, "planks": 1},
+	"weapon_rem700": {"gun_parts": 3, "scrap": 3, "planks": 1},
+	"weapon_sawedoff": {"gun_parts": 1, "scrap": 2, "planks": 1},
 	"medkit": {"cloth": 1, "alcohol": 1},
 	"bandage": {"cloth": 1},
 	"ammo_9mm": {"gunpowder": 1},
 	"ammo_556": {"gunpowder": 1},
 	"ammo_12ga": {"gunpowder": 1},
+	"ammo_357": {"gunpowder": 1},
+	"ammo_762": {"gunpowder": 1},
+	"ammo_308": {"gunpowder": 1},
 }
 ## Ammo is broken down in bundles of this many rounds per unit of yield (default 10). Pulling bullets wastes powder:
 ## a craft loads 45 9mm / 22 5.56 / 18 shells per tin, pulling gets one tin back from 60 / 30 / 24.
-const DECONSTRUCT_UNIT := {"ammo_9mm": 60, "ammo_556": 30, "ammo_12ga": 24}
+const DECONSTRUCT_UNIT := {"ammo_9mm": 60, "ammo_556": 30, "ammo_12ga": 24, "ammo_357": 40, "ammo_762": 30, "ammo_308": 20}
 
 
 static func footprint(id: String) -> Vector2i:

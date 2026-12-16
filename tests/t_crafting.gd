@@ -208,6 +208,10 @@ func _test_end_to_end() -> void:
 		check(exact, "%s took exactly its cost (%s)" % [rc["id"], Recipes.cost_text(rc)])
 		if rc["kind"] in ["gear", "armor"]:
 			player.remove_item(String(rc["give"]), gained)   # keep the grid free for the next (bigger) item
+		elif rc["kind"] == "weapon" and not (String(rc["give"]) in ["pistol", "smg", "shotgun", "m4"]) and gained == 1:
+			player.weapons.remove_weapon(String(rc["give"]))   # the six newer guns: room for the next craft
+		elif rc["kind"] == "ammo" and String(rc["give"]) in ["357", "762", "308"]:
+			player.remove_item(String(rc["give"]), gained)   # the newer calibres' batches: room for the next craft
 	for id in ["pistol", "smg", "shotgun", "m4"]:
 		check(player.weapons.has_weapon(id), "player owns crafted %s" % id)
 
@@ -297,4 +301,4 @@ func _test_end_to_end() -> void:
 
 	# --- ItemDB / WeaponDB inspect sanity for new guns
 	var all_specs := WeaponDB.inspect_all()
-	check(all_specs.keys().size() == 4 and all_specs.has("smg") and all_specs.has("m4") and all_specs.has("shotgun") and all_specs.has("pistol"), "WeaponDB.inspect_all lists exactly the four guns")
+	check(all_specs.keys().size() == 10 and all_specs.has("smg") and all_specs.has("m4") and all_specs.has("shotgun") and all_specs.has("pistol") and all_specs.has("akm") and all_specs.has("rem700"), "WeaponDB.inspect_all lists exactly the ten guns")

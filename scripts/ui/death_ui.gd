@@ -98,7 +98,7 @@ func spawn_position() -> Vector3:
 	var slot: int = int(net.spawn_slot_for(id)) if net != null and net.has_method("spawn_slot_for") else 0
 	var main := get_tree().get_first_node_in_group("main_world") if get_tree() != null else null
 	var w = main.get("world") if main != null else null
-	# back to the character's home (Hillbilly: far countryside by the map edge, City Folk: downtown, Suburbs: the ring)
+	# back to the character's home (Hillbilly: far countryside by the map edge, Office Worker: downtown, No Name: the ring)
 	var ch := str(_player.get("character")) if _player != null and is_instance_valid(_player) and _player.get("character") != null else ""
 	if ch != "" and w != null and is_instance_valid(w) and w.has_method("character_spawn_point"):
 		return w.character_spawn_point(ch, slot)

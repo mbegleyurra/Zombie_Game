@@ -15,9 +15,12 @@ const VehicleScript = preload("res://scripts/vehicles/vehicle.gd")
 const LootContainer = preload("res://scripts/world/loot_container.gd")
 const LootItem = preload("res://scripts/world/loot_item.gd")
 const GunLoot = preload("res://scripts/world/gun_loot.gd")
-const OUT := "res://scenes/world2/baked/"
-const RES := "res://scenes/world2/baked/res/"
-const ROOT_SCENE := "res://scenes/world2/world2.tscn"
+## Output paths / world id (tools/bake_world3.gd extends this script and points them at scenes/world3/).
+var OUT := "res://scenes/world2/baked/"
+var RES := "res://scenes/world2/baked/res/"
+var ROOT_SCENE := "res://scenes/world2/world2.tscn"
+var WORLD_ID := 2
+var gen_script: Script = Gen
 const SCENES := ["Terrain", "Roads", "Buildings", "Vegetation", "Props", "Vehicles", "Markers"]
 
 var gen
@@ -31,14 +34,16 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	Kit.RES = RES
 	_clean()
-	gen = Gen.new()
+	gen = gen_script.new()
 	ctx = gen.generate()
 	print("[Bake2] generated in %d ms" % (Time.get_ticks_msec() - t0))
 	_vehicles()
 	_markers()
 	var terrain: Node3D = ctx.roots["Terrain"]
 	terrain.set_script(Terrain2)
+	terrain.set("data_dir", RES)   # (the default for world2: not saved)
 	_heightmap()
 	for n in SCENES:
 		var root: Node3D = ctx.roots[n]
@@ -208,7 +213,7 @@ func _markers() -> void:
 	mk.set_meta("spawn_center", gen.spawn_center)
 	mk.set_meta("hand_footprints", ctx.footprints)
 	mk.set_meta("footprints_exact", true)
-	mk.set_meta("world_id", 2)
+	mk.set_meta("world_id", WORLD_ID)
 	mk.set_meta("door_zones", ctx.door_zones)
 	mk.set_meta("boundary", Rect2(-Gen.WALL, -Gen.WALL, Gen.WALL * 2.0, Gen.WALL * 2.0))
 	counts["loot_containers"] = ctx.containers.size()
@@ -285,7 +290,7 @@ func _save_root() -> void:
 	lines.append('[ext_resource type="Script" path="res://scripts/world2/lights2.gd" id="%d"]' % (i + 2))
 	lines.append("")
 	lines.append('[node name="World" type="Node3D"]')
-	lines.append("metadata/world_id = 2")
+	lines.append("metadata/world_id = %d" % WORLD_ID)
 	lines.append("")
 	i = 1
 	for n in SCENES:
@@ -302,6 +307,8 @@ func _save_root() -> void:
 	lines.append("")
 	lines.append('[node name="Lights2" type="Node" parent="."]')
 	lines.append('script = ExtResource("%d")' % (i + 2))
+	if RES != "res://scenes/world2/baked/res/":
+		lines.append('mat_dir = "%smats/"' % RES)
 	lines.append("")
 	for n in SCENES:
 		lines.append('[editable path="%s"]' % n)

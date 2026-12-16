@@ -126,7 +126,7 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	check(not cs.visible and not net.active, "Esc closes the character screen, no game started")
 	# ---- keyboard: Right moves focus (suburbs -> hillbilly wraps), Enter picks
-	check(Characters.IDS == ["hillbilly", "city", "suburbs"] and Characters.DEFAULT == "suburbs", "cards: Hillbilly, City Folk, Suburbs (default Suburbs)")
+	check(Characters.IDS == ["hillbilly", "city", "suburbs"] and Characters.DEFAULT == "suburbs", "cards: Hillbilly, Office Worker, No Name (default No Name)")
 	menu.solo_btn.pressed.emit()
 	await _frames(3)
 	await _key(KEY_RIGHT)
@@ -135,12 +135,12 @@ func _run() -> void:
 	await _key(KEY_LEFT)
 	await _key(KEY_LEFT)
 	f = cs.get_viewport().gui_get_focus_owner()
-	check(f == cs.cards["city"], "Left arrow twice: City Folk (%s)" % (f.name if f else "none"))
+	check(f == cs.cards["city"], "Left arrow twice: Office Worker (%s)" % (f.name if f else "none"))
 	await _key(KEY_ENTER)
 	check(net.character == "city", "Enter picks the focused card (Net.character = %s)" % net.character)
 	var p = await _wait_player(net)
 	check(p != null and p.character == "city" and p.weapons.slots.is_empty() and p.hand_gun() == "" and p.melee.is_drawn(),
-		"solo game starts as City Folk with no gun, pocket knife in hand")
+		"solo game starts as Office Worker with no gun, pocket knife in hand")
 	if shots != "" and p != null:
 		for _i in 30:
 			await process_frame

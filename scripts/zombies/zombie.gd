@@ -30,6 +30,7 @@ enum State { IDLE, WANDER, INVESTIGATE, CHASE, ATTACK, DEAD }
 
 const Rig = preload("res://scripts/zombies/zombie_rig.gd")
 const Gore = preload("res://scripts/zombies/zombie_gore.gd")
+const Anatomy = preload("res://scripts/zombies/zombie_anatomy.gd")
 
 const GRAVITY := 18.0
 const MASK_WORLD := 1
@@ -120,6 +121,9 @@ const ARM_DAMAGE_LOSS := 0.3
 const LEG_SPEED := [1.0, 0.42, 0.27]   ## speed multiplier by number of missing legs (2 = crawling)
 const CRAWL_HEIGHT := 0.5       ## legacy head-line multiplier while crawling
 const MAX_GIBS := 14
+const MAX_WOUNDS := 28           ## chunks one zombie can have torn out of it (then hits only bleed)
+const HEAD_BURST := 60.0         ## a single hit at least this hard that takes the head off bursts it apart
+## Anatomy region (zombie_anatomy.gd) -> severed bits that take it away with them.
 const MAX_DECALS := 64
 const GIB_LIFE := 20.0
 const BURST_MS := 70            ## hits closer together than this pool (shotgun pellets, full-auto)
@@ -131,6 +135,9 @@ const TORSO_BLOWOUT := 100.0    ## pooled torso damage in one burst that splits 
 const PART_BONE := {1: "Head", 2: "LeftArm", 4: "RightArm", 8: "LeftUpLeg", 16: "RightUpLeg",
 	32: "LeftForeArm", 64: "RightForeArm", 128: "LeftLeg", 256: "RightLeg", 512: "Spine"}
 const PART_PARENT := {32: 2, 64: 4, 128: 8, 256: 16}
+const REGION_PARTS := {"head": 1 | 512, "torso": 512, "belly": 512,
+	"arm_l_upper": 2 | 512, "arm_l_lower": 2 | 32 | 512, "arm_r_upper": 4 | 512, "arm_r_lower": 4 | 64 | 512,
+	"leg_l_upper": 8, "leg_l_lower": 8 | 128, "leg_r_upper": 16, "leg_r_lower": 16 | 256}
 const PART_RADIUS := {1: 0.075, 2: 0.06, 4: 0.06, 8: 0.085, 16: 0.085, 32: 0.05, 64: 0.05, 128: 0.065, 256: 0.065, 512: 0.15}
 const GAIT_WALK := 0
 const GAIT_HOP := 1      ## one leg (or shin) gone: hops/limps on the other, lurching
@@ -231,6 +238,11 @@ var _trail_dist: float = 0.0
 var _trail_pos: Vector3 = Vector3.ZERO
 var _headless_t: float = 0.0
 var last_gib: RigidBody3D = null
+var wound_count: int = 0                ## chunks torn out of this zombie so far (local, every peer)
+var _wounds_on: bool = false            ## meat interior, skin staining and anatomy switched on
+var _anat: Array = []                   ## [BoneAttachment3D, region] of the anatomy inside this zombie
+var _flush_queued: bool = false
+var _last_hit_amount: float = 0.0
 var last_hit_part: int = 0              ## for tests / debugging: primary part of the last hit (server)
 static var _gibs: Array = []
 static var _decals: Array = Gore._decals
@@ -436,6 +448,7 @@ func _take_damage(amount: float, headshot: bool, attacker: int, hit_pos: Vector3
 		return
 	health -= amount
 	_hit_flash = 0.15
+	_last_hit_amount = amount
 	var dir := _push_dir(attacker, shot_dir)
 	var fatal := health <= 0.0
 	# dismemberment: the part under the bullet (and any limb right next to it) takes trauma
@@ -895,6 +908,7 @@ func _apply_severed(gibs: bool) -> void:
 				_add_stump(part)
 				if gibs:
 					_spawn_gib(part)
+	_prune_anatomy()
 	_recompute_limb_effects()
 	_apply_sever_pose()
 
@@ -917,7 +931,55 @@ func _sever_rig_part(part: int, gibs: bool) -> void:
 		return   # nothing left of it (its child chain already took everything)
 	_add_rig_stump(part, bone, gibs)
 	if gibs:
-		_spawn_rig_gib(part, bone, tris)
+		if part == PART_HEAD and _last_hit_amount >= HEAD_BURST:
+			_burst_head(bone, tris)
+		else:
+			_spawn_rig_gib(part, bone, tris)
+
+
+## A head hit hard enough bursts it: skull fragments, brain and bone chunks, a cloud of blood, no intact head.
+func _burst_head(bone: int, tris: PackedInt32Array) -> void:
+	var scene := _fx_root()
+	if scene == null:
+		return
+	_enable_wounds()
+	var centre := _rig.head_world()
+	var wd: Array = _rig.wound_data()
+	var vpos: PackedVector3Array = wd[0]
+	var hc: Vector3 = _rig.head_center
+	# four pieces: the triangles split by quadrant around the head centre (rest space)
+	var quads := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for i in range(0, tris.size(), 3):
+		var c := (vpos[tris[i]] + vpos[tris[i + 1]] + vpos[tris[i + 2]]) / 3.0 - hc
+		var q := _rig.Ci * c
+		var qi := (1 if q.x > 0.0 else 0) + (2 if q.y > 0.0 else 0)
+		var arr: PackedInt32Array = quads[qi]
+		arr.append(tris[i])
+		arr.append(tris[i + 1])
+		arr.append(tris[i + 2])
+		quads[qi] = arr
+	var away := _gib_dir if _gib_dir.length_squared() > 0.01 else Vector3.UP
+	var last: RigidBody3D = null
+	for arr in quads:
+		if (arr as PackedInt32Array).size() < 9:
+			continue
+		var gm: Array = _rig.gib_mesh(arr, bone)
+		var o: Vector3 = ((gm[1] as Vector3) - centre).normalized() + away * 0.8
+		var rb := _spawn_fragment(arr, bone, o, 1.6)
+		if rb != null:
+			last = rb
+	Gore.chunks(scene, centre, away, 26, 1.6, 0.35)
+	Gore.chunks(scene, centre, away + Vector3.UP, 8, 1.2, 0.0)
+	Gore.droplets(scene, centre, away + Vector3.UP * 0.3, 90, 7.0, 55.0, 1.3, 1.0)
+	Gore.droplets(scene, centre, Vector3.UP, 30, 4.0, 80.0, 1.1, 0.9)
+	Gore.mist(scene, centre, away, 0.75, 12)
+	if is_inside_tree():
+		var space := get_world_3d().direct_space_state
+		Gore.spray_splat(scene, space, centre, away, 0.45, [get_rid()], 4.0)
+		for _i in range(3):
+			Gore.splat(scene, space, centre + away * Gore.rng.randf_range(0.6, 2.0) + Vector3(Gore.rng.randf_range(-0.5, 0.5), 0, Gore.rng.randf_range(-0.5, 0.5)), Gore.rng.randf_range(0.15, 0.3), [get_rid()])
+	if last != null:
+		_register_gib(last)
 
 
 func _hide_part(part: int) -> void:
@@ -980,7 +1042,7 @@ func _add_rig_stump(part: int, bone: int, live: bool) -> void:
 	elif part in [PART_LEG_L, PART_LEG_R, PART_ARM_L, PART_ARM_R]:
 		power = 1.15
 	var sp: CPUParticles3D = Gore.spurt(node, power) if live else null
-	_stump_info.append([bone, node, sp, 0.0, power])
+	_stump_info.append([bone, node, sp, 0.0, power, 0.0])
 	_update_stumps(0.0)
 
 
@@ -1010,6 +1072,10 @@ func _update_stumps(delta: float) -> void:
 			if age < strong:
 				ps.emitting = fmod(age, 0.42) < 0.24     # heartbeat pulses
 				ps.initial_velocity_max = (3.4 - age * 0.35) * float(e[4])
+				# where the jet comes down: a splat per pulse or two
+				if e.size() > 5 and age >= float(e[5]):
+					e[5] = age + 0.75
+					_spurt_splat(node, (ps.initial_velocity_min + ps.initial_velocity_max) * 0.5)
 			elif age < strong + 5.0:
 				ps.emitting = fmod(age, 0.9) < 0.15
 				ps.initial_velocity_min = 0.2
@@ -1018,6 +1084,17 @@ func _update_stumps(delta: float) -> void:
 				ps.emitting = false
 				ps.queue_free()
 				e[2] = null
+
+
+func _spurt_splat(node: Node3D, v: float) -> void:
+	if not is_inside_tree():
+		return
+	var p0 := node.global_position
+	var vel := node.global_transform.basis.y.normalized() * v
+	var h := maxf(p0.y - global_position.y, 0.0)
+	var t := (vel.y + sqrt(maxf(vel.y * vel.y + 2.0 * 9.8 * h, 0.0))) / 9.8
+	var land := p0 + Vector3(vel.x, 0.0, vel.z) * t
+	Gore.splat(_fx_root(), get_world_3d().direct_space_state, land, Gore.rng.randf_range(0.07, 0.13), [get_rid()])
 
 
 ## Skinned bodies of skeleton enemies hide a limb by scaling its bone (overridden there);
@@ -1164,10 +1241,8 @@ func _spawn_rig_gib(part: int, bone: int, tris: PackedInt32Array) -> RigidBody3D
 	rb.angular_damp = 0.6
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	if _gib_mat == null:
-		_gib_mat = _rig.mat.duplicate() as StandardMaterial3D
-		_gib_mat.emission_enabled = false
-	mi.material_override = _gib_mat
+	_enable_wounds()
+	mi.material_override = _gib_material()
 	rb.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -1202,15 +1277,15 @@ func _spawn_rig_gib(part: int, bone: int, tris: PackedInt32Array) -> RigidBody3D
 	rb.global_position = centre
 	var away := _gib_dir
 	if away.length_squared() < 0.01:
-		away = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized()
+		away = Vector3(Gore.rng.randf_range(-1.0, 1.0), 0.0, Gore.rng.randf_range(-1.0, 1.0)).normalized()
 	var heavy: bool = part in [PART_TORSO, PART_LEG_L, PART_LEG_R]
-	var spd := randf_range(2.5, 4.5) if heavy else randf_range(3.5, 6.0)
-	rb.linear_velocity = away * spd + Vector3(randf_range(-0.8, 0.8), randf_range(2.0, 3.5) if not heavy else randf_range(1.0, 2.0), randf_range(-0.8, 0.8))
-	rb.angular_velocity = Vector3(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0), randf_range(-10.0, 10.0)) * (0.5 if heavy else 1.0)
+	var spd := Gore.rng.randf_range(2.5, 4.5) if heavy else Gore.rng.randf_range(3.5, 6.0)
+	rb.linear_velocity = away * spd + Vector3(Gore.rng.randf_range(-0.8, 0.8), Gore.rng.randf_range(2.0, 3.5) if not heavy else Gore.rng.randf_range(1.0, 2.0), Gore.rng.randf_range(-0.8, 0.8))
+	rb.angular_velocity = Vector3(Gore.rng.randf_range(-10.0, 10.0), Gore.rng.randf_range(-10.0, 10.0), Gore.rng.randf_range(-10.0, 10.0)) * (0.5 if heavy else 1.0)
 	get_tree().create_timer(1.6).timeout.connect(trail.set.bind("emitting", false))
 	_blood_burst(joint, away, 55 if not heavy else 80, 1.4)
 	Gore.chunks(scene, joint, away, 12 if not heavy else 22, 1.0)
-	Gore.splat(scene, get_world_3d().direct_space_state, joint, randf_range(0.25, 0.4), [get_rid()])
+	Gore.splat(scene, get_world_3d().direct_space_state, joint, Gore.rng.randf_range(0.25, 0.4), [get_rid()])
 	_register_gib(rb)
 	return rb
 
@@ -1277,9 +1352,177 @@ func _rpc_hit_fx(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> v
 
 func _hit_fx(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> CPUParticles3D:
 	_gib_dir = dir
+	_last_hit_amount = maxf(_last_hit_amount, amount)
 	var ps := _blood_burst(pos, dir, blood_amount(amount, headshot), 1.0 + (0.4 if headshot else 0.0))
-	_floor_splat(pos, amount, headshot)
+	var crowded := _fx_hits_this_frame() > 3   # 4+ hits this frame already: skip the extra decals
+	if not crowded:
+		_floor_splat(pos, amount, headshot)
+	var scene := _fx_root()
+	if not crowded and scene != null and dir.length_squared() > 0.0001 and is_inside_tree():
+		# what goes on with the bullet lands on whatever is behind the zombie
+		Gore.spray_splat(scene, get_world_3d().direct_space_state, pos, dir, 0.1 + minf(amount, 90.0) * 0.003, [get_rid()], 2.2)
+	_wound(pos, dir, amount, headshot)
 	return ps
+
+
+static var _warmed := {}
+
+
+## Builds the model's wound data and anatomy the first time a zombie of it appears (while the world loads), so the
+## first wound in a fight does not stall a frame (~50 ms per model).
+func _prewarm_wounds() -> void:
+	if _rig == null or _warmed.has(_rig.path):
+		return
+	_warmed[_rig.path] = true
+	_rig.wound_data()
+	Anatomy.build(_rig)
+
+
+static var _fx_frame := -1
+static var _fx_hits := 0
+
+
+## Tears a chunk out of the body where the shot went in (and out, for hard hits), Deep Rock style: the skin
+## patch flies off, the hole shows wet meat (and bone / skull / ribs / gut where they are), blood soaks the skin
+## around it. Local on every peer, from the same hit data, so everyone sees the same wounds.
+func _wound(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> void:
+	if _rig == null or amount < 6.0 or wound_count >= MAX_WOUNDS or pos == Vector3.ZERO:
+		return
+	var d := dir.normalized() if dir.length_squared() > 0.0001 else (global_position + Vector3.UP - pos).normalized()
+	var k := _body_dims.x
+	var r := clampf(0.02 + amount * 0.0008, 0.026, 0.07) * k
+	var exit_r := r * 1.05 if amount >= 30.0 else 0.0
+	var only := -1
+	if headshot:
+		# a headshot takes the face (or the back of the skull) with it: bodycam
+		r = _rig.head_radius * clampf(0.2 + amount / 140.0, 0.3, 0.75)
+		exit_r = r * 0.85 if amount >= 25.0 else 0.0
+		only = Rig.GROUP_HEAD
+	var res := _rig.blast(pos, d, r, exit_r, wound_count * 131 + int(amount * 7.0), only)
+	if res.is_empty():
+		return
+	wound_count += 1
+	_enable_wounds()
+	_queue_flush()
+	var scene := _fx_root()
+	var bone: int = res["bone"]
+	var pieces: Array = res["pieces"]
+	if _busy_fx_frame():
+		return   # holes and stains done; the flying bits of this many hits at once would only cost frames
+	for i in range(pieces.size()):
+		var out_dir := -d if i == 0 else d
+		_spawn_fragment(pieces[i], bone, out_dir, 1.0 if i == 0 else 1.8)
+	var entry: Vector3 = res["entry"]
+	var bone_frac := 0.4 if headshot else 0.08
+	Gore.chunks(scene, entry, -d + Vector3.UP * 0.3, 3 + int(amount / 9.0), 0.7, bone_frac)
+	if bool(res["has_exit"]):
+		var ex: Vector3 = res["exit"]
+		Gore.droplets(scene, ex, d, 16 + int(amount * 0.5), 6.5, 18.0, 1.2, 0.9)
+		Gore.mist(scene, ex, d, 0.3 + amount * 0.004, 8)
+		Gore.chunks(scene, ex, d, 4 + int(amount / 7.0), 1.4, bone_frac + 0.1)
+		if is_inside_tree():
+			Gore.spray_splat(scene, get_world_3d().direct_space_state, ex, d, 0.2 + minf(amount, 100.0) * 0.004, [get_rid()], 3.5)
+
+
+func _queue_flush() -> void:
+	if not _flush_queued:
+		_flush_queued = true
+		_flush_rig.call_deferred()
+
+
+func _flush_rig() -> void:
+	_flush_queued = false
+	if _rig != null:
+		_rig.flush()
+
+
+## First wound: the body gets its meat interior (back faces), takes vertex-colour blood, and the anatomy goes in.
+func _enable_wounds() -> void:
+	if _wounds_on or _rig == null:
+		return
+	_wounds_on = true
+	_rig.ensure_colors()
+	_rig.dirty = true
+	_queue_flush()
+	_rig.mat.next_pass = Gore.stain_material()   # blood overlay, then the meat interior
+	_gib_mat = null
+	for e in Anatomy.build(_rig):
+		if (severed & int(REGION_PARTS.get(e["region"], 0))) != 0:
+			continue
+		var bone: int = e["bone"]
+		var ba := BoneAttachment3D.new()
+		ba.name = "Anatomy_" + str(e["region"])
+		_rig.skel.add_child(ba)
+		ba.bone_name = _rig.skel.get_bone_name(bone)
+		var mi := MeshInstance3D.new()
+		mi.mesh = e["mesh"]
+		mi.material_override = Anatomy.material(e["kind"])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transform = _rig.skel.get_bone_global_rest(bone).affine_inverse()
+		ba.add_child(mi)
+		_anat.append([ba, e["region"]])
+
+
+## Anatomy inside parts that are gone goes with them (a skull must not float over a neck stump).
+func _prune_anatomy() -> void:
+	var keep: Array = []
+	for e in _anat:
+		var ba := e[0] as Node
+		if not is_instance_valid(ba):
+			continue
+		if (severed & int(REGION_PARTS.get(e[1], 0))) != 0:
+			ba.queue_free()
+		else:
+			keep.append(e)
+	_anat = keep
+
+
+## Gib / fragment material: the body's look (texture and blood stains) with meat on the inside.
+func _gib_material() -> StandardMaterial3D:
+	if _gib_mat == null:
+		_gib_mat = _rig.mat.duplicate() as StandardMaterial3D
+		_gib_mat.emission_enabled = false
+		_gib_mat.next_pass = Gore.stain_material()
+	return _gib_mat
+
+
+## A torn-off patch of the body (the actual triangles) flying away along `out_dir`.
+func _spawn_fragment(tris: PackedInt32Array, bone: int, out_dir: Vector3, speed: float = 1.0) -> RigidBody3D:
+	var scene := _fx_root()
+	if scene == null or tris.size() < 3:
+		return null
+	var gm: Array = _rig.gib_mesh(tris, bone)
+	var mesh := gm[0] as ArrayMesh
+	var rb := RigidBody3D.new()
+	rb.name = "Fragment"
+	rb.collision_layer = 0
+	rb.collision_mask = MASK_WORLD
+	rb.mass = 0.15
+	rb.angular_damp = 0.4
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _gib_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rb.add_child(mi)
+	# a lump of meat clinging to the inside of the patch
+	var lump := MeshInstance3D.new()
+	var sz := mesh.get_aabb().size
+	lump.mesh = Gore.lump_mesh(clampf(sz.length() * 0.22, 0.012, 0.05), wound_count % 3)
+	lump.material_override = Gore.surface_material()
+	lump.position = mesh.get_aabb().get_center() - out_dir.normalized() * 0.01
+	rb.add_child(lump)
+	var cs := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = clampf(sz.length() * 0.25, 0.015, 0.08)
+	cs.shape = sph
+	rb.add_child(cs)
+	scene.add_child(rb)
+	rb.global_position = gm[1]
+	var o := out_dir.normalized() if out_dir.length_squared() > 0.0001 else Vector3.UP
+	rb.linear_velocity = (o * Gore.rng.randf_range(1.5, 4.0) + Vector3(Gore.rng.randf_range(-0.8, 0.8), Gore.rng.randf_range(1.0, 2.6), Gore.rng.randf_range(-0.8, 0.8))) * speed
+	rb.angular_velocity = Vector3(Gore.rng.randf_range(-14, 14), Gore.rng.randf_range(-14, 14), Gore.rng.randf_range(-14, 14))
+	Gore.add_fragment(scene, rb)
+	return rb
 
 
 static func _blood_material() -> StandardMaterial3D:
@@ -1288,35 +1531,34 @@ static func _blood_material() -> StandardMaterial3D:
 	return _blood_mat
 
 
+## A hit's blood: streaking droplets carried on with the bullet (the bulk), a back-spatter towards the shooter and
+## a red mist cloud hanging at the wound. Returns the main droplet emitter (`n` drops).
 func _blood_burst(pos: Vector3, dir: Vector3, n: int, speed: float = 1.0) -> CPUParticles3D:
 	var scene := _fx_root()
 	if scene == null:
 		return null
-	var ps := CPUParticles3D.new()
-	ps.one_shot = true
-	ps.amount = n
-	ps.lifetime = 0.7
-	ps.explosiveness = 1.0
-	ps.direction = (dir + Vector3.UP * 0.35).normalized()
-	ps.spread = 38.0
-	ps.initial_velocity_min = 1.5 * speed
-	ps.initial_velocity_max = (3.0 + n * 0.04) * speed
-	ps.gravity = Vector3(0.0, -9.8, 0.0)
-	ps.scale_amount_min = 0.5
-	ps.scale_amount_max = 1.2
-	var sm := SphereMesh.new()
-	sm.radius = 0.016
-	sm.height = 0.032
-	sm.radial_segments = 4
-	sm.rings = 2
-	ps.mesh = sm
-	ps.material_override = _blood_material()
-	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scene.add_child(ps)
-	ps.global_position = pos
-	ps.emitting = true
-	get_tree().create_timer(1.3).timeout.connect(ps.queue_free)
+	var d := dir.normalized() if dir.length_squared() > 0.0001 else Vector3.UP
+	var ps := Gore.droplets(scene, pos, (d + Vector3.UP * 0.2).normalized(), n, (3.2 + n * 0.05) * speed, 28.0, 1.0, 0.85)
+	if _fx_hits_this_frame() <= 3:
+		Gore.droplets(scene, pos, (-d + Vector3.UP * 0.45).normalized(), maxi(4, n / 4), 2.4 * speed, 42.0, 0.8, 0.6)
+		Gore.mist(scene, pos, -d * 0.4 + Vector3.UP * 0.1, 0.2 + n * 0.005, 5 + n / 12)
 	return ps
+
+
+## Hits whose effects started this frame (every zombie on this peer).
+static func _fx_hits_this_frame() -> int:
+	var f := Engine.get_process_frames()
+	if f != _fx_frame:
+		_fx_frame = f
+		_fx_hits = 0
+	return _fx_hits
+
+
+## Counts a hit's flying bits against the frame's budget; true when it is spent (the 5th+ hit of a frame).
+static func _busy_fx_frame() -> bool:
+	_fx_hits_this_frame()
+	_fx_hits += 1
+	return _fx_hits > 4
 
 
 ## Irregular blood pools on the floor below the hit: more and bigger for harder hits.
@@ -1327,8 +1569,8 @@ func _floor_splat(pos: Vector3, amount: float, headshot: bool) -> void:
 	var count := clampi(1 + int(amount / 40.0) + (2 if headshot else 0), 1, 4)
 	var space := get_world_3d().direct_space_state
 	for i in range(count):
-		var r := randf_range(0.08, 0.16) + minf(amount, 100.0) * 0.002
-		Gore.splat(scene, space, pos + Vector3(randf_range(-0.5, 0.5), 0.0, randf_range(-0.5, 0.5)), r, [get_rid()])
+		var r := Gore.rng.randf_range(0.08, 0.16) + minf(amount, 100.0) * 0.002
+		Gore.splat(scene, space, pos + Vector3(Gore.rng.randf_range(-0.5, 0.5), 0.0, Gore.rng.randf_range(-0.5, 0.5)), r, [get_rid()])
 
 
 ## Wounded zombies leave a blood trail: a drop every ~0.6 m they move (every peer, local).
@@ -1346,10 +1588,10 @@ func _blood_trail(delta: float) -> void:
 	if _trail_dist < 0.6:
 		return
 	_trail_dist = 0.0
-	var e: Array = _stump_info[randi() % _stump_info.size()]
+	var e: Array = _stump_info[Gore.rng.randi() % _stump_info.size()]
 	var node := e[1] as Node3D
 	var p := node.global_position if is_instance_valid(node) else global_position
-	Gore.splat(_fx_root(), get_world_3d().direct_space_state, p, randf_range(0.06, 0.13), [get_rid()])
+	Gore.splat(_fx_root(), get_world_3d().direct_space_state, p, Gore.rng.randf_range(0.06, 0.13), [get_rid()])
 
 
 # ================================================================== senses / alerts
@@ -1862,7 +2104,7 @@ func _process(delta: float) -> void:
 	else:
 		_pose_pivots(dead)
 	# hit flash tint
-	if _mat_skin:
+	if _mat_skin and _rig == null:
 		_mat_skin.emission_enabled = _hit_flash > 0.0
 		_mat_skin.emission = Color(0.8, 0.1, 0.1)
 
@@ -1879,6 +2121,12 @@ func _pose_pivots(dead: bool) -> void:
 func _on_state_applied() -> void:
 	if state_id == State.DEAD and not _dead_handled:
 		_dead_handled = true
+		# the corpse bleeds out into a spreading pool
+		if _rig != null and is_inside_tree():
+			var bleed := 0.45 + 0.12 * _stump_info.size() + 0.015 * wound_count
+			get_tree().create_timer(0.9).timeout.connect(func() -> void:
+				if is_instance_valid(self) and is_inside_tree():
+					Gore.pool(_fx_root(), get_world_3d().direct_space_state, global_position + Vector3.UP * 0.3, minf(bleed, 1.1), 7.0, [get_rid()]))
 		# bullets and bodies pass through corpses on every peer
 		collision_layer = 0
 		collision_mask = MASK_WORLD
@@ -1957,6 +2205,7 @@ func _build_walker() -> void:
 		push_warning("Zombie: model %s missing, zombie has no visible body" % path)
 		return
 	_rig = rig
+	_prewarm_wounds.call_deferred()
 	_polyy = true
 	_model_path = path
 	_height = h

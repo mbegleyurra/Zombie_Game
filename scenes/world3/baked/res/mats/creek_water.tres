@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/world2/creek_water.gdshader" id="1_nqm65"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_81k2s"]
+frequency = 0.03
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_2p84c"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_81k2s")
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+
+[resource]
+resource_name = "creek_water"
+render_priority = 0
+shader = ExtResource("1_nqm65")
+shader_parameter/deep_col = null
+shader_parameter/shallow_col = null
+shader_parameter/sky_tint = null
+shader_parameter/ripples = SubResource("NoiseTexture2D_2p84c")
+shader_parameter/flow = null
+shader_parameter/alpha_mid = null
+shader_parameter/alpha_edge = null

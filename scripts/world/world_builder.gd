@@ -25,6 +25,8 @@ signal container_opened(loot_id: int, by)
 const GunSpots := preload("res://scripts/world/gun_spots.gd")
 const BAKED_SCENE := "res://scenes/world/world_baked.tscn"
 const WORLD2_SCENE := "res://scenes/world2/world2.tscn"
+## Dead Acres 3: real-town layout (courthouse-square county seat; tools/bake_world3.gd).
+const WORLD3_SCENE := "res://scenes/world3/world3.tscn"
 const MANIFEST := "res://scenes/world/baked/res/bake_manifest.json"
 const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 const BakedTerrain = preload("res://scripts/world/baked_terrain.gd")
@@ -39,10 +41,10 @@ const HOIST := ["Roads", "Buildings", "Vegetation", "Props", "Dungeon", "Vehicle
 const WORLD_META := ["dungeon_site", "hand_footprints", "citykit", "spawn_center", "roads", "flats",
 	"footprints_exact", "world_id", "boundary"]
 
-## Root scene to load: the classic baked world (default) or Dead Acres 2 (WORLD2_SCENE). Set before build();
+## Root scene to load: the classic baked world (default), Dead Acres 2 (WORLD2_SCENE) or Dead Acres 3 (WORLD3_SCENE). Set before build();
 ## main.gd picks it from Net.world_id.
 var baked_scene: String = BAKED_SCENE
-## 1 = classic, 2 = Dead Acres 2 (from the Markers meta "world_id").
+## 1 = classic, 2 = Dead Acres 2, 3 = Dead Acres 3 (from the Markers meta "world_id").
 var world_id: int = 1
 ## Kept for API compatibility (main.gd / network pass it in); it no longer changes anything.
 var world_seed: int = 0

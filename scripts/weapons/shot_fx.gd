@@ -25,7 +25,8 @@ const HULL := Color(0.62, 0.08, 0.06)
 ## caliber -> [radius, length] in metres (slightly oversized so a casing reads at first-person distance)
 const CASE_DIMS := {
 	"9mm": [0.0055, 0.021], "762": [0.0063, 0.042], "556": [0.0052, 0.047], "545": [0.0052, 0.041],
-	"68": [0.0058, 0.045], "300": [0.0065, 0.05], "12ga": [0.0105, 0.064],
+	"68": [0.0058, 0.045], "300": [0.0065, 0.05], "12ga": [0.0105, 0.064], "357": [0.006, 0.033],
+	"308": [0.0065, 0.051],
 }
 
 static var _mgr_by_tree: Dictionary = {}

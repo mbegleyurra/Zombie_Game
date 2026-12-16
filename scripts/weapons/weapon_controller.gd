@@ -45,7 +45,8 @@ const BREATH_DEG := 0.16
 const BREATH_HOLD_MAX := 4.0     ## seconds a breath can be held (Shift while aiming: the player cannot sprint and aim)
 const BREATH_GASP := 2.5         ## seconds of heavy sway after holding it too long
 ## Muzzle reach from the eye (m) by gun; a wall closer than this pushes the gun back and down and blocks the shot.
-const REACH := {"pistol": 0.55, "smg": 0.62, "m4": 0.85, "shotgun": 0.95}
+const REACH := {"pistol": 0.55, "smg": 0.62, "m4": 0.85, "shotgun": 0.95,
+	"glock": 0.52, "revolver": 0.58, "apc9": 0.7, "akm": 0.9, "rem700": 1.1, "sawedoff": 0.7}
 const OBSTRUCT_BLOCK := 0.55     ## obstruction above which the gun cannot fire or aim
 ## Bodycam head motion (camera position / roll; never the view direction, so aim is unaffected)
 const CAM_BOB_WALK := 0.011
@@ -627,8 +628,8 @@ func _shot_effects(wd: WeaponData, aim_dir: Vector3) -> void:
 	if gun == null:
 		return
 	var prof: Dictionary = gun.get_meta("vm_profile", {})
-	if bool(prof.get("revolver", false)):
-		return
+	if bool(prof.get("revolver", false)) or wd.revolver:
+		return   # a revolver / double barrel keeps its empties until it is reloaded
 	var delay := 0.0
 	if wd.per_round_reload or wd.fire_rate_rpm < 100.0:
 		delay = clampf(wd.seconds_between_shots() * 0.45, 0.2, 0.6)   # pump / bolt cycle
@@ -775,7 +776,8 @@ func _advance_reload(wd: WeaponData) -> void:
 			_reload_timer = wd.round_time
 			return
 		if _reload_phase == 1:
-			_chamber(s)
+			if not wd.revolver:
+				_chamber(s)
 			_finish_reload()
 			return
 		var got := player.remove_item(wd.caliber, 1)
@@ -1072,7 +1074,7 @@ static func flash_size(wd: WeaponData) -> float:
 		return 0.45
 	if wd.pellets > 1:
 		return 2.4
-	return 1.2 if wd.model == "pistol" else 2.0
+	return 1.2 if GunMesh.style(wd.model) == "pistol" else 2.0
 
 
 ## Light energy of the flash (OmniLight); the suppressed Uzi barely lights the scene.

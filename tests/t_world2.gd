@@ -11,6 +11,50 @@ const Vehicle = preload("res://scripts/vehicles/vehicle.gd")
 const MapUI = preload("res://scripts/ui/map_ui.gd")
 const SidewalkCheck = preload("res://tools/worldgen2/w2_sidewalks.gd")
 const WALL := 450.0
+## World under test and its expectations (tests/t_world3.gd extends this script and overrides them in _init).
+var WID := 2
+var PORT := 31470
+var TEST_NAME := "t_world2"
+var WANT := {"police_station": 1, "hospital": 1, "apartments": 8, "hotel": 2, "warehouse": 1, "gas_station": 2,
+	"grocery": 2, "church": 1, "fire_station": 1, "farm": 8, "shops": 12, "office": 4, "ballfield": 1, "trailer_park": 1}
+var MIN_HOUSES := 140
+var CARS_RANGE := [200, 320]
+var MIN_INDOOR := [70, 60]          # indoor cars, of them in garages
+var MIN_DZONES := 150
+var MIN_BUILDINGS := 100
+var MIN_LOOT := [80, 60]            # containers, ground items
+var MIN_ZROWS := 200
+var MIN_ROOM_LIGHTS := 600
+var MIN_PADS := [150, 200]          # buildings on pads, ground-floor doors
+var N_CULVERTS := 2
+var STAIR_BUILDINGS := ["Apartments", "Hotel", "Hospital", "TownHall"]
+var TERRAIN_SCRIPT := "res://tools/worldgen2/w2_terrain.gd"
+
+
+## Outside the level downtown (terrain relief sample)?
+func outside_downtown(x: float, z: float) -> bool:
+	return maxf(absf(x), absf(z)) > 195.0
+
+
+## A random point that must be level (h = 0) downtown.
+func downtown_point() -> Vector2:
+	return Vector2(randf_range(-185, 185), randf_range(-185, 185))
+
+
+## Sidewalk layout analysis (tools/worldgen2/w2_sidewalks.gd rules).
+func sidewalk_analyze(entries: Array, streets: Array, ring: float, walks: Array) -> Dictionary:
+	return SidewalkCheck.analyze(entries, streets, ring, walks)
+
+
+## World-specific checks run after the common ones (none for Dead Acres 2).
+func extra_checks() -> void:
+	pass
+
+
+## Zombie spawn zone of a marker position: city / suburb / farm.
+func zone_of(x: float, z: float) -> String:
+	var m2: float = maxf(absf(x), absf(z))
+	return "city" if m2 < 126.0 else ("suburb" if m2 < 190.0 else "farm")
 
 var fails := 0
 var world: Node3D
@@ -42,8 +86,8 @@ func _all(n: Node, out: Array) -> void:
 
 func _run() -> void:
 	var net: Node = root.get_node("Net")
-	net.world_id = 2
-	check(net.host_solo(31470) == OK, "Net.host_solo ok")
+	net.world_id = WID
+	check(net.host_solo(PORT) == OK, "Net.host_solo ok")
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	current_scene = main
@@ -54,7 +98,7 @@ func _run() -> void:
 		sp.enabled = false
 		sp.kill_all()
 	var p = net.get_local_player()
-	check(world != null and int(world.world_id) == 2, "main.tscn loaded Dead Acres 2 (world_id %s)" % str(world.world_id if world else -1))
+	check(world != null and int(world.world_id) == WID, "main.tscn loaded Dead Acres %d (world_id %s)" % [WID, str(world.world_id if world else -1)])
 	if world == null:
 		quit(1)
 		return
@@ -83,8 +127,7 @@ func _run() -> void:
 	for l in world.locations:
 		types[str(l["type"])] = int(types.get(str(l["type"]), 0)) + 1
 	print("INFO  location types ", types)
-	var want := {"police_station": 1, "hospital": 1, "apartments": 8, "hotel": 2, "warehouse": 1, "gas_station": 2,
-		"grocery": 2, "church": 1, "fire_station": 1, "farm": 8, "shops": 12, "office": 4, "ballfield": 1, "trailer_park": 1}
+	var want: Dictionary = WANT
 	for t in want:
 		check(int(types.get(t, 0)) >= int(want[t]), "landmark %s x%d (%d)" % [t, want[t], int(types.get(t, 0))])
 	var missing_nodes: Array = []
@@ -96,7 +139,7 @@ func _run() -> void:
 	for n in nodes:
 		if str(n.get_meta("location_type", "")) == "house" and n.has_meta("footprint"):
 			houses += 1
-	check(houses >= 140, "suburban houses (%d)" % houses)
+	check(houses >= MIN_HOUSES, "suburban houses (%d)" % houses)
 
 	# ---- boundary
 	var space := world.get_world_3d().direct_space_state
@@ -173,13 +216,13 @@ func _run() -> void:
 	for c in get_nodes_in_group("vehicles"):
 		if world.is_ancestor_of(c):
 			cars.append(c)
-	check(cars.size() >= 200 and cars.size() <= 320, "200-320 drivable cars (%d)" % cars.size())
+	check(cars.size() >= int(CARS_RANGE[0]) and cars.size() <= int(CARS_RANGE[1]), "%d-%d drivable cars (%d)" % [CARS_RANGE[0], CARS_RANGE[1], cars.size()])
 	var indoor_cars: Array = cars.filter(func(c): return (c as Node).has_meta("indoor"))
 	var indoor_by := {}
 	for c in indoor_cars:
 		indoor_by[str(c.get_meta("indoor"))] = int(indoor_by.get(str(c.get_meta("indoor")), 0)) + 1
 	print("INFO  drivable cars parked inside buildings ", indoor_by)
-	check(indoor_cars.size() >= 70 and int(indoor_by.get("Garage", 0)) >= 60 and int(indoor_by.get("FireStation", 0)) == 2,
+	check(indoor_cars.size() >= int(MIN_INDOOR[0]) and int(indoor_by.get("Garage", 0)) >= int(MIN_INDOOR[1]) and int(indoor_by.get("FireStation", 0)) == 2,
 		"garage / fire bay / barn vehicles are drivable vehicle.gd cars (%d: %s)" % [indoor_cars.size(), str(indoor_by)])
 	# no vehicle prop is left in any furnished room (the library's parked cars were converted)
 	var veh_props: Array = []
@@ -189,7 +232,7 @@ func _run() -> void:
 	check(veh_props.is_empty(), "no static vehicle props left in rooms %s" % str(veh_props.slice(0, 6)))
 	# door-clear probe: no parked car, tree or prop stands in the clear zone in front of an exterior door
 	var dzones: Array = world.markers.get_meta("door_zones", []) if world.markers != null else []
-	check(dzones.size() >= 150, "door clear zones recorded (%d)" % dzones.size())
+	check(dzones.size() >= MIN_DZONES, "door clear zones recorded (%d)" % dzones.size())
 	var in_door: Array = []
 	for c in cars:
 		if (c as Node).has_meta("indoor"):
@@ -439,13 +482,13 @@ func _run() -> void:
 		if not ok_any:
 			blocked.append("%s: NO walkable door" % bnode.name)
 	walker.queue_free()
-	check(buildings.size() >= 100, "enterable buildings (%d with %d doors)" % [buildings.size(), doors])
+	check(buildings.size() >= MIN_BUILDINGS, "enterable buildings (%d with %d doors)" % [buildings.size(), doors])
 	var no_door: Array = blocked.filter(func(s): return str(s).contains("NO walkable"))
 	check(no_door.is_empty(), "every enterable building has a walkable door %s" % str(no_door))
 	check(blocked.size() <= int(doors * 0.03) + 1, "nearly every exterior door is walkable (%d blocked of %d) %s" % [blocked.size(), doors, str(blocked.slice(0, 8))])
 
 	# ---- stairs: climb from floor 0 to floor 1 in the stairwells
-	for bn in ["Apartments", "Hotel", "Hospital", "TownHall"]:
+	for bn in STAIR_BUILDINGS:
 		var bld: Node3D = null
 		for n in buildings:
 			if String(n.name) == bn:
@@ -487,8 +530,8 @@ func _run() -> void:
 	# ---- loot
 	var containers := get_nodes_in_group("loot_container").filter(func(c): return world.is_ancestor_of(c))
 	var items := get_nodes_in_group("loot_item").filter(func(c): return world.is_ancestor_of(c))
-	check(containers.size() >= 80, "loot containers (%d)" % containers.size())
-	check(items.size() >= 60, "ground loot items (%d)" % items.size())
+	check(containers.size() >= int(MIN_LOOT[0]), "loot containers (%d)" % containers.size())
+	check(items.size() >= int(MIN_LOOT[1]), "ground loot items (%d)" % items.size())
 	var ids := {}
 	var dup := 0
 	for c in containers + items:
@@ -522,7 +565,7 @@ func _run() -> void:
 		var zpos := pp + Vector3(14, 0, 0)
 		zpos.y = world.get_height(zpos.x, zpos.z) + 0.2
 		var zb = sp.spawn_zombie_at(zpos, false, 0)
-		check(zb != null, "spawner spawns a zombie in world2")
+		check(zb != null, "spawner spawns a zombie in world%d" % WID)
 		if zb != null:
 			await _frames(5)
 			if zb.has_method("alert_to"):
@@ -532,11 +575,10 @@ func _run() -> void:
 			var d1: float = zb.global_position.distance_to((p as Node3D).global_position)
 			check(d1 < d0 - 3.0, "zombie paths toward the player (%.1f -> %.1f m)" % [d0, d1])
 		var rows: Array = sp.spawn_rows("ZOMBIE_SPAWNS") if sp.has_method("spawn_rows") else []
-		check(rows.size() >= 200, "zombie spawn markers spread over the map (%d)" % rows.size())
+		check(rows.size() >= MIN_ZROWS, "zombie spawn markers spread over the map (%d)" % rows.size())
 		var zones := {"city": 0, "suburb": 0, "farm": 0}
 		for r in rows:
-			var m2: float = maxf(absf(float(r[0])), absf(float(r[1])))
-			zones["city" if m2 < 126.0 else ("suburb" if m2 < 190.0 else "farm")] += 1
+			zones[zone_of(float(r[0]), float(r[1]))] += 1
 		check(int(zones["city"]) > 40 and int(zones["suburb"]) > 30 and int(zones["farm"]) > 20, "zombie spawns in city, suburbs and farmland %s" % str(zones))
 	var zoff: Array = []
 	for z in get_nodes_in_group("zombie_spawn"):
@@ -551,7 +593,7 @@ func _run() -> void:
 	check(lm != null and lm.has_method("update_for"), "world2 has the Lights2 light manager")
 	var room_lights := get_nodes_in_group("w2_light").filter(func(l): return world.is_ancestor_of(l))
 	var street_lights := get_nodes_in_group("w2_street_light").filter(func(l): return world.is_ancestor_of(l))
-	check(room_lights.size() >= 600, "ceiling lights baked in the buildings (%d OmniLight3D)" % room_lights.size())
+	check(room_lights.size() >= MIN_ROOM_LIGHTS, "ceiling lights baked in the buildings (%d OmniLight3D)" % room_lights.size())
 	check(street_lights.size() >= 100, "street lamps have a light (%d SpotLight3D)" % street_lights.size())
 	var unlit: Array = []
 	var lit_rooms := 0
@@ -618,7 +660,8 @@ func _run() -> void:
 		var tex: ImageTexture = MapUI.make_height_texture(world, 64)
 		check(tex != null and tex.get_width() == 64, "map texture builds from the world2 terrain")
 
-	print("RESULT  t_world2 failures=%d" % fails)
+	await extra_checks()
+	print("RESULT  %s failures=%d" % [TEST_NAME, fails])
 	quit(1 if fails > 0 else 0)
 
 
@@ -635,7 +678,7 @@ func _terrain_checks() -> void:
 	var slope_max := 0.0
 	var total := 0
 	# the creek channel (earthen banks, culvert headwalls) is checked on its own below
-	var tc = load("res://tools/worldgen2/w2_terrain.gd").new()
+	var tc = load(TERRAIN_SCRIPT).new()
 	var x := -WALL
 	while x <= WALL:
 		var z := -WALL
@@ -643,7 +686,7 @@ func _terrain_checks() -> void:
 			var h: float = t2.height_at(x, z)
 			hmin = minf(hmin, h)
 			hmax = maxf(hmax, h)
-			if maxf(absf(x), absf(z)) > 195.0:
+			if outside_downtown(x, z):
 				s1 += h
 				s2 += h * h
 				n += 1
@@ -688,7 +731,7 @@ func _terrain_checks() -> void:
 	var creek_node: Node = world.find_child("Creek", true, false)
 	var water: MeshInstance3D = creek_node.get_node_or_null("Water") if creek_node != null else null
 	var n_culv: int = world.find_children("Culvert_*", "Node3D", true, false).size()
-	check(ch_n > 40 and ch_bad.size() <= 2 and water != null and water.mesh != null and n_culv == 2,
+	check(ch_n > 40 and ch_bad.size() <= 2 and water != null and water.mesh != null and n_culv == N_CULVERTS,
 		"creek runs in a carved channel with banks (%d stations, %d shallow %s), water surface, %d culverts" % [ch_n, ch_bad.size(), str(ch_bad.slice(0, 4)), n_culv])
 	# culverts (tester run 8: a box standing alone in the lawn): every culvert is a barrel UNDER a road with the creek
 	# running through it - its axis crosses a road centreline, both headwalls within 12 m of it (in the embankment),
@@ -754,7 +797,7 @@ func _terrain_checks() -> void:
 	check(float(steep) / float(total) < 0.05 and slope_max < 0.6, "slopes mostly under 15 deg (%.1f %% steeper), no cliffs (steepest %.0f %%)" % [100.0 * steep / total, slope_max * 100.0])
 	var dt_level := true
 	for i in 60:
-		var q := Vector2(randf_range(-185, 185), randf_range(-185, 185))
+		var q := downtown_point()
 		if absf(t2.height_at(q.x, q.y)) > 0.001:
 			dt_level = false
 	check(dt_level, "downtown is level (h = 0)")
@@ -845,7 +888,7 @@ func _terrain_checks() -> void:
 		for wk in swroot.get_meta("walks", []):
 			sw_walks.append({"name": wk[0], "rect": wk[1]})
 	var lay: Dictionary = swroot.get_meta("layout", {}) if swroot != null else {}
-	var swres: Dictionary = SidewalkCheck.analyze(sw_entries, swroot.get_meta("streets", []) if swroot != null else [], float(lay.get("ring", -1.0)), sw_walks)
+	var swres: Dictionary = sidewalk_analyze(sw_entries, swroot.get_meta("streets", []) if swroot != null else [], float(lay.get("ring", -1.0)), sw_walks)
 	print(SidewalkCheck.report(swres, 5))
 	check(sw_entries.size() > 100 and SidewalkCheck.clean(swres), "sidewalks: one continuous strip per street side, no overlaps / stacked strips / parallel walks, none on a carriageway, kerbs on the road edge, no gaps (%d strips, %d street sides)" % [sw_entries.size(), int(swres["sides"])])
 	check(sw_bad.size() <= maxi(2, sw_n / 300) and sw_n > 300, "suburban sidewalks follow their street: walkable top 6 cm over the ground, no terrain through them (%d probes) %s" % [sw_n, str(sw_bad.slice(0, 5))])
@@ -911,13 +954,13 @@ func _terrain_checks() -> void:
 			var gap: float = op.y - t2.height_at(op.x, op.z)
 			if gap < -0.02 or gap > (0.9 if has_steps else 0.25):
 				doors_bad.append("%s/%s %.2f" % [bnode.get_parent().name, bnode.name, gap])
-	check(pads_bad.is_empty() and n_b >= 150, "every building stands on a level pad: no soil through its floor or above it at the walls, foundation band covers any fall (%d buildings) %s" % [n_b, str(pads_bad.slice(0, 6))])
+	check(pads_bad.is_empty() and n_b >= int(MIN_PADS[0]), "every building stands on a level pad: no soil through its floor or above it at the walls, foundation band covers any fall (%d buildings) %s" % [n_b, str(pads_bad.slice(0, 6))])
 	print("INFO  buildings with the ground level (3 cm) all round 0.35 m from the walls: %d of %d" % [n_level, n_b])
 	# the rest are garages / houses with one side banked down within a metre or two (a lower neighbour's driveway):
 	# the foundation band shows there, which the pad check above bounds (never more than 0.9 m of fall)
 	# (terrain3: the suburbs got real relief - lots step with the streets - so more garages have one side banked)
 	check(n_level >= int(n_b * 0.68), "most buildings stand on fully level ground (%d of %d; one side banked down: %s)" % [n_level, n_b, str(not_level)])
-	check(doors_bad.is_empty() and n_d >= 200, "every ground-floor door opens onto the ground (threshold 0..0.25 m above it, or steps down, %d doors) %s" % [n_d, str(doors_bad.slice(0, 6))])
+	check(doors_bad.is_empty() and n_d >= int(MIN_PADS[1]), "every ground-floor door opens onto the ground (threshold 0..0.25 m above it, or steps down, %d doors) %s" % [n_d, str(doors_bad.slice(0, 6))])
 	# player spawns on the ground
 	var sp_bad: Array = []
 	for m in get_nodes_in_group("player_spawn"):

@@ -1,9 +1,9 @@
 extends Control
 ## Main menu, built entirely in code. World choice / Play Solo / Host / Join (IP[:port]) / Quit.
 ## Command line shortcuts (after `--`): --solo, --host  or  --join=<ip[:port]>, --world=2 (Dead Acres 2) | 1 (classic)
-## The world choice (default: the new world, Dead Acres 2) is Net.world_id; a host sends it to joining clients.
+## The world choice (default: the new world, Dead Acres 3) is Net.world_id; a host sends it to joining clients.
 ## Controls button opens the shared keybind help + mouse sensitivity panel (Esc / B closes it).
-## Play Solo / Host / Join first open the character screen (scripts/ui/character_select.gd: Hillbilly / City Folk /
+## Play Solo / Host / Join first open the character screen (scripts/ui/character_select.gd: Hillbilly / Office Worker /
 ## Suburbs) and continue once a character is picked (Net.character). `--character=hillbilly|city|suburbs` skips the screen; the
 ## command-line autostarts (--solo / --host / --join) skip it too and use Net.local_character() (default Suburbs).
 
@@ -19,9 +19,10 @@ var join_btn: Button
 var controls_btn: Button
 var quit_btn: Button
 var controls_panel: Control
-## World picker: item 0 = New World (Dead Acres 2, world_id 2), item 1 = Classic World (world_id 1).
+## World picker: item 0 = New World (Dead Acres 3, world_id 3), item 1 = Dead Acres 2 (world_id 2),
+## item 2 = Classic World (world_id 1).
 var world_pick: OptionButton
-const WORLD_IDS := [2, 1]
+const WORLD_IDS := [3, 2, 1]
 ## Character screen (built on demand). Public for tests.
 var character_select: Control = null
 var _after_pick := Callable()
@@ -37,8 +38,8 @@ func _ready() -> void:
 		return
 	# default to the new world unless --world=N was given on the command line
 	var cli: int = _net.cmdline_world() if _net.has_method("cmdline_world") else 0
-	_net.world_id = cli if cli > 0 else 2
-	world_pick.select(WORLD_IDS.find(int(_net.world_id)))
+	_net.world_id = cli if cli > 0 else 3
+	world_pick.select(maxi(0, WORLD_IDS.find(int(_net.world_id))))
 	_net.world_seed_received.connect(_go)
 	_net.connection_failed.connect(func(reason: String): _status.text = reason)
 	_net.server_closed.connect(func(): _status.text = "Host closed the game")
@@ -188,7 +189,8 @@ func _build() -> void:
 	wl.add_theme_font_size_override("font_size", 24)
 	wrow.add_child(wl)
 	world_pick = OptionButton.new()
-	world_pick.add_item("New World (Dead Acres 2)")
+	world_pick.add_item("New World (Dead Acres 3)")
+	world_pick.add_item("Dead Acres 2")
 	world_pick.add_item("Classic World")
 	world_pick.add_theme_font_size_override("font_size", 22)
 	world_pick.custom_minimum_size = Vector2(340, 48)

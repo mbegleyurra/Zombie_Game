@@ -60,7 +60,9 @@ const CONTAINER_TITLES := {"pockets": "POCKETS", "rig": "RIG", "backpack": "BACK
 const SHORT := {
 	"ammo_9mm": "9mm", "ammo_556": "5.56", "ammo_12ga": "12ga", "medkit": "Medkit", "bandage": "Band.", "food": "Food",
 	"water": "Water", "scrap": "Scrap", "planks": "Planks", "weapon_pistol": "M1911", "weapon_smg": "Uzi", "weapon_m4": "M4",
-	"weapon_shotgun": "R870", "backpack_small": "Daypack", "backpack_medium": "Hiking", "backpack_large": "Expedition",
+	"weapon_shotgun": "R870", "weapon_glock": "Glock", "weapon_revolver": ".357", "weapon_apc9": "APC9",
+	"weapon_akm": "AKM", "weapon_rem700": "R700", "weapon_sawedoff": "Sawed-off", "ammo_357": ".357", "ammo_762": "7.62",
+	"ammo_308": ".308", "backpack_small": "Daypack", "backpack_medium": "Hiking", "backpack_large": "Expedition",
 	"rig_chest": "Chest rig", "melee_knife": "Knife", "melee_bat": "Bat", "melee_axe": "Axe", "tool_hammer": "Hammer", "iron_ingot": "Iron",
 	"copper_ingot": "Copper", "silver_ingot": "Silver", "gold_ingot": "Gold", "iron_nuggets": "Iron ore",
 	"copper_nuggets": "Cu ore", "silver_nuggets": "Ag ore", "gold_nuggets": "Au ore", "fuel_can": "Fuel", "parts": "Parts",

@@ -21,6 +21,14 @@ const SFX := {
 	"smg": {"fire": ["smg_fire_01"], "reload": "smg_reload", "reload_delay": 0.0, "db": 0.0},
 	"m4": {"fire": ["rifle_fire_01", "rifle_fire_02", "rifle_fire_03"], "reload": "rifle_reload", "reload_delay": 0.45, "db": 0.0},
 	"shotgun": {"fire": ["shotgun_fire_01", "shotgun_fire_02"], "pump": "shotgun_pump", "pump_delay": 0.45, "shell": "shotgun_shell", "db": 0.0},
+	# the six static guns borrow the recordings of their nearest kin (same pack, no new files)
+	"glock": {"fire": ["pistol_fire_01", "pistol_fire_02"], "reload": "pistol_reload", "reload_delay": 0.0, "db": -1.0},
+	"revolver": {"fire": ["pistol_fire_02", "pistol_fire_01"], "reload": "pistol_reload", "reload_delay": 0.5, "db": 3.0},
+	"apc9": {"fire": ["pistol_fire_01", "pistol_fire_02"], "reload": "smg_reload", "reload_delay": 0.0, "db": 0.0},
+	"akm": {"fire": ["rifle_fire_02", "rifle_fire_03", "rifle_fire_01"], "reload": "rifle_reload", "reload_delay": 0.45, "db": 1.5},
+	"rem700": {"fire": ["rifle_fire_01", "rifle_fire_03"], "pump": "shotgun_pump", "pump_delay": 0.4, "reload": "rifle_reload",
+		"reload_delay": 0.6, "db": 3.0},   # "pump" = the bolt worked after the shot
+	"sawedoff": {"fire": ["shotgun_fire_02", "shotgun_fire_01"], "reload": "shotgun_shell", "reload_delay": 1.2, "db": 1.5},
 }
 const DRY := "dry_click"
 

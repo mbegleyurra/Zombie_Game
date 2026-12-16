@@ -10,8 +10,14 @@ extends Node3D
 ##   flat_pos / flat_radius / flat_blend / flat_height   carved flat pads from the Markers "flats" meta
 ## Nothing here generates meshes or collision; those are the baked Chunk_X_Z nodes.
 
-const HEIGHTMAP_PATH := "res://scenes/world2/baked/res/heightmap.res"
-const GROUNDMAP_PATH := "res://scenes/world2/baked/res/groundmap.res"
+## Baked data folder (heightmap.res, groundmap.res). Dead Acres 3 (scenes/world3) sets its own in terrain.tscn.
+@export var data_dir := "res://scenes/world2/baked/res/"
+var HEIGHTMAP_PATH: String:
+	get:
+		return data_dir + "heightmap.res"
+var GROUNDMAP_PATH: String:
+	get:
+		return data_dir + "groundmap.res"
 const HALF := 480.0
 const ROAD_WIDTH := 3.2
 const ROAD_EDGE := 1.1

@@ -1,12 +1,14 @@
 extends RefCounted
 ## Test helper: gives a freshly spawned player the OLD every-gun starting kit (before players started with only a
-## pocket knife): expedition backpack, chest rig, combat knife in the melee slot, every gun in WeaponDB with full
+## pocket knife): expedition backpack, chest rig, combat knife in the melee slot, the four original guns with full
 ## magazines (M4 primary, R870 sling, M1911 holster drawn, Micro Uzi in the pack), WeaponDB.START_RESERVE of every
 ## calibre, medkit / water / 2 bandages / food, 20 planks + 10 scrap. Tests of the Tarkov inventory, hotbar, HUD and
 ## co-op gear sync that were written against that kit call FullKit.apply(player) right after the player is ready.
 ## Usage: const FullKit := preload("res://tests/full_kit.gd") ... FullKit.apply(player)
 
 const InventoryGrid := preload("res://scripts/player/inventory_grid.gd")
+## The four guns the old kit carried (the game now has ten; the rest are found in the world).
+const OLD_GUNS := ["pistol", "smg", "m4", "shotgun"]
 
 
 static func apply(p) -> void:
@@ -25,7 +27,7 @@ static func apply(p) -> void:
 	p.equipment["rig"] = {"id": "rig_chest"}
 	p.equipment["melee"] = {"id": "melee_knife"}
 	InventoryGrid.sync(p)
-	for id in WeaponDB.ids():
+	for id in OLD_GUNS:
 		p.weapons.give_weapon(id)
 	var kit := {"holster": "pistol", "primary": "m4", "sling": "shotgun"}
 	for s in kit:

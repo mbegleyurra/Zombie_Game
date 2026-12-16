@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/world2/crop_fin.gdshader" id="1_rhfti"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/wheat_stalks.png" id="2_cjmjr"]
+
+[resource]
+resource_name = "wheat_fin"
+render_priority = 0
+shader = ExtResource("1_rhfti")
+shader_parameter/stalks = ExtResource("2_cjmjr")
+shader_parameter/tint = null
+shader_parameter/sway = null
+shader_parameter/wind_speed = null

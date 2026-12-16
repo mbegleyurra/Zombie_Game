@@ -133,6 +133,11 @@ static func in_downtown(p: Vector2, margin: float = 0.0) -> bool:
 	return maxf(absf(p.x), absf(p.y)) <= Terrain.DOWNTOWN - margin
 
 
+## Level, graded-at-0 town centre test the builders use (virtual: tools/worldgen3/gen_world3.gd has its own plat).
+func is_downtown(p: Vector2, margin: float = 0.0) -> bool:
+	return in_downtown(p, margin)
+
+
 const CHUNK := 64.0
 const STEP := 2.0
 
@@ -522,7 +527,7 @@ func _sw_log(name: String, r: Rect2, road: Vector2) -> Array:
 func _sidewalk_strip(parent: Node3D, name: String, r: Rect2, kerb_axis: String, kerb_sign: float, hgt: float = SIDEWALK_H, collide: bool = true) -> void:
 	var road_dir := Vector2.ZERO if kerb_axis == "" else (Vector2(0, -1) if kerb_sign > 0 else Vector2(0, 1)) if kerb_axis == "z" else (Vector2(-1, 0) if kerb_sign > 0 else Vector2(1, 0))
 	var logged: Array = [_sw_log(name, r, road_dir)]
-	if not in_downtown(r.get_center()) or not in_downtown(r.position) or not in_downtown(r.end):
+	if not is_downtown(r.get_center()) or not is_downtown(r.position) or not is_downtown(r.end):
 		_sidewalk_strip_graded(parent, name, r, kerb_axis, kerb_sign, hgt, collide)
 		parent.get_child(parent.get_child_count() - 1).set_meta("sidewalk", logged)
 		return
@@ -666,7 +671,7 @@ func building(group: Node3D, spec: Dictionary) -> Node3D:
 	var half := Vector2(w, d) * 0.5
 	var dt: bool = true
 	for q in _obb_poly(p, Vector2(w, d), yaw):
-		dt = dt and in_downtown(q)
+		dt = dt and is_downtown(q)
 	var h: float = 0.0
 	if not is_nan(site_h):
 		h = site_h
@@ -1452,7 +1457,7 @@ func _street_furniture() -> void:
 ## few lamps nearest the camera.
 func _lamp(parent: Node3D, p: Vector2, to_road: Vector2, i: int) -> void:
 	var yaw: float = atan2(-to_road.x, -to_road.y)
-	var base_y: float = height(p.x, p.y) + (SIDEWALK_H if in_downtown(p) else 0.06)
+	var base_y: float = height(p.x, p.y) + (SIDEWALK_H if is_downtown(p) else 0.06)
 	var w: Node3D = ctx.place(parent, K + "city-kit-roads/light-square.glb", Vector3(p.x, base_y, p.y), yaw,
 		{"h": 7.0, "col": "box", "col_size": Vector3(0.3, 7.0, 0.3), "col_off": Vector3(0, 0, 0.0), "name": "Lamp_%d" % i, "occ": "street", "vis": 260.0})
 	if w == null:

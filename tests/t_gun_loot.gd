@@ -13,12 +13,15 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/t_gun_loot.gd        (`-- w2` runs only world 2, `-- w1` only world 1)
 
 const ItemDB := preload("res://scripts/world/item_db.gd")
-const GUNS := ["weapon_pistol", "weapon_smg", "weapon_m4", "weapon_shotgun"]
-const AMMO := {"weapon_pistol": "ammo_9mm", "weapon_smg": "ammo_9mm", "weapon_m4": "ammo_556", "weapon_shotgun": "ammo_12ga"}
+const GunLoot := preload("res://scripts/world/gun_loot.gd")
+## All ten guns and their ammo (the four Kuptchi guns + the six Quaternius-model guns).
+const GUNS: Array = GunLoot.GUNS
+const AMMO: Dictionary = GunLoot.AMMO_OF
+const AMMO_IDS := ["ammo_9mm", "ammo_556", "ammo_12ga", "ammo_357", "ammo_762", "ammo_308"]
 const AMMO_NEAR := 40.0
 ## Total guns per world: at least MIN (a fair chance to arm up), at most MAX (guns stay a find, not litter).
 const MIN_GUNS := 15
-const MAX_GUNS := 260   # world2 is 960 m since agent/bigmap (~2.2x the buildings)
+const MAX_GUNS := 360   # world2 is 960 m since agent/bigmap (~2.2x the buildings); ten guns since agent/more-guns
 ## Nearest pistol / shotgun / any gun from the player spawn (m): reachable on foot early, not at the doorstep.
 const MAX_FIRST_GUN := 450.0
 
@@ -122,14 +125,14 @@ func _world(wid: int) -> void:
 	places.sort_custom(func(a, b): return int(gun_places[a]) > int(gun_places[b]))
 	for pl in places:
 		print("  w%d guns at %-48s %d" % [wid, pl, int(gun_places[pl])])
-	for id in GUNS + ["ammo_9mm", "ammo_556", "ammo_12ga"]:
+	for id in GUNS + AMMO_IDS:
 		if nearest.has(id):
 			print("  w%d nearest %-15s %6.0f m  (%s)" % [wid, id, float(nearest[id][0]), str(nearest[id][1])])
 	# ---- checks
 	for g in GUNS:
 		check(int(guns.get(g, 0)) > 0, "w%d: %s can be found (%d)" % [wid, g, int(guns.get(g, 0))])
 	check(total >= MIN_GUNS and total <= MAX_GUNS, "w%d: %d guns in the world (%d..%d)" % [wid, total, MIN_GUNS, MAX_GUNS])
-	for cal in ["ammo_9mm", "ammo_556", "ammo_12ga"]:
+	for cal in AMMO_IDS:
 		# enough rounds for every copy of the guns that use it to fire two magazines
 		var need := 0
 		for g2 in GUNS:
@@ -144,7 +147,7 @@ func _world(wid: int) -> void:
 		var hpos: Vector3 = homes[c]
 		var parts: Array = []
 		var nearest_any := INF
-		for g in GUNS + ["ammo_9mm", "ammo_556", "ammo_12ga"]:
+		for g in GUNS + AMMO_IDS:
 			var bd := INF
 			for s2 in src:
 				if s2[1] == g:

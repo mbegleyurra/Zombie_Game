@@ -23,13 +23,13 @@ const DATA := {
 		"guns": [["shotgun", "primary"]], "ammo": {"12ga": 10}, "rig": "", "items": [],
 	},
 	"city": {
-		"name": "City Folk", "role": "Downtown", "color": Color(0.3, 0.36, 0.5),
-		"desc": "Downtown apartment dweller. No gun, just a pocket knife, but starts right in the middle of the city, where the most loot is.",
+		"name": "Office Worker", "role": "Downtown", "color": Color(0.3, 0.36, 0.5),
+		"desc": "Downtown office worker. No gun, just a pocket knife, but starts right in the middle of the city, where the most loot is.",
 		"area": "The middle of the city, next to the most loot.",
 		"guns": [], "ammo": {}, "rig": "", "items": [],
 	},
 	"suburbs": {
-		"name": "Suburbs", "role": "Suburban", "color": Color(0.32, 0.48, 0.34),
+		"name": "No Name", "role": "Suburban", "color": Color(0.32, 0.48, 0.34),
 		"desc": "Family home on a quiet street between town and the farms. Kept a pistol in the nightstand.",
 		"area": "The suburbs, by a house between the city and the farms.",
 		"guns": [["pistol", "holster"]], "ammo": {"9mm": 18}, "rig": "", "items": [],

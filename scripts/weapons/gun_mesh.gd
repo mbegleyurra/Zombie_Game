@@ -1,7 +1,8 @@
 class_name GunMesh
 extends RefCounted
-## Gun models: the four guns of the Kuptchi Retro Weapon Pack (assets/kuptchi_weapons, free for any use).
-## No other gun models exist in the game; WeaponData.model is one of the MODELS keys below.
+## Gun models: the four rigged guns of the Kuptchi Retro Weapon Pack (assets/kuptchi_weapons, free for any use; MODELS)
+## and six static guns of Quaternius' Ultimate Gun Pack (assets/quaternius_guns, CC0; QMODELS). WeaponData.model is a
+## key of either table; style(model) names the Kuptchi arms animation set a gun is held with.
 ##
 ## build(model) returns a Node3D "Gun_<model>" in the game's gun convention: barrel down -Z, +Y up, +X the gun's
 ## right side, the right-hand grip near gun-local (0, -0.03, -0.03) (PlayerModel closes the third-person fist there).
@@ -48,16 +49,73 @@ const MODELS := {
 }
 const PROJECTILES := DIR + "Projectiles/"
 
+## Static (unrigged) guns from Quaternius' Ultimate Gun Pack (CC0, assets/quaternius_guns/LICENSE.txt). They ride the
+## same first-person arms as the pack gun of their "style" (its arms clips; no gun clips: nothing on them moves).
+## Every number below is in the FBX's own units ("Q units", muzzle +X, up +Y, centre line z = 0), read off side renders:
+##   file   : FBX name;  length: real overall length in metres (sets the scale);
+##   web    : top of the back of the grip, where the web of the hand sits;  bore_y: height of the bore axis;
+##   front / rear: the sight line (front sight tip, rear sight point the eye looks over / through);
+##   rear_kind: "notch" (blade / leaf tops), "aperture" (ring centre), "bead" (shotgun rib), "scope" (optic axis:
+##              rear = eyepiece centre, front = objective centre; the viewmodel shows a scope picture at full ADS);
+##   rear_post: true = the model has no rear sight there, so a small one is added at the rear point (a notch block
+##              whose blade tops are the point, or an aperture ring around it);
+##   nudge  : extra offset in pack metres after the anchor fit (forward, up), tuned on first-person renders.
+## Placement: the model is scaled to `length`, its web lands on the style gun's web (STYLE_ANCHOR) along the bore and
+## its bore on the style gun's bore height, so the arms clips grip it where they grip the pack gun.
+const QDIR := "res://assets/quaternius_guns/"
+const QMODELS := {
+	"glock": {"file": "Pistol_5", "style": "pistol", "length": 0.186, "web": Vector2(-0.22, 0.31), "bore_y": 0.546,
+		"front": Vector2(1.25, 0.72), "rear": Vector2(-0.13, 0.706), "rear_kind": "notch", "nudge": Vector2(0.0, 0.0)},
+	"revolver": {"file": "Revolver_2", "style": "pistol", "length": 0.243, "web": Vector2(0.12, 0.35), "bore_y": 0.48,
+		"front": Vector2(1.70, 0.668), "rear": Vector2(0.46, 0.64), "rear_kind": "notch", "nudge": Vector2(0.0, 0.0)},
+	"apc9": {"file": "SubmachineGun_2", "style": "rifle", "length": 0.645, "web": Vector2(-0.095, 0.266), "bore_y": 0.565,
+		"front": Vector2(1.76, 0.945), "rear": Vector2(-0.12, 0.945), "rear_kind": "aperture", "rear_post": true,
+		"nudge": Vector2(0.0, 0.0)},
+	"akm": {"file": "AssaultRifle_2", "style": "rifle", "length": 0.88, "web": Vector2(-0.079, 0.283), "bore_y": 0.578,
+		"front": Vector2(3.70, 0.85), "rear": Vector2(1.80, 0.875), "rear_kind": "notch", "rear_post": true,
+		"nudge": Vector2(0.05, 0.0)},
+	"rem700": {"file": "SniperRifle_6", "style": "rifle", "length": 1.1, "web": Vector2(-0.18, 0.10), "bore_y": 0.30,
+		"front": Vector2(1.955, 0.569), "rear": Vector2(0.05, 0.569), "rear_kind": "scope", "nudge": Vector2(0.0, 0.0)},
+	"sawedoff": {"file": "Shotgun_SawedOff", "style": "smg", "length": 0.52, "web": Vector2(0.05, 0.25), "bore_y": 0.40,
+		"front": Vector2(3.24, 0.405), "rear": Vector2(0.95, 0.53), "rear_kind": "bead", "nudge": Vector2(0.0, 0.0)},
+}
+## Pack-space anchors of the four Kuptchi guns (metres, Main-bone space: +X muzzle): web of the grip and bore height.
+const STYLE_ANCHOR := {
+	"pistol": {"web": Vector2(-0.005, 0.094), "bore_y": 0.114},
+	"smg": {"web": Vector2(-0.03, 0.139), "bore_y": 0.162},
+	"rifle": {"web": Vector2(0.024, 0.125), "bore_y": 0.152},
+	"shotgun": {"web": Vector2(-0.035, 0.05), "bore_y": 0.093},
+}
+
 static var _mat_cache: Dictionary = {}
 static var _info_cache: Dictionary = {}
 
 
 static func models() -> Array:
-	return MODELS.keys()
+	return MODELS.keys() + QMODELS.keys()
 
 
 static func has_model(model: String) -> bool:
-	return MODELS.has(model)
+	return MODELS.has(model) or QMODELS.has(model)
+
+
+## True for the static Quaternius guns (QMODELS).
+static func is_static(model: String) -> bool:
+	return QMODELS.has(model)
+
+
+## The Kuptchi arms animation set a model is held with: "pistol", "smg", "rifle" or "shotgun".
+static func style(model: String) -> String:
+	if QMODELS.has(model):
+		return str(QMODELS[model]["style"])
+	return model if MODELS.has(model) else "pistol"
+
+
+## Sight kind of a model: "aperture", "notch", "bead" or "scope".
+static func sight_kind(model: String) -> String:
+	if QMODELS.has(model):
+		return str(QMODELS[model]["rear_kind"])
+	return str(MODELS.get(model, {}).get("rear", "notch"))
 
 
 ## Folder of a pack gun ("res://assets/kuptchi_weapons/Guns/Pistol_01/").
@@ -71,6 +129,8 @@ static func fbx_path(model: String) -> String:
 
 
 static func build(model: String) -> Node3D:
+	if QMODELS.has(model):
+		return _build_static(model)
 	if not MODELS.has(model):
 		push_warning("GunMesh: unknown model '%s', using the pistol" % model)
 		model = "pistol"
@@ -144,7 +204,7 @@ static func is_kuptchi(gun: Node3D) -> bool:
 ## meta "size" = bounding size.
 static func world_pickup(model: String) -> Node3D:
 	var g := build(model)
-	if not is_kuptchi(g):
+	if not g.has_meta("extent"):
 		g.free()
 		return null
 	var ext: Dictionary = g.get_meta("extent")
@@ -471,3 +531,180 @@ static func faceted(src: Mesh) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
 	return m
+
+
+# ------------------------------------------------------------------ static Quaternius guns (QMODELS)
+
+const Q_LIFT := 1.7   ## brightness lift of the Quaternius flat colours
+const Q_SELF_LIT := 0.45   ## emission share of the colour (the arms use 0.55)
+static var _qinfo_cache: Dictionary = {}
+static var _qmat_cache: Dictionary = {}
+
+
+## Same contract as the pack guns: root "Gun_<model>" in the game convention, child "Model" in the style gun's pack
+## space (the viewmodel mounts it on hand_item_r exactly like a pack gun), "Model/Muzzle", and the sight / extent metas.
+static func _build_static(model: String) -> Node3D:
+	var spec: Dictionary = QMODELS[model]
+	var st := style(model)
+	var root := Node3D.new()
+	root.name = "Gun_" + model
+	var mdl := Node3D.new()
+	mdl.name = "Model"
+	root.add_child(mdl)
+	var path := QDIR + str(spec["file"]) + ".fbx"
+	var ps := load(path) as PackedScene
+	if ps == null:
+		push_error("GunMesh: cannot load " + path)
+		var m := Marker3D.new()
+		m.name = "Muzzle"
+		mdl.add_child(m)
+		return root
+	var inst := ps.instantiate() as Node3D
+	inst.name = "Mesh"
+	mdl.add_child(inst)
+	var info := _qinfo(model, inst)
+	var s: float = info["scale"]
+	inst.transform = info["q2pack"]
+	_q_materials(inst, str(spec["rear_kind"]) == "scope")
+	if bool(spec.get("rear_post", false)):
+		mdl.add_child(_rear_post(info["sight_rear"], str(spec["rear_kind"]) == "aperture"))
+	_no_shadow(mdl)
+	var muzzle := Marker3D.new()
+	muzzle.name = "Muzzle"
+	muzzle.position = info["muzzle"]
+	muzzle.basis = Basis(Vector3.UP, -MODEL_YAW)
+	mdl.add_child(muzzle)
+	var grip: Vector2 = MODELS[st]["grip"]
+	var basis := Basis(Vector3.UP, MODEL_YAW)
+	mdl.transform = Transform3D(basis, Vector3(0.0, GRIP_Y, GRIP_Z) - basis * Vector3(grip.x, grip.y, 0.0))
+	root.set_meta("quaternius", str(spec["file"]))
+	root.set_meta("style", st)
+	root.set_meta("sight_front", info["sight_front"])
+	root.set_meta("sight_rear", info["sight_rear"])
+	root.set_meta("sight_dir", info["sight_dir"])
+	root.set_meta("sight_kind", str(spec["rear_kind"]))
+	root.set_meta("sight_bones", ["", ""])
+	root.set_meta("sight", {"front": mdl.transform * (info["sight_front"] as Vector3),
+		"rear": mdl.transform * (info["sight_rear"] as Vector3), "kind": str(spec["rear_kind"])})
+	var lo: Vector3 = info["lo"]
+	var hi: Vector3 = info["hi"]
+	var a := AABB(mdl.transform * lo, Vector3.ZERO).expand(mdl.transform * hi)
+	root.set_meta("extent", {"lo": a.position, "hi": a.end})
+	return root
+
+
+## Geometry of a static gun in pack space (cached): q2pack (Q units -> pack metres), scale, muzzle (front-face centre),
+## sight points, bounds.
+static func _qinfo(model: String, inst: Node3D) -> Dictionary:
+	if _qinfo_cache.has(model):
+		return _qinfo_cache[model]
+	var spec: Dictionary = QMODELS[model]
+	var anchor: Dictionary = STYLE_ANCHOR[style(model)]
+	var vs := PackedVector3Array()
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf := _rel_xf(inst, mi as Node3D)
+		for si in m.get_surface_count():
+			for v in (m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				vs.append(xf * v)
+	var qlo := Vector3(INF, INF, INF)
+	var qhi := -qlo
+	for v in vs:
+		qlo = qlo.min(v)
+		qhi = qhi.max(v)
+	var s: float = float(spec["length"]) / maxf(qhi.x - qlo.x, 0.001)
+	var web: Vector2 = spec["web"]
+	var aw: Vector2 = anchor["web"]
+	var nudge: Vector2 = spec.get("nudge", Vector2.ZERO)
+	var off := Vector3(aw.x - web.x * s + nudge.x, float(anchor["bore_y"]) - float(spec["bore_y"]) * s + nudge.y, 0.0)
+	var q2pack := Transform3D(Basis.from_scale(Vector3.ONE * s), off)
+	# muzzle: centre of the front face (vertices within 2 cm of the front)
+	var tol := 0.02 / s
+	var flo := Vector2(INF, INF)
+	var fhi := -flo
+	for v in vs:
+		if v.x > qhi.x - tol:
+			flo = flo.min(Vector2(v.y, v.z))
+			fhi = fhi.max(Vector2(v.y, v.z))
+	var muzzle := q2pack * Vector3(qhi.x, (flo.x + fhi.x) * 0.5, (flo.y + fhi.y) * 0.5)
+	var f2: Vector2 = spec["front"]
+	var r2: Vector2 = spec["rear"]
+	var front := q2pack * Vector3(f2.x, f2.y, 0.0)
+	var rear := q2pack * Vector3(r2.x, r2.y, 0.0)
+	var info := {"scale": s, "q2pack": q2pack, "muzzle": muzzle, "sight_front": front, "sight_rear": rear,
+		"sight_dir": (front - rear).normalized(), "lo": q2pack * qlo, "hi": q2pack * qhi}
+	_qinfo_cache[model] = info
+	return info
+
+
+## The pack's flat colours (lifted) on a rough, matte material (close to the Kuptchi guns' PSX look). A scoped gun
+## loses its lens glass (the ADS scope picture replaces looking through it) and its tube draws both faces.
+static func _q_materials(inst: Node3D, scoped: bool) -> void:
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var src := m.mesh.surface_get_material(si)
+			var nm := src.resource_name if src != null else ""
+			var col := (src as BaseMaterial3D).albedo_color if src is BaseMaterial3D else Color(0.25, 0.25, 0.25)
+			var key := "%s|%s|%s" % [nm, col.to_html(), scoped]
+			if not _qmat_cache.has(key):
+				var mat := StandardMaterial3D.new()
+				mat.resource_name = nm
+				# the pack's colours are dark next to the Kuptchi albedo textures: lift them to the same mid-tone range
+				mat.albedo_color = Color(minf(col.r * Q_LIFT, 1.0), minf(col.g * Q_LIFT, 1.0), minf(col.b * Q_LIFT, 1.0))
+				mat.roughness = 0.95 if nm.contains("Wood") else 0.8
+				mat.metallic = 0.0
+				mat.metallic_specular = 0.2
+				# a faint self-lit share of the colour (like the arms, viewmodel.gd ARMS_SELF_LIT): in shade the flat
+				# colours otherwise all sink to the same blue-grey and wood stops reading as wood
+				mat.emission_enabled = true
+				mat.emission = mat.albedo_color
+				mat.emission_energy_multiplier = Q_SELF_LIT
+				if nm == "Glass":
+					mat.albedo_color = Color(0.05, 0.09, 0.16)
+					mat.roughness = 0.1
+					mat.metallic_specular = 0.8
+				if scoped and nm == "Black":
+					mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+				_qmat_cache[key] = mat
+			m.set_surface_override_material(si, _qmat_cache[key])
+
+
+## A small rear sight for models without one, at `pt` (pack space): a notch block (two blades with a notch, blade tops
+## at the point) or an aperture (a square ring, hole centred on the point), on a base down into the receiver.
+static func _rear_post(pt: Vector3, aperture: bool) -> Node3D:
+	var n := Node3D.new()
+	n.name = "RearSight"
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.12, 0.13)
+	mat.roughness = 0.7
+	var boxes: Array = []   # [size, centre]
+	if aperture:
+		const HOLE := 0.0025  # half the hole
+		const BAR := 0.0025   # ring bar width
+		var o := HOLE + BAR * 0.5
+		boxes.append([Vector3(0.004, BAR, 2.0 * (HOLE + BAR)), pt + Vector3(0, o, 0)])
+		boxes.append([Vector3(0.004, BAR, 2.0 * (HOLE + BAR)), pt + Vector3(0, -o, 0)])
+		boxes.append([Vector3(0.004, 2.0 * HOLE, BAR), pt + Vector3(0, 0, o)])
+		boxes.append([Vector3(0.004, 2.0 * HOLE, BAR), pt + Vector3(0, 0, -o)])
+		boxes.append([Vector3(0.01, 0.012, 0.012), pt + Vector3(0, -HOLE - BAR - 0.006, 0)])
+	else:
+		const H := 0.012     # blade height
+		const W := 0.005     # blade width (across)
+		const GAP := 0.0035  # half the notch width
+		for side in [-1.0, 1.0]:
+			boxes.append([Vector3(0.006, H, W), pt + Vector3(0.0, -H * 0.5, side * (GAP + W * 0.5))])
+		boxes.append([Vector3(0.012, 0.006, 2.0 * (GAP + W)), pt + Vector3(0.0, -H - 0.003, 0.0)])
+	for b in boxes:
+		var bm := BoxMesh.new()
+		bm.size = b[0]
+		var mi := MeshInstance3D.new()
+		mi.mesh = bm
+		mi.material_override = mat
+		mi.position = b[1]
+		n.add_child(mi)
+	return n

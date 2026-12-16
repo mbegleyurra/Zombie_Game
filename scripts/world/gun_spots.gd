@@ -25,43 +25,46 @@ const ON_TOP_TOL := 0.08  ## a pickup this close above a top counts as lying on 
 
 ## "<interior_kind>|<piece>": [chance, {gun item id: weight}, chance of an ammo stack beside the gun]
 const RULES := {
-	# homes: a handgun by the bed or in the den, now and then a shotgun
-	"house_bedroom|nightstand": [0.04, {"weapon_pistol": 1}, 0.6],
-	"house_bedroom|dresser": [0.03, {"weapon_pistol": 3, "weapon_shotgun": 1}, 0.6],
-	"house_bedroom|desk": [0.03, {"weapon_pistol": 3, "weapon_shotgun": 1}, 0.6],
-	"house_living|tv_cabinet": [0.015, {"weapon_pistol": 2, "weapon_shotgun": 1}, 0.4],
-	"house_living|dresser": [0.015, {"weapon_pistol": 2, "weapon_shotgun": 1}, 0.4],
-	"house_kitchen|table": [0.02, {"weapon_pistol": 2, "weapon_shotgun": 1}, 0.4],
-	"apartment_bedroom|nightstand": [0.025, {"weapon_pistol": 1}, 0.5],
-	"apartment_bedroom|desk": [0.02, {"weapon_pistol": 1}, 0.5],
-	"hotel_room|nightstand": [0.03, {"weapon_pistol": 1}, 0.4],
-	"hotel_room|desk": [0.03, {"weapon_pistol": 3, "weapon_smg": 1}, 0.5],
-	# farms: the shotgun lives on the kitchen table or by the bed
-	"farmhouse_bedroom|nightstand": [0.2, {"weapon_pistol": 1}, 0.7],
-	"farmhouse_bedroom|dresser": [0.25, {"weapon_shotgun": 3, "weapon_pistol": 1}, 0.7],
-	"farmhouse_bedroom|desk": [0.2, {"weapon_shotgun": 2, "weapon_pistol": 1}, 0.7],
-	"farmhouse_kitchen|table_rustic": [0.4, {"weapon_shotgun": 1}, 0.8],
-	"farmhouse_living|dresser": [0.2, {"weapon_shotgun": 2, "weapon_pistol": 1}, 0.6],
-	"barn|workbench": [0.45, {"weapon_shotgun": 2, "weapon_pistol": 1}, 0.7],
-	"machine_shed|workbench": [0.6, {"weapon_shotgun": 2, "weapon_pistol": 1}, 0.7],
+	# homes: a handgun by the bed or in the den (M1911, Glock, .357), now and then a shotgun or the deer rifle
+	"house_bedroom|nightstand": [0.05, {"weapon_pistol": 3, "weapon_glock": 3, "weapon_revolver": 2}, 0.7],
+	"house_bedroom|dresser": [0.06, {"weapon_pistol": 2, "weapon_glock": 2, "weapon_revolver": 2, "weapon_shotgun": 1,
+		"weapon_sawedoff": 1}, 0.7],
+	"house_bedroom|desk": [0.05, {"weapon_glock": 2, "weapon_pistol": 2, "weapon_revolver": 1}, 0.7],
+	"house_living|tv_cabinet": [0.03, {"weapon_revolver": 1, "weapon_pistol": 1, "weapon_shotgun": 1}, 0.5],
+	"house_living|dresser": [0.03, {"weapon_pistol": 1, "weapon_revolver": 1, "weapon_shotgun": 1, "weapon_rem700": 1}, 0.5],
+	"house_kitchen|table": [0.04, {"weapon_pistol": 1, "weapon_glock": 1, "weapon_shotgun": 1, "weapon_sawedoff": 1}, 0.5],
+	"apartment_bedroom|nightstand": [0.03, {"weapon_glock": 2, "weapon_pistol": 1, "weapon_revolver": 1}, 0.6],
+	"apartment_bedroom|desk": [0.03, {"weapon_glock": 1, "weapon_pistol": 1, "weapon_smg": 1}, 0.6],
+	"hotel_room|nightstand": [0.03, {"weapon_glock": 1, "weapon_pistol": 1}, 0.5],
+	"hotel_room|desk": [0.04, {"weapon_glock": 2, "weapon_smg": 1, "weapon_apc9": 1}, 0.6],
+	# farms: shotguns, the sawed-off and the scoped deer rifle on the kitchen table, by the bed, on the barn bench
+	"farmhouse_bedroom|nightstand": [0.25, {"weapon_revolver": 2, "weapon_pistol": 1}, 0.8],
+	"farmhouse_bedroom|dresser": [0.35, {"weapon_shotgun": 2, "weapon_sawedoff": 2, "weapon_rem700": 2, "weapon_revolver": 1}, 0.8],
+	"farmhouse_bedroom|desk": [0.25, {"weapon_rem700": 2, "weapon_shotgun": 1, "weapon_revolver": 1}, 0.8],
+	"farmhouse_kitchen|table_rustic": [0.5, {"weapon_shotgun": 2, "weapon_sawedoff": 2, "weapon_rem700": 1}, 0.9],
+	"farmhouse_living|dresser": [0.35, {"weapon_rem700": 2, "weapon_shotgun": 2, "weapon_revolver": 1}, 0.8],
+	"barn|workbench": [0.7, {"weapon_rem700": 3, "weapon_shotgun": 2, "weapon_sawedoff": 2}, 0.9],
+	"machine_shed|workbench": [0.8, {"weapon_rem700": 2, "weapon_sawedoff": 1, "weapon_shotgun": 1}, 0.9],
 	# garages and workshops
-	"garage|workbench": [0.12, {"weapon_shotgun": 2, "weapon_pistol": 2}, 0.5],
-	"hardware_store|workbench": [0.3, {"weapon_shotgun": 2, "weapon_pistol": 1}, 0.5],
-	# law enforcement
-	"police_armory|desk_steel": [1.0, {"weapon_m4": 3, "weapon_shotgun": 2, "weapon_smg": 1}, 1.0],
-	"police_office|desk_steel": [0.35, {"weapon_pistol": 4, "weapon_smg": 1}, 0.6],
-	"police_office|table": [0.5, {"weapon_shotgun": 2, "weapon_m4": 2, "weapon_pistol": 1}, 0.7],
-	"police_cells|desk_steel": [0.4, {"weapon_pistol": 1}, 0.5],
-	"police_briefing|side_table": [0.4, {"weapon_pistol": 2, "weapon_smg": 1}, 0.5],
+	"garage|workbench": [0.15, {"weapon_shotgun": 2, "weapon_sawedoff": 2, "weapon_pistol": 1, "weapon_revolver": 1,
+		"weapon_akm": 1}, 0.6],
+	"hardware_store|workbench": [0.4, {"weapon_shotgun": 2, "weapon_rem700": 1, "weapon_pistol": 1}, 0.6],
+	# law enforcement: carbines, SMGs, patrol shotguns and service pistols; a seized AKM
+	"police_armory|desk_steel": [1.0, {"weapon_m4": 3, "weapon_apc9": 2, "weapon_shotgun": 2, "weapon_akm": 1,
+		"weapon_rem700": 1}, 1.0],
+	"police_office|desk_steel": [0.5, {"weapon_glock": 4, "weapon_pistol": 1, "weapon_apc9": 1, "weapon_revolver": 1}, 0.7],
+	"police_office|table": [0.7, {"weapon_m4": 2, "weapon_apc9": 2, "weapon_shotgun": 2, "weapon_akm": 1}, 0.8],
+	"police_cells|desk_steel": [0.5, {"weapon_glock": 1}, 0.6],
+	"police_briefing|side_table": [0.6, {"weapon_glock": 2, "weapon_apc9": 1, "weapon_smg": 1}, 0.6],
 	# shopkeepers keep one by the till
-	"gas_shop|checkout": [0.5, {"weapon_pistol": 3, "weapon_shotgun": 1}, 0.5],
-	"liquor_store|checkout": [0.5, {"weapon_pistol": 2, "weapon_shotgun": 2}, 0.5],
-	"kiosk|checkout": [0.4, {"weapon_pistol": 1}, 0.4],
-	"hardware_store|checkout": [0.25, {"weapon_pistol": 1}, 0.4],
-	# security
-	"bank_vault|table": [0.6, {"weapon_pistol": 2, "weapon_smg": 1}, 0.6],
-	"bank_hall|desk": [0.15, {"weapon_pistol": 1}, 0.3],
-	"warehouse_office|desk_steel": [0.4, {"weapon_pistol": 2, "weapon_shotgun": 1}, 0.5],
+	"gas_shop|checkout": [0.6, {"weapon_pistol": 1, "weapon_glock": 1, "weapon_revolver": 1, "weapon_sawedoff": 1}, 0.6],
+	"liquor_store|checkout": [0.6, {"weapon_revolver": 2, "weapon_sawedoff": 2, "weapon_pistol": 1, "weapon_glock": 1}, 0.6],
+	"kiosk|checkout": [0.5, {"weapon_pistol": 1, "weapon_glock": 1}, 0.5],
+	"hardware_store|checkout": [0.35, {"weapon_revolver": 1, "weapon_glock": 1, "weapon_pistol": 1}, 0.5],
+	# security, and the shady back office
+	"bank_vault|table": [0.7, {"weapon_glock": 2, "weapon_apc9": 1, "weapon_pistol": 1}, 0.7],
+	"bank_hall|desk": [0.2, {"weapon_glock": 1}, 0.4],
+	"warehouse_office|desk_steel": [0.5, {"weapon_pistol": 1, "weapon_smg": 1, "weapon_akm": 1, "weapon_sawedoff": 1}, 0.6],
 }
 
 const FLAT_TOL := 0.025   ## max height difference under the gun's footprint (the top must really be flat there)
@@ -72,12 +75,12 @@ static var _faces: Dictionary = {}   ## piece instance id -> PackedVector3Array 
 static var _gun_size: Dictionary = {}
 
 
-## World 2 only. Returns {"moved", "removed", "added", "ammo"} (also kept in last_report for tests).
+## Worlds 2 and 3 (the generated worlds with furnished interiors). Returns {"moved", "removed", "added", "ammo"} (also kept in last_report for tests).
 static func apply(world: Node) -> Dictionary:
 	var rep := {"moved": 0, "removed": 0, "added": 0, "ammo": 0, "spots": []}
 	last_report = rep
 	_faces.clear()
-	if world == null or int(world.get("world_id")) != 2:
+	if world == null or int(world.get("world_id")) < 2:
 		return rep
 	var rooms: Array = []          # [room Node3D]
 	var pieces: Array = []         # every furniture piece: {node, room, xf, size}
@@ -162,7 +165,7 @@ static func apply(world: Node) -> Dictionary:
 			var aspot := _ammo_spot(pc, spot, occupied, deco_cache)
 			if ammo != "" and not aspot.is_empty():
 				next_id += 1
-				var a := LootItem.create(ammo, int(GunLoot.MAG[gun]) * rng.randi_range(1, 2), next_id)
+				var a := LootItem.create(ammo, int(GunLoot.MAG[gun]) * rng.randi_range(GunLoot.GUN_MAGS.x, GunLoot.GUN_MAGS.y), next_id)
 				a.position = aspot["pos"]
 				a.rotation.y = float(aspot["yaw"])
 				holder.add_child(a)

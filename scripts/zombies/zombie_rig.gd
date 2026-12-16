@@ -50,6 +50,9 @@ var _vdom := PackedInt32Array()        ## dominant skeleton bone per vertex
 var _tri_gone := PackedByteArray()
 var _fmt_flags := 0
 var head_center := Vector3.ZERO        ## skeleton space (rest)
+var colors := PackedColorArray()       ## per-vertex wound staining (empty = never wounded)
+var dirty := false                     ## blast() removed triangles; flush() rebuilds the body mesh
+var _wd: Array = []                    ## wound data (shared per model, see _analyse_wounds)
 var head_radius := 0.12                ## metres
 var head_aabb_m := Vector3.ZERO        ## head size (character frame, metres)
 
@@ -192,6 +195,7 @@ func _p(name: String) -> Vector3:
 
 
 static var _arrays_cache := {}   ## model path -> [surface arrays, lowest, highest point along up]
+static var _wound_cache := {}    ## model path -> _analyse_wounds() result
 static var _mesh_cache := {}     ## model path -> [vdom, idx, head lo, head hi] (same for every zombie)
 
 
@@ -319,6 +323,9 @@ func _rebuild_body() -> void:
 		return
 	var arr := _arrays.duplicate()
 	arr[Mesh.ARRAY_INDEX] = keep
+	if not colors.is_empty():
+		arr[Mesh.ARRAY_COLOR] = colors
+	dirty = false
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _fmt_flags)
 	mi.mesh = am
@@ -368,18 +375,293 @@ func gib_mesh(tris: PackedInt32Array, bone: int) -> Array:
 	var st := PackedVector3Array()
 	var sn := PackedVector3Array()
 	var su := PackedVector2Array()
+	var sc := PackedColorArray()
 	for i in range(tris.size()):
 		st.append(pts[i] - centre)
 		sn.append((nb * (norms[tris[i]] as Vector3)).normalized() if norms != null else Vector3.UP)
 		su.append(uvs[tris[i]] if uvs != null else Vector2.ZERO)
+		if not colors.is_empty():
+			sc.append(colors[tris[i]])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = st
 	arr[Mesh.ARRAY_NORMAL] = sn
 	arr[Mesh.ARRAY_TEX_UV] = su
+	if not sc.is_empty():
+		arr[Mesh.ARRAY_COLOR] = sc
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return [am, centre]
+
+
+# ------------------------------------------------------------------ wounds (chunks torn out by hits)
+
+const GROUP_TORSO := 0
+const GROUP_HEAD := 1
+const GROUP_ARM_L := 2
+const GROUP_ARM_R := 3
+const GROUP_LEG_L := 4
+const GROUP_LEG_R := 5
+const BLAST_BONES: Array[String] = ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand",
+	"RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]
+const STAIN_JITTER := 0.2   ## blotchiness of the soaked-in blood
+
+
+## Body region of a bone: a wound only tears triangles of the region it hit (an arm hanging in front of the
+## chest is not cut by a chest wound, and the other way round).
+func bone_group(bone: int) -> int:
+	if bone < 0:
+		return GROUP_TORSO
+	for pair in [["LeftArm", GROUP_ARM_L], ["RightArm", GROUP_ARM_R], ["LeftUpLeg", GROUP_LEG_L], ["RightUpLeg", GROUP_LEG_R]]:
+		if b(pair[0]) >= 0 and is_in_chain(bone, b(pair[0])):
+			return pair[1]
+	var neck := b("Neck") if b("Neck") >= 0 else b("Head")
+	if is_in_chain(bone, neck):
+		return GROUP_HEAD
+	return GROUP_TORSO
+
+
+## [vertex positions (skeleton rest space), vertex group, triangle centroids, triangle group,
+##  triangles per group (Array of PackedInt32Array), vertices per group]. Shared by every zombie of the model and
+## built the first time one of them is wounded.
+func wound_data() -> Array:
+	if _wd.is_empty():
+		if not _wound_cache.has(path):
+			_wound_cache[path] = _analyse_wounds()
+		_wd = _wound_cache[path]
+	return _wd
+
+
+func _analyse_wounds() -> Array:
+	var verts: PackedVector3Array = _arrays[Mesh.ARRAY_VERTEX]
+	var gmemo := {}
+	var vpos := PackedVector3Array()
+	vpos.resize(verts.size())
+	var vg := PackedByteArray()
+	vg.resize(verts.size())
+	for v in range(verts.size()):
+		vpos[v] = _mesh_xf * verts[v]
+		var bb := _vdom[v]
+		if not gmemo.has(bb):
+			gmemo[bb] = bone_group(bb)
+		vg[v] = int(gmemo[bb])
+	var nt := _idx.size() / 3
+	var tc := PackedVector3Array()
+	tc.resize(nt)
+	var tg := PackedByteArray()
+	tg.resize(nt)
+	var lists := [[], [], [], [], [], []]
+	for t in range(nt):
+		var a := _idx[t * 3]
+		var b2 := _idx[t * 3 + 1]
+		var c := _idx[t * 3 + 2]
+		tc[t] = (vpos[a] + vpos[b2] + vpos[c]) / 3.0
+		var g := vg[a]
+		if vg[b2] == vg[c]:
+			g = vg[b2]
+		tg[t] = g
+		(lists[g] as Array).append(t)
+	var gl: Array = []
+	for g in range(6):
+		gl.append(PackedInt32Array(lists[g]))
+	var vl := [[], [], [], [], [], []]
+	for v in range(verts.size()):
+		(vl[vg[v]] as Array).append(v)
+	var gv: Array = []
+	for g in range(6):
+		gv.append(PackedInt32Array(vl[g]))
+	return [vpos, vg, tc, tg, gl, gv]
+
+
+static func _seg_dist(p: Vector3, a: Vector3, c: Vector3) -> float:
+	var ab := c - a
+	var l2 := ab.length_squared()
+	if l2 < 1e-10:
+		return p.distance_to(a)
+	var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## The rig's major bones ordered by distance from a world point (to each bone's segment, posed).
+func bones_near(p: Vector3) -> Array:
+	var arr := []
+	var seen := {}
+	for n in BLAST_BONES:
+		var bi := b(n)
+		if bi < 0 or seen.has(bi):
+			continue
+		seen[bi] = true
+		var d := 0.0
+		if n == "Head":
+			d = maxf(0.0, p.distance_to(head_world()) - head_radius * 0.6)
+		else:
+			var a := joint(bi)
+			var c := joint(int(_child[bi])) if _child.has(bi) else a
+			d = _seg_dist(p, a, c)
+		arr.append([d, bi])
+	arr.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	var out := []
+	for e in arr:
+		out.append(e[1])
+	return out
+
+
+static func _hash01(t: int, seed: int) -> float:
+	return float(((t * 73856093) ^ (seed * 19349663)) & 0xffff) / 65535.0
+
+
+## Tears out the triangles of `tris` whose centre is within a ragged ball of radius r (rest units) of `centre`.
+func _remove_ball(tris: PackedInt32Array, tc: PackedVector3Array, centre: Vector3, r: float, seed: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var lim2 := r * r * 1.6
+	for t in tris:
+		if _tri_gone[t] != 0:
+			continue
+		var dd := tc[t].distance_squared_to(centre)
+		if dd > lim2:
+			continue
+		var jit := 0.7 + 0.55 * _hash01(t, seed)
+		if dd < r * r * jit * jit:
+			_tri_gone[t] = 1
+			out.append(_idx[t * 3])
+			out.append(_idx[t * 3 + 1])
+			out.append(_idx[t * 3 + 2])
+	return out
+
+
+## The vertices of some triangles (deduplicated).
+func _band_verts(tris: PackedInt32Array) -> PackedInt32Array:
+	var seen := {}
+	var out := PackedInt32Array()
+	for t in tris:
+		for k in range(3):
+			var v := _idx[t * 3 + k]
+			if not seen.has(v):
+				seen[v] = true
+				out.append(v)
+	return out
+
+
+## Blood soaks into the skin and clothes around a wound (vertex alpha, drawn by Gore.stain_material()).
+func stain(group: int, centre: Vector3, r: float, strength: float = 1.0, only: PackedInt32Array = PackedInt32Array()) -> void:
+	var wd := wound_data()
+	var vpos: PackedVector3Array = wd[0]
+	ensure_colors()
+	var big := r * 1.6
+	for v in (only if not only.is_empty() else wd[5][group] as PackedInt32Array):
+		var dd := vpos[v].distance_to(centre)
+		if dd < big:
+			var f := pow(1.0 - dd / big, 0.7) * 1.25 * strength * (1.0 - STAIN_JITTER + STAIN_JITTER * 2.0 * _hash01(v, 977))
+			var c := colors[v]
+			c.a = clampf(maxf(c.a, f), 0.0, 0.95)
+			colors[v] = c
+	dirty = true
+
+
+## Vertex colours for the blood overlay: white, coverage in alpha (0 = clean).
+func ensure_colors() -> void:
+	if colors.is_empty():
+		colors.resize((_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		colors.fill(Color(1, 1, 1, 0))
+
+
+## A bullet / pellet tearing a chunk out of the body, Deep Rock style. `hit` and `dir` are world space (where the
+## shot met the body and where it was going), `r_m` the entry hole radius in metres, `exit_r_m` > 0 also blows an
+## exit wound out where the shot leaves the body (rifles). `only_group` limits it to one region (headshots).
+## Removes the triangles (the caller flushes the mesh) and returns {} when nothing was there, else
+## {bone, group, entry (world), has_exit, exit (world), pieces: [PackedInt32Array of index triples per hole]}.
+func blast(hit: Vector3, dir: Vector3, r_m: float, exit_r_m: float, seed: int, only_group: int = -1) -> Dictionary:
+	var wd := wound_data()
+	var tc: PackedVector3Array = wd[2]
+	var gl: Array = wd[4]
+	var near := bones_near(hit)
+	for k in range(mini(3, near.size())):
+		var bone: int = near[k]
+		var g := bone_group(bone)
+		if only_group >= 0 and g != only_group:
+			continue
+		var tris: PackedInt32Array = gl[g]
+		var to_world := rest_to_world(bone)
+		var inv := to_world.affine_inverse()
+		var s := inv.basis.get_scale()
+		var sc := (absf(s.x) + absf(s.y) + absf(s.z)) / 3.0
+		var r := r_m * sc
+		var p := inv * hit
+		var d := inv.basis * dir
+		if d.length_squared() < 1e-10:
+			d = inv.basis * Vector3.FORWARD
+		d = d.normalized()
+		var lim2 := r * r * 0.5
+		var band_r := maxf(r, exit_r_m * sc) * 2.7
+		var band2 := band_r * band_r
+		var band := PackedInt32Array()   # triangles near the shot line: everything below only looks at these
+		var best := -1
+		var best_t := INF
+		var far := -1
+		var far_t := -INF
+		var near_t := -1
+		var near_d := INF
+		for t in tris:
+			if _tri_gone[t] != 0:
+				continue
+			var v := tc[t] - p
+			var along := v.dot(d)
+			var dd := v.length_squared()
+			var perp2 := dd - along * along
+			if perp2 < band2:
+				band.append(t)
+			if perp2 < lim2:
+				if along < best_t:
+					best_t = along
+					best = t
+				if along > far_t:
+					far_t = along
+					far = t
+			if dd < near_d:
+				near_d = dd
+				near_t = t
+		if best < 0:
+			if near_t >= 0 and near_d < r * r * 6.0:
+				best = near_t
+				far = -1
+				band = tris   # off the line: fall back to the whole region
+			else:
+				continue
+		var out := {"bone": bone, "group": g, "entry": to_world * tc[best], "has_exit": false, "exit": Vector3.ZERO, "pieces": []}
+		var entry_c := tc[best]
+		var hole := _remove_ball(band, tc, entry_c, r, seed)
+		if not hole.is_empty():
+			out["pieces"].append(hole)
+		var band_v := _band_verts(band)
+		stain(g, entry_c, r, 1.0, band_v)
+		if exit_r_m > 0.0 and far >= 0 and far != best and far_t - best_t > r * 1.2:
+			var rx := exit_r_m * sc
+			var exit_c := tc[far]
+			var hole2 := _remove_ball(band, tc, exit_c, rx, seed + 7)
+			if not hole2.is_empty():
+				out["pieces"].append(hole2)
+			stain(g, exit_c, rx, 1.0, band_v)
+			out["has_exit"] = true
+			out["exit"] = to_world * exit_c
+		dirty = true
+		return out
+	return {}
+
+
+## Rebuilds the body mesh once after any number of blasts / stains (a shotgun's 8 pellets = one rebuild).
+func flush() -> void:
+	if dirty:
+		_rebuild_body()
+
+
+## Triangles of a group still on the body / originally there.
+func group_left(group: int) -> Vector2i:
+	var tris: PackedInt32Array = wound_data()[4][group]
+	var n := 0
+	for t in tris:
+		if _tri_gone[t] == 0:
+			n += 1
+	return Vector2i(n, tris.size())
 
 
 # ------------------------------------------------------------------ posing (character frame)

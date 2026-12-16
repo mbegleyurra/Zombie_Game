@@ -117,15 +117,17 @@ func _run() -> void:
 			n_kaykit += 1
 		if not gun:
 			player.remove_item(key, n)
+		elif not had_gun and InvGrid.gun_id(key) in ["smg", "m4", "shotgun"]:
+			pass   # keep the four original guns: checked below
 		elif not had_gun and InvGrid.gun_id(key) != "pistol":
-			pass   # keep the guns: checked below
+			player.weapons.remove_weapon(InvGrid.gun_id(key))   # the six newer guns: make room for the next item
 	check(bad.is_empty(), "all %d ItemDB items picked up appear on the open screen with correct counts %s" % [ids.size(), str(bad)])
 	check(n_kaykit == 6, "KayKit resource items were part of the sweep (%d/6 sampled ids exist)" % n_kaykit)
 	var guns_drawn := 0
 	for e in ui.entries():
 		if InvGrid.is_gun_key(str(e["key"])) and str(e["c"]) != "loot":
 			guns_drawn += 1
-	check(guns_drawn == player.weapons.weapon_ids().size() and guns_drawn == WeaponDB.GUN_IDS.size(),
+	check(guns_drawn == player.weapons.weapon_ids().size() and guns_drawn == 4,
 		"every owned gun is drawn once (slot or bag): %d drawn, %d owned" % [guns_drawn, player.weapons.weapon_ids().size()])
 	var tagged := 0
 	for e in ui.entries():
@@ -182,7 +184,8 @@ func _run() -> void:
 	check(player.count_item("medkit") == mk - 1 and player.health > 40.0, "double-clicking a medkit uses one (hp 40 -> %.0f)" % player.health)
 	var stored := -1
 	for i in ui.entries().size():
-		if InvGrid.is_gun_key(str(ui.entries()[i]["key"])) and str(ui.entries()[i]["c"]) == "backpack":
+		if InvGrid.is_gun_key(str(ui.entries()[i]["key"])) and str(ui.entries()[i]["c"]) == "backpack" \
+				and ItemDB.equip_slot(str(ui.entries()[i]["key"])) == "primary":   # (a pistol / revolver goes to the holster)
 			stored = i
 	if stored >= 0:
 		var sk := str(ui.entries()[stored]["key"])

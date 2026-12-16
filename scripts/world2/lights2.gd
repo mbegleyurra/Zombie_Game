@@ -17,7 +17,8 @@ extends Node
 ## street lamps switch on below this daylight (DayNight.get_darkness(): 0 day .. 1 night)
 @export var night_threshold: float = 0.4
 
-const MAT_DIR := "res://scenes/world2/baked/res/mats/"
+## Baked material folder (fixture emission). scenes/world3/world3.tscn sets its own.
+@export var mat_dir := "res://scenes/world2/baked/res/mats/"
 
 var _int: Array = []      # [{node: OmniLight3D, pos: Vector3, b: int, fy: float, e: float, flick: bool}]
 var _st: Array = []       # [{node: SpotLight3D, pos: Vector3, e: float}]
@@ -69,7 +70,7 @@ func _collect() -> void:
 		if n is GeometryInstance3D:
 			_pools.append(n)
 	for k in ["lamp_warm", "lamp_cool", "lamp_lens"]:
-		var p: String = MAT_DIR + k + ".tres"
+		var p: String = mat_dir + k + ".tres"
 		if ResourceLoader.exists(p):
 			_mats[k] = load(p)
 	_daynight = get_tree().get_first_node_in_group("daynight")

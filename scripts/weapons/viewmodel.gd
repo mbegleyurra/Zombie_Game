@@ -36,10 +36,15 @@ extends Node3D
 ##      play_hide(time) -> float, cancel(), is_playing(), duration(), progress(), style(), advance(delta),
 ##      set_hands_visible(v), current_arms_anim(), current_gun_anim(), sight_screen_offset(cam) (tests).
 ## Signal reload_finished (natural end only).
+##
+## Static guns (GunMesh.QMODELS, Quaternius models) ride the arms of their style's pack gun (GunMesh.style) and have no
+## gun clips. A gun whose sight kind (meta "sight_kind") is "scope" shows ScopeView (a full-screen scope picture:
+## reticle, black surround) once ADS is nearly complete, and hides the arms while it is up.
 
 signal reload_finished
 
 const SCRIPT_PATH := "res://scripts/weapons/viewmodel.gd"
+const ScopeView := preload("res://scripts/weapons/scope_view.gd")
 const ARMS_SCENE := "res://assets/kuptchi_weapons/FP_Arms/FP_Arms.fbx"
 const ARMS_TEX := "res://assets/kuptchi_weapons/FP_Arms/FPS_Arms_Albedo.png"
 const ANIM_DIR := "res://assets/kuptchi_weapons/anims/"
@@ -97,6 +102,8 @@ var _rest_q: Quaternion = Quaternion.IDENTITY   ## gun orientation (FireTame spa
 var _rest_pos: Vector3 = Vector3.ZERO   ## gripping hand position then
 var _rest_set: bool = false
 var fire_swing_max: float = 0.0         ## tests: largest gun rotation (rad) from the pre-shot pose seen during fire clips
+var _scope: Control                     ## ScopeView for "scope" sights (null for iron sights)
+const SCOPE_ON := 0.92                  ## ADS amount above which the scope picture replaces the gun
 
 
 # ------------------------------------------------------------------ public API
@@ -205,7 +212,7 @@ func progress() -> float:
 
 ## "pistol", "smg", "rifle" or "shotgun": the pack gun these arms are animated for.
 func style() -> String:
-	return _wd.model if _wd != null else ""
+	return GunMesh.style(_wd.model) if _wd != null else ""
 
 
 func set_hands_visible(v: bool) -> void:
@@ -275,7 +282,8 @@ func advance(delta: float) -> void:
 				_clear_one()
 				if was_reload:
 					_reloading = false
-					_gplay("empty" if _gun_empty else "base", 1.0)
+					_gun_empty = false   # the reload (or rack) ends with a round chambered: slide forward
+					_gplay("base", 1.0)
 					reload_finished.emit()
 	if _one == "" and not _hiding:
 		if _aim_on != _aim_target:
@@ -294,6 +302,7 @@ func advance(delta: float) -> void:
 	_update_tame()
 	_update_correction()
 	_update_fov()
+	_update_scope()
 
 
 func _process(delta: float) -> void:
@@ -362,7 +371,7 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 	_ap.name = "ArmsAnim"
 	_arms.add_child(_ap)
 	_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_ap.add_animation_library("", load(ANIM_DIR + "arms_%s.res" % wd.model) as AnimationLibrary)
+	_ap.add_animation_library("", load(ANIM_DIR + "arms_%s.res" % GunMesh.style(wd.model)) as AnimationLibrary)
 	_gap = AnimationPlayer.new()
 	_gap.name = "GunAnim"
 	(_model if _model != null else gun).add_child(_gap)
@@ -371,6 +380,13 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 	_gplay("base", 1.0)
 	_ap.play(_base_clip())
 	_start_one("draw", "", maxf(wd.draw_time, MIN_DURATION))
+	if str(gun.get_meta("sight_kind", "")) == "scope":
+		_scope = ScopeView.make()
+		var layer := CanvasLayer.new()
+		layer.name = "ScopeLayer"
+		layer.layer = -1   # under the HUD, over the world
+		add_child(layer)
+		layer.add_child(_scope)
 	advance(0.0)
 	set_process(true)
 
@@ -378,6 +394,8 @@ func _setup(gun: Node3D, wd: WeaponData) -> void:
 ## The gun's clip library, plus "reload_tac" for the M1911: the reload without the slide release (a round is
 ## still chambered, so the slide never locked back).
 static func _gun_library(model: String) -> AnimationLibrary:
+	if GunMesh.is_static(model):
+		return AnimationLibrary.new()   # nothing on a static gun moves
 	var lib := load(ANIM_DIR + "gun_%s.res" % model) as AnimationLibrary
 	if lib.has_animation("empty") and lib.has_animation("reload") and not lib.has_animation("reload_tac"):
 		var a := lib.get_animation("reload").duplicate(true) as Animation
@@ -578,3 +596,17 @@ func _update_fov() -> void:
 		_cam_fov = cam.fov
 	var s := tan(deg_to_rad(VM_FOV) * 0.5) / tan(deg_to_rad(clampf(_cam_fov, 10.0, 150.0)) * 0.5)
 	_fov.scale = Vector3(1.0, 1.0, s)
+
+
+## Scoped guns: the scope picture is up once the rifle is (nearly) at the eye; the arms and gun hide behind it.
+func _update_scope() -> void:
+	if _scope == null:
+		return
+	var on := _ads >= SCOPE_ON and _one != "draw" and _one != "hide" and not _reloading
+	_scope.visible = on
+	_fov.visible = not on
+
+
+## True while the scope picture is shown (tests).
+func scope_up() -> bool:
+	return _scope != null and _scope.visible

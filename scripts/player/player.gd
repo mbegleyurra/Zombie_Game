@@ -74,6 +74,9 @@ const ID_ALIASES := {
 	"5.56": "556", "ammo_5.56": "556",
 	"rifle": "m4", "m4a1": "m4", "carbine": "m4", "uzi": "smg", "micro_uzi": "smg", "m1911": "pistol",
 	"remington": "shotgun", "remington_870": "shotgun",
+	"ammo_357": "357", "ammo_762": "762", "ammo_308": "308", ".357": "357", "7.62": "762", ".308": "308",
+	"glock17": "glock", "glock_17": "glock", "s&w_686": "revolver", "ak47": "akm", "remington_700": "rem700",
+	"double_barrel": "sawedoff",
 }
 
 @export var start_with_loadout: bool = true
@@ -1107,7 +1110,7 @@ func _build_toast() -> void:
 ## backpack - with the pocket knife (START_MELEE) in the melee slot and a can of food + a bandage in the pockets
 ## (4 x 1x1). No building materials (Building.starting_stock is 0): they would fill the pockets, and building needs a
 ## hammer that is found too. On top comes the chosen character's kit (owner: "choose between one of three
-## characters", scripts/player/characters.gd): Hillbilly - Remington 870 + 10 shells; City Folk - no gun;
+## characters", scripts/player/characters.gd): Hillbilly - Remington 870 + 10 shells; Office Worker - no gun;
 ## Suburbs - M1911 + 18 x 9mm. Guns are loaded; the first one is drawn
 ## (no gun: the knife is drawn). More guns and ammo are found in the world (scripts/world/gun_loot.gd).
 ## first = false (respawn): the inventory is kept as it was on death (no guns re-given, no ammo refilled); only a

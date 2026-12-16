@@ -5,7 +5,8 @@ extends RefCounted
 ## Every surface material is world-triplanar (texture scale in metres), so boxes of any size tile consistently.
 
 const TEX := "res://assets/world2/tex/"
-const RES := "res://scenes/world2/baked/res/"
+## Output folder for saved materials (bake_world3.gd points it at scenes/world3/baked/res/).
+static var RES := "res://scenes/world2/baked/res/"
 
 ## key -> [texture or "", tint, metres per texture tile (0 = UV mapped), extra flags]
 const MATS := {

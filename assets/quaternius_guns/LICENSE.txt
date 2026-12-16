@@ -1,7 +1,18 @@
 Ultimate Gun Pack by Quaternius (July 2019)
 License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
 Source: https://quaternius.com/packs/ultimategun.html
-        https://opengameart.org/content/low-poly-guns-pack (ultimate_gun_pack_by_quaternius.zip)
-Files used here (FBX, unmodified): AssaultRifle2_1 (Assault Rifle), AssaultRifle2_2 (M4),
-AssaultRifle2_4 (Marauder AR Mk2), AssaultRifle_5 (Scrapper AR Mk1), AssaultRifle_4 (Reaper AR Mk3).
-Materials are re-tinted at runtime (scripts/weapons/gun_mesh.gd QMAT_TINT).
+        https://opengameart.org/content/low-poly-guns-pack
+        (https://opengameart.org/sites/default/files/ultimate_gun_pack_by_quaternius.zip)
+
+Files (FBX, unmodified):
+  Used by scripts/weapons/gun_mesh.gd QMODELS as first-person / world guns:
+    Pistol_5.fbx          -> Glock 17            (weapon_glock, 9mm)
+    Revolver_2.fbx        -> S&W 686 .357        (weapon_revolver, .357)
+    SubmachineGun_2.fbx   -> B&T APC9            (weapon_apc9, 9mm)
+    AssaultRifle_2.fbx    -> AKM                 (weapon_akm, 7.62x39)
+    SniperRifle_6.fbx     -> Remington 700 scoped (weapon_rem700, .308)
+    Shotgun_SawedOff.fbx  -> sawed-off double barrel (weapon_sawedoff, 12ga)
+  Earlier imports, not referenced by any script at present:
+    AssaultRifle2_1, AssaultRifle2_2, AssaultRifle2_4, AssaultRifle_5, AssaultRifle_4.
+Materials are replaced at runtime with matte, slightly self-lit copies of the pack colours
+(gun_mesh.gd _q_materials) so the flat-shaded models sit with the Kuptchi viewmodel arms.

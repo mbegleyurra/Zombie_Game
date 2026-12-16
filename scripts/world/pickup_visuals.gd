@@ -25,12 +25,17 @@ const ARM := "res://assets/armor/models/"
 const MAX_SPAN := 0.55
 
 const VISUALS := {
-	# Ammo: the Kuptchi pack's own magazines and rounds, matching the 4 guns (tools/kuptchi/make_ammo_pickups.gd builds
+	# Ammo: the Kuptchi pack's own magazines and rounds, matching the 4 pack guns (tools/kuptchi/make_ammo_pickups.gd builds
 	# them from the pack's AdditionalMeshes / Projectiles): 9mm = an M1911 or Micro Uzi magazine with loose rounds,
 	# 5.56 = an M4 magazine, 12 gauge = a cluster of buckshot shells. Shown at a readable size, not to scale.
 	"ammo_9mm": {"models": [[KUP + "ammo_9mm_pistol.scn", 0.2], [KUP + "ammo_9mm_smg.scn", 0.24]], "accent": Color(0.95, 0.75, 0.2)},
 	"ammo_556": {"models": [[KUP + "ammo_556.scn", 0.26]], "accent": Color(0.5, 0.8, 0.3)},
 	"ammo_12ga": {"models": [[KUP + "ammo_12ga.scn", 0.14]], "accent": Color(0.95, 0.2, 0.15)},
+	# the static guns' calibres (tools/kuptchi/make_ammo_pickups_extra.gd, same pack rounds): .357 = a loaded speed
+	# loader, 7.62x39 = steel-cased rounds on a stripper clip, .308 = five long rounds in an open cardboard tray.
+	"ammo_357": {"models": [[KUP + "ammo_357.scn", 0.1]], "accent": Color(0.95, 0.5, 0.55)},
+	"ammo_762": {"models": [[KUP + "ammo_762.scn", 0.12]], "accent": Color(0.3, 0.6, 0.45)},
+	"ammo_308": {"models": [[KUP + "ammo_308.scn", 0.08]], "accent": Color(0.9, 0.45, 0.05)},
 	# Medkit: a red first-aid case with a white heart (Kenney mini kit), not an open cardboard box.
 	"medkit": {"models": [[MINI + "aid-defibrillator-red.glb", 0.26]], "accent": Color(0.95, 0.95, 0.95)},
 	"food": {"models": [[FOOD + "can.glb", 0.17], [FOOD + "can-small.glb", 0.1]], "accent": Color(0.85, 0.55, 0.15)},

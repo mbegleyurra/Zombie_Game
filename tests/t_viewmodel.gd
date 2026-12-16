@@ -74,7 +74,7 @@ func _run() -> void:
 	var w: WeaponController = player.weapons
 
 	var ids: Array = WeaponDB.ids()
-	check(ids.size() == 4, "WeaponDB lists %d weapons: %s" % [ids.size(), str(ids)])
+	check(ids.size() == 10, "WeaponDB lists %d weapons: %s" % [ids.size(), str(ids)])
 	for id in ids:
 		w.give_weapon(str(id))
 	var styles := {}
@@ -99,7 +99,7 @@ func _run() -> void:
 		check(mount != null and mount.bone_name == "hand_item_r", "[%s] gun rides the arms' hand_item_r bone" % sid)
 		var style: String = h.style()
 		styles[style] = true
-		check(style == wd.model and style in ["pistol", "smg", "rifle", "shotgun"], "[%s] arms animation set '%s'" % [sid, style])
+		check(style == GunMesh.style(wd.model) and style in ["pistol", "smg", "rifle", "shotgun"], "[%s] arms animation set '%s'" % [sid, style])
 		check(style == "shotgun" if wd.per_round_reload else style != "shotgun", "[%s] style matches per_round_reload=%s" % [sid, str(wd.per_round_reload)])
 		check(w._gun.get_child_count() > 0 and GunMesh.muzzle_of(w._gun) != null, "[%s] gun keeps its muzzle on the hand" % sid)
 		check(h.current_arms_anim() in ["idle", "walk", "idle_crouch", "walk_crouch", "run"], "[%s] idle cycle after the draw (%s)" % [sid, h.current_arms_anim()])
@@ -140,6 +140,20 @@ func _run() -> void:
 		took = _run_to_end(h, 0.033, h.duration() + 1.0)
 		check(took > 0.0 and _arm_ok(h) and _at_rest(h), "[%s] empty reload animation finishes cleanly (%.2fs)" % [sid, took])
 		w.cancel_reload()
+
+		# ---- slide lock: the last shot locks the slide back, the reload that follows must release it
+		if h._ghas("empty"):
+			h.play_fire(true, 0.1)
+			h.advance(0.5)
+			check(h.current_gun_anim() == "empty", "[%s] last round locks the slide back (%s)" % [sid, h.current_gun_anim()])
+			s["mag"] = 0
+			s["chambered"] = false
+			w.state = WeaponController.State.READY
+			w.start_reload()
+			_run_to_end(h, 0.033, h.duration() + 1.0)
+			h.advance(0.3)
+			check(h.current_gun_anim() == "base", "[%s] after the reload the slide is forward again (gun anim '%s')" % [sid, h.current_gun_anim()])
+			w.cancel_reload()
 
 		# ---- cancel mid-way snaps back
 		w.state = WeaponController.State.READY

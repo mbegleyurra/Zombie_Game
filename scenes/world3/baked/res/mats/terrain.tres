@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/world2/terrain2.gdshader" id="1_5y31p"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/soil.png" id="2_xpvn7"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/grass.png" id="3_y6kcp"]
+[ext_resource type="Texture2D" path="res://assets/world2/tex/rock_face.png" id="4_4uq0g"]
+
+[resource]
+resource_name = "terrain"
+render_priority = 0
+shader = ExtResource("1_5y31p")
+shader_parameter/grass_tex = ExtResource("3_y6kcp")
+shader_parameter/dirt_tex = ExtResource("2_xpvn7")
+shader_parameter/rock_tex = ExtResource("4_4uq0g")
+shader_parameter/grass_span = null
+shader_parameter/dirt_span = null
+shader_parameter/rock_span = null
+shader_parameter/dirt_tint = null
+shader_parameter/rock_tint = null

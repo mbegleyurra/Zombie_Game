@@ -1,7 +1,8 @@
 extends SceneTree
-## The Kuptchi gun swap: the game has exactly the four guns of the Kuptchi Retro Weapon Pack, each built from the
-## pack's own model, animated with the pack's first-person arms, firing with the CC0 military SFX pack sounds.
-## Checks: WeaponDB / ItemDB / recipes / loot list only those guns, every model loads from assets/kuptchi_weapons,
+## The Kuptchi gun swap: the four original guns are the Kuptchi Retro Weapon Pack's, each built from the pack's own
+## model, animated with the pack's first-person arms, firing with the CC0 military SFX pack sounds. (Six more guns on
+## Quaternius CC0 models ride the same arms - tests/t_more_guns.gd; here they only count towards the ten.)
+## Checks: WeaponDB / ItemDB / recipes / loot list only game guns, every pack model loads from assets/kuptchi_weapons,
 ## magazine sizes match the models, fire + reload (incl. shotgun per-shell) work, a gunfire AudioStreamPlayer plays
 ## on every shot for the shooter and an AudioStreamPlayer3D for other peers, loot never yields a removed gun, the
 ## (test kit) player carries all four, the arms clips cover draw / hide / fire / reload / ADS and ADS lines the sights up.
@@ -22,7 +23,8 @@ const GUNS := {
 	"shotgun": ["Shotgun_01", 4, "12ga", false],
 }
 const REMOVED := ["ak", "hunting", "ar", "ar_t1", "ar_t2", "ar_t3"]
-const REMOVED_AMMO := ["762", "545", "68", "300"]
+const REMOVED_AMMO := ["545", "68", "300"]   # (7.62 came back with the AKM)
+const ALL_GUNS := ["pistol", "glock", "revolver", "smg", "apc9", "m4", "akm", "rem700", "shotgun", "sawedoff"]
 const ARMS_CLIPS := ["draw", "hide", "idle", "idle_aim", "walk", "walk_aim", "run", "fire", "fire_aim", "aim_start", "aim_end"]
 
 var fails := 0
@@ -62,8 +64,10 @@ func _test_registry() -> void:
 	ids.sort()
 	var want: Array = GUNS.keys()
 	want.sort()
-	check(ids == want, "WeaponDB ids are exactly the four Kuptchi guns %s" % str(ids))
-	check(Array(WeaponDB.GUN_IDS) == ["pistol", "smg", "m4", "shotgun"], "GUN_IDS lists them in slot order")
+	var all_sorted: Array = ALL_GUNS.duplicate()
+	all_sorted.sort()
+	check(ids == all_sorted and want.all(func(k): return ids.has(k)), "WeaponDB ids are the ten game guns, the four Kuptchi guns among them %s" % str(ids))
+	check(Array(WeaponDB.GUN_IDS) == ALL_GUNS, "GUN_IDS lists them in slot order")
 	for r in REMOVED:
 		check(not WeaponDB.has_weapon(r), "removed gun '%s' is gone from WeaponDB" % r)
 	var models := {}
@@ -76,7 +80,7 @@ func _test_registry() -> void:
 		check(not models.has(wd.model), "%s has its own model (no two guns share one)" % id)
 		models[wd.model] = id
 		check(wd.draw_time > 0.0 and wd.ads_time > 0.0, "%s draw %.2fs / ADS %.2fs set" % [id, wd.draw_time, wd.ads_time])
-	check(GunMesh.models().size() == 4, "GunMesh knows only the four pack models %s" % str(GunMesh.models()))
+	check(GunMesh.MODELS.size() == 4 and GunMesh.models().size() == 10, "GunMesh knows the four pack models + six static models %s" % str(GunMesh.models()))
 	var sg: WeaponData = WeaponDB.get_weapon("shotgun")
 	check(sg.per_round_reload and sg.pellets > 1, "shotgun is tube fed and fires buckshot")
 	check(is_equal_approx(sg.reload_time(true, 4), sg.reload_start_time + 4 * sg.round_time + sg.chamber_time), "shotgun empty reload = ReloadStart + 4 x ReloadStep + ReloadEnd (pump)")
@@ -89,7 +93,7 @@ func _test_registry() -> void:
 		if str(d.get("type", "")) == "ammo":
 			check(WeaponDB.CALIBERS.has(ItemDB.reserve_key(str(iid))), "ammo item %s feeds a gun in the game" % iid)
 	weapon_items.sort()
-	check(weapon_items == want, "ItemDB weapon items are exactly the four guns %s" % str(weapon_items))
+	check(weapon_items == all_sorted, "ItemDB weapon items are exactly the ten guns %s" % str(weapon_items))
 	for a in REMOVED_AMMO:
 		check(not ItemDB.has_item("ammo_" + a), "removed ammo ammo_%s is gone" % a)
 	for rc in Recipes.all():
@@ -170,7 +174,7 @@ func _test_loot() -> void:
 				if not WeaponDB.has_weapon(wid):
 					bad[iid] = true
 	check(bad.is_empty(), "rolling every loot table (%d tables x 600) never yields a removed / unknown item %s" % [tables.size(), str(bad.keys())])
-	check(guns_seen.size() >= 3 and guns_seen.keys().all(func(k): return GUNS.has(k)), "loot rolls the game's guns %s" % str(guns_seen.keys()))
+	check(guns_seen.size() >= 3 and guns_seen.keys().all(func(k): return ALL_GUNS.has(k)), "loot rolls the game's guns %s" % str(guns_seen.keys()))
 	var txt := FileAccess.get_file_as_string("res://data/hand_map/placements.json")
 	var stale := []
 	for r in REMOVED:

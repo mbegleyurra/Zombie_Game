@@ -29,20 +29,24 @@ func _run() -> void:
 	root.add_child(menu)
 	await process_frame
 	check(menu.get("world_pick") != null, "main menu has a world picker")
-	check(int(net.world_id) == 2, "menu defaults to the new world (Net.world_id = %d)" % int(net.world_id))
+	check(int(net.world_id) == 3, "menu defaults to the new world (Net.world_id = %d)" % int(net.world_id))
 	var wp: OptionButton = menu.world_pick
-	check(wp.get_item_text(wp.selected).begins_with("New World"), "picker shows 'New World (Dead Acres 2)' selected")
+	check(wp.item_count == 3, "picker lists 3 worlds (%d)" % wp.item_count)
+	check(wp.get_item_text(wp.selected).begins_with("New World"), "picker shows 'New World (Dead Acres 3)' selected")
 	wp.select(1)
 	wp.item_selected.emit(1)
+	check(int(net.world_id) == 2, "choosing 'Dead Acres 2' sets Net.world_id = 2")
+	wp.select(2)
+	wp.item_selected.emit(2)
 	check(int(net.world_id) == 1, "choosing 'Classic World' sets Net.world_id = 1")
 	wp.select(0)
 	wp.item_selected.emit(0)
-	check(int(net.world_id) == 2, "choosing 'New World' sets Net.world_id = 2")
+	check(int(net.world_id) == 3, "choosing 'New World' sets Net.world_id = 3")
 	menu.queue_free()
 	await process_frame
 	check(net.cmdline_world() == 0, "no --world flag on this command line")
-	# ---- host with world 2; a separate client process must load world 2 too
-	net.world_id = 2
+	# ---- host with world 3; a separate client process must load world 3 too
+	net.world_id = 3
 	var port := 17921
 	check(net.host(port) == OK, "host on %d" % port)
 	var got: Array = []
@@ -54,8 +58,8 @@ func _run() -> void:
 	while got.is_empty() and Time.get_ticks_msec() - t0 < 120000:
 		await process_frame
 	print("INFO  client said: ", got)
-	check(not got.is_empty() and str(got[0]).contains("world_id=2"), "client received the host's world choice (world_id=2)")
-	check(not got.is_empty() and str(got[0]).contains("loaded=2"), "client's main.tscn loaded Dead Acres 2")
+	check(not got.is_empty() and str(got[0]).contains("world_id=3"), "client received the host's world choice (world_id=3)")
+	check(not got.is_empty() and str(got[0]).contains("loaded=3"), "client's main.tscn loaded Dead Acres 3")
 	await create_timer(1.0).timeout
 	net.leave()
 	OS.kill(pid)

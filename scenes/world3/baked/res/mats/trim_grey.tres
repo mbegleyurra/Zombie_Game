@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "trim_grey"
+albedo_color = Color(0.45, 0.46, 0.48, 1)
+roughness = 0.9
