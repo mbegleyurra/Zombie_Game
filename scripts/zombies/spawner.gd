@@ -44,6 +44,54 @@ const SpawnMarkers = preload("res://scripts/world/spawn_markers.gd")
 ## Change the number here; change WHERE they stand by editing the worlds' zombie spawn markers.
 const POPULATION := {1: 200, 2: 400}   # world2: 960 m map (was 220 on the 640 m map)
 const SAFE_SPAWN_RADIUS := 45.0   ## no zombie is placed within this many metres of any player spawn point
+## ---- INDOORS (worlds with furnished buildings: Dead Acres 2 / 3). Most of the population starts inside: shuffling
+## about the ground-floor rooms of houses, shops, offices, the police station, ... and dressed for the place (cops in
+## the police station, chefs in restaurant kitchens, farmers in overalls out in the country; see THEMES). They stay
+## in their room until something disturbs them, then walk out through the doors (Zombie.exit_path).
+const INDOOR_SHARE := 0.72        ## share of the population placed inside buildings (the rest on the outdoor markers)
+const INDOOR_SAFE_RADIUS := 25.0  ## indoors (behind walls) zombies may start this close to a player spawn
+const ROOM_AREA_PER_ZOMBIE := 12.0 ## a room holds one zombie per this many m2 of floor (at most ROOM_MAX)
+const ROOM_MAX := 5
+const SKIP_ROOMS := ["stairwell", "bank_vault"]
+## Which zombies are found where: [location_type or room kind prefix, models]. First match wins; room kinds are
+## checked before the building's location type. Kinds whose pool lacks every listed model (runners) fall back to walkers.
+const THEMES := [
+	["police", ["zombie_cop"]],
+	["commercial_kitchen", ["zombie_chef", "zombie_chef", "zombie_butcher"]],
+	["diner", ["zombie_chef", "zombie_red_dress", "zombie_grocer", "zombie_rotten_suit"]],
+	["grocery", ["zombie_grocer", "zombie_grocer", "zombie_butcher", "zombie_yellow_hoodie", "zombie_red_dress"]],
+	["gas_shop", ["zombie_grocer", "zombie_red_hoodie", "zombie_ragged"]],
+	["liquor_store", ["zombie_grocer", "zombie_ragged"]],
+	["kiosk", ["zombie_grocer"]],
+	["hardware_store", ["zombie_grocer", "zombie_overalls"]],
+	["bookstore", ["zombie_grocer", "zombie_green_sweater"]],
+	["office", ["zombie_office_clerk", "zombie_office_clerk", "zombie_rotten_suit"]],
+	["warehouse_office", ["zombie_office_clerk"]],
+	["bank", ["zombie_office_clerk", "zombie_rotten_suit"]],
+	["townhall", ["zombie_office_clerk", "zombie_rotten_suit"]],
+	["church", ["zombie_rotten_suit", "zombie_red_dress", "zombie_bathrobe"]],
+	["hospital", ["zombie_bathrobe", "zombie_bathrobe", "zombie_ragged", "zombie_office_clerk"]],
+	["staff_room", ["zombie_office_clerk", "zombie_bathrobe"]],
+	["hotel_room", ["zombie_bathrobe", "zombie_rotten_suit", "zombie_red_dress"]],
+	["hotel", ["zombie_rotten_suit", "zombie_office_clerk", "zombie_red_dress"]],
+	["fire", ["zombie_ragged", "zombie_overalls"]],
+	["warehouse", ["zombie_overalls", "zombie_ragged", "zombie_red_hoodie"]],
+	["garage", ["zombie_overalls", "zombie_ragged", "zombie_red_hoodie"]],
+	["barn", ["zombie_overalls"]],
+	["machine_shed", ["zombie_overalls"]],
+	["farmhouse", ["zombie_overalls", "zombie_overalls", "zombie_overalls", "zombie_bathrobe", "zombie_green_sweater"]],
+	["trailer", ["zombie_ragged", "zombie_overalls", "zombie_red_hoodie", "zombie_bathrobe"]],
+	["house_bedroom", ["zombie_bathrobe", "zombie_red_dress", "zombie_green_sweater", "zombie_yellow_hoodie"]],
+	["apartment_bedroom", ["zombie_bathrobe", "zombie_red_dress", "zombie_ragged"]],
+	["house", ["zombie_green_sweater", "zombie_yellow_hoodie", "zombie_red_hoodie", "zombie_red_dress", "zombie_bathrobe", "zombie_ragged"]],
+	["apartment", ["zombie_ragged", "zombie_red_hoodie", "zombie_bathrobe", "zombie_yellow_hoodie", "zombie_green_sweater"]],
+	["shops", ["zombie_grocer", "zombie_yellow_hoodie", "zombie_red_dress", "zombie_office_clerk"]],
+]
+## Outdoors away from town (no non-farm building within COUNTRY_DIST): farm hands.
+const COUNTRY_MODELS := ["zombie_overalls", "zombie_overalls", "zombie_overalls", "zombie_ragged", "zombie_red_hoodie"]
+const COUNTRY_DIST := 90.0
+## Homes: filled after the public places (see _indoor_slots).
+const HOMES := ["house", "garage", "apartments", "trailer", "farmhouse", "barn"]
 const SPREAD_CELL := 60.0         ## populate(): cell size of the per-area share (see _pick_spread)
 ## Night factor used for the population's variant mix (pick_kind): 0 = day mix (5 % runners), 1 = night mix.
 const POPULATION_MIX := 0.35
@@ -66,6 +114,8 @@ const REVEAL_STALL_MS := 3000
 @export var dormancy_enabled: bool = true
 ## Overrides POPULATION for this spawner when >= 0 (tests).
 @export var population_override: int = -1
+## Zombies the last populate() placed inside buildings.
+var indoor_count: int = 0
 
 var night_factor: float = 0.0
 var container: Node
@@ -280,24 +330,260 @@ func populate(world: Node) -> int:
 				break
 		if ok:
 			cands.append(row)
-	if want > cands.size():
-		push_warning("ZombieSpawner: population %d > %d usable markers in world %d; placing %d" % [want, cands.size(), wid, cands.size()])
-		want = cands.size()
 	var space := (world as Node3D).get_world_3d().direct_space_state if world is Node3D else null
 	var anchors := _dormancy_anchors()
 	for s in spawns:
 		anchors.append(s)
 	var made := 0
-	for row in _pick_spread(cands, want):
-		_last_row = row
-		var z := spawn_zombie_at(_ground_at(row, world, space), false, _kind_for_roll(float(row[3]), POPULATION_MIX), anchors)
+	# indoors first: most of the town's dead are still where they turned
+	var blds := _buildings(world)
+	var slots: Array = _indoor_slots(blds, space, spawns, want) if not blds.is_empty() else []
+	if want > cands.size() + slots.size():
+		push_warning("ZombieSpawner: population %d > %d usable spots in world %d (%d markers + %d indoors); placing %d" % [
+			want, cands.size() + slots.size(), wid, cands.size(), slots.size(), cands.size() + slots.size()])
+		want = cands.size() + slots.size()
+	var n_in := mini(int(round(float(want) * INDOOR_SHARE)), slots.size()) if not blds.is_empty() else 0
+	n_in = maxi(n_in, want - cands.size())   # too few outdoor markers: the rest go indoors too
+	n_in = mini(n_in, slots.size())
+	indoor_count = 0
+	for i in n_in:
+		var sl: Dictionary = slots[i]
+		var kind := _kind_for_roll(float(sl["roll"]), POPULATION_MIX)
+		var ks := _themed(kind, sl["models"], int(sl["seed"]))
+		_last_row = [sl["pos"].x, sl["pos"].z, float(sl["yaw"]), float(sl["roll"]), int(ks[1]), sl["pos"].y]
+		var z := spawn_zombie_at(sl["pos"], false, int(ks[0]), anchors)
+		if z != null:
+			z.set_indoor(sl["room"], sl["path"], sl["box"])
+			made += 1
+			indoor_count += 1
+	var country := _country_test(blds)
+	for row in _pick_spread(cands, want - n_in):
+		var kind := _kind_for_roll(float(row[3]), POPULATION_MIX)
+		var r2: Array = (row as Array).duplicate()
+		if not blds.is_empty() and country.call(float(row[0]), float(row[1])):
+			var ks := _themed(kind, COUNTRY_MODELS, int(row[4]))
+			kind = int(ks[0])
+			r2[4] = int(ks[1])
+		_last_row = r2
+		var z := spawn_zombie_at(_ground_at(r2, world, space), false, kind, anchors)
 		if z != null:
 			made += 1
 	initial_population = made
-	print("[Spawner] world %d: placed a fixed population of %d zombies in %d ms (%d dormant, %d of them hidden; %d markers usable, none within %.0f m of a player spawn)" % [
-		wid, made, Time.get_ticks_msec() - t0, dormant_count(), hidden_count(), cands.size(), SAFE_SPAWN_RADIUS])
+	print("[Spawner] world %d: placed a fixed population of %d zombies (%d indoors) in %d ms (%d dormant, %d of them hidden; %d markers usable, none within %.0f m of a player spawn)" % [
+		wid, made, indoor_count, Time.get_ticks_msec() - t0, dormant_count(), hidden_count(), cands.size(), SAFE_SPAWN_RADIUS])
 	population_placed.emit(made)
 	return made
+
+
+# ================================================================== indoors
+
+## Building roots of a generated world (meta "rooms" / "footprint" / "entrances"), in tree order.
+func _buildings(world: Node) -> Array:
+	var out: Array = []
+	if world == null:
+		return out
+	for n in world.find_children("*", "Node3D", true, false):
+		if n.has_meta("rooms") and n.has_meta("footprint") and n.has_meta("entrances"):
+			out.append(n)
+	return out
+
+
+## The models for a room: THEMES by room kind, then by the building's location type, else the default pools.
+static func theme_models(location_type: String, room_kind: String) -> Array:
+	for t in THEMES:
+		if room_kind.begins_with(str(t[0])):
+			return t[1]
+	for t in THEMES:
+		if location_type.begins_with(str(t[0])):
+			return t[1]
+	return []
+
+
+## [kind, variant_seed] for a zombie of `kind` dressed as one of `models` (Zombie.model_name picks
+## pool[variant_seed % pool.size()]). Runners only wear the lean runner models: a runner drawn an outfit that is
+## not one becomes a walker in it. Bloaters and brutes keep their own model. Empty `models`: unchanged.
+static func _themed(kind: int, models: Array, base_seed: int) -> Array:
+	if models.is_empty() or kind == Zombie.KIND_BLOATER or kind == Zombie.KIND_BRUTE:
+		return [kind, base_seed]
+	var m: String = models[posmod(base_seed, models.size())]
+	var k := kind
+	if k == Zombie.KIND_RUNNER and not Zombie.RUNNER_MODELS.has(m):
+		k = Zombie.KIND_WALKER   # the outfit of the place wins over the lean runner build
+	var pool: Array[String] = Zombie.RUNNER_MODELS if k == Zombie.KIND_RUNNER else Zombie.WALKER_MODELS
+	var idx := pool.find(m)
+	if idx < 0:
+		return [kind, base_seed]
+	return [k, idx + pool.size() * (absi(base_seed) % 997)]
+
+
+## Callable(x, z) -> bool: an outdoor spot out in the country (no town building within COUNTRY_DIST).
+func _country_test(blds: Array) -> Callable:
+	var town: Array = []
+	for b in blds:
+		var lt := str(b.get_meta("location_type", ""))
+		if lt != "farmhouse" and lt != "barn" and lt != "garage" and lt != "trailer":
+			var o: Vector3 = (b as Node3D).global_position
+			town.append(Vector2(o.x, o.z))
+	return func(x: float, z: float) -> bool:
+		var p := Vector2(x, z)
+		for t in town:
+			if p.distance_squared_to(t) < COUNTRY_DIST * COUNTRY_DIST:
+				return false
+		return true
+
+
+## Every indoor spot for up to `want` zombies, best first: one zombie per ground-floor room in a shuffled
+## (deterministic) order, then a second in the rooms big enough for two, and so on. Each slot:
+## {pos, yaw, roll, seed, room (world AABB of the floor), path (door points out), xf, fp, models}.
+func _indoor_slots(blds: Array, space: PhysicsDirectSpaceState3D, spawns: Array, want: int) -> Array:
+	var rooms: Array = []   # [order key, building, room dict, capacity, exit path]
+	for b in blds:
+		var bn := b as Node3D
+		var xf := bn.global_transform
+		var lt := str(bn.get_meta("location_type", ""))
+		var paths := _exit_paths(bn)
+		var rl: Array = bn.get_meta("rooms")
+		var box := AABB()
+		for r0 in rl:
+			if int((r0 as Dictionary).get("f", 0)) == 0:
+				var a0: AABB = xf * ((r0 as Dictionary)["aabb"] as AABB)
+				box = a0 if box.size == Vector3.ZERO else box.merge(a0)
+		box = box.grow(0.25)
+		for ri in rl.size():
+			var r: Dictionary = rl[ri]
+			if int(r.get("f", 0)) != 0 or SKIP_ROOMS.has(str(r["kind"])) or not paths.has(ri):
+				continue
+			var wa: AABB = xf * (r["aabb"] as AABB)
+			var area := wa.size.x * wa.size.z
+			if wa.size.x < 1.6 or wa.size.z < 1.6:
+				continue
+			var c := wa.get_center()
+			var near := false
+			for s in spawns:
+				if Vector2(c.x, c.z).distance_to(Vector2((s as Vector3).x, (s as Vector3).z)) < INDOOR_SAFE_RADIUS:
+					near = true
+					break
+			if near:
+				continue
+			var cap := clampi(int(area / ROOM_AREA_PER_ZOMBIE), 1, ROOM_MAX)
+			rooms.append({"b": bn, "r": r, "wa": wa, "cap": cap, "path": paths[ri], "lt": lt, "box": box,
+				"public": not HOMES.has(lt), "key": "%s|%d" % [str(bn.get_path()), ri]})
+	var out: Array = []
+	var placed := {}   # room key -> Array of spots
+	for k in ROOM_MAX:
+		var pass_rooms: Array = []
+		for rm in rooms:
+			if int(rm["cap"]) > k:
+				pass_rooms.append(rm)
+		# first pass: every public place (police station, diners, shops, offices, ...) gets its staff before the homes
+		pass_rooms.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if k == 0 and bool(a["public"]) != bool(b["public"]):
+				return bool(a["public"])
+			return hash("%s#%d" % [a["key"], k]) < hash("%s#%d" % [b["key"], k]))
+		for rm in pass_rooms:
+			if out.size() >= want:
+				return out
+			var sl := _room_spot(rm, space, placed.get(rm["key"], []), k)
+			if sl.is_empty():
+				continue
+			if not placed.has(rm["key"]):
+				placed[rm["key"]] = []
+			(placed[rm["key"]] as Array).append(sl["pos"])
+			out.append(sl)
+	return out
+
+
+## A free floor spot in room `rm` (not inside furniture, not on another zombie), or {}.
+func _room_spot(rm: Dictionary, space: PhysicsDirectSpaceState3D, taken: Array, k: int) -> Dictionary:
+	var wa: AABB = rm["wa"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s~%d" % [rm["key"], k])
+	var fy := wa.position.y
+	for _t in 14:
+		var x := rng.randf_range(wa.position.x + 0.55, wa.end.x - 0.55)
+		var z := rng.randf_range(wa.position.z + 0.55, wa.end.z - 0.55)
+		var spot := Vector3(x, fy + 0.1, z)
+		if space != null:
+			var res := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, fy + 1.0, z), Vector3(x, fy - 0.8, z), MASK_WORLD))
+			if res.is_empty() or absf((res["position"] as Vector3).y - fy) > 0.35:
+				continue   # furniture (bed, counter) or no floor under the spot
+			spot = (res["position"] as Vector3) + Vector3.UP * 0.1
+			if not _clear(spot, space):
+				continue
+		var crowded := false
+		for o in taken:
+			if (o as Vector3).distance_to(spot) < 1.0:
+				crowded = true
+				break
+		if crowded:
+			continue
+		var r: Dictionary = rm["r"]
+		return {"pos": spot, "yaw": rng.randf() * TAU, "roll": rng.randf(), "seed": rng.randi() % 100000,
+			"room": AABB(Vector3(wa.position.x, fy, wa.position.z), Vector3(wa.size.x, 2.0, wa.size.z)),
+			"path": rm["path"], "box": rm["box"],
+			"models": theme_models(str(rm["lt"]), str(r["kind"]))}
+	return {}
+
+
+## Ground-floor room index -> door points (world) leading out of the building from that room, ending 1.4 m outside
+## an entrance. Rooms are linked by the door points they share; a door at an entrance leads out. Rooms with no way
+## out (none in a sound building) are left out.
+static func _exit_paths(b: Node3D) -> Dictionary:
+	var xf := b.global_transform
+	var inv := xf.affine_inverse()
+	var rl: Array = b.get_meta("rooms")
+	var ents: Array = b.get_meta("entrances")
+	var ext: Array = []   # [local door point, world outside point]
+	for e in ents:
+		var o: Vector3 = e[0]
+		var i: Vector3 = e[1]
+		var d := inv * (i + (o - i) * (1.6 / 3.0))
+		ext.append([d, o])
+	var ground: Array = []
+	for ri in rl.size():
+		if int((rl[ri] as Dictionary).get("f", 0)) == 0:
+			ground.append(ri)
+	# door -> rooms
+	var near := func(a: Vector3, c: Vector3, tol: float) -> bool:
+		return Vector2(a.x - c.x, a.z - c.z).length() < tol
+	var prev := {}     # room -> [previous room (toward the exit), door point] ; exits have [-1, door, outside]
+	var queue: Array = []
+	for ri in ground:
+		for d in (rl[ri] as Dictionary)["doors"]:
+			for e in ext:
+				if near.call(d, e[0], 0.7):
+					if not prev.has(ri):
+						prev[ri] = [-1, d, e[1]]
+						queue.append(ri)
+	var qi := 0
+	while qi < queue.size():
+		var cur: int = queue[qi]
+		qi += 1
+		for d in (rl[cur] as Dictionary)["doors"]:
+			for ri in ground:
+				if prev.has(ri):
+					continue
+				for d2 in (rl[ri] as Dictionary)["doors"]:
+					if near.call(d, d2, 0.4):
+						prev[ri] = [cur, d]
+						queue.append(ri)
+						break
+	var out := {}
+	for ri in prev.keys():
+		var path := PackedVector3Array()
+		var cur: int = ri
+		var guard := 0
+		while guard < 64:
+			guard += 1
+			var st: Array = prev[cur]
+			var dp: Vector3 = xf * (st[1] as Vector3)
+			path.append(dp)
+			if int(st[0]) < 0:
+				path.append(st[2] as Vector3)
+				break
+			cur = int(st[0])
+		out[ri] = path
+	return out
 
 
 ## `want` rows out of `cands`, spread over the whole map in proportion to the authored marker density: the markers are
@@ -317,6 +603,17 @@ func _pick_spread(cands: Array, want: int) -> Array:
 		(cells[key] as Array).append(row)
 	var keys: Array = cells.keys()
 	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	if want < keys.size() * 2:
+		# few zombies for many cells (most of the population is indoors): largest-remainder quotas would hand
+		# nearly all of them to the densest cells. Take every (n / want)-th marker through the cells in order
+		# instead: each area still gets its marker share, to within one zombie per stride.
+		var ordered: Array = []
+		for key in keys:
+			ordered.append_array(cells[key])
+		var picked: Array = []
+		for k in want:
+			picked.append(ordered[int(floor((float(k) + 0.5) * float(ordered.size()) / float(want)))])
+		return picked
 	var quota := {}
 	var rem: Array = []
 	var given := 0

@@ -1318,14 +1318,13 @@ func _rpc_shot_fx(origin: Vector3, velocities: PackedVector3Array, gravity: floa
 			b.set_visual_start(vis)
 	var wid := weapon_id if weapon_id != "" else equipped_id
 	GunAudio.shot(self, wid, true)   # the gunshot, 3D at this player
-	# flash, smoke and brass at the gun this peer actually sees in the shooter's hands
+	# flash and brass at the gun this peer actually sees in the shooter's hands
 	var gun := shot_visual_gun()
 	if gun != null and velocities.size() > 0:
 		var dir := velocities[0].normalized()
 		var fx := preload("res://scripts/weapons/shot_fx.gd")
 		var wd := WeaponDB.get_weapon(wid) if WeaponDB.has_weapon(wid) else null
 		fx.world_flash(self, vis, dir, WeaponController.flash_size(wd) * 0.75)
-		fx.muzzle_smoke(self, vis, dir, 2)
 		if wd != null and not wd.revolver:
 			fx.eject_casing(self, gun, wd.caliber, velocity)
 

@@ -178,4 +178,4 @@ func extra_checks() -> void:
 	check(int(rep.get("added", 0)) + int(rep.get("moved", 0)) > 0, "gun spots placed guns in this world")
 	var sp = get_first_node_in_group("spawner")
 	if sp != null and sp.has_method("population_target"):
-		check(int(sp.population_target(3)) == 400, "zombie population for world 3 is 400 (%d)" % int(sp.population_target(3)))
+		check(int(sp.population_target(3)) == 500, "zombie population for world 3 is 500 (%d)" % int(sp.population_target(3)))

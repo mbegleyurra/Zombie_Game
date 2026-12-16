@@ -174,6 +174,7 @@ func _run() -> void:
 	w._home = w.global_position
 	w._set_state(Zombie.State.WANDER)
 	w._wander_target = w.global_position + Vector3(0, 0, -30)
+	w.anim_lod = false   # the check below reads the playback rate on an arbitrary frame
 	await _frames(70)
 	var walk_clip: String = w._anim_player.current_animation
 	check(w._anim_player.is_playing() and walk_clip == Zombie.CLIP_SHAMBLE, "walking zombie plays 'Zombie Shamble' (%s, speed x%.2f at %.2f m/s)" % [walk_clip, w._anim_player.speed_scale, w._anim_speed])
@@ -257,8 +258,9 @@ func _run() -> void:
 				gib_mi = c
 	# the gib is the model's own head (its triangles, rebuilt as a plain mesh: one vertex per corner)
 	var gib_v: int = (gib_mi.mesh as ArrayMesh).surface_get_array_len(0) if gib_mi != null and gib_mi.mesh is ArrayMesh else 0
-	check(gib_mi != null and not (gib_mi.mesh is PrimitiveMesh) and gib_v > 300, "head gib is the model's own head mesh (%d vertices)" % gib_v)
-	check(cut_idx < full_idx and cut_idx + gib_v == full_idx, "body mesh loses exactly the head's triangles (%d -> %d indices, gib %d)" % [full_idx, cut_idx, gib_v])
+	# a 150-damage headshot is past Zombie.HEAD_BURST: the head bursts into pieces of its own mesh (last_gib is one)
+	check(gib_mi != null and not (gib_mi.mesh is PrimitiveMesh) and gib_v > 30, "head gib is a piece of the model's own head mesh (%d vertices)" % gib_v)
+	check(cut_idx < full_idx - gib_v, "body mesh loses the head's triangles (%d -> %d indices, one fragment %d)" % [full_idx, cut_idx, gib_v])
 	check(zh._stump_info.size() == 1 and int(zh._stump_info[0][0]) == zh._rig.b("Head"), "neck stump rides the head bone")
 	var zr: Zombie = sp.spawn_zombie_at(Vector3(50, 0.1, -40), false, Zombie.KIND_WALKER)
 	zr.rotation.y = 0.0

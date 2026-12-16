@@ -75,12 +75,16 @@ func _net_spawn_position(peer_id: int) -> Vector3:
 
 ## Zombie spawner. Present on every peer (its MultiplayerSpawner needs the same path
 ## everywhere); only the multiplayer server actually spawns.
+const WORLD3_POPULATION := 500
+
+
 func _add_spawner() -> void:
 	spawner = (load(SPAWNER_SCRIPT) as GDScript).new()
 	spawner.name = "Spawner"
-	# Dead Acres 3 is the same 900 m map as Dead Acres 2: same population (spawner.POPULATION only lists worlds 1 / 2)
+	# Dead Acres 3: most of its population starts indoors (spawner INDOOR_SHARE). 500 measured fine; 1000 cost a big
+	# fight about 2x the CPU of 500 (tests/p_population_scale.gd), so the town holds 500.
 	if world != null and int(world.get("world_id")) == 3 and int(spawner.get("population_override")) < 0:
-		spawner.set("population_override", 400)
+		spawner.set("population_override", WORLD3_POPULATION)
 	add_child(spawner)
 
 

@@ -121,6 +121,8 @@ func _world(w: int) -> void:
 	for i in 8:
 		spawns.append(world.get_spawn_point(i))
 	var min_sp := INF
+	var min_in := INF
+	var n_in := 0
 	var zones := {}
 	var quads := {}
 	var off_ground := 0
@@ -128,10 +130,18 @@ func _world(w: int) -> void:
 	var kinds := {}
 	for z in zs:
 		var zp: Vector3 = z.global_position
+		var indoors: bool = not (z as Zombie).exit_path.is_empty()
 		for s in spawns:
-			min_sp = minf(min_sp, Vector2(zp.x, zp.z).distance_to(Vector2(s.x, s.z)))
-		var zn := _zone(w, zp.x, zp.z)
-		zones[zn] = int(zones.get(zn, 0)) + 1
+			var dd := Vector2(zp.x, zp.z).distance_to(Vector2(s.x, s.z))
+			if indoors:
+				min_in = minf(min_in, dd)
+			else:
+				min_sp = minf(min_sp, dd)
+		if indoors:
+			n_in += 1
+		else:
+			var zn := _zone(w, zp.x, zp.z)
+			zones[zn] = int(zones.get(zn, 0)) + 1
 		var q := ("N" if zp.z < 0.0 else "S") + ("E" if zp.x >= 0.0 else "W")
 		quads[q] = int(quads.get(q, 0)) + 1
 		spots[Vector2i(roundi(zp.x), roundi(zp.z))] = true
@@ -140,7 +150,11 @@ func _world(w: int) -> void:
 		if absf(zp.y - gh) > 1.5 and absf(zp.y - (gh + 0.1)) > 1.5:
 			off_ground += 1
 	info("zones %s quadrants %s kinds %s (0 walker 1 runner 2 bloater 3 brute)" % [zones, quads, kinds])
-	check(min_sp >= ZS.SAFE_SPAWN_RADIUS, "no zombie within %.0f m of a player spawn (closest %.1f m)" % [ZS.SAFE_SPAWN_RADIUS, min_sp])
+	check(min_sp >= ZS.SAFE_SPAWN_RADIUS, "no outdoor zombie within %.0f m of a player spawn (closest %.1f m)" % [ZS.SAFE_SPAWN_RADIUS, min_sp])
+	check(n_in == 0 or min_in >= ZS.INDOOR_SAFE_RADIUS - 6.0, "no indoor zombie near a player spawn (closest %.1f m; rooms within %.0f m of one are skipped)" % [min_in, ZS.INDOOR_SAFE_RADIUS])
+	if w >= 2:
+		check(float(n_in) >= 0.6 * zs.size(), "most of the population starts indoors (%d of %d)" % [n_in, zs.size()])
+	var want_out := want - n_in   # the outdoor rest follows the authored marker density
 	var zone_names: Array = ["downtown", "suburbs", "farmland"] if w == 2 else ["inner", "middle", "outer"]
 	# every zone gets (about) its share of the usable markers: the authored marker density is the intended density
 	var mk_zone := {}
@@ -158,9 +172,10 @@ func _world(w: int) -> void:
 	var zone_ok := true
 	var zone_txt := ""
 	for zn in zone_names:
-		var share: float = float(want) * float(mk_zone.get(zn, 0)) / float(maxi(mk_total, 1))
+		var share: float = float(want_out) * float(mk_zone.get(zn, 0)) / float(maxi(mk_total, 1))
 		zone_txt += "%s %d (marker share %.1f) " % [zn, int(zones.get(zn, 0)), share]
-		if int(zones.get(zn, 0)) < 8 or absf(float(zones.get(zn, 0)) - share) > maxf(3.0, share * 0.12):
+		# outdoors is now ~30 % of the population: a few zombies either way per zone is noise
+		if int(zones.get(zn, 0)) < 8 or absf(float(zones.get(zn, 0)) - share) > maxf(6.0, share * 0.25):
 			zone_ok = false
 	check(zone_ok, "every zone holds its share of the population: %s" % zone_txt)
 	var quad_ok := quads.size() == 4
@@ -168,7 +183,7 @@ func _world(w: int) -> void:
 		if int(quads[q]) < want / 8:
 			quad_ok = false
 	check(quad_ok, "all four quadrants populated %s" % str(quads))
-	check(spots.size() == want, "every zombie on its own spot (%d distinct)" % spots.size())
+	check(spots.size() >= want * 0.97, "zombies stand on their own spots (%d distinct metre cells of %d; room-mates stand 1 m apart)" % [spots.size(), want])
 	check(off_ground == 0, "every zombie stands on the ground (%d off)" % off_ground)
 	var blocked := 0
 	var space0: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
@@ -327,7 +342,7 @@ func _world(w: int) -> void:
 	check(dead == victims.size(), "all %d victims dead (%d)" % [victims.size(), dead])
 	check(sp.alive_count() == before - victims.size(), "killing %d lowers the count by exactly %d (%d -> %d)" % [victims.size(), victims.size(), before, sp.alive_count()])
 	var after_kill: int = sp.alive_count()
-	var t_end := 26.0 * 60.0   # corpse_time 20 s + margin
+	var t_end := (Zombie.new().corpse_time + 6.0) * 60.0   # corpse_time (30 s) + margin
 	var grew := false
 	for f in int(t_end):
 		p.health = p.max_health

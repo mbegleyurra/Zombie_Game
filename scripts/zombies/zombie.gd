@@ -157,7 +157,7 @@ const GAIT_SQUIRM := 3   ## no legs, no arms: wriggles in place
 @export var wind_up_time: float = 0.55      ## telegraphed, planted wind-up before a swing lands
 @export var hearing_scale: float = 1.0
 @export var wander_radius: float = 12.0
-@export var corpse_time: float = 20.0
+@export var corpse_time: float = 30.0   ## seconds a corpse lies (and can still be shot) before it despawns
 @export var piece_damage: float = 20.0      ## damage per swing against a player-built piece
 @export var piece_interval: float = 1.0
 
@@ -198,6 +198,16 @@ var _target: Player = null
 var _last_known: Vector3 = Vector3.ZERO
 var _lost_timer: float = 0.0
 var _home: Vector3 = Vector3.ZERO
+# ---- indoor zombies (server-side AI only; set by ZombieSpawner.populate for zombies placed inside buildings) ----
+## World-space floor box of the room the zombie was placed in: while calm it shuffles around inside it. Empty
+## (size zero) for outdoor zombies and once the zombie has left its building.
+var indoor_room: AABB = AABB()
+## Door points from that room to the outside (through the rooms in between), ending just outside the building.
+## Used while the zombie heads for something outside its building (a gunshot, a player it chases), so it walks
+## out through the doors instead of pressing against a wall towards the noise.
+var exit_path: PackedVector3Array = PackedVector3Array()
+var _exit_i: int = 0
+var _bld_box: AABB = AABB()   ## world box of the home building's ground-floor rooms; size zero = no building
 var _wander_target: Vector3 = Vector3.ZERO
 var _investigate_pos: Vector3 = Vector3.ZERO
 var _state_time: float = 0.0
@@ -278,6 +288,14 @@ var _attack_anim: float = 0.0
 var _hit_flash: float = 0.0
 var _wind_pose: float = 0.0
 var _fall: float = 0.0
+# corpse hit reaction (every peer, started in _hit_fx): a quick jerk of the body and the limb hit, decaying
+var _jolt: float = 0.0
+var _jolt_t: float = 0.0
+var _jolt_dir: Vector3 = Vector3.ZERO
+var _jolt_at: Vector3 = Vector3.ZERO
+var _jolt_seed: int = 0
+var _jolt_bone: int = -1
+const JOLT_TIME := 0.32
 var _crawl_t: float = 0.0
 var _gib_dir: Vector3 = Vector3.BACK
 
@@ -323,6 +341,12 @@ class LimbHitbox extends StaticBody3D:
 
 	func is_head_hit(world_pos: Vector3) -> bool:
 		return is_instance_valid(zombie) and zombie.is_head_hit(world_pos)
+
+
+## A lying corpse's hit shape (torso and legs capsules along the posed bones): bullets and melee still strike the
+## body after death (layer 4, which nothing walks against), and Zombie._corpse_hit makes it react.
+class CorpseHit extends LimbHitbox:
+	pass
 
 
 func _ready() -> void:
@@ -410,6 +434,8 @@ func is_head_hit(world_pos: Vector3) -> bool:
 	if _rig != null:
 		if not _part_present(PART_HEAD):
 			return false
+		if state_id == State.DEAD:
+			return world_pos.distance_to(_rig.head_world()) <= clampf(_rig.head_radius, 0.09, 0.14) + 0.05
 		# the bullet reports where it met the movement capsule, which sits up to ~0.25 m off the
 		# skull (behind it, from the back): above the chin and within the capsule's reach of the
 		# head counts. Works the same for a crawler's low head.
@@ -444,7 +470,10 @@ static func trauma_of(x: float, blast: float = -1.0) -> float:
 
 ## Server only. `hit_pos` ZERO = unknown (region falls back to the headshot flag).
 func _take_damage(amount: float, headshot: bool, attacker: int, hit_pos: Vector3 = Vector3.ZERO, shot_dir: Vector3 = Vector3.ZERO) -> void:
-	if state_id == State.DEAD or amount <= 0.0:
+	if amount <= 0.0:
+		return
+	if state_id == State.DEAD:
+		_corpse_hit(amount, headshot, attacker, hit_pos, shot_dir)
 		return
 	health -= amount
 	_hit_flash = 0.15
@@ -572,6 +601,117 @@ func _knock(dir: Vector3, amount: float, headshot: bool) -> float:
 	velocity.z += dir.z * push * KNOCK_SPEED_SCALE
 	velocity.y = maxf(velocity.y, 1.1 if not _crawling else 0.35)   # small hop so the shove reads
 	return push
+
+
+## Server: a shot into a corpse. It still bleeds and tears (wounds, a heavy round takes a limb, a big headshot bursts
+## the head), and the body jolts with the hit (on every peer, in _hit_fx); it is already dead, so nothing else.
+func _corpse_hit(amount: float, headshot: bool, attacker: int, hit_pos: Vector3, shot_dir: Vector3) -> void:
+	if not _dead_handled or _rig == null:
+		return
+	var dir := shot_dir.normalized() if shot_dir.length_squared() > 0.0001 else _push_dir(attacker, shot_dir)
+	var at := hit_pos if hit_pos != Vector3.ZERO else global_position + Vector3.UP * 0.25
+	_last_hit_amount = amount
+	var off := 0
+	var parts: Array = [[PART_HEAD, 1.0]] if headshot else _corpse_parts(at)
+	for e in parts:
+		off |= _damage_part(int(e[0]), amount * float(e[1]), false, amount)
+	off &= ~PART_TORSO
+	if off != 0:
+		_gib_dir = dir
+		severed |= off
+	_hit_fx_all(at, dir, amount, headshot or (off & PART_HEAD) != 0)
+	# the round shoves the body a little along the ground
+	var shove := Vector3(dir.x, 0.0, dir.z) * clampf(amount * 0.0015, 0.01, 0.07)
+	global_position += shove
+
+
+## Parts under a hit point on a lying body: the nearest limb segment within reach of the point (else the torso).
+func _corpse_parts(at: Vector3) -> Array:
+	var best := 0
+	var best_d := 0.16 * _body_dims.x
+	for part in [PART_ARM_L, PART_ARM_R, PART_FOREARM_L, PART_FOREARM_R, PART_LEG_L, PART_LEG_R, PART_SHIN_L, PART_SHIN_R]:
+		if not _part_present(part):
+			continue
+		var seg: Array = _corpse_seg(part)
+		if seg.is_empty():
+			continue
+		var d := _seg_point_dist(at, seg[0], seg[1])
+		if d < best_d:
+			best_d = d
+			best = part
+	if best == 0 and _part_present(PART_HEAD) and at.distance_to(_rig.head_world()) < clampf(_rig.head_radius, 0.09, 0.14) + 0.05:
+		best = PART_HEAD
+	return [[best, 1.0]]
+
+
+const _CORPSE_BONES := {
+	PART_ARM_L: ["LeftArm", "LeftForeArm"], PART_ARM_R: ["RightArm", "RightForeArm"],
+	PART_FOREARM_L: ["LeftForeArm", "LeftHand"], PART_FOREARM_R: ["RightForeArm", "RightHand"],
+	PART_LEG_L: ["LeftUpLeg", "LeftLeg"], PART_LEG_R: ["RightUpLeg", "RightLeg"],
+	PART_SHIN_L: ["LeftLeg", "LeftFoot"], PART_SHIN_R: ["RightLeg", "RightFoot"],
+}
+
+
+func _corpse_seg(part: int) -> Array:
+	var names: Array = _CORPSE_BONES[part]
+	var a := _rig.b(names[0])
+	var b := _rig.b(names[1])
+	if a < 0 or b < 0:
+		return []
+	return [_bone_pos(a), _bone_pos(b)]
+
+
+func _bone_pos(bone: int) -> Vector3:
+	return _skel.global_transform * _skel.get_bone_global_pose(bone).origin
+
+
+static func _seg_point_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## Every peer: (re)build the lying corpse's hit shape from the posed bones: a torso capsule hips -> head and one
+## capsule per remaining leg.
+func _build_corpse_hit() -> void:
+	if _rig == null or not is_inside_tree() or state_id != State.DEAD:
+		return
+	var ch := get_node_or_null("CorpseHit") as CorpseHit
+	if ch == null:
+		ch = CorpseHit.new()
+		ch.name = "CorpseHit"
+		ch.zombie = self
+		ch.collision_layer = 4
+		ch.collision_mask = 0
+		add_child(ch)
+	for c in ch.get_children():
+		ch.remove_child(c)
+		c.queue_free()
+	var hips := _bone_pos(_rig.b("Hips"))
+	var segs: Array = []
+	var top := _rig.head_world() if _part_present(PART_HEAD) else _bone_pos(_rig.b("Neck"))
+	segs.append([hips, top, 0.2 * _body_dims.x])
+	for leg in [[PART_LEG_L, PART_SHIN_L, "LeftUpLeg", "LeftFoot", "LeftLeg"], [PART_LEG_R, PART_SHIN_R, "RightUpLeg", "RightFoot", "RightLeg"]]:
+		if not _part_present(leg[0]):
+			continue
+		var end := _bone_pos(_rig.b(leg[3] if _part_present(leg[1]) else leg[4]))
+		segs.append([_bone_pos(_rig.b(leg[2])), end, 0.1 * _body_dims.x])
+	for sg in segs:
+		var a: Vector3 = sg[0]
+		var b: Vector3 = sg[1]
+		var r: float = sg[2]
+		var ln := a.distance_to(b)
+		if ln < 0.05:
+			continue
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = r
+		cap.height = ln + r * 2.0
+		cs.shape = cap
+		ch.add_child(cs)
+		var y := (b - a) / ln
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+		cs.global_transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
 
 
 func _die() -> void:
@@ -1352,6 +1492,20 @@ func _rpc_hit_fx(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> v
 
 func _hit_fx(pos: Vector3, dir: Vector3, amount: float, headshot: bool) -> CPUParticles3D:
 	_gib_dir = dir
+	if state_id == State.DEAD and _dead_handled:
+		_jolt = clampf(0.45 + amount / 60.0, 0.45, 1.6)
+		_jolt_dir = dir
+		_jolt_at = pos
+		_jolt_seed += 1
+		_jolt_t = 0.0
+		_jolt_bone = -1
+		if _rig != null:
+			var jp: int = int(_corpse_parts(pos)[0][0])
+			if _CORPSE_BONES.has(jp) and _part_present(jp):
+				_jolt_bone = _rig.b(_CORPSE_BONES[jp][0])
+			elif jp == PART_HEAD:
+				_jolt_bone = _rig.b("Neck")
+			_build_corpse_hit.call_deferred()
 	_last_hit_amount = maxf(_last_hit_amount, amount)
 	var ps := _blood_burst(pos, dir, blood_amount(amount, headshot), 1.0 + (0.4 if headshot else 0.0))
 	var crowded := _fx_hits_this_frame() > 3   # 4+ hits this frame already: skip the extra decals
@@ -1693,15 +1847,52 @@ func _perceive() -> void:
 
 func _separation() -> void:
 	_sep = Vector3.ZERO
-	for n in get_tree().get_nodes_in_group("zombies"):
+	var grid := _sep_grid(get_tree())
+	var c := Vector2i(floori(global_position.x / SEP_CELL), floori(global_position.z / SEP_CELL))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var cell: Array = grid.get(Vector2i(c.x + dx, c.y + dz), [])
+			for z in cell:
+				if z == self or not is_instance_valid(z) or (z as Zombie).state_id == State.DEAD:
+					continue
+				var off := global_position - (z as Zombie).global_position
+				off.y = 0.0
+				var d := off.length()
+				if d < 1.0 and d > 0.001:
+					_sep += off / d * (1.0 - d)
+
+
+## Separation neighbours: every living zombie binned in SEP_CELL m cells, rebuilt every 6 physics frames
+## (a scan of the whole population per zombie made the cost grow with population x awake zombies).
+const SEP_CELL := 2.0
+const HITBOX_NEAR := 25.0
+const HITBOX_EVERY := 3
+const ANIM_LOD_DIST := 30.0
+## Distant zombies are posed every other frame (see _skip_pose). Tests that measure per-frame playback turn it off.
+var anim_lod: bool = true
+var _pose_acc: float = 0.0
+var _pose_still: bool = false
+static var _sep_cells: Dictionary = {}
+static var _sep_frame: int = -1
+
+
+static func _sep_grid(tree: SceneTree) -> Dictionary:
+	var f := Engine.get_physics_frames()
+	if f - _sep_frame < 6 and f >= _sep_frame:
+		return _sep_cells   # 0.1 s old at most: the neighbours have moved a few cm
+	_sep_frame = f
+	_sep_cells = {}
+	for n in tree.get_nodes_in_group("zombies"):
 		var z := n as Zombie
-		if z == null or z == self or z.state_id == State.DEAD:
+		if z == null or z.state_id == State.DEAD:
 			continue
-		var off := global_position - z.global_position
-		off.y = 0.0
-		var d := off.length()
-		if d < 1.0 and d > 0.001:
-			_sep += off / d * (1.0 - d)
+		var p := z.global_position
+		var k := Vector2i(floori(p.x / SEP_CELL), floori(p.z / SEP_CELL))
+		if not _sep_cells.has(k):
+			_sep_cells[k] = [z]
+		else:
+			(_sep_cells[k] as Array).append(z)
+	return _sep_cells
 
 
 # ================================================================== state machine
@@ -1713,10 +1904,17 @@ func _set_state(s: int) -> void:
 		State.IDLE:
 			_state_limit = randf_range(3.0, 8.0)
 		State.WANDER:
-			var ang := randf() * TAU
-			var r := randf_range(3.0, wander_radius)
-			_wander_target = _home + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
-			_state_limit = 12.0
+			if indoor_room.size != Vector3.ZERO:
+				# indoors: shuffle about the room it was left in
+				var lo := indoor_room.position
+				var hi := indoor_room.end
+				_wander_target = Vector3(lerpf(lo.x + 0.6, hi.x - 0.6, randf()), global_position.y, lerpf(lo.z + 0.6, hi.z - 0.6, randf()))
+				_state_limit = 8.0
+			else:
+				var ang := randf() * TAU
+				var r := randf_range(3.0, wander_radius)
+				_wander_target = _home + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
+				_state_limit = 12.0
 		State.INVESTIGATE:
 			_state_limit = 16.0
 		State.ATTACK:
@@ -1730,10 +1928,12 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	if state_id == State.DEAD:
-		if not is_on_floor():
-			velocity.y -= GRAVITY * delta
 		velocity.x = 0.0
 		velocity.z = 0.0
+		if is_on_floor() and _fall >= 1.0:
+			return   # settled corpse: nothing to move (a corpse shove moves global_position directly)
+		if not is_on_floor():
+			velocity.y -= GRAVITY * delta
 		move_and_slide()
 		return
 	if not is_on_floor():
@@ -2001,7 +2201,46 @@ func _face(dir: Vector3, turn: float, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, yaw, clampf(turn * delta, 0.0, 1.0))
 
 
+## Indoor zombie placement (spawner): the room it stands in, the way out, and its building's footprint.
+func set_indoor(room: AABB, path: PackedVector3Array, building_box: AABB) -> void:
+	indoor_room = room
+	exit_path = path
+	_exit_i = 0
+	_bld_box = building_box
+
+
+## Inside (the floor plan of) the building the zombie was placed in (false for outdoor zombies).
+func in_home_building(p: Vector3) -> bool:
+	if _bld_box.size == Vector3.ZERO:
+		return false
+	return p.x >= _bld_box.position.x and p.x <= _bld_box.end.x and p.z >= _bld_box.position.z and p.z <= _bld_box.end.z
+
+
+## Where to walk for `target_pos`: when it lies outside the zombie's building and the zombie is still inside, the
+## next door on the way out (doors are reached in order; the last point is just outside the entrance).
+func _route(target_pos: Vector3) -> Vector3:
+	if exit_path.is_empty() or _bld_box.size == Vector3.ZERO:
+		return target_pos
+	if not in_home_building(global_position):
+		# out: the building no longer matters (it may wander back in, but then like any outdoor zombie)
+		if _exit_i >= exit_path.size() - 1 or global_position.distance_to(exit_path[exit_path.size() - 1]) < 3.0:
+			exit_path = PackedVector3Array()
+			indoor_room = AABB()
+			_bld_box = AABB()
+		return target_pos
+	if in_home_building(target_pos):
+		return target_pos   # the target is in here too: go straight for it
+	indoor_room = AABB()    # disturbed: no longer kept to its room
+	while _exit_i < exit_path.size() - 1:
+		var w := exit_path[_exit_i]
+		if Vector2(w.x - global_position.x, w.z - global_position.z).length() > 0.7:
+			break
+		_exit_i += 1
+	return exit_path[_exit_i]
+
+
 func _steer(target_pos: Vector3, speed: float, delta: float) -> void:
+	target_pos = _route(target_pos)
 	var aim := target_pos
 	if _use_nav:
 		nav.target_position = target_pos
@@ -2084,6 +2323,10 @@ func _process(delta: float) -> void:
 		_headless_t += delta   # a headless body staggers a moment before it drops
 	else:
 		_fall = move_toward(_fall, 1.0 if dead else 0.0, delta / (DEATH_TIME * (1.3 if _heavy() else 1.0)))
+	if _jolt > 0.0:
+		_jolt_t += delta
+		if _jolt_t >= JOLT_TIME:
+			_jolt = 0.0
 	# Attack: the replicated wind-up's rising edge starts the swipe clip on every peer, timed so the swipe
 	# reaches full extension when the wind-up ends (= when the server deals damage).
 	if not dead:
@@ -2097,10 +2340,15 @@ func _process(delta: float) -> void:
 	_was_winding = winding
 	_update_voice(delta, dead)
 	if _rig != null:
-		_pose_rig(delta)
-		_update_stumps(delta)
-		_update_hitbox_xforms()
-		_blood_trail(delta)
+		_pose_acc += delta
+		if _skip_pose(dead):
+			_blood_trail(delta)
+		else:
+			_pose_rig(_pose_acc)
+			_update_stumps(_pose_acc)
+			_update_hitbox_xforms()
+			_blood_trail(delta)
+			_pose_acc = 0.0
 	else:
 		_pose_pivots(dead)
 	# hit flash tint
@@ -2127,7 +2375,11 @@ func _on_state_applied() -> void:
 			get_tree().create_timer(0.9).timeout.connect(func() -> void:
 				if is_instance_valid(self) and is_inside_tree():
 					Gore.pool(_fx_root(), get_world_3d().direct_space_state, global_position + Vector3.UP * 0.3, minf(bleed, 1.1), 7.0, [get_rid()]))
-		# bullets and bodies pass through corpses on every peer
+		# bullets and bodies pass through the standing capsule; a lying hit shape replaces it once the body is down
+		if _rig != null:
+			get_tree().create_timer(DEATH_TIME * 1.6).timeout.connect(func() -> void:
+				if is_instance_valid(self):
+					_build_corpse_hit())
 		collision_layer = 0
 		collision_mask = MASK_WORLD
 		for k in _hitboxes:
@@ -2398,8 +2650,36 @@ func _update_hitboxes() -> void:
 			hb.collision_layer = 0
 
 
+## Animation level of detail: a corpse that has settled keeps its last pose (posed once more after it stops moving),
+## and a zombie farther than ANIM_LOD_DIST from the camera is posed every other frame (with the time of both).
+func _skip_pose(dead: bool) -> bool:
+	if dead:
+		var still := _fall >= 1.0 and _jolt <= 0.0 and _proc_t > PROC_BLEND + 0.2 and ((severed & PART_HEAD) == 0 or _headless_t >= 0.7)
+		if not still:
+			_pose_still = false
+			return false
+		if not _pose_still:
+			_pose_still = true
+			return false   # one last pose at rest
+		return true
+	if _flinch > 0.0 or _jolt > 0.0 or not anim_lod:
+		return false
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp != null else null
+	if cam == null or cam.global_position.distance_squared_to(global_position) < ANIM_LOD_DIST * ANIM_LOD_DIST:
+		return false
+	return (Engine.get_process_frames() + get_instance_id()) % 2 != 0
+
+
 func _update_hitbox_xforms() -> void:
 	if _hitboxes.is_empty() or state_id == State.DEAD:
+		return
+	# limbs of zombies farther than HITBOX_NEAR from every camera follow the pose every HITBOX_EVERY frames
+	# (staggered): at that range an arm moves a few cm between updates
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp != null else null
+	if cam != null and cam.global_position.distance_squared_to(global_position) > HITBOX_NEAR * HITBOX_NEAR \
+			and (Engine.get_process_frames() + get_instance_id()) % HITBOX_EVERY != 0:
 		return
 	var segs := {}
 	for s in _segments():
@@ -2819,6 +3099,8 @@ func _pose_rig(delta: float) -> void:
 	r.begin_pose()
 	if dead:
 		_pose_dead(r, flat_t)
+		if _jolt > 0.0:
+			_apply_corpse_jolt()
 	else:
 		_pose_flat(r, flinch)
 	var w := clampf(_proc_t / PROC_BLEND, 0.0, 1.0)
@@ -2907,6 +3189,28 @@ func _pose_dead(r: Rig, flat_t: float) -> void:
 		var el := lerpf(0.3, 1.4, topple) + 2.2 * stagger + 0.3 * sin(_headless_t * 14.0 + i) * stagger
 		r.aim(r.b("LeftArm" if i == 0 else "RightArm"), _limb_dir(s, 0.3 + 0.7 * topple, el))
 		r.aim(r.b("LeftForeArm" if i == 0 else "RightForeArm"), _limb_dir(s, 0.3 + 0.6 * topple, el + 0.3))
+
+
+## Corpse hit: on top of the lying pose, the spine jerks and the limb (or neck) that was hit kicks, decaying over
+## JOLT_TIME. Bone-local twists: any axis reads as a twitch.
+func _apply_corpse_jolt() -> void:
+	var e := sin(clampf(_jolt_t / JOLT_TIME, 0.0, 1.0) * PI) * _jolt
+	var h := (_jolt_seed * 2654435761) & 0xffff
+	var sx := 1.0 if (h & 1) == 0 else -1.0
+	var sz := 1.0 if (h & 2) == 0 else -1.0
+	var sp := _rig.b("Spine")
+	if sp >= 0:
+		_skel.set_bone_pose_rotation(sp, _skel.get_bone_pose_rotation(sp) * Quaternion(Vector3(1.0, 0.0, 0.4 * sz).normalized(), 0.16 * e * sx))
+	var ch := _rig.b("Chest")
+	if ch >= 0:
+		_skel.set_bone_pose_rotation(ch, _skel.get_bone_pose_rotation(ch) * Quaternion(Vector3.RIGHT, 0.1 * e * sx))
+	if _jolt_bone >= 0:
+		var ax := Vector3(0.6 * sx, 0.25, 0.75 * sz).normalized()
+		_skel.set_bone_pose_rotation(_jolt_bone, _skel.get_bone_pose_rotation(_jolt_bone) * Quaternion(ax, 0.55 * e))
+	# the body bounces a touch off the ground and slews along the shot
+	if _crawl_t < 0.5:   # _death_pose re-sets the pivot every frame (a dead crawler's is left alone)
+		var ld := global_transform.basis.inverse() * _jolt_dir
+		_body.position += Vector3(ld.x * 0.03, 0.035, ld.z * 0.03) * e
 
 
 ## Hit reaction: the whole body snaps back and twists to one side (on top of the clip).

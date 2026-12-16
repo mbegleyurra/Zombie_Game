@@ -6,6 +6,10 @@ extends SceneTree
 ## the Remington is scoped (the viewmodel shows the scope picture at full ADS and hides the 3D gun); the revolver and
 ## the sawed-off reload the whole cylinder / both barrels with no extra chambered round; every new gun fires and
 ## reloads in a player's hands; world-2 placement tables (GunSpots / GunLoot) name every gun.
+## Viewmodel regressions: the left hand stays on the handguard (no swing up through the gun) through an ADS burst and
+## the second after it (M4, AKM, APC9, Uzi, Remington); the revolver's cylinder shows live / fired cartridges in step
+## with the rounds, turns a chamber per shot, and its procedural reload swings the cylinder out, drops the empties,
+## loads, closes and ends on time; no muzzle smoke, and the muzzle flash is a tiny one-frame spark.
 ## Run: godot --headless --path . --script res://tests/t_more_guns.gd
 
 const ItemDB = preload("res://scripts/world/item_db.gd")
@@ -51,6 +55,9 @@ func _run() -> void:
 	_test_data()
 	_test_models()
 	_test_world_tables()
+	_test_ads_left_hand()
+	_test_revolver_cylinder()
+	_test_flash_no_smoke()
 	await _test_in_hand()
 	print("RESULT  failures=%d" % fails)
 	quit(1 if fails > 0 else 0)
@@ -230,3 +237,138 @@ func _test_in_hand() -> void:
 			check(not vm.scope_up(), "[rem700] off ADS the scope picture is down")
 	player.queue_free()
 	await _frames(2)
+
+
+# ------------------------------------------------------------------ viewmodel regressions
+
+func _rig(gid: String) -> Array:
+	var wd: WeaponData = WeaponDB.get_weapon(gid)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var gun := GunMesh.build(wd.model)
+	holder.add_child(gun)
+	var vm = load("res://scripts/weapons/viewmodel.gd").attach(holder, gun, wd)
+	vm.set_process(false)
+	return [holder, vm, wd]
+
+
+func _lh_y(vm) -> float:
+	return (vm._lh_in_mount() as Transform3D).origin.y
+
+
+func _test_ads_left_hand() -> void:
+	var dt := 1.0 / 60.0
+	for gid in ["m4", "akm", "apc9", "smg", "rem700"]:
+		var r := _rig(gid)
+		var vm = r[1]
+		var wd: WeaponData = r[2]
+		for _i in 60:
+			vm.set_motion(false, 0.0, 0.0, false, false)
+			vm.advance(dt)
+		for _i in 60:
+			vm.set_motion(true, 1.0, 0.0, false, false)
+			vm.advance(dt)
+		var settled := _lh_y(vm)
+		var hi := -INF
+		var lo := INF
+		var t := 0.0
+		var next := 0.0
+		var shots := 0
+		while t < 2.2:
+			if shots < 10 and t >= next:
+				vm.play_fire(false, wd.seconds_between_shots())
+				shots += 1
+				next += maxf(wd.seconds_between_shots(), 0.12)
+			vm.set_motion(true, 1.0, 0.0, false, false)
+			vm.advance(dt)
+			t += dt
+			var y := _lh_y(vm)
+			hi = maxf(hi, y)
+			lo = minf(lo, y)
+		check(hi - settled < 0.012, "[%s] ADS burst + 1 s: the left hand never rises through the gun (+%.1f cm over its grip)" % [gid, (hi - settled) * 100.0])
+		check(settled - lo < 0.012, "[%s] ADS burst + 1 s: the left hand never drops off the handguard (-%.1f cm)" % [gid, (settled - lo) * 100.0])
+		check(absf(_lh_y(vm) - settled) < 0.004, "[%s] after the burst the left hand is back on its grip" % gid)
+		(r[0] as Node).free()
+	# the ADS grip drop is applied where the aim grip wraps the fingers over the top
+	var r2 := _rig("m4")
+	var vm2 = r2[1]
+	for _i in 60:
+		vm2.set_motion(true, 1.0, 0.0, false, false)
+		vm2.advance(dt)
+	var ref_y: float = (vm2._lh_ref["idle_aim"] as Transform3D).origin.y
+	check(_lh_y(vm2) < ref_y - 0.02, "[m4] in ADS the left hand holds the handguard from below (%.3f vs clip %.3f)" % [_lh_y(vm2), ref_y])
+	(r2[0] as Node).free()
+
+
+func _test_revolver_cylinder() -> void:
+	var dt := 1.0 / 60.0
+	var r := _rig("revolver")
+	var vm = r[1]
+	var wd: WeaponData = r[2]
+	var gun: Node3D = vm.gun()
+	var cyl := GunMesh.cylinder_of(gun)
+	check(cyl != null and cyl.get_node("Rounds").get_child_count() == 6, "revolver: cylinder node with six chambers")
+	if cyl == null:
+		(r[0] as Node).free()
+		return
+	check(GunMesh.cylinder_of(GunMesh.build("glock")) == null, "only the revolver has a cylinder")
+	for _i in 30:
+		vm.advance(dt)
+	check(Array(vm.chambers()) == [1, 1, 1, 1, 1, 1], "revolver: six live rounds when full %s" % str(vm.chambers()))
+	var c0: Node3D = cyl.get_node("Rounds/Chamber0")
+	check(c0.visible and (c0.get_node("Nose") as Node3D).visible and not (c0.get_node("Dent") as Node3D).visible,
+		"a live chamber shows a bullet nose and a clean primer")
+	var rot0 := cyl.rotation.x
+	for k in 2:
+		vm.play_fire(false, 0.4)
+		for _i in 25:
+			vm.advance(dt)
+	check(Array(vm.chambers()) == [2, 2, 1, 1, 1, 1], "two shots: two fired cases stay in the cylinder %s" % str(vm.chambers()))
+	check(not (c0.get_node("Nose") as Node3D).visible and (c0.get_node("Dent") as Node3D).visible and (c0.get_node("Mouth") as Node3D).visible,
+		"a fired chamber shows a struck primer and an open case mouth")
+	check(absf(wrapf(cyl.rotation.x - rot0 + 2.0 * TAU / 6.0, -PI, PI)) < 0.01, "the cylinder turned one chamber per shot (%.1f deg)" % rad_to_deg(cyl.rotation.x - rot0))
+	vm.sync_rounds(1)
+	check(Array(vm.chambers()).count(1) == 1 and Array(vm.chambers()).count(2) == 5, "sync_rounds(1): one live round, five cases %s" % str(vm.chambers()))
+	vm.sync_rounds(4)
+	# procedural reload
+	var d: float = vm.play_reload(wd, false, 2)
+	check(is_equal_approx(d, wd.reload_time(false)), "revolver reload lasts reload_time (%.2f s)" % d)
+	check(vm.current_arms_anim() != "reload", "revolver reload is not the pistol magazine clip")
+	var crane := cyl.get_parent() as Node3D
+	var max_open := 0.0
+	var max_pitch := 0.0
+	var emptied := false
+	var t := 0.0
+	var done := {"n": 0}
+	vm.reload_finished.connect(func() -> void: done["n"] += 1)
+	var eye_m0: Transform3D = vm._model_in_tame()
+	while vm.is_playing() and t < d + 1.0:
+		vm.advance(dt)
+		t += dt
+		max_open = maxf(max_open, absf(crane.rotation.x))
+		var m: Transform3D = vm._holder.transform * vm._arms.transform * vm._skel_xf * vm._skel.get_bone_global_pose(vm._bone_mount)
+		var bore: Vector3 = (m.basis * Vector3(1, 0, 0)).normalized()
+		max_pitch = maxf(max_pitch, rad_to_deg(asin(clampf(bore.y, -1.0, 1.0))))
+		if Array(vm.chambers()).count(0) > 0:
+			emptied = true
+	check(max_open > 1.0, "the cylinder swings out on its crane (%.0f deg)" % rad_to_deg(max_open))
+	check(max_pitch > 30.0, "the muzzle comes up to drop the empties (%.0f deg)" % max_pitch)
+	check(emptied, "the fired cases are ejected (chambers empty mid-reload)")
+	check(Array(vm.chambers()).count(1) == 6, "after the reload every chamber holds a live round %s" % str(vm.chambers()))
+	check(done["n"] == 1 and absf(t - d) < 0.05, "the reload ends on time (%.2f of %.2f s)" % [t, d])
+	check(absf(crane.rotation.x) < 0.001, "the cylinder is closed again")
+	(r[0] as Node).free()
+
+
+func _test_flash_no_smoke() -> void:
+	var ShotFx = load("res://scripts/weapons/shot_fx.gd")
+	check(not (ShotFx as GDScript).has_method("muzzle_smoke") and not ("muzzle_smoke" in (ShotFx as GDScript).get_script_method_list().map(func(m): return m["name"])),
+		"no muzzle smoke effect exists any more")
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var rig: Node3D = ShotFx.build_flash_rig(parent, 2.0, 1.6)
+	var star := rig.get_node("Star") as MeshInstance3D
+	check((star.mesh as QuadMesh).size.x <= 0.11 * 2.0 * 0.25 + 0.0001, "muzzle flash is a quarter of its old size or less (%.3f m)" % (star.mesh as QuadMesh).size.x)
+	check(float(rig.get_meta("light_energy")) <= 0.2, "muzzle flash light is weak (%.2f)" % float(rig.get_meta("light_energy")))
+	check(WeaponController.FLASH_TIME <= 1.0 / 50.0, "muzzle flash shows for one frame (%.3f s)" % WeaponController.FLASH_TIME)
+	parent.free()

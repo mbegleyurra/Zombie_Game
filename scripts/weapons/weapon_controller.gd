@@ -28,7 +28,7 @@ const GRAVITY := 9.81
 const SWITCH_TIME := 0.4
 const PERMANENT_RECOIL := 0.2   ## default share of each kick that does not recover (per gun: WeaponData.recoil_permanent)
 const HIDE_TIME := 0.22   ## the old gun's Hide clip is squeezed into this before the new one is drawn
-const FLASH_TIME := 0.05         ## seconds the muzzle flash shows
+const FLASH_TIME := 0.017        ## seconds the muzzle flash shows (one frame at 60 fps)
 const FLASH_TEX := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"   ## the pack's muzzle flash star
 ## --- handling realism (free aim, sway, visual recoil, weapon on walls) ---
 ## Visual recoil springs: stiffness / damping (under-damped: a kick overshoots a hair and settles, so it reads as mass).
@@ -613,7 +613,7 @@ func _kick_visuals(wd: WeaponData, kick: Vector2) -> void:
 	_lag_v += Vector2(randf_range(-1.0, 1.0) * 2.0, 3.0) * heavy * (0.4 if aiming else 1.0)
 
 
-## Smoke at the muzzle and brass out of the ejection port (cosmetic, local view). Revolvers keep their
+## Brass out of the ejection port (cosmetic, local view; no muzzle smoke). Revolvers keep their
 ## empties in the cylinder; pump and bolt guns throw the case when the action is worked, a beat later.
 func _shot_effects(wd: WeaponData, aim_dir: Vector3) -> void:
 	var gun := _gun
@@ -622,9 +622,6 @@ func _shot_effects(wd: WeaponData, aim_dir: Vector3) -> void:
 		var gm := GunMesh.muzzle_of(gun)
 		if gm != null:
 			ShotFx.world_flash(self, gm.global_position, aim_dir, 1.5)
-	var muzzle := GunMesh.muzzle_of(gun) if gun != null else null
-	if muzzle != null:
-		ShotFx.muzzle_smoke(self, muzzle.global_position, aim_dir, 3 if wd.pellets > 1 else 2)
 	if gun == null:
 		return
 	var prof: Dictionary = gun.get_meta("vm_profile", {})
@@ -1017,6 +1014,8 @@ func _update_arms(delta: float, wd: WeaponData, ease_ads: float) -> void:
 		_sway.x * 0.5 * k - deg_to_rad(off.x) + _vm_kick_rot.y, _sway.x * k + _vm_kick_rot.z)
 	_vm.transform = Transform3D(Basis.from_euler(rot) * r_ob, pos)
 	_hands.set_motion(aiming, _ads, player.speed_ratio() if player.is_on_floor() else 0.0, player.is_sprinting, player.crouching)
+	if wd != null and wd.revolver and current_slot >= 0 and current_slot < slots.size():
+		_hands.sync_rounds(int(slots[current_slot]["mag"]))   # revolver: cartridges in the cylinder match the rounds left
 	if camera != null:
 		var fov := lerpf(player.base_fov, wd.ads_fov if wd != null else player.base_fov, ease_ads)
 		camera.fov = fov + _fov_punch * (fov / maxf(player.base_fov, 1.0))

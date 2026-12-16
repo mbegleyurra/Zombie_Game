@@ -60,6 +60,9 @@ const PROJECTILES := DIR + "Projectiles/"
 ##   rear_post: true = the model has no rear sight there, so a small one is added at the rear point (a notch block
 ##              whose blade tops are the point, or an aperture ring around it);
 ##   nudge  : extra offset in pack metres after the anchor fit (forward, up), tuned on first-person renders.
+##   cylinder: (revolver) that surface's triangles behind min_x become their own node pair Model/Crane/Cylinder
+##             (Crane pivots about the bore-parallel crane axis to swing the cylinder out to the left, Cylinder turns
+##             about its own axis) holding Rounds/Chamber<i>: cartridges with Live / Spent looks, see set_chamber().
 ## Placement: the model is scaled to `length`, its web lands on the style gun's web (STYLE_ANCHOR) along the bore and
 ## its bore on the style gun's bore height, so the arms clips grip it where they grip the pack gun.
 const QDIR := "res://assets/quaternius_guns/"
@@ -67,7 +70,12 @@ const QMODELS := {
 	"glock": {"file": "Pistol_5", "style": "pistol", "length": 0.186, "web": Vector2(-0.22, 0.31), "bore_y": 0.546,
 		"front": Vector2(1.25, 0.72), "rear": Vector2(-0.13, 0.706), "rear_kind": "notch", "nudge": Vector2(0.0, 0.0)},
 	"revolver": {"file": "Revolver_2", "style": "pistol", "length": 0.243, "web": Vector2(0.12, 0.35), "bore_y": 0.48,
-		"front": Vector2(1.70, 0.668), "rear": Vector2(0.46, 0.64), "rear_kind": "notch", "nudge": Vector2(0.0, 0.0)},
+		"front": Vector2(1.70, 0.668), "rear": Vector2(0.46, 0.64), "rear_kind": "notch", "nudge": Vector2(0.0, 0.0),
+		# the cylinder (LightMetal part behind x 0.39): split out to turn per shot and swing out on its crane; six chamber
+		# holes on a 0.088 pitch circle at 30 + 60k degrees (0 = straight up), turned -30 so one lines up with the bore
+		"cylinder": {"surface": 1, "min_x": 0.39, "rear_x": 0.403, "front_x": 0.744, "axis": Vector2(0.399, 0.0),
+			"radius": 0.153, "pitch": 0.088, "chambers": 6, "hole": 0.024, "crane": Vector2(0.262, -0.075),
+			"caliber": "357"}},
 	"apc9": {"file": "SubmachineGun_2", "style": "rifle", "length": 0.645, "web": Vector2(-0.095, 0.266), "bore_y": 0.565,
 		"front": Vector2(1.76, 0.945), "rear": Vector2(-0.12, 0.945), "rear_kind": "aperture", "rear_post": true,
 		"nudge": Vector2(0.0, 0.0)},
@@ -566,6 +574,8 @@ static func _build_static(model: String) -> Node3D:
 	var s: float = info["scale"]
 	inst.transform = info["q2pack"]
 	_q_materials(inst, str(spec["rear_kind"]) == "scope")
+	if spec.has("cylinder"):
+		_split_cylinder(mdl, inst, spec["cylinder"], info)
 	if bool(spec.get("rear_post", false)):
 		mdl.add_child(_rear_post(info["sight_rear"], str(spec["rear_kind"]) == "aperture"))
 	_no_shadow(mdl)
@@ -708,3 +718,170 @@ static func _rear_post(pt: Vector3, aperture: bool) -> Node3D:
 		mi.position = b[1]
 		n.add_child(mi)
 	return n
+
+
+# ------------------------------------------------------------------ revolver cylinder
+
+const CYL_PHASE := -PI / 6.0   ## Cylinder turn that brings chamber 0 (hole at +30 degrees) under the bore
+const BRASS := Color(0.86, 0.64, 0.3)
+const BRASS_SPENT := Color(0.55, 0.4, 0.2)
+const PRIMER := Color(0.8, 0.8, 0.76)
+const BULLET := Color(0.7, 0.42, 0.22)   ## jacketed bullet nose in the chamber mouth
+
+static var _cart_mats: Dictionary = {}
+
+
+static func _cart_mat(c: Color) -> StandardMaterial3D:
+	var k := c.to_html()
+	if not _cart_mats.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.45
+		m.metallic = 0.0
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = Q_SELF_LIT
+		_cart_mats[k] = m
+	return _cart_mats[k]
+
+
+## Moves the cylinder's triangles out of the FBX mesh into Model/Crane/Cylinder/CylMesh and adds the cartridges.
+## Cylinder space = Q units (the node carries the pack scale) with the origin on the cylinder axis at its rear face,
+## +X towards the muzzle.
+static func _split_cylinder(mdl: Node3D, inst: Node3D, cyl: Dictionary, info: Dictionary) -> void:
+	var mi: MeshInstance3D = null
+	for c in inst.find_children("*", "MeshInstance3D", true, false):
+		mi = c as MeshInstance3D
+		break
+	if mi == null:
+		return
+	var s: float = info["scale"]
+	var xf := _rel_xf(inst, mi)      # mesh -> Q
+	var nb := xf.basis.inverse().transposed()
+	var ax: Vector2 = cyl["axis"]
+	var origin := Vector3(float(cyl["rear_x"]), ax.x, ax.y)
+	var surf := int(cyl["surface"])
+	var min_x := float(cyl["min_x"])
+	var old := mi.mesh
+	var out := ArrayMesh.new()
+	var cyl_mesh := ArrayMesh.new()
+	for si in old.get_surface_count():
+		var arr := old.surface_get_arrays(si)
+		var mat := mi.get_surface_override_material(si)
+		if si != surf:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			out.surface_set_material(out.get_surface_count() - 1, mat)
+			continue
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		var cv := PackedVector3Array()
+		var cn := PackedVector3Array()
+		for t in range(0, idx.size(), 3):
+			var inside := true
+			for k in 3:
+				inside = inside and (xf * v[idx[t + k]]).x >= min_x
+			if not inside:
+				keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+				continue
+			for k in 3:
+				cv.append(xf * v[idx[t + k]] - origin)
+				cn.append((nb * nrm[idx[t + k]]).normalized() if nrm.size() > 0 else Vector3.UP)
+		arr[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+		var carr := []
+		carr.resize(Mesh.ARRAY_MAX)
+		carr[Mesh.ARRAY_VERTEX] = cv
+		carr[Mesh.ARRAY_NORMAL] = cn
+		cyl_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, carr)
+		cyl_mesh.surface_set_material(0, mat)
+	mi.mesh = out
+	var q2pack: Transform3D = info["q2pack"]
+	var cr: Vector2 = cyl["crane"]
+	var crane := Node3D.new()
+	crane.name = "Crane"
+	crane.position = q2pack * Vector3(origin.x, cr.x, cr.y)
+	mdl.add_child(crane)
+	var cn3 := Node3D.new()
+	cn3.name = "Cylinder"
+	cn3.position = Vector3(0.0, (ax.x - cr.x) * s, (ax.y - cr.y) * s)
+	cn3.scale = Vector3.ONE * s
+	cn3.rotation.x = CYL_PHASE
+	crane.add_child(cn3)
+	var cm := MeshInstance3D.new()
+	cm.name = "CylMesh"
+	cm.mesh = cyl_mesh
+	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cn3.add_child(cm)
+	var rounds := Node3D.new()
+	rounds.name = "Rounds"
+	cn3.add_child(rounds)
+	var n := int(cyl["chambers"])
+	var pitch := float(cyl["pitch"])
+	var length := float(cyl["front_x"]) - float(cyl["rear_x"])
+	for i in n:
+		var a := deg_to_rad(30.0 + 60.0 * i)
+		var ch := _cartridge(float(cyl["hole"]), length)
+		ch.name = "Chamber%d" % i
+		ch.position = Vector3(0.0, pitch * cos(a), pitch * sin(a))
+		rounds.add_child(ch)
+		set_chamber(ch, 1)
+	mdl.set_meta("cylinder", {"chambers": n, "pitch": pitch, "length": length, "caliber": str(cyl["caliber"]),
+		"scale": s})
+
+
+## One cartridge in a chamber (Q units, +X to the muzzle, origin on the chamber axis at the cylinder's rear face):
+## case body, rim + primer at the rear (behind the face, where the eye sees them past the frame), and the bullet nose
+## (live) or the open case mouth (spent) at the front face.
+static func _cartridge(hole: float, length: float) -> Node3D:
+	var n := Node3D.new()
+	var along := Basis(Vector3(0, 0, 1), -PI * 0.5)   # CylinderMesh's +Y onto +X
+	var parts := [
+		# name, radius, height, centre x
+		["Case", hole * 0.92, length * 0.96, length * 0.48],
+		["Rim", hole * 1.25, 0.012, -0.004],
+		["Primer", hole * 0.42, 0.006, -0.012],
+		["Dent", hole * 0.16, 0.004, -0.0155],
+		["Nose", hole * 0.8, 0.01, length - 0.006],
+		["Mouth", hole * 0.62, 0.012, length - 0.004],
+	]
+	for p in parts:
+		var cm := CylinderMesh.new()
+		cm.top_radius = float(p[1])
+		cm.bottom_radius = float(p[1])
+		cm.height = float(p[2])
+		cm.radial_segments = 10
+		cm.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.name = str(p[0])
+		mi.mesh = cm
+		mi.basis = along
+		mi.position = Vector3(float(p[3]), 0.0, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	return n
+
+
+## Chamber look: 0 = empty (nothing), 1 = live round (bright brass, clean primer, bullet nose in the mouth),
+## 2 = fired case (dull brass, struck primer, open mouth).
+static func set_chamber(ch: Node3D, state: int) -> void:
+	ch.visible = state != 0
+	if state == 0:
+		return
+	var live := state == 1
+	(ch.get_node("Case") as MeshInstance3D).material_override = _cart_mat(BRASS if live else BRASS_SPENT)
+	(ch.get_node("Rim") as MeshInstance3D).material_override = _cart_mat(BRASS if live else BRASS_SPENT)
+	(ch.get_node("Primer") as MeshInstance3D).material_override = _cart_mat(PRIMER if live else Color(0.55, 0.55, 0.52))
+	(ch.get_node("Dent") as MeshInstance3D).material_override = _cart_mat(Color(0.12, 0.12, 0.12))
+	(ch.get_node("Dent") as Node3D).visible = not live
+	(ch.get_node("Nose") as MeshInstance3D).material_override = _cart_mat(BULLET)
+	(ch.get_node("Nose") as Node3D).visible = live
+	(ch.get_node("Mouth") as MeshInstance3D).material_override = _cart_mat(Color(0.05, 0.05, 0.05))
+	(ch.get_node("Mouth") as Node3D).visible = not live
+
+
+## The revolver's Cylinder node (null for every other gun).
+static func cylinder_of(gun: Node3D) -> Node3D:
+	return gun.get_node_or_null("Model/Crane/Cylinder") as Node3D if gun != null else null

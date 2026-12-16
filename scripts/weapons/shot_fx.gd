@@ -1,22 +1,24 @@
 extends Node3D
 ## Cosmetic gunfire effects that live in world space after the shot: brass ejected from the gun's
-## ejection port (falls with gravity, bounces off the ground, lies a few seconds), muzzle smoke puffs that
-## drift up and fade, and a one-off world-space muzzle flash for guns that are not the local first-person
-## viewmodel (remote players, third person). Purely visual: no gameplay state, nothing networked.
+## ejection port (falls with gravity, bounces off the ground, lies a few seconds) and a one-off world-space muzzle
+## flash for guns that are not the local first-person viewmodel (remote players, third person). Purely visual: no
+## gameplay state, nothing networked. No muzzle smoke (owner: "the smoke ... is very annoying"), and the flash is a
+## tiny, one-frame spark (FLASH_SCALE of the old size, FLASH_LIGHT_SCALE of its light).
 ##
 ## One manager node per scene, created lazily (no autoload / class_name needed):
 ##   const ShotFx := preload("res://scripts/weapons/shot_fx.gd")
 ##   ShotFx.eject_casing(ctx, gun, caliber, extra_velocity)
-##   ShotFx.muzzle_smoke(ctx, pos, dir, amount)
 ##   ShotFx.world_flash(ctx, pos, dir, scale)
-## Everything is pooled and capped (MAX_CASINGS / MAX_SMOKE) so long automatic bursts stay cheap on the
+## Casings are pooled and capped (MAX_CASINGS) so long automatic bursts stay cheap on the
 ## gl_compatibility renderer; the oldest item is recycled when the cap is reached.
 
 const MAX_CASINGS := 28
 const PACK_FLASH := "res://assets/kuptchi_weapons/FX/MuzzleFlash.png"
-const MAX_SMOKE := 18
 const CASING_LIFE := 4.0
-const SMOKE_LIFE := 0.9
+const FLASH_SCALE := 0.22        ## muzzle flash size vs. the old fireball (every rig: first person, third person, remote)
+const FLASH_LIGHT_SCALE := 0.1   ## muzzle flash light vs. the old one
+const FLASH_LIGHT_RANGE := 1.5   ## metres the flash light reaches
+const WORLD_FLASH_LIFE := 0.017  ## one frame at 60 fps
 const GRAVITY := 9.81
 const WORLD_MASK := 1
 const BRASS := Color(0.85, 0.62, 0.26)
@@ -30,12 +32,10 @@ const CASE_DIMS := {
 }
 
 static var _mgr_by_tree: Dictionary = {}
-static var _smoke_tex: Texture2D
 static var _flash_tex: Texture2D
 static var _flame_tex: Texture2D
 
 var _casings: Array = []   ## {node, vel, spin_axis, spin, age, rest}
-var _smoke: Array = []     ## {node, mat, vel, age, life, size}
 var _flashes: Array = []   ## {node, age, life}
 var _case_meshes: Dictionary = {}
 var _brass_mat: StandardMaterial3D
@@ -88,17 +88,6 @@ static func eject_casing(ctx: Node, gun: Node3D, caliber: String, extra_velocity
 	m._spawn_casing(ejection_port(gun), b, vel, caliber)
 
 
-## A few grey puffs at the muzzle that drift forward and up and fade out.
-static func muzzle_smoke(ctx: Node, pos: Vector3, dir: Vector3, amount: int = 2) -> void:
-	var m = manager(ctx)
-	if m == null:
-		return
-	for i in range(amount):
-		var v := dir * randf_range(0.4, 1.2) + Vector3.UP * randf_range(0.15, 0.4) \
-			+ Vector3(randf_range(-0.15, 0.15), 0.0, randf_range(-0.15, 0.15))
-		m._spawn_smoke(pos + dir * (0.03 + 0.05 * i), v, randf_range(0.06, 0.1))
-
-
 ## One-off flash (star billboard + omni light) for guns that are not the local viewmodel.
 static func world_flash(ctx: Node, pos: Vector3, dir: Vector3, size: float = 1.0) -> void:
 	var m = manager(ctx)
@@ -112,7 +101,8 @@ static func world_flash(ctx: Node, pos: Vector3, dir: Vector3, size: float = 1.0
 static func build_flash_rig(parent: Node3D, size: float = 1.0, light_energy: float = 1.6) -> Node3D:
 	var rig := Node3D.new()
 	rig.name = "MuzzleFlash"
-	rig.set_meta("light_energy", light_energy)
+	size *= FLASH_SCALE
+	rig.set_meta("light_energy", light_energy * FLASH_LIGHT_SCALE)
 	parent.add_child(rig)
 	var star := MeshInstance3D.new()
 	star.name = "Star"
@@ -138,7 +128,7 @@ static func build_flash_rig(parent: Node3D, size: float = 1.0, light_energy: flo
 	var light := OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = Color(1.0, 0.72, 0.38)
-	light.omni_range = 5.0
+	light.omni_range = FLASH_LIGHT_RANGE
 	light.light_energy = 0.0
 	light.position = Vector3(0, 0, -0.05)
 	rig.add_child(light)
@@ -219,21 +209,6 @@ static func flame_texture() -> Texture2D:
 	return _flame_tex
 
 
-## Soft round puff.
-static func smoke_texture() -> Texture2D:
-	if _smoke_tex != null:
-		return _smoke_tex
-	var n := 32
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for y in range(n):
-		for x in range(n):
-			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) / float(n) * 2.0 - Vector2.ONE
-			var v := clampf(1.0 - p.length(), 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, v * v))
-	_smoke_tex = ImageTexture.create_from_image(img)
-	return _smoke_tex
-
-
 # ------------------------------------------------------------------ spawning (instance side)
 
 func _case_mesh(caliber: String) -> Array:
@@ -292,36 +267,6 @@ func _spawn_casing(pos: Vector3, gun_basis: Basis, vel: Vector3, caliber: String
 	_casings.append(item)
 
 
-func _spawn_smoke(pos: Vector3, vel: Vector3, size: float) -> void:
-	var item: Dictionary
-	if _smoke.size() >= MAX_SMOKE:
-		item = _smoke.pop_front()
-	else:
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE
-		mi.mesh = q
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mat.albedo_texture = smoke_texture()
-		mat.albedo_color = Color(0.75, 0.75, 0.72, 0.0)
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		item = {"node": mi, "mat": mat}
-	var mi: MeshInstance3D = item["node"]
-	mi.global_position = pos
-	mi.scale = Vector3.ONE * size
-	mi.visible = true
-	item["vel"] = vel
-	item["age"] = 0.0
-	item["life"] = SMOKE_LIFE * randf_range(0.8, 1.2)
-	item["size"] = size
-	_smoke.append(item)
-
-
 func _spawn_flash(pos: Vector3, dir: Vector3, size: float) -> void:
 	var holder := Node3D.new()
 	add_child(holder)
@@ -329,14 +274,13 @@ func _spawn_flash(pos: Vector3, dir: Vector3, size: float) -> void:
 	holder.global_transform = Transform3D(Basis.looking_at(dir, up), pos)
 	var rig := build_flash_rig(holder, size)
 	show_flash(rig, true)
-	_flashes.append({"node": holder, "age": 0.0, "life": 0.05})
+	_flashes.append({"node": holder, "age": 0.0, "life": WORLD_FLASH_LIFE})
 
 
 # ------------------------------------------------------------------ simulation
 
 func _process(delta: float) -> void:
 	_step_casings(delta)
-	_step_smoke(delta)
 	for i in range(_flashes.size() - 1, -1, -1):
 		var f: Dictionary = _flashes[i]
 		f["age"] = float(f["age"]) + delta
@@ -388,23 +332,3 @@ func _step_casings(delta: float) -> void:
 		c["vel"] = vel
 		var b := mi.global_basis.rotated(c["spin_axis"], float(c["spin"]) * delta)
 		mi.global_transform = Transform3D(b.orthonormalized(), p1)
-
-
-func _step_smoke(delta: float) -> void:
-	for i in range(_smoke.size() - 1, -1, -1):
-		var s: Dictionary = _smoke[i]
-		var mi: MeshInstance3D = s["node"]
-		s["age"] = float(s["age"]) + delta
-		var k := float(s["age"]) / float(s["life"])
-		if k >= 1.0:
-			_smoke.remove_at(i)
-			mi.queue_free()
-			continue
-		var vel: Vector3 = s["vel"]
-		vel = vel * (1.0 - minf(delta * 2.5, 0.9)) + Vector3.UP * 0.25 * delta
-		s["vel"] = vel
-		mi.global_position += vel * delta
-		mi.scale = Vector3.ONE * float(s["size"]) * (1.0 + k * 3.0)
-		var mat: StandardMaterial3D = s["mat"]
-		var a := (1.0 - k) * minf(k * 8.0 + 0.3, 1.0) * 0.6
-		mat.albedo_color = Color(0.62, 0.62, 0.6, a)
